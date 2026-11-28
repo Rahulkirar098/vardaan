@@ -99,6 +99,12 @@ NUVINCE SaaS
 - Automated background scheduler executing periodic absence marking in local **Hospital Timezone** once shift end times pass.
 
 ### 7. Roster Module & Template Management
+- **Multi-Shift Nurse Assignments (Phase 1 & Phase 2):**
+  - **Single-Date Multi-Shift:** Allows the same nurse/employee to be assigned to multiple non-overlapping shifts on the same date (e.g., Morning 07:00–13:00, Evening 14:00–20:00, Night 21:00–07:00).
+  - **Bulk Multi-Shift Range Assignment:** HR can assign an employee to multiple shifts across a custom date range or the entire roster period in one action.
+  - **Conflict & Overlap Prevention:** Strictly blocks overlapping shifts (HTTP 409 `SHIFT_OVERLAP`) including overnight shift boundaries across adjacent dates, duplicate assignments (`DUPLICATE_ASSIGNMENT`), and approved leave conflicts (`LEAVE_CONFLICT`) with all-or-nothing transactional guarantees.
+  - **Independent Shift Deletion:** Deleting one shift keeps all other shifts on that date intact.
+  - **Automatic Index Migration:** Drops legacy unique index `{ hospitalId: 1, employeeId: 1, date: 1 }` on startup to support multi-shift data.
 - **Roster Templates:** Full template actions (Edit, Copy/Duplicate, Activate/Deactivate, Delete). Deactivated templates remain visible with `Status: INACTIVE` and an `Activate` action.
 - **Roster Switcher:** Current Roster tab supports multiple coexisting active rosters with a Roster Switcher dropdown selector.
 - **Staff Contact Information Display:** Roster duty cells display staff name, initials avatar, email, and phone number (`phone`), providing immediate contact access for shift coordinators.
@@ -206,6 +212,8 @@ The comprehensive backend test suite includes:
 - `attendance-leave-integration.test.js`: Integration verification between approved leaves and attendance absence suppression.
 - `attendance-normal-schedule.test.js`: Normal employment per-day work schedule timing persistence and automatic absence evaluation.
 - `roster.test.js` & `roster-r2.test.js`: Roster builder, draft updates, review comments, double-booking prevention, delete draft roster, roster history immutability, approved leave conflict blocking, and contact details display.
+- `roster-multishift.test.js`: Phase 1 multi-shift tests (same nurse assigned to multiple non-overlapping shifts on one date, overlap rejection, duplicate prevention, independent shift deletion, and concurrent safety).
+- `roster-bulk-multishift.test.js`: Phase 2 bulk multi-shift tests (date range and whole roster assignment, all-or-nothing conflict checking, overnight shift boundary detection, leave conflicts, and concurrent requests).
 - `full-qa-audit.test.js`: Comprehensive permission matrix verification across all modules.
 
 ---

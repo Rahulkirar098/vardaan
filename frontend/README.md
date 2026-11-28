@@ -48,7 +48,7 @@ The frontend uses a centralized design token architecture (`src/theme/tokens.js`
 
 ### Component Primitives & Styling Guidelines
 - **Custom Inputs (`AppInput` & `AppSelect`):** Built on brand design tokens, replacing standard MUI input fields across pages and modals. Features consistent height, custom focus borders, integrated adornments, and error states.
-- **Action Buttons (`AppButton` & `StyledButton`):** Standardized variants (`primary`, `secondary`, `destructive`, `outline`, `ghost`) with consistent height, padding, and hover transitions.
+- **Action Buttons (`AppButton`):** Standardized canonical action button component supporting variants (`primary`, `secondary`, `outlined`, `danger`, `text`) with loading spinner, disabled states, custom icons, and consistent hover transitions.
 - **Metric Cards (`KPIGrid`, `KPICard`, `KPICardWithAction`):** High-density KPI cards with micro-trend indicators, contextual actions, and responsive grid layouts.
 - **Initials Avatar (`InitialsAvatar`):** Generates deterministic brand avatar colors derived from staff names with consistent contrast.
 - **Global Toast Feedback (`SnackbarProvider`):** Context provider (`useSnackbar`) powering unified snackbar notifications across asynchronous actions.
@@ -76,7 +76,7 @@ frontend/src/
 │   │   ├── KPICardWithAction.jsx # Metric card with contextual quick-action
 │   │   ├── MainContentLoader.jsx # Page loading spinner & skeleton
 │   │   └── PageHeader.jsx     # Consistent header with breadcrumbs and action buttons
-│   ├── styled/                # Emotion/MUI styled component primitives (StyledButton, StyledDialog, etc.)
+│   ├── styled/                # Emotion/MUI styled component primitives (StyledPanel, StyledDialog)
 │   ├── ConfirmDialog.jsx      # Reusable confirmation dialog
 │   ├── DataTable.jsx          # Responsive data table with card collapse on mobile
 │   ├── EmptyState.jsx         # Visual empty state illustration & action
@@ -97,7 +97,7 @@ frontend/src/
 │   │   ├── Hospital.jsx             # Hospital configuration, IANA timezone selector
 │   │   ├── LeaveManagementPage.jsx  # Leave applications, approvals, balance tracking
 │   │   ├── PositionsPage.jsx        # Positions master, rosterEligible toggle, work schedule timings
-│   │   ├── RosterManagementPage.jsx # Roster builder, templates, PDF export, staff phone display
+│   │   ├── RosterManagementPage.jsx # Multi-shift roster builder (single-date & bulk range), templates, PDF export, staff phone display
 │   │   └── StructurePage.jsx        # Hospital floor & room hierarchy overview
 │   ├── auth/                  # Authentication flows:
 │   │   ├── AcceptInvitation.jsx     # Staff onboarding & invitation acceptance

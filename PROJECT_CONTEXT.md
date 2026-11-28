@@ -1,7 +1,7 @@
 # Nuvince — Project Context
 
 Status: Standardized Target Architecture  
-Updated: 2026-10-26  
+Updated: 2026-11-28  
 Purpose: Single source of truth for developers and coding agents.
 
 ---
@@ -87,6 +87,18 @@ NUVINCE SaaS
 - **Roster & Template Architecture:**
   - `RosterTemplate`: Operational duty layout master (`title`, `description`, `status` [ACTIVE / INACTIVE], `columns[]`, `dutyAreas[]`). Deactivation toggles `status: INACTIVE` and retains the template visible in Template Management with an `Activate` action.
   - `Roster`: Duty roster instance (`title`, `startDate`, `endDate`, `status` [DRAFT / PUBLISHED], `columns[]`, `dutyAreas[]`, `sharedWith[]`, `comments[]`).
+- **Multi-Shift per Employee per Date Architecture (Phase 1 & Phase 2):**
+  - **Single-Date Multi-Shift (Phase 1):** The roster allows the same nurse/employee to be assigned to multiple non-overlapping shifts on the same date (e.g. Morning 07:00–13:00, Evening 14:00–20:00, Night 21:00–07:00).
+  - **Bulk Multi-Shift Range Assignment (Phase 2):** HR can select an employee, a date range (or the entire roster), and multiple shifts to create bulk assignments simultaneously.
+  - **Database Index & Constraint:** Replaced the legacy unique index `{ hospitalId: 1, employeeId: 1, date: 1 }` with a non-unique index on `RosterAssignment`. An automated migration helper (`ensureRosterAssignmentIndexes()` in `backend/index.js`) auto-detects and drops the legacy unique constraint across local and production environments on server startup.
+  - **Strict Validation Rules:**
+    1. Same nurse + same date + different non-overlapping shifts = ALLOWED.
+    2. Same nurse + same date + overlapping shifts = BLOCKED (HTTP 409 `code: "SHIFT_OVERLAP"`).
+    3. Same nurse + same date + duplicate shift = BLOCKED (HTTP 409 `code: "DUPLICATE_ASSIGNMENT"`).
+    4. Overlap checking across midnight/overnight shifts and adjacent dates is strictly enforced.
+    5. No daily maximum shift or hour limits, and no minimum rest-period constraint.
+    6. Individual shift deletion leaves other shifts for that employee on the same date intact.
+    7. All-or-nothing transactional semantics for bulk multi-shift assignments (zero partial records created if any conflict exists).
 - **Multiple Active Rosters & Roster Switcher:** Multiple published rosters can coexist simultaneously in the same date range. The Current Roster UI provides a dropdown roster switcher enabling users to select and view any active roster.
 - **Populated Staff Contact Details:** Assignments populate staff name, email, and phone number (`phone`), providing direct contact visibility in roster duty cells and mobile-responsive views.
 - **My Roster (Current vs History):** Computes two independent datasets: Current/Upcoming (`assignment.date >= TODAY`) and Past Duty History (`assignment.date < TODAY`). Past history state does not restrict viewing current/upcoming duties.
@@ -208,13 +220,14 @@ NUVINCE SaaS
   - `KPIGrid.jsx`: Standardized CSS Grid wrapper for high-density metric summary cards.
 - **Common UI Primitives (`components/common/`):**
   - `AppInput.jsx` & `AppSelect.jsx`: Custom-styled inputs with consistent focus rings, label states, and error handling.
-  - `AppButton.jsx`: Standardized branded buttons (`primary`, `secondary`, `destructive`, `ghost`, `outline`).
+  - `AppButton.jsx`: Standardized branded buttons (`primary`, `secondary`, `outlined`, `danger`, `text`) with loading indicators and consistent hover transitions.
   - `AppCheckbox.jsx`: Custom styled checkbox control.
   - `KPICard.jsx` & `KPICardWithAction.jsx`: Metric cards with micro-trends and quick actions.
   - `PageHeader.jsx`: Unified page title bar with breadcrumbs and action button slot.
   - `MainContentLoader.jsx`: Standard loading indicator for asynchronous data transitions.
   - `AppSnackbar.jsx`: Branded toast notification UI.
 - **Shared Components (`components/`):**
+  - `styled/index.js`: Standardized styled primitives (`StyledPanel`, `StyledDialog`), with redundant button, textfield, and tabs primitives refactored into canonical common components.
   - `DataTable.jsx`: Responsive data table featuring:
     - Built-in **Serial Number (`S.No.`)** column with tabular numeric styling and automatic page-offset calculation across pages.
     - **Dual-Mode Pagination:** Automatic client-side slicing by default (`pagination = true`, rows-per-page `[10, 25, 50, 100]`, auto-reset on filtering) and controlled server-side pagination via `pagination={{ server: true, page, pageSize, total, onPageChange, onRowsPerPageChange }}`.
@@ -223,11 +236,12 @@ NUVINCE SaaS
   - `Modal.jsx` & `ConfirmDialog.jsx`: Standardized modal shells with responsive action bars.
   - `UnifiedCalendar.jsx`: Calendar matrix for leave and attendance visualization.
   - `StatusBadge.jsx`: Color-coded pill badge for status display.
-- **Pages:**
+- **Pages & Zero-Unused-Imports Architecture:**
   - `pages/auth/` (Landing, Login, Register, ForgotPassword, ResetPassword, AcceptInvitation)
   - `pages/admin/` (AdminDashboard, Hospital, StructurePage, FloorDetails, EmployeesPage, PositionsPage, AccessManagementPage, LeaveManagementPage, AttendancePage, RosterManagementPage)
   - `pages/shared/` (Profile, NotFoundPage)
   - `pages/super-admin/` (SuperAdminDashboard, SuperAdminHospitals, SuperAdminHospitalDetails)
+  - All page modules strictly maintain 0 unused imports with linter verification.
 
 ---
 
@@ -250,4 +264,6 @@ The test suite in `backend/tests/` covers complete end-to-end functionality, sec
 - `attendance-leave-integration.test.js` (Comprehensive integration between leave approvals and attendance absence suppression)
 - `attendance-normal-schedule.test.js` (Normal employment working-day scheduling, per-day shift timing persistence, position `workSchedule` regression checks, and automatic absence evaluation)
 - `roster.test.js` & `roster-r2.test.js` (Roster creation, draft updates, review comments, shift assignments, single-assignment date rules, delete draft roster scenarios, roster history & read-only immutability, roster templates lifecycle, bulk-range assignment, dedicated Leave ↔ Roster assignment blocking)
+- `roster-multishift.test.js` (Phase 1 Multi-Shift: same nurse multiple non-overlapping shifts on one date, shift overlap detection, duplicate prevention, independent shift deletion, attendance protection, and concurrent assignment safety)
+- `roster-bulk-multishift.test.js` (Phase 2 Bulk Multi-Shift: multi-shift assignment across date ranges or entire roster, atomic all-or-nothing conflict checking, overnight shifts across adjacent dates, leave conflict blocking, and concurrent safety)
 - `full-qa-audit.test.js` (Complete Access Management permissions matrix audit across all system modules)

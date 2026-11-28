@@ -134,7 +134,7 @@ const StyledAppInput = styled(TextField)(({ theme }) => {
 });
 
 /**
- * Reusable AppInput component for Nuvince.
+ * Reusable AppInput component for Vardaan.
  * Supports text, password (with toggle visibility), email, number, search,
  * multiline, start/end icons, custom adornments, and error/helper text states.
  */

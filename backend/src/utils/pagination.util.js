@@ -1,5 +1,5 @@
 /**
- * Standard Pagination Utility for Nuvince SaaS API
+ * Standard Pagination Utility for Vardaan SaaS API
  */
 
 /**

@@ -98,7 +98,7 @@ const menuPropsStyle = {
 };
 
 /**
- * Reusable AppSelect Component for Nuvince SaaS Application.
+ * Reusable AppSelect Component for Vardaan SaaS Application.
  * Supports options array `[{ value, label }]`, single/multiple selection, placeholder,
  * required, disabled, error, and helperText states.
  */

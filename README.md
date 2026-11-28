@@ -1,4 +1,4 @@
-# Nuvince
+# Vardaan
 
 A full-stack hospital management SaaS platform built with Node.js, Express, MongoDB, React, Vite, and Material UI. Designed for role-based hospital administration, multi-tenant isolation, hospital structure (floors and rooms), position management with dual-model attendance expectations (roster-based vs normal working days/shift timing), IANA hospital timezone support, workforce employee management with invitations lifecycle and Last Working Day (LWD) enforcement, leave management, attendance & regularization with date-wise grouping and hospital timezone-aware background automatic absence scheduling, simplified duty roster planning with staff contact visibility, roster history auditing, and generic access management.
 
@@ -16,7 +16,7 @@ A full-stack hospital management SaaS platform built with Node.js, Express, Mong
 ## 🏛️ System Architecture
 
 ```
-NUVINCE SaaS
+VARDAAN SaaS
 │
 ├── CORE PLATFORM
 │   ├── Authentication (JWT with token revocation, password confirmation & reset)
@@ -164,7 +164,7 @@ SMTP_HOST=smtp.example.com
 SMTP_PORT=587
 SMTP_USER=your_email@example.com
 SMTP_PASS=your_email_password
-SMTP_FROM_NAME=Nuvince
+SMTP_FROM_NAME=Vardaan
 SMTP_FROM_EMAIL=your_email@example.com
 FRONTEND_URL=http://localhost:5173
 ```
@@ -220,4 +220,4 @@ The comprehensive backend test suite includes:
 
 ## 📄 License
 
-Internal Nuvince SaaS Platform.
+Internal Vardaan SaaS Platform.

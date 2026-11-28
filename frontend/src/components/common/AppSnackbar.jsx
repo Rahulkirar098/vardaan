@@ -54,7 +54,7 @@ const getSeverityColors = (severity) => {
 
 /**
  * AppSnackbar Component
- * Nuvince design system top-right clean toast notification.
+ * Vardaan design system top-right clean toast notification.
  */
 export const AppSnackbar = ({ open, message, severity = 'info', duration = 4000, onClose }) => {
   const colors = getSeverityColors(severity);

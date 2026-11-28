@@ -1,5 +1,6 @@
 const { sendEmail } = require('../utils/mail');
 const { renderEmailTemplate } = require('../utils/emailTemplate.util');
+const { getFrontendUrl } = require('../utils/url.utils');
 
 /**
  * Format date values into human-readable strings if provided as Date objects or ISO strings.
@@ -73,11 +74,11 @@ const sendPasswordResetEmail = async ({
         expiresAt: formattedExpiry,
     });
 
-    const text = `Hello ${targetName},\n\nYou requested a password reset for your Nuvince account.\n\nClick the link below to reset your password (valid until ${formattedExpiry}):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`;
+    const text = `Hello ${targetName},\n\nYou requested a password reset for your Vardaan account.\n\nClick the link below to reset your password (valid until ${formattedExpiry}):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`;
 
     return sendEmail({
         to,
-        subject: 'Reset your Nuvince password',
+        subject: 'Reset your Vardaan password',
         text,
         html,
     });
@@ -94,7 +95,7 @@ const sendWelcomeEmail = async ({
     loginUrl,
 }) => {
     const targetName = recipientName || employeeName || 'Employee';
-    const targetLoginUrl = loginUrl || 'https://nuvince.vercel.app/login';
+    const targetLoginUrl = loginUrl || `${getFrontendUrl()}/login`;
 
     const html = renderEmailTemplate('welcome', {
         employeeName: targetName,
@@ -102,11 +103,11 @@ const sendWelcomeEmail = async ({
         loginUrl: targetLoginUrl,
     });
 
-    const text = `Welcome, ${targetName}!\n\nYour account for ${hospitalName} has been successfully activated on the Nuvince Hospital Workforce Management Platform.\n\nSign in to your dashboard to view your profile and work schedule:\n${targetLoginUrl}`;
+    const text = `Welcome, ${targetName}!\n\nYour account for ${hospitalName} has been successfully activated on the Vardaan Hospital Workforce Management Platform.\n\nSign in to your dashboard to view your profile and work schedule:\n${targetLoginUrl}`;
 
     return sendEmail({
         to,
-        subject: `Welcome to ${hospitalName} on Nuvince`,
+        subject: `Welcome to ${hospitalName} on Vardaan`,
         text,
         html,
     });
@@ -126,7 +127,7 @@ const sendLeaveRequestEmail = async ({
     reason,
     actionUrl,
 }) => {
-    const targetActionUrl = actionUrl || 'https://nuvince.vercel.app/leaves';
+    const targetActionUrl = actionUrl || `${getFrontendUrl()}/leaves`;
 
     const html = renderEmailTemplate('leave-request', {
         recipientName: recipientName || 'Manager',
@@ -164,7 +165,7 @@ const sendLeaveDecisionEmail = async ({
     dashboardUrl,
 }) => {
     const targetName = recipientName || employeeName || 'Employee';
-    const targetDashboardUrl = dashboardUrl || 'https://nuvince.vercel.app/leaves';
+    const targetDashboardUrl = dashboardUrl || `${getFrontendUrl()}/leaves`;
     const statusText = String(leaveStatus || 'APPROVED').toUpperCase();
 
     const html = renderEmailTemplate('leave-decision', {

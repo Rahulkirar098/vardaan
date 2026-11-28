@@ -1,6 +1,6 @@
-# Nuvince — Frontend
+# Vardaan — Frontend
 
-The React 19 + Vite + Material UI web application for the Nuvince Hospital SaaS Platform. Designed for high-density clinical and administrative workflows with modern design tokens, custom components, responsive layouts, and granular role/permission-based access control.
+The React 19 + Vite + Material UI web application for the Vardaan Hospital SaaS Platform. Designed for high-density clinical and administrative workflows with modern design tokens, custom components, responsive layouts, and granular role/permission-based access control.
 
 See the [root README](../README.md) for full project architecture, backend setup, and comprehensive operational guidelines.
 

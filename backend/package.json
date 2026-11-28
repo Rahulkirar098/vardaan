@@ -1,7 +1,7 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "Nuvince Hospital SaaS API",
+  "description": "Vardaan Hospital Workforce Management API",
   "main": "index.js",
   "scripts": {
     "dev": "nodemon index.js",

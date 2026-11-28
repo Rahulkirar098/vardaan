@@ -56,7 +56,7 @@ function renderEmailTemplate(templateName, variables = {}) {
 
         const mergedVars = {
             year: new Date().getFullYear(),
-            productName: 'Nuvince',
+            productName: 'Vardaan',
             tagline: 'Hospital Workforce Management',
             ...variables,
         };

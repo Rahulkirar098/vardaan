@@ -37,7 +37,7 @@ const StyledCheckbox = styled(Checkbox)(({ theme }) => {
 });
 
 /**
- * Reusable AppCheckbox Component for Nuvince SaaS Application.
+ * Reusable AppCheckbox Component for Vardaan SaaS Application.
  * Supports label, controlled checked state, disabled, required, error, helperText, and indeterminate states.
  */
 export const AppCheckbox = ({

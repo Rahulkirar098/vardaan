@@ -26,10 +26,10 @@ const highlights = [
 
 const BrandMark = () => (
   <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-    <BrandMarkBox>N</BrandMarkBox>
+    <BrandMarkBox>V</BrandMarkBox>
     <Box>
       <Typography sx={{ fontWeight: 800, fontSize: 18, lineHeight: 1.1, letterSpacing: '-0.01em' }}>
-        NUVINCE
+        VARDAAN
       </Typography>
       <BrandSubtitleText variant="caption">
         HOSPITAL WORKFORCE PLATFORM
@@ -60,7 +60,7 @@ const BrandPanel = () => (
     </Box>
 
     <CopyrightText variant="caption">
-      Nuvince Platform · © {new Date().getFullYear()}
+      Vardaan Platform · © {new Date().getFullYear()}
     </CopyrightText>
   </BrandPanelContainer>
 );
@@ -73,8 +73,8 @@ const AuthLayout = ({ title, subtitle, children }) => (
       <AuthFormWrapper>
         <MobileHeaderContainer>
           <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', justifyContent: 'center' }}>
-            <MobileLogoBox>N</MobileLogoBox>
-            <MobileLogoTitle>NUVINCE</MobileLogoTitle>
+            <MobileLogoBox>V</MobileLogoBox>
+            <MobileLogoTitle>VARDAAN</MobileLogoTitle>
           </Stack>
         </MobileHeaderContainer>
 

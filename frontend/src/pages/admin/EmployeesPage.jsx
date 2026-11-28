@@ -553,7 +553,7 @@ const EmployeeDetailsModal = ({ open, employee, onClose }) => {
           },
           { label: "Employment Status", value: employee.employmentStatus },
           {
-            label: "Nuvince Account",
+            label: "Vardaan Account",
             value: employee.userId
               ? employee.employmentStatus === "INACTIVE"
                 ? "Disabled"

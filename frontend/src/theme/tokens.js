@@ -1,5 +1,5 @@
 /**
- * Nuvince Centralized Design Tokens
+ * Vardaan Centralized Design Tokens
  * Finalized Brand Color System: Charcoal (#252525), Light Gray (#F3F4F6), Light Blue (#E0F2FE), Strong Blue (#0284C7)
  */
 

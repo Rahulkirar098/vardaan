@@ -1,5 +1,5 @@
 /**
- * Nuvince Leave Management Constants
+ * Vardaan Leave Management Constants
  */
 
 const LEAVE_TYPES = Object.freeze({

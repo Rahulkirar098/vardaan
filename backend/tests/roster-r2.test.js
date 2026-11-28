@@ -146,7 +146,7 @@ async function runTests() {
         });
 
         console.log("\n=======================================================");
-        console.log("=== NUVINCE ROSTER PHASE R2 TEST SUITE ===");
+        console.log("=== VARDAAN ROSTER PHASE R2 TEST SUITE ===");
         console.log("=======================================================\n");
 
         // ─── R2-01: ROSTER HISTORY VIEW PERSISTENCE (TC-R2-001, 002, 003) ───

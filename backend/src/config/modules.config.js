@@ -1,5 +1,5 @@
 /**
- * Nuvince SaaS Module Foundation Catalog
+ * Vardaan SaaS Module Foundation Catalog
  *
  * Defines core and extensible platform modules, their activation state,
  * and role/permission requirements.

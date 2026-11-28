@@ -74,7 +74,7 @@ const invitationSchema = new mongoose.Schema(
             default: null,
         },
 
-        // Nuvince Role for the new User account
+        // Vardaan Role for the new User account
         role: {
             type: String,
             enum: ["employee"],

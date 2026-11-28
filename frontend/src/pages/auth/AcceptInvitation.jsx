@@ -75,7 +75,7 @@ const AcceptInvitation = () => {
     setConfirmPasswordError('');
 
     if (!password) {
-      setError('Please set a password for your Nuvince login account.');
+      setError('Please set a password for your Vardaan login account.');
       return;
     }
     if (!confirmPassword) {

@@ -1,4 +1,4 @@
-# Nuvince — Project Context
+# Vardaan — Project Context
 
 Status: Standardized Target Architecture  
 Updated: 2026-11-28  
@@ -9,7 +9,7 @@ Purpose: Single source of truth for developers and coding agents.
 ## 1. PRIMARY ARCHITECTURE
 
 ```
-NUVINCE SaaS
+VARDAAN SaaS
 │
 ├── CORE PLATFORM
 │   ├── Authentication (JWT with token revocation, secure password hashing, reset & confirmation)
@@ -60,7 +60,7 @@ NUVINCE SaaS
   - LWD is inclusive: an employee is employed through LWD, and employment ends starting the day after LWD.
   - Post-LWD operational access is strictly blocked across Login, JWT middleware (`auth.middleware.js` returning HTTP 403 `EMPLOYMENT_ENDED`), Roster assignments (`EMPLOYMENT_ENDED`), Leaves, and Attendance automatic absence.
   - Historical records (attendance, leaves, rosters) are preserved immutably when LWD is set.
-- **Relationship:** Every invited employee receives a Nuvince login account. `Employee.userId` <-> `User.employeeId` form a reciprocal link.
+- **Relationship:** Every invited employee receives a Vardaan login account. `Employee.userId` <-> `User.employeeId` form a reciprocal link.
 
 ### Position (`models/position.model.js`)
 - **Purpose:** Hospital-specific designation master (e.g. HR Manager, Staff Nurse, Medical Officer).

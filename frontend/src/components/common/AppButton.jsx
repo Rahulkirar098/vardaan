@@ -90,7 +90,7 @@ const StyledMuiButton = styled(Button, {
 });
 
 /**
- * Reusable AppButton Component for Nuvince SaaS Application.
+ * Reusable AppButton Component for Vardaan SaaS Application.
  * Supports primary, secondary, outlined, text, and danger variants.
  * Supports loading spinner (prevents duplicate submission), start/end icons, size, fullWidth.
  */

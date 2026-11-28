@@ -68,7 +68,7 @@ const request = (pathUrl, { method = "GET", headers = {}, body = null } = {}) =>
 
 const runTests = async () => {
     console.log("\n=======================================================");
-    console.log("=== NUVINCE PHASE 8C ATTENDANCE + REGULARIZATION TEST SUITE ===");
+    console.log("=== VARDAAN PHASE 8C ATTENDANCE + REGULARIZATION TEST SUITE ===");
     console.log("=======================================================\n");
 
     const testTimestamp = Date.now();

@@ -1051,7 +1051,7 @@ const AdminDashboard = () => {
   // ───────────────────────────────────────────────────────────────────────────
   // ADMIN DASHBOARD VIEW
   // ───────────────────────────────────────────────────────────────────────────
-  const hospitalDisplayName = hospital?.name || 'Nuvince Multispeciality Hospital';
+  const hospitalDisplayName = hospital?.name || 'Vardaan Multispeciality Hospital';
 
   return (
     <AppLayout onLogout={handleLogout}>

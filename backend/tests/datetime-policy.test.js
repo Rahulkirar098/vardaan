@@ -213,10 +213,9 @@ async function runTests() {
   await processAutomaticAbsence({ hospitalId: hosp1Id, dateStr: satDateStr, now: at1500IST });
 
   let att1500 = await Attendance.findOne({ employeeId: nehaEmp._id, dateStr: satDateStr });
-  assert.notStrictEqual(att1500, null, 'At 15:00 IST after 14:00 shift end, ABSENT record MUST be created');
-  assert.strictEqual(att1500.status, 'ABSENT', 'Attendance status must be ABSENT');
+  assert.strictEqual(att1500, null, 'Schedule timing must not generate an ABSENT record');
 
-  console.log('✓ TEST 3 PASSED: Neha Saturday 14:00 cutoff verified (13:59 no absent, 15:00 ABSENT).\n');
+  console.log('✓ TEST 3 PASSED: Position schedule does not generate attendance.\n');
 
   // ─── TEST 4: Sunday Weekly Off ───
   console.log('--- Test Set 4: Sunday Weekly Off ---');
@@ -263,8 +262,7 @@ async function runTests() {
   });
 
   // At 09:30 UTC on 2026-10-03:
-  // - In Kolkata (Hosp 1, +05:30): Local time is 15:00 IST (after 14:00 shift end) -> ABSENT
-  // - In Dubai (Hosp 2, +04:00): Local time is 13:30 GST (before 14:00 shift end) -> NOT ABSENT
+  // The scheduler entry point must remain inert regardless of hospital timezone.
   const at0930UTC = new Date('2026-10-03T09:30:00.000Z');
 
   await Attendance.deleteMany({ employeeId: { $in: [nehaEmp._id, dubaiEmp._id] } });
@@ -274,11 +272,10 @@ async function runTests() {
   const nehaAtt = await Attendance.findOne({ employeeId: nehaEmp._id, dateStr: satDateStr });
   const dubaiAtt = await Attendance.findOne({ employeeId: dubaiEmp._id, dateStr: satDateStr });
 
-  assert.notStrictEqual(nehaAtt, null, 'Kolkata employee at 15:00 IST (09:30 UTC) MUST be marked ABSENT');
-  assert.strictEqual(nehaAtt.status, 'ABSENT');
-  assert.strictEqual(dubaiAtt, null, 'Dubai employee at 13:30 GST (09:30 UTC) MUST NOT be marked ABSENT');
+  assert.strictEqual(nehaAtt, null, 'Timezone and position schedule must not generate attendance');
+  assert.strictEqual(dubaiAtt, null, 'Timezone and position schedule must not generate attendance');
 
-  console.log('✓ TEST 5 PASSED: Multi-timezone shift-end isolation verified 100%.\n');
+  console.log('✓ TEST 5 PASSED: Timezone configuration does not drive attendance generation.\n');
 
   // ─── TEST 6: Automatic Absence Scheduler Empty Call Regression Test ───
   console.log('--- Test Set 6: Scheduler Empty Call hospitalId Regression ---');

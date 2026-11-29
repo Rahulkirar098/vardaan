@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Box,
+  Button,
   Chip,
   CircularProgress,
   IconButton,
@@ -40,7 +41,6 @@ import Modal from '../../components/Modal';
 import RequestRegularizationModal from '../../components/attendance/RequestRegularizationModal';
 import { UnifiedCalendar } from '../../components/calendar';
 import attendanceService from '../../services/attendance.service';
-import leaveService from '../../services/leave.service';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import { useSnackbar } from '../../theme/SnackbarProvider';
 
@@ -88,7 +88,6 @@ const AttendancePage = () => {
   const [workforceHistory, setWorkforceHistory] = useState([]);
   const [workforceSearch, setWorkforceSearch] = useState('');
   const [workforceDateFilter, setWorkforceDateFilter] = useState('');
-  const [myLeaves, setMyLeaves] = useState([]);
   const [myRegularizations, setMyRegularizations] = useState([]);
   const [workforceRegularizations, setWorkforceRegularizations] = useState([]);
   const [stats, setStats] = useState({ present: 0, halfDay: 0, absent: 0, workingDays: 0 });
@@ -115,27 +114,16 @@ const AttendancePage = () => {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [todayRes, myRes, statsRes, leavesRes, regRes] = await Promise.all([
+      const [todayRes, myRes, statsRes, regRes] = await Promise.all([
         attendanceService.getToday().catch(() => ({ data: null })),
         attendanceService.getMyAttendance().catch(() => ({ data: [] })),
         attendanceService.getAttendanceStats().catch(() => ({ data: { present: 0, halfDay: 0, absent: 0, workingDays: 0 } })),
-        leaveService.getMyLeaves().catch(() => ({ data: [] })),
         attendanceService.getMyRegularizations(),
       ]);
 
       setTodayAttendance(todayRes?.data || null);
       setMyHistory(Array.isArray(myRes?.data) ? myRes.data : []);
       setStats(statsRes?.data || { present: 0, halfDay: 0, absent: 0, workingDays: 0 });
-      const extractedLeaves = Array.isArray(leavesRes?.data?.leaves)
-        ? leavesRes.data.leaves
-        : Array.isArray(leavesRes?.data)
-        ? leavesRes.data
-        : Array.isArray(leavesRes?.leaves)
-        ? leavesRes.leaves
-        : Array.isArray(leavesRes)
-        ? leavesRes
-        : [];
-      setMyLeaves(extractedLeaves);
       setMyRegularizations(Array.isArray(regRes) ? regRes : []);
 
       if (canViewWorkforce) {
@@ -193,7 +181,7 @@ const AttendancePage = () => {
     }
   };
 
-  // Map calendar events: combine attendance + approved leaves
+  // Calendar events are derived only from attendance records.
   const combinedCalendarEvents = useMemo(() => {
     const events = [];
 
@@ -215,19 +203,10 @@ const AttendancePage = () => {
       });
     });
 
-    // Approved leaves
-    myLeaves.forEach((l) => {
-      if (l.status !== 'approved') return;
-      events.push({
-        ...l,
-        type: 'leave',
-      });
-    });
-
     return events;
-  }, [myHistory, myLeaves]);
+  }, [myHistory]);
 
-  // Selected date's attendance & leave information
+  // Selected date's attendance information
   const selectedDateAttendance = useMemo(() => {
     return myHistory.find((a) => a.dateStr === selectedDateStr) || null;
   }, [myHistory, selectedDateStr]);
@@ -273,17 +252,6 @@ const AttendancePage = () => {
       records: groupsMap.get(dateKey),
     }));
   }, [workforceHistory, workforceSearch, workforceDateFilter]);
-
-  const selectedDateLeave = useMemo(() => {
-    return (
-      myLeaves.find((l) => {
-        if (l.status !== 'approved') return false;
-        const start = typeof l.startDate === 'string' ? l.startDate.split('T')[0] : '';
-        const end = typeof l.endDate === 'string' ? l.endDate.split('T')[0] : start;
-        return selectedDateStr >= start && selectedDateStr <= end;
-      }) || null
-    );
-  }, [myLeaves, selectedDateStr]);
 
   // Table Columns
   const myColumns = [
@@ -760,35 +728,12 @@ const AttendancePage = () => {
             {(() => {
               const status = todayAttendance?.status;
               const isAbsent = status === 'ABSENT';
-              const isOnLeave = status === 'ON_LEAVE' || status === 'LEAVE';
-              const isWeeklyOff = status === 'WEEKLY_OFF' || todayAttendance?.isWeeklyOff;
               const hasCheckIn = Boolean(todayAttendance?.checkIn);
               const hasCheckOut = Boolean(todayAttendance?.checkOut);
 
-              if (isWeeklyOff) {
-                return (
-                  <Button
-                    variant="outlined"
-                    disabled
-                    sx={{
-                      textTransform: 'none',
-                      fontWeight: 700,
-                      fontSize: '0.9rem',
-                      px: 2.5,
-                      py: 1,
-                      borderRadius: '10px',
-                      borderColor: '#CBD5E1',
-                      color: '#475569',
-                      backgroundColor: '#F1F5F9',
-                      '&.Mui-disabled': { color: '#475569', borderColor: '#CBD5E1', backgroundColor: '#F1F5F9' },
-                    }}
-                  >
-                    Weekly Off
-                  </Button>
-                );
-              }
-
-              if (isAbsent || isOnLeave) {
+              // The check-in API rejects any existing attendance record, even
+              // legacy records without punch timestamps. Keep the UI aligned.
+              if (isAbsent || (todayAttendance && !hasCheckIn)) {
                 return null;
               }
 
@@ -1182,20 +1127,6 @@ const AttendancePage = () => {
                       </Box>
                     )}
 
-                    {/* Associated Leave info on this day if any */}
-                    {selectedDateLeave && (
-                      <Box sx={{ mt: 2, p: 2, borderRadius: '10px', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD' }}>
-                        <Typography variant="caption" sx={{ fontWeight: 700, color: '#0369A1', display: 'block' }}>
-                          Approved Leave Request
-                        </Typography>
-                        <Typography variant="body2" sx={{ color: '#0C4A6E', fontWeight: 600, mt: 0.25 }}>
-                          {selectedDateLeave.leaveType} ({selectedDateLeave.totalDays} {selectedDateLeave.totalDays === 1 ? 'Day' : 'Days'})
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#0369A1', mt: 0.25, display: 'block' }}>
-                          Reason: {selectedDateLeave.reason}
-                        </Typography>
-                      </Box>
-                    )}
                   </Box>
                 </Paper>
               </Box>

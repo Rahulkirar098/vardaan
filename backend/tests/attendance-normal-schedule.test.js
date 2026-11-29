@@ -236,7 +236,7 @@ const runTests = async () => {
         });
 
         // 15: Unauthorized HR cannot update schedule
-        const resUnauth = await request(`/api/positions/${hrPos._id}`, {
+        const resUnauth = await request(`/api/v1/positions/${hrPos._id}`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${hrTokenUnauth}` },
             body: {
@@ -247,7 +247,7 @@ const runTests = async () => {
         console.log("✓ TEST 15 PASSED: Unauthorized HR cannot modify position schedule.");
 
         // 16: Authorized HR can update schedule
-        const resAuth = await request(`/api/positions/${hrPos._id}`, {
+        const resAuth = await request(`/api/v1/positions/${hrPos._id}`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${hrTokenAuth}` },
             body: {
@@ -268,7 +268,7 @@ const runTests = async () => {
         console.log("✓ TEST 16 PASSED: Authorized HR can modify position schedule.");
 
         // 17: Admin can modify position schedule
-        const resAdmin = await request(`/api/positions/${payrollPos._id}`, {
+        const resAdmin = await request(`/api/v1/positions/${payrollPos._id}`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${adminToken}` },
             body: {
@@ -296,7 +296,7 @@ const runTests = async () => {
         console.log("✓ TEST 18 PASSED: Changing one position's schedule does not affect another.");
 
         // 19: Time format validation tests
-        const invalidTimeRes = await request(`/api/positions/${hrPos._id}`, {
+        const invalidTimeRes = await request(`/api/v1/positions/${hrPos._id}`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${adminToken}` },
             body: {
@@ -309,7 +309,7 @@ const runTests = async () => {
         });
         assert.strictEqual(invalidTimeRes.status, 400, "Invalid time format (25:00) must return 400 validation error");
 
-        const missingTimeRes = await request(`/api/positions/${hrPos._id}`, {
+        const missingTimeRes = await request(`/api/v1/positions/${hrPos._id}`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${adminToken}` },
             body: {
@@ -324,7 +324,7 @@ const runTests = async () => {
         console.log("✓ TEST 19 PASSED: Position schedule time validation (HH:mm format & required times) works as expected.");
 
         // 14: Cross-hospital schedule isolation
-        const resCrossHosp = await request(`/api/positions/${hrPos._id}`, {
+        const resCrossHosp = await request(`/api/v1/positions/${hrPos._id}`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${adminTokenB}` },
             body: {
@@ -354,7 +354,7 @@ const runTests = async () => {
         };
 
         // 1. Send PATCH request
-        const patchRes = await request(`/api/positions/${hrPos._id}`, {
+        const patchRes = await request(`/api/v1/positions/${hrPos._id}`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${adminToken}` },
             body: structuredPayload,
@@ -375,7 +375,7 @@ const runTests = async () => {
         assert.strictEqual(patchData.workSchedule.sunday.endTime, null, "Sunday endTime must be null");
 
         // 3. Perform GET /positions
-        const getRes = await request(`/api/positions`, {
+        const getRes = await request(`/api/v1/positions`, {
             method: "GET",
             headers: { Authorization: `Bearer ${adminToken}` },
         });
@@ -405,302 +405,75 @@ const runTests = async () => {
         console.log("✓ TEST 21 PASSED: Round-trip structured schedule persistence (Frontend -> PATCH -> DB -> GET) verified 100%.");
 
         // ---------------------------------------------------------------------
-        // TEST SET 2: Automatic Absence & Working Day Calculations
-        // ---------------------------------------------------------------------
-        console.log("\n--- Test Set 2: Attendance Expectations & Automatic Absence ---");
+        // TEST SET 2: Attendance is not generated from roster, schedules, or leave.
+        console.log("\n--- Test Set 2: Attendance module independence ---");
 
-        // Create Employee 1: Rahul (HR position, Mon-Sat)
-        const rahulUser = await User.create({
+        const now = new Date();
+        const targetDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        const targetDate = new Date(`${targetDateStr}T00:00:00.000Z`);
+        const independentUser = await User.create({
             hospitalId: hospitalA._id,
-            name: "Rahul HR",
-            email: `rahul_hr_${testTimestamp}@test.com`,
+            name: `Independent Attendance ${testTimestamp}`,
+            email: `attendance_independent_${testTimestamp}@test.com`,
             password: defaultPassword,
             role: "employee",
             status: "active",
+            modules: ["core", "hrms"],
         });
-
-        const rahulEmp = await Employee.create({
+        const independentEmployee = await Employee.create({
             hospitalId: hospitalA._id,
-            userId: rahulUser._id,
-            firstName: "Rahul",
-            lastName: "HR",
-            email: `rahul_hr_${testTimestamp}@test.com`,
-            employeeId: `EMP_HR_${testTimestamp}`,
+            userId: independentUser._id,
+            firstName: "Independent",
+            lastName: "Attendance",
+            email: independentUser.email,
+            employeeId: `EMP_IND_${String(testTimestamp).slice(-8)}`,
             positionId: hrPos._id,
-            dateOfJoining: new Date("2026-09-01"),
+            dateOfJoining: new Date("2020-01-01T00:00:00.000Z"),
             employmentStatus: "ACTIVE",
             createdBy: adminUser._id,
         });
-
-        // Create Employee 2: Priya (Payroll position, Mon-Fri)
-        const priyaUser = await User.create({
+        independentUser.employeeId = independentEmployee._id;
+        await independentUser.save();
+        const roster = await require("../src/models/roster.model").create({
             hospitalId: hospitalA._id,
-            name: "Priya Payroll",
-            email: `priya_payroll_${testTimestamp}@test.com`,
-            password: defaultPassword,
-            role: "employee",
-            status: "active",
-        });
-
-        const priyaEmp = await Employee.create({
-            hospitalId: hospitalA._id,
-            userId: priyaUser._id,
-            firstName: "Priya",
-            lastName: "Payroll",
-            email: `priya_payroll_${testTimestamp}@test.com`,
-            employeeId: `EMP_PAY_${testTimestamp}`,
-            positionId: payrollPos._id,
-            dateOfJoining: new Date("2026-09-01"),
-            employmentStatus: "ACTIVE",
+            title: `Attendance independence ${testTimestamp}`,
+            startDate: targetDate,
+            endDate: targetDate,
+            status: "PUBLISHED",
             createdBy: adminUser._id,
         });
-
-        // Dates for testing (past dates relative to current date 2026-10-03):
-        // 2026-09-28 is a Monday
-        // 2026-09-26 is a Saturday
-        // 2026-09-27 is a Sunday
-        const mondayStr = "2026-09-28";
-        const saturdayStr = "2026-09-26";
-        const sundayStr = "2026-09-27";
-
-        // TEST 2: HR Position on Monday -> Expected Working Day -> Automatic Absence creates ABSENT
-        await attendanceService.processAutomaticAbsence(hospitalA._id, new Date(mondayStr));
-        const rahulMondayAtt = await Attendance.findOne({ employeeId: rahulEmp._id, dateStr: mondayStr });
-        assert.strictEqual(rahulMondayAtt?.status, "ABSENT", "Rahul should be marked ABSENT on Monday (expected workday)");
-        console.log("✓ TEST 2 & 6 PASSED: HR Employee on Monday (expected workday) with no attendance is marked ABSENT.");
-
-        // TEST 3: HR Position on Sunday -> Non-working day -> NO ABSENT created
-        await attendanceService.processAutomaticAbsence(hospitalA._id, new Date(sundayStr));
-        const rahulSundayAtt = await Attendance.findOne({ employeeId: rahulEmp._id, dateStr: sundayStr });
-        assert.strictEqual(rahulSundayAtt, null, "Rahul should NOT have ABSENT record on Sunday (non-working day)");
-        console.log("✓ TEST 3 PASSED: HR Employee on Sunday (non-working day) does NOT get ABSENT.");
-
-        // TEST 4 & 5: Payroll Position on Saturday -> Non-working day -> NO ABSENT created
-        await attendanceService.processAutomaticAbsence(hospitalA._id, new Date(saturdayStr));
-        const priyaSaturdayAtt = await Attendance.findOne({ employeeId: priyaEmp._id, dateStr: saturdayStr });
-        assert.strictEqual(priyaSaturdayAtt, null, "Priya (Payroll) should NOT have ABSENT record on Saturday (non-working day)");
-
-        // But Rahul (HR) IS expected on Saturday -> Should get ABSENT
-        const rahulSaturdayAtt = await Attendance.findOne({ employeeId: rahulEmp._id, dateStr: saturdayStr });
-        assert.strictEqual(rahulSaturdayAtt?.status, "ABSENT", "Rahul (HR) SHOULD have ABSENT record on Saturday");
-        console.log("✓ TEST 4 & 5 PASSED: Payroll Employee on Saturday gets no ABSENT; HR Employee on Saturday gets ABSENT.");
-
-        // TEST 7: Expected workday + PRESENT -> preserve PRESENT
-        const tuesdayStr = "2026-09-29";
-        await Attendance.create({
+        const rosterAssignment = await require("../src/models/rosterAssignment.model").create({
             hospitalId: hospitalA._id,
-            userId: rahulUser._id,
-            employeeId: rahulEmp._id,
-            dateStr: tuesdayStr,
-            date: new Date(`${tuesdayStr}T00:00:00.000Z`),
-            checkIn: new Date("2026-09-29T09:00:00Z"),
-            status: "PRESENT",
-        });
-        await attendanceService.processAutomaticAbsence(hospitalA._id, new Date(tuesdayStr));
-        const rahulTuesdayAtt = await Attendance.findOne({ employeeId: rahulEmp._id, dateStr: tuesdayStr });
-        assert.strictEqual(rahulTuesdayAtt?.status, "PRESENT", "Existing PRESENT status must be preserved");
-        console.log("✓ TEST 7 PASSED: Existing PRESENT status is preserved.");
-
-        // TEST 8, 9, 10: Approved vs Pending vs Rejected Leave Integration
-        const wednesdayStr = "2026-09-30";
-        const thursdayStr = "2026-10-01";
-        const fridayStr = "2026-10-02";
-
-        // Rahul has APPROVED leave on Wednesday (2026-09-30)
-        await Leave.create({
-            hospitalId: hospitalA._id,
-            employeeId: rahulEmp._id,
-            leaveType: "CASUAL",
-            startDate: new Date(wednesdayStr),
-            endDate: new Date(wednesdayStr),
-            totalDays: 1,
-            reason: "Vacation",
-            status: "approved",
-            appliedBy: rahulUser._id,
-        });
-
-        // Rahul has PENDING leave on Thursday (2026-10-01)
-        await Leave.create({
-            hospitalId: hospitalA._id,
-            employeeId: rahulEmp._id,
-            leaveType: "CASUAL",
-            startDate: new Date(thursdayStr),
-            endDate: new Date(thursdayStr),
-            totalDays: 1,
-            reason: "Personal",
-            status: "pending",
-            appliedBy: rahulUser._id,
-        });
-
-        // Rahul has REJECTED leave on Friday (2026-10-02)
-        await Leave.create({
-            hospitalId: hospitalA._id,
-            employeeId: rahulEmp._id,
-            leaveType: "CASUAL",
-            startDate: new Date(fridayStr),
-            endDate: new Date(fridayStr),
-            totalDays: 1,
-            reason: "Rejected request",
-            status: "rejected",
-            appliedBy: rahulUser._id,
-        });
-
-        // Process automatic absence for Wed, Thu, Fri
-        await attendanceService.processAutomaticAbsence(hospitalA._id, new Date(wednesdayStr));
-        await attendanceService.processAutomaticAbsence(hospitalA._id, new Date(thursdayStr));
-        await attendanceService.processAutomaticAbsence(hospitalA._id, new Date(fridayStr));
-
-        const wedAtt = await Attendance.findOne({ employeeId: rahulEmp._id, dateStr: wednesdayStr });
-        const thuAtt = await Attendance.findOne({ employeeId: rahulEmp._id, dateStr: thursdayStr });
-        const friAtt = await Attendance.findOne({ employeeId: rahulEmp._id, dateStr: fridayStr });
-
-        assert.strictEqual(wedAtt, null, "Approved leave on Wednesday must prevent ABSENT record creation");
-        assert.strictEqual(thuAtt?.status, "ABSENT", "Pending leave on Thursday must NOT prevent ABSENT");
-        assert.strictEqual(friAtt?.status, "ABSENT", "Rejected leave on Friday must NOT prevent ABSENT");
-        console.log("✓ TEST 8, 9, 10 PASSED: Approved leave prevents ABSENT; Pending/Rejected leave does not prevent ABSENT.");
-
-        // TEST 11: Joining Date protection (Employee joins on 2 Oct -> 1 Oct must not become ABSENT)
-        const lateJoinerUser = await User.create({
-            hospitalId: hospitalA._id,
-            name: "Late Joiner",
-            email: `late_${testTimestamp}@test.com`,
-            password: defaultPassword,
-            role: "employee",
-            status: "active",
-        });
-        const lateJoinerEmp = await Employee.create({
-            hospitalId: hospitalA._id,
-            userId: lateJoinerUser._id,
-            firstName: "Late",
-            lastName: "Joiner",
-            email: `late_${testTimestamp}@test.com`,
-            employeeId: `EMP_LATE_${testTimestamp}`,
-            positionId: hrPos._id,
-            dateOfJoining: new Date("2026-10-02"), // Joins Oct 2
-            employmentStatus: "ACTIVE",
+            rosterId: roster._id,
+            employeeId: independentEmployee._id,
+            date: targetDate,
+            shiftTitle: "Morning",
+            startTime: "08:00",
+            endTime: "16:00",
+            dutyArea: "Ward",
             createdBy: adminUser._id,
         });
-
-        const oct1Str = "2026-10-01"; // Thursday (working day for HR)
-        await attendanceService.processAutomaticAbsence(hospitalA._id, new Date(oct1Str));
-        const lateJoinerOct1Att = await Attendance.findOne({ employeeId: lateJoinerEmp._id, dateStr: oct1Str });
-        assert.strictEqual(lateJoinerOct1Att, null, "Date before employee dateOfJoining must NOT get ABSENT");
-        console.log("✓ TEST 11 PASSED: Date before employee dateOfJoining is protected from ABSENT.");
-
-        // TEST 12: Leaving Date protection (Employee leaves on 25 Sep -> 28 Sep (Mon) must not become ABSENT)
-        const exitedUser = await User.create({
-            hospitalId: hospitalA._id,
-            name: "Exited Emp",
-            email: `exit_${testTimestamp}@test.com`,
-            password: defaultPassword,
-            role: "employee",
-            status: "inactive",
-        });
-        const exitedEmp = await Employee.create({
-            hospitalId: hospitalA._id,
-            userId: exitedUser._id,
-            firstName: "Exited",
-            lastName: "Emp",
-            email: `exit_${testTimestamp}@test.com`,
-            employeeId: `EMP_EXIT_${testTimestamp}`,
-            positionId: hrPos._id,
-            dateOfJoining: new Date("2026-01-01"),
-            lastWorkingDay: new Date("2026-09-25"), // Exits Sep 25
-            employmentStatus: "INACTIVE",
-            createdBy: adminUser._id,
+        const approvedLeave = await Leave.create({
+            hospitalId: hospitalA._id, employeeId: independentEmployee._id, leaveType: "CASUAL",
+            startDate: targetDate, endDate: targetDate, totalDays: 1, status: "approved",
+            reason: "Independent leave record", appliedBy: independentUser._id,
         });
 
-        const sep28Str = "2026-09-28"; // Monday (working day for HR)
-        await attendanceService.processAutomaticAbsence(hospitalA._id, new Date(sep28Str));
-        const exitedSep28Att = await Attendance.findOne({ employeeId: exitedEmp._id, dateStr: sep28Str });
-        assert.strictEqual(exitedSep28Att, null, "Date after employee lastWorkingDay must NOT get ABSENT");
-        console.log("✓ TEST 12 PASSED: Date after employee lastWorkingDay is protected from ABSENT.");
-
-        // TEST 13: Roster-based employee (rosterEligible = true) is ignored by normal employment schedule
-        const nurseUser = await User.create({
-            hospitalId: hospitalA._id,
-            name: "Staff Nurse User",
-            email: `nurse_${testTimestamp}@test.com`,
-            password: defaultPassword,
-            role: "employee",
-            status: "active",
+        const generated = await attendanceService.processAutomaticAbsence({
+            hospitalId: hospitalA._id, dateStr: targetDateStr,
         });
-        const nurseEmp = await Employee.create({
-            hospitalId: hospitalA._id,
-            userId: nurseUser._id,
-            firstName: "Staff",
-            lastName: "Nurse",
-            email: `nurse_${testTimestamp}@test.com`,
-            employeeId: `EMP_NURSE_${testTimestamp}`,
-            positionId: nursePos._id, // rosterEligible = true
-            dateOfJoining: new Date("2026-09-01"),
-            employmentStatus: "ACTIVE",
-            createdBy: adminUser._id,
+        assert.deepStrictEqual(generated, []);
+        assert.strictEqual(await Attendance.countDocuments({ hospitalId: hospitalA._id, dateStr: targetDateStr }), 0);
+        assert.ok(await require("../src/models/rosterAssignment.model").findById(rosterAssignment._id));
+        assert.ok(await Leave.findById(approvedLeave._id));
+        const missingPunch = await attendanceService.getTodayAttendance({
+            hospitalId: hospitalA._id, employeeId: independentEmployee._id, dateStr: targetDateStr,
         });
-
-        // TEST 20: Overnight Shift Cutoff (22:00 -> 06:00 next day)
-        const nightGuardPos = await Position.create({
-            hospitalId: hospitalA._id,
-            name: `Night Security Guard ${testTimestamp}`,
-            rosterEligible: false,
-            workSchedule: {
-                monday: { workingDay: true, startTime: "22:00", endTime: "06:00" },
-                tuesday: { workingDay: true, startTime: "22:00", endTime: "06:00" },
-                wednesday: { workingDay: true, startTime: "22:00", endTime: "06:00" },
-                thursday: { workingDay: true, startTime: "22:00", endTime: "06:00" },
-                friday: { workingDay: true, startTime: "22:00", endTime: "06:00" },
-                saturday: { workingDay: false, startTime: null, endTime: null },
-                sunday: { workingDay: false, startTime: null, endTime: null },
-            },
-        });
-
-        const nightGuardUser = await User.create({
-            hospitalId: hospitalA._id,
-            name: "Night Guard User",
-            email: `guard_${testTimestamp}@test.com`,
-            password: defaultPassword,
-            role: "employee",
-            status: "active",
-        });
-
-        const nightGuardEmp = await Employee.create({
-            hospitalId: hospitalA._id,
-            userId: nightGuardUser._id,
-            firstName: "Night",
-            lastName: "Guard",
-            email: `guard_${testTimestamp}@test.com`,
-            employeeId: `EMP_GUARD_${testTimestamp}`,
-            positionId: nightGuardPos._id,
-            dateOfJoining: new Date("2026-09-01"),
-            employmentStatus: "ACTIVE",
-            createdBy: adminUser._id,
-        });
-
-        // 2026-09-28 is a Monday. Shift starts 22:00 Sep 28 and ends 06:00 Sep 29.
-        // If automatic absence runs at 2026-09-29 03:00 local time (before 06:00 shift end), guard should NOT be marked ABSENT yet.
-        const { parseHospitalTimeToDate } = require("../src/utils/timezone.utils");
-        const at0300Local = parseHospitalTimeToDate("03:00", "2026-09-29", "Asia/Kolkata");
-        await attendanceService.processAutomaticAbsence(
-            hospitalA._id,
-            new Date("2026-09-28"),
-            at0300Local
-        );
-        const guardBeforeEndAtt = await Attendance.findOne({ employeeId: nightGuardEmp._id, dateStr: "2026-09-28" });
-        assert.strictEqual(guardBeforeEndAtt, null, "Overnight shift before end time (06:00) should NOT create ABSENT");
-
-        // If automatic absence runs at 2026-09-29 07:00 local time (after 06:00 shift end), guard SHOULD be marked ABSENT.
-        const at0700Local = parseHospitalTimeToDate("07:00", "2026-09-29", "Asia/Kolkata");
-        await attendanceService.processAutomaticAbsence(
-            hospitalA._id,
-            new Date("2026-09-28"),
-            at0700Local
-        );
-        const guardAfterEndAtt = await Attendance.findOne({ employeeId: nightGuardEmp._id, dateStr: "2026-09-28" });
-        assert.strictEqual(guardAfterEndAtt?.status, "ABSENT", "Overnight shift after end time (06:00 next day) SHOULD create ABSENT");
-        console.log("✓ TEST 20 PASSED: Overnight shift cutoff (22:00 -> 06:00) correctly evaluated across midnight.");
+        assert.strictEqual(missingPunch, null, "Roster/schedule/leave state must not synthesize attendance");
+        console.log("✓ Attendance reads and legacy absence entry point create no records from roster, schedule, or leave data.");
 
         console.log("\n==================================================================");
-        console.log("=== ALL 20 NORMAL EMPLOYMENT ATTENDANCE SCHEDULING TESTS PASSED ===");
+        console.log("=== ATTENDANCE INDEPENDENCE TESTS PASSED ===");
         console.log("==================================================================\n");
 
     } catch (err) {

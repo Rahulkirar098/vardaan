@@ -116,9 +116,60 @@ const runTests = async () => {
     try {
         await setupTestEnvironment();
 
+        await test("Canonical mounts resolve and retain authentication", async () => {
+            const canonicalPaths = [
+                "/api/v1/auth/me",
+                "/api/v1/hospitals/me",
+                "/api/v1/hospitals/not-a-hospital-id/floors",
+                "/api/v1/super-admin/hospitals",
+                "/api/v1/modules",
+                "/api/v1/hrms/leaves/my",
+                "/api/v1/hrms/attendance/today",
+                "/api/v1/hrms/rosters/my-roster",
+                "/api/v1/hrms/roster-templates",
+                "/api/v1/hrms/employees",
+                "/api/v1/positions",
+                "/api/v1/access-management/users",
+            ];
+
+            for (const path of canonicalPaths) {
+                const res = await apiRequest(path);
+                assert.strictEqual(res.status, 401, `${path} should resolve and require authentication`);
+            }
+        });
+
+        await test("Noncanonical and legacy API mounts return 404", async () => {
+            const removedPaths = [
+                "/api/auth/me",
+                "/api/hospitals/me",
+                "/api/super-admin/hospitals",
+                "/api/modules",
+                "/api/hrms/leaves/my",
+                "/api/v1/leaves/my",
+                "/api/leaves/my",
+                "/api/hrms/attendance/today",
+                "/api/v1/attendance/today",
+                "/api/attendance/today",
+                "/api/rosters/my-roster",
+                "/api/v1/rosters/my-roster",
+                "/api/hrms/rosters/my-roster",
+                "/api/roster-templates",
+                "/api/v1/roster-templates",
+                "/api/hrms/roster-templates",
+                "/api/hrms/employees",
+                "/api/positions",
+                "/api/access-management/users",
+            ];
+
+            for (const path of removedPaths) {
+                const res = await apiRequest(path);
+                assert.strictEqual(res.status, 404, `${path} must not be mounted`);
+            }
+        });
+
         // 1. Profile Retrieval (Me)
-        await test("TEST 1: GET /api/auth/me returns authenticated profile", async () => {
-            const res = await apiRequest("/api/auth/me", {
+        await test("TEST 1: GET /api/v1/auth/me returns authenticated profile", async () => {
+            const res = await apiRequest("/api/v1/auth/me", {
                 headers: { Authorization: `Bearer ${tokenAdmin}` },
             });
             assert.strictEqual(res.status, 200);
@@ -128,8 +179,8 @@ const runTests = async () => {
         });
 
         // 2. Profile Update (Name and Phone)
-        await test("TEST 2: PATCH /api/auth/profile updates user profile", async () => {
-            const res = await apiRequest("/api/auth/profile", {
+        await test("TEST 2: PATCH /api/v1/auth/profile updates user profile", async () => {
+            const res = await apiRequest("/api/v1/auth/profile", {
                 method: "PATCH",
                 headers: { Authorization: `Bearer ${tokenAdmin}` },
                 body: {
@@ -144,8 +195,8 @@ const runTests = async () => {
         });
 
         // 3. Profile Update Validation (Empty Name)
-        await test("TEST 3: PATCH /api/auth/profile rejects empty name with 400", async () => {
-            const res = await apiRequest("/api/auth/profile", {
+        await test("TEST 3: PATCH /api/v1/auth/profile rejects empty name with 400", async () => {
+            const res = await apiRequest("/api/v1/auth/profile", {
                 method: "PATCH",
                 headers: { Authorization: `Bearer ${tokenAdmin}` },
                 body: {
@@ -157,8 +208,8 @@ const runTests = async () => {
         });
 
         // 4. Password Change - Incorrect Current Password
-        await test("TEST 4: POST /api/auth/change-password fails if current password is wrong", async () => {
-            const res = await apiRequest("/api/auth/change-password", {
+        await test("TEST 4: POST /api/v1/auth/change-password fails if current password is wrong", async () => {
+            const res = await apiRequest("/api/v1/auth/change-password", {
                 method: "POST",
                 headers: { Authorization: `Bearer ${tokenAdmin}` },
                 body: {
@@ -172,8 +223,8 @@ const runTests = async () => {
         });
 
         // 5. Password Change - Short New Password (< 6 chars)
-        await test("TEST 5: POST /api/auth/change-password rejects new password < 6 chars", async () => {
-            const res = await apiRequest("/api/auth/change-password", {
+        await test("TEST 5: POST /api/v1/auth/change-password rejects new password < 6 chars", async () => {
+            const res = await apiRequest("/api/v1/auth/change-password", {
                 method: "POST",
                 headers: { Authorization: `Bearer ${tokenAdmin}` },
                 body: {
@@ -187,8 +238,8 @@ const runTests = async () => {
         });
 
         // 6. Password Change - Successful
-        await test("TEST 6: POST /api/auth/change-password successfully updates password", async () => {
-            const res = await apiRequest("/api/auth/change-password", {
+        await test("TEST 6: POST /api/v1/auth/change-password successfully updates password", async () => {
+            const res = await apiRequest("/api/v1/auth/change-password", {
                 method: "POST",
                 headers: { Authorization: `Bearer ${tokenAdmin}` },
                 body: {
@@ -203,7 +254,7 @@ const runTests = async () => {
 
         // 7. Login with New Password
         await test("TEST 7: User can log in with new password", async () => {
-            const res = await apiRequest("/api/auth/login", {
+            const res = await apiRequest("/api/v1/auth/login", {
                 method: "POST",
                 body: {
                     email: adminUser.email,

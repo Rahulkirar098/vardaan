@@ -115,15 +115,6 @@ export default function RosterManagementPage() {
   const [activeRosterDate, setActiveRosterDate] = useState("");
   const [userSelectedRosterId, setUserSelectedRosterId] = useState(null);
 
-  // Leave Conflict Confirmation Dialog
-  const [leaveConflictPrompt, setLeaveConflictPrompt] = useState({
-    open: false,
-    employeeName: "",
-    conflictingDates: [],
-    allDatesBlocked: false,
-    onContinue: null,
-  });
-
   // Roster Builder Modal (Create/Edit)
   const [rosterModalOpen, setRosterModalOpen] = useState(false);
   const [editingRoster, setEditingRoster] = useState(null);
@@ -233,7 +224,6 @@ export default function RosterManagementPage() {
     endDate: "",
   });
   const [selectedShiftColumnIds, setSelectedShiftColumnIds] = useState([]);
-  const [leaveWarning, setLeaveWarning] = useState(null);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [conflictPrompt, setConflictPrompt] = useState({
     open: false,
@@ -774,7 +764,6 @@ export default function RosterManagementPage() {
         ? getTodayDateStr(activeRoster.endDate)
         : activeRosterDate,
     });
-    setLeaveWarning(null);
     setAssignmentModalOpen(true);
   };
 
@@ -815,14 +804,10 @@ export default function RosterManagementPage() {
       dutyArea: ass.dutyArea,
       notes: ass.notes || "",
     });
-    setLeaveWarning(null);
     setAssignmentModalOpen(true);
   };
 
-  const handleSaveAssignment = async (
-    overwriteConflicts = false,
-    skipLeaveCheck = false,
-  ) => {
+  const handleSaveAssignment = async (overwriteConflicts = false) => {
     if (!assignmentForm.employeeId) {
       showToast("Please select an employee", "warning");
       return;
@@ -909,30 +894,6 @@ export default function RosterManagementPage() {
             });
           } else if (
             err.response?.status === 409 &&
-            (err.response?.data?.code === "LEAVE_CONFLICT" ||
-              err.response?.data?.details?.approvedLeaveConflicts)
-          ) {
-            const details = err.response.data.details || {};
-            const blockedDates =
-              details.approvedLeaveConflicts ||
-              (details.blockedDate
-                ? [{ date: details.blockedDate, leaveType: details.leaveType }]
-                : []);
-            const selectedEmp = activeEmployees.find(
-              (e) => String(e._id) === String(assignmentForm.employeeId),
-            );
-            setAssignmentModalOpen(false);
-            setLeaveConflictPrompt({
-              open: true,
-              employeeName: selectedEmp
-                ? `${selectedEmp.firstName} ${selectedEmp.lastName}`
-                : details.employeeName || "This employee",
-              conflictingDates: blockedDates,
-              allDatesBlocked: true,
-              onContinue: null,
-            });
-          } else if (
-            err.response?.status === 409 &&
             (err.response?.data?.code === "SHIFT_OVERLAP" ||
               err.response?.data?.code === "DUPLICATE_ASSIGNMENT" ||
               err.response?.data?.code === "BUSINESS_CONFLICT" ||
@@ -963,68 +924,6 @@ export default function RosterManagementPage() {
         await saveProc();
       }
     };
-
-    // Pre-check leave conflicts using authoritative backend check
-    if (!skipLeaveCheck) {
-      try {
-        setLoading(true);
-        const isRange =
-          assignmentMode === "range" && !assignmentTarget.editingAssignment;
-        const rawStart = isRange
-          ? rangeForm.startDate
-          : assignmentForm.date || activeRoster?.startDate;
-        const rawEnd = isRange
-          ? rangeForm.endDate
-          : assignmentForm.date || activeRoster?.startDate;
-        const startDate = rawStart ? getTodayDateStr(rawStart) : "";
-        const endDate = rawEnd ? getTodayDateStr(rawEnd) : "";
-
-        if (startDate && endDate) {
-          const checkRes = await rosterService.checkLeaveConflicts(
-            activeRoster._id,
-            {
-              employeeId: assignmentForm.employeeId,
-              startDate,
-              endDate,
-            },
-          );
-
-          const hasConflict =
-            checkRes?.hasConflict || checkRes?.data?.hasConflict;
-          if (hasConflict) {
-            const conflictingDates =
-              checkRes?.conflictingDates ||
-              checkRes?.data?.conflictingDates ||
-              [];
-            const allDatesBlocked =
-              checkRes?.allDatesBlocked ??
-              checkRes?.data?.allDatesBlocked ??
-              false;
-            const selectedEmp = activeEmployees.find(
-              (e) => String(e._id) === String(assignmentForm.employeeId),
-            );
-            const empName = selectedEmp
-              ? `${selectedEmp.firstName} ${selectedEmp.lastName}`
-              : checkRes?.employeeName || "This employee";
-
-            setAssignmentModalOpen(false);
-            setLeaveConflictPrompt({
-              open: true,
-              employeeName: empName,
-              conflictingDates,
-              allDatesBlocked,
-              onContinue: () => handleSaveAssignment(overwriteConflicts, true),
-            });
-            setLoading(false);
-            return;
-          }
-        }
-      } catch (checkErr) {
-        console.warn("Pre-assignment leave check warning:", checkErr);
-      } finally {
-        setLoading(false);
-      }
-    }
 
     await proceedWithSave();
   };
@@ -3375,7 +3274,7 @@ export default function RosterManagementPage() {
                         mt: 0.5,
                       }}
                     >
-                      Strict All-or-Nothing check: Any overlapping shift or approved leave conflict across the range will reject the entire batch (0 assignments saved).
+                      Strict All-or-Nothing check: Employment-date issues, duplicate assignments, or overlapping shifts reject the entire batch (0 assignments saved).
                     </Typography>
                   </Stack>
                 </Paper>
@@ -3518,165 +3417,6 @@ export default function RosterManagementPage() {
             onClick={() => handleSaveAssignment(true)}
           >
             Overwrite Existing
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* LEAVE CONFLICT CONFIRMATION MODAL */}
-      <Dialog
-        open={leaveConflictPrompt.open}
-        onClose={() => {
-          setLeaveConflictPrompt((prev) => ({
-            ...prev,
-            open: false,
-            onContinue: null,
-          }));
-          setAssignmentModalOpen(true);
-        }}
-        maxWidth="xs"
-        fullWidth
-        slotProps={{
-          backdrop: {
-            onClick: () => {
-              setLeaveConflictPrompt((prev) => ({
-                ...prev,
-                open: false,
-                onContinue: null,
-              }));
-              setAssignmentModalOpen(true);
-            },
-          },
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            setLeaveConflictPrompt((prev) => ({
-              ...prev,
-              open: false,
-              onContinue: null,
-            }));
-            setAssignmentModalOpen(true);
-          }
-        }}
-        PaperProps={{
-          sx: { borderRadius: "16px", p: 1 },
-        }}
-      >
-        <DialogTitle
-          sx={{
-            fontWeight: 800,
-            color: "#92400E",
-            display: "flex",
-            alignItems: "center",
-            gap: 1.5,
-            pb: 1,
-          }}
-        >
-          <Box
-            sx={{
-              width: 32,
-              height: 32,
-              borderRadius: "8px",
-              backgroundColor: "#FEF3C7",
-              color: "#D97706",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <WarningAmberRounded fontSize="small" />
-          </Box>
-          Leave Conflict
-        </DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <Typography
-              variant="body2"
-              sx={{ color: "#1E293B", fontWeight: 600 }}
-            >
-              {leaveConflictPrompt.employeeName} is on leave on the following{" "}
-              {leaveConflictPrompt.conflictingDates.length === 1
-                ? "date"
-                : "dates"}
-              :
-            </Typography>
-
-            <Paper
-              variant="outlined"
-              sx={{
-                p: 2,
-                maxHeight: 180,
-                overflowY: "auto",
-                bgcolor: "#FFFBEB",
-                borderColor: "#FDE68A",
-              }}
-            >
-              <Stack spacing={0.75}>
-                {leaveConflictPrompt.conflictingDates?.map((item, i) => {
-                  const dateStr = typeof item === "string" ? item : item.date;
-                  const formatted = dateStr
-                    ? new Date(dateStr + "T12:00:00Z").toLocaleDateString(
-                        "en-GB",
-                        { day: "numeric", month: "long", year: "numeric" },
-                      )
-                    : dateStr;
-                  return (
-                    <Typography
-                      key={i}
-                      variant="body2"
-                      sx={{ color: "#92400E", fontWeight: 600 }}
-                    >
-                      • {formatted}{" "}
-                      {item.leaveType ? `(${item.leaveType})` : ""}
-                    </Typography>
-                  );
-                })}
-              </Stack>
-            </Paper>
-
-            <Typography variant="body2" sx={{ color: "#475569" }}>
-              {leaveConflictPrompt.allDatesBlocked
-                ? "All requested dates are approved leave dates. No duty assignments will be created."
-                : `Duty will not be assigned on ${leaveConflictPrompt.conflictingDates.length === 1 ? "the leave date" : "these leave dates"}. The duty will be assigned on the remaining available dates.`}
-            </Typography>
-          </Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5, pt: 1 }}>
-          <Button
-            variant="outlined"
-            color="inherit"
-            onClick={() => {
-              setLeaveConflictPrompt((prev) => ({
-                ...prev,
-                open: false,
-                onContinue: null,
-              }));
-              setAssignmentModalOpen(true);
-            }}
-            sx={{ textTransform: "none", borderRadius: "8px", fontWeight: 600 }}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={() => {
-              const action = leaveConflictPrompt.onContinue;
-              setLeaveConflictPrompt((prev) => ({
-                ...prev,
-                open: false,
-                onContinue: null,
-              }));
-              if (action) action();
-            }}
-            sx={{
-              textTransform: "none",
-              borderRadius: "8px",
-              fontWeight: 700,
-              px: 2.5,
-            }}
-          >
-            Continue
           </Button>
         </DialogActions>
       </Dialog>

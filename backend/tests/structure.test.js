@@ -567,7 +567,7 @@ const runTests = async () => {
 
         // TEST 14: Existing login still works
         await test("TEST 14: Existing login still works", async () => {
-            const res = await fetch(`${baseUrl}/api/auth/login`, {
+            const res = await fetch(`${baseUrl}/api/v1/auth/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -585,7 +585,7 @@ const runTests = async () => {
 
         // TEST 15: Existing dashboard still works
         await test("TEST 15: Existing dashboard overview still works", async () => {
-            const res = await fetch(`${baseUrl}/api/hospitals/overview`, {
+            const res = await fetch(`${baseUrl}/api/v1/hospitals/overview`, {
                 headers: { Authorization: `Bearer ${tokenA}` },
             });
 
@@ -597,7 +597,7 @@ const runTests = async () => {
 
         // TEST 16: Existing Hospital functionality still works
         await test("TEST 16: Existing Hospital functionality still works", async () => {
-            const res = await fetch(`${baseUrl}/api/hospitals/me`, {
+            const res = await fetch(`${baseUrl}/api/v1/hospitals/me`, {
                 headers: { Authorization: `Bearer ${tokenA}` },
             });
 

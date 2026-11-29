@@ -355,7 +355,7 @@ const runTests = async () => {
         console.log("  ✓ 8. Admin can deactivate Employee");
 
         // 9. Deactivated Employee cannot log in
-        const a9 = await request("/api/auth/login", {
+        const a9 = await request("/api/v1/auth/login", {
             method: "POST",
             body: {
                 email: `nancy_${testTimestamp}@hospital.com`,
@@ -378,7 +378,7 @@ const runTests = async () => {
         console.log("  ✓ 10. Admin can reactivate Employee");
 
         // 11. Reactivated Employee uses the same Employee/User records & can log in
-        const a11 = await request("/api/auth/login", {
+        const a11 = await request("/api/v1/auth/login", {
             method: "POST",
             body: {
                 email: `nancy_${testTimestamp}@hospital.com`,
@@ -842,7 +842,7 @@ const runTests = async () => {
             headers: { Authorization: `Bearer ${adminAToken}` },
             body: { status: "INACTIVE" },
         });
-        const e34 = await request("/api/auth/login", {
+        const e34 = await request("/api/v1/auth/login", {
             method: "POST",
             body: {
                 email: `nancy_${testTimestamp}@hospital.com`,
@@ -872,7 +872,7 @@ const runTests = async () => {
         console.log("  ✓ 37. Reactivated Employee keeps same User ID");
 
         // 38. Reactivated Employee can log in again
-        const e38 = await request("/api/auth/login", {
+        const e38 = await request("/api/v1/auth/login", {
             method: "POST",
             body: {
                 email: `nancy_${testTimestamp}@hospital.com`,

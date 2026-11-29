@@ -3,8 +3,6 @@ const Roster = require("../models/roster.model");
 const RosterAssignment = require("../models/rosterAssignment.model");
 const RosterTemplate = require("../models/rosterTemplate.model");
 const Employee = require("../models/employee.model");
-const Leave = require("../models/leave.model");
-const Attendance = require("../models/attendance.model");
 
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 const { parseHospitalTimeToDate, getHospitalTodayDateStr } = require("../utils/timezone.utils");
@@ -35,13 +33,6 @@ const toCalendarDateStr = (dateInput) => {
     const d = new Date(dateInput);
     if (isNaN(d.getTime())) return "";
     return d.toISOString().split("T")[0];
-};
-
-const isLeaveConflictOnDate = (assignmentDate, leaveStartDate, leaveEndDate) => {
-    const assStr = toCalendarDateStr(assignmentDate);
-    const startStr = toCalendarDateStr(leaveStartDate);
-    const endStr = toCalendarDateStr(leaveEndDate);
-    return assStr >= startStr && assStr <= endStr;
 };
 
 const getCalendarBounds = (dateInput) => {
@@ -645,8 +636,6 @@ const addAssignment = async ({
     }
 
     const assignmentDate = new Date(date);
-    const { start: dateStart, end: dateEnd } = getCalendarBounds(assignmentDate);
-
     const rosterStart = new Date(roster.startDate);
     const rosterEnd = new Date(roster.endDate);
     rosterStart.setHours(0, 0, 0, 0);
@@ -698,39 +687,7 @@ const addAssignment = async ({
         }
     }
 
-    // 1. APPROVED Leave Check -> BLOCKS assignment completely (Priority over duplicate shift conflict)
-    const approvedLeaves = await Leave.find({
-        hospitalId,
-        employeeId: employee._id,
-        status: { $in: ["APPROVED", "approved"] },
-    }).lean();
-
-    const approvedLeave = approvedLeaves.find((l) =>
-        isLeaveConflictOnDate(assignmentDate, l.startDate, l.endDate)
-    );
-
-    if (approvedLeave) {
-        const empName = `${employee.firstName || ""} ${employee.lastName || ""}`.trim() || "Employee";
-        const fromFmt = approvedLeave.startDate.toISOString().split("T")[0];
-        const toFmt = approvedLeave.endDate.toISOString().split("T")[0];
-        const dateFmt = assignmentDate.toISOString().split("T")[0];
-        const err = new Error(
-            `${empName} has an approved leave from ${fromFmt} to ${toFmt} (${approvedLeave.leaveType}) and cannot be assigned on ${dateFmt}.`
-        );
-        err.code = "LEAVE_CONFLICT";
-        err.details = {
-            employeeId: employee._id,
-            employeeName: empName,
-            leaveId: approvedLeave._id,
-            leaveType: approvedLeave.leaveType,
-            startDate: approvedLeave.startDate,
-            endDate: approvedLeave.endDate,
-            blockedDate: assignmentDate,
-        };
-        throw err;
-    }
-
-    // 2. Check for exact duplicate shift and time overlap across neighbouring dates
+    // Check for exact duplicate shift and time overlap across neighbouring dates
     const targetDateStr = toCalendarDateStr(assignmentDate);
     const candidateInterval = getShiftIntervalUtc(targetDateStr, startTime, endTime, tz);
 
@@ -789,26 +746,6 @@ const addAssignment = async ({
         }
     }
 
-    // 2. PENDING Leave Check -> Non-blocking notification warning
-    const pendingLeave = await Leave.findOne({
-        hospitalId,
-        employeeId: employee._id,
-        status: { $in: ["PENDING", "pending"] },
-        startDate: { $lte: dateEnd },
-        endDate: { $gte: dateStart },
-    }).lean();
-
-    let leaveWarning = null;
-    if (pendingLeave) {
-        leaveWarning = {
-            hasLeave: true,
-            status: pendingLeave.status,
-            leaveType: pendingLeave.leaveType,
-            reason: pendingLeave.reason,
-            message: `Employee has ${pendingLeave.status} leave on this date (${pendingLeave.leaveType}).`,
-        };
-    }
-
     const assignment = await RosterAssignment.create({
         rosterId: roster._id,
         hospitalId,
@@ -837,7 +774,6 @@ const addAssignment = async ({
 
     return {
         assignment: populatedAssignment,
-        leaveWarning,
     };
 };
 
@@ -1097,22 +1033,6 @@ const addBulkRangeAssignments = async ({
         date: { $gte: searchStart, $lte: searchEnd },
     }).lean();
 
-    const approvedLeaves = await Leave.find({
-        hospitalId,
-        employeeId: employee._id,
-        status: { $in: ["APPROVED", "approved"] },
-        startDate: { $lte: searchEnd },
-        endDate: { $gte: searchStart },
-    }).lean();
-
-    const pendingLeaves = await Leave.find({
-        hospitalId,
-        employeeId: employee._id,
-        status: { $in: ["PENDING", "pending"] },
-        startDate: { $lte: searchEnd },
-        endDate: { $gte: searchStart },
-    }).lean();
-
     const isPhase2MultiShift = Array.isArray(shiftColumnIds) || Array.isArray(shifts) || resolvedShifts.length > 1 || allOrNothing === true;
 
     // ─── PHASE 2 MULTI-SHIFT & ALL-OR-NOTHING PATH ───────────────────────────
@@ -1129,23 +1049,6 @@ const addBulkRangeAssignments = async ({
                     type: "EMPLOYMENT_ENDED",
                     date: dateStr,
                     message: `${empName} is no longer employed on ${dateStr}.`,
-                });
-                continue;
-            }
-
-            // Check approved leave
-            const approvedOnDate = approvedLeaves.find((l) =>
-                isLeaveConflictOnDate(d, l.startDate, l.endDate)
-            );
-            if (approvedOnDate) {
-                const lStart = toCalendarDateStr(approvedOnDate.startDate);
-                const lEnd = toCalendarDateStr(approvedOnDate.endDate);
-                conflicts.push({
-                    type: "LEAVE_CONFLICT",
-                    date: dateStr,
-                    leaveType: approvedOnDate.leaveType,
-                    reason: approvedOnDate.reason,
-                    message: `${empName} has an approved leave from ${lStart} to ${lEnd} (${approvedOnDate.leaveType}) and cannot be assigned on ${dateStr}.`,
                 });
                 continue;
             }
@@ -1274,8 +1177,6 @@ const addBulkRangeAssignments = async ({
             createdCount: createdAssignments.length,
             createdAssignments: populatedCreatedAssignments,
             conflicts: [],
-            leaveWarnings: [],
-            approvedLeaveConflicts: [],
         };
     }
 
@@ -1287,8 +1188,7 @@ const addBulkRangeAssignments = async ({
     });
 
     const conflicts = [];
-    const leaveWarnings = [];
-    const approvedLeaveConflicts = [];
+    const employmentConflicts = [];
     const createdAssignments = [];
 
     if (!overwriteConflicts && existingAssignments.length === datesList.length && datesList.length > 0) {
@@ -1310,39 +1210,12 @@ const addBulkRangeAssignments = async ({
         const dateKey = d.toISOString().split("T")[0];
 
         if (!isEmployeeEmployedOnDate(employee, d, tz)) {
-            approvedLeaveConflicts.push({
+            employmentConflicts.push({
                 date: dateKey,
-                leaveType: "EMPLOYMENT_ENDED",
                 reason: "EMPLOYMENT_ENDED",
                 message: `Employee is no longer employed on ${dateKey}.`,
             });
             continue;
-        }
-
-        const approvedOnDate = approvedLeaves.find((l) =>
-            isLeaveConflictOnDate(d, l.startDate, l.endDate)
-        );
-        if (approvedOnDate) {
-            approvedLeaveConflicts.push({
-                date: dateKey,
-                leaveType: approvedOnDate.leaveType,
-                reason: approvedOnDate.reason,
-                message: `Employee has APPROVED leave on ${dateKey} (${approvedOnDate.leaveType}) and cannot be assigned.`,
-            });
-            continue;
-        }
-
-        const pendingOnDate = pendingLeaves.find((l) =>
-            isLeaveConflictOnDate(d, l.startDate, l.endDate)
-        );
-        if (pendingOnDate) {
-            leaveWarnings.push({
-                date: dateKey,
-                status: pendingOnDate.status,
-                leaveType: pendingOnDate.leaveType,
-                reason: pendingOnDate.reason,
-                message: `Employee has ${pendingOnDate.status} leave on ${dateKey} (${pendingOnDate.leaveType}).`,
-            });
         }
 
         const existing = existingMap.get(dateKey);
@@ -1381,16 +1254,16 @@ const addBulkRangeAssignments = async ({
         createdAssignments.push(newAss);
     }
 
-    if (createdAssignments.length === 0 && approvedLeaveConflicts.length > 0) {
-        const hasEmploymentEnded = approvedLeaveConflicts.some((c) => c.reason === "EMPLOYMENT_ENDED");
+    if (createdAssignments.length === 0 && employmentConflicts.length > 0) {
+        const hasEmploymentEnded = employmentConflicts.some((c) => c.reason === "EMPLOYMENT_ENDED");
         if (hasEmploymentEnded) {
-            const blockedDatesStr = approvedLeaveConflicts.map((c) => c.date).join(", ");
+            const blockedDatesStr = employmentConflicts.map((c) => c.date).join(", ");
             const err = new Error(`${empName} is no longer employed on the selected duty dates (${blockedDatesStr}).`);
             err.code = "EMPLOYMENT_ENDED";
             err.details = {
                 employeeId: employee._id,
                 employeeName: empName,
-                approvedLeaveConflicts,
+                conflicts: employmentConflicts,
             };
             throw err;
         }
@@ -1413,8 +1286,7 @@ const addBulkRangeAssignments = async ({
         createdCount: createdAssignments.length,
         createdAssignments: populatedCreatedAssignments,
         conflicts,
-        leaveWarnings,
-        approvedLeaveConflicts,
+        employmentConflicts,
     };
 };
 
@@ -1516,55 +1388,6 @@ const updateAssignment = async ({
         if (!matchingDutyArea) {
             const err = new Error("Selected duty area does not belong to this roster.");
             err.code = "VALIDATION_ERROR";
-            throw err;
-        }
-    }
-
-    const { start: dateStart, end: dateEnd } = getCalendarBounds(targetDate);
-
-    // APPROVED Leave Check for updateAssignment
-    const approvedLeavesUpdate = await Leave.find({
-        hospitalId,
-        employeeId: targetEmp._id,
-        status: { $in: ["APPROVED", "approved"] },
-    }).lean();
-
-    const approvedLeaveUpdate = approvedLeavesUpdate.find((l) =>
-        isLeaveConflictOnDate(targetDate, l.startDate, l.endDate)
-    );
-
-    if (approvedLeaveUpdate) {
-        const empName = `${targetEmp.firstName || ""} ${targetEmp.lastName || ""}`.trim() || "Employee";
-        const fromFmt = approvedLeaveUpdate.startDate.toISOString().split("T")[0];
-        const toFmt = approvedLeaveUpdate.endDate.toISOString().split("T")[0];
-        const dateFmt = targetDate.toISOString().split("T")[0];
-        const err = new Error(
-            `${empName} has an approved leave from ${fromFmt} to ${toFmt} (${approvedLeaveUpdate.leaveType}) and cannot be assigned on ${dateFmt}.`
-        );
-        err.code = "LEAVE_CONFLICT";
-        err.details = {
-            employeeId: targetEmp._id,
-            employeeName: empName,
-            leaveId: approvedLeaveUpdate._id,
-            leaveType: approvedLeaveUpdate.leaveType,
-            startDate: approvedLeaveUpdate.startDate,
-            endDate: approvedLeaveUpdate.endDate,
-            blockedDate: targetDate,
-        };
-        throw err;
-    }
-
-    // Check attendance protection
-    const attExists = await Attendance.findOne({ hospitalId, rosterAssignmentId: assignment._id }).lean();
-    if (attExists) {
-        const isChangingCore = (employeeId && String(employeeId) !== String(assignment.employeeId)) ||
-            (date && new Date(date).getTime() !== new Date(assignment.date).getTime()) ||
-            (startTime && String(startTime).trim() !== assignment.startTime) ||
-            (endTime && String(endTime).trim() !== assignment.endTime) ||
-            (columnId && String(columnId).trim() !== assignment.columnId);
-        if (isChangingCore) {
-            const err = new Error("Cannot update shift timing, employee, or date because attendance records already exist for this assignment.");
-            err.code = "BUSINESS_CONFLICT";
             throw err;
         }
     }
@@ -1699,14 +1522,6 @@ const deleteAssignment = async ({ assignmentId, hospitalId, userId, scope = "THI
         throw err;
     }
 
-    // Attendance protection check
-    const attExists = await Attendance.findOne({ hospitalId, rosterAssignmentId: assignment._id }).lean();
-    if (attExists) {
-        const err = new Error("Cannot delete assignment because attendance records already exist for this shift.");
-        err.code = "BUSINESS_CONFLICT";
-        throw err;
-    }
-
     if (normalizedScope === "FROM_DATE_TO_ROSTER_END" || normalizedScope === "ALL_APPLICABLE_DATES") {
         const deleteQuery = {
             rosterId: assignment.rosterId,
@@ -1824,88 +1639,6 @@ const getMyRoster = async ({ userId, hospitalId, employeeId: paramEmployeeId, ta
     }));
 };
 
-const checkLeaveConflicts = async ({ hospitalId, employeeId, startDate, endDate }) => {
-    if (!isValidObjectId(employeeId)) {
-        const err = new Error("Invalid employee ID.");
-        err.code = "VALIDATION_ERROR";
-        throw err;
-    }
-
-    const employee = await Employee.findOne({ _id: employeeId, hospitalId }).lean();
-    if (!employee) {
-        const err = new Error("Employee not found.");
-        err.code = "NOT_FOUND";
-        throw err;
-    }
-
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-        const err = new Error("Invalid start or end date.");
-        err.code = "VALIDATION_ERROR";
-        throw err;
-    }
-
-    if (start > end) {
-        const err = new Error("Start date must be less than or equal to end date.");
-        err.code = "VALIDATION_ERROR";
-        throw err;
-    }
-
-    const datesList = [];
-    const curr = new Date(start);
-    while (curr <= end) {
-        datesList.push(new Date(curr));
-        curr.setDate(curr.getDate() + 1);
-    }
-
-    const approvedLeaves = await Leave.find({
-        hospitalId,
-        employeeId: employee._id,
-        status: { $in: ["APPROVED", "approved"] },
-    }).lean();
-
-    const conflictingDates = [];
-    const { isEmployeeEmployedOnDate } = require("../utils/employment.utils");
-    const Hospital = require("../models/hospital.model");
-    const hospitalObj = await Hospital.findById(hospitalId).select("timezone").lean();
-    const tz = hospitalObj?.timezone || "Asia/Kolkata";
-
-    for (const d of datesList) {
-        const dateKey = toCalendarDateStr(d);
-
-        if (!isEmployeeEmployedOnDate(employee, d, tz)) {
-            conflictingDates.push({
-                date: dateKey,
-                leaveType: "EMPLOYMENT_ENDED",
-                reason: "EMPLOYMENT_ENDED",
-                message: `Employee is no longer employed on ${dateKey}.`,
-            });
-            continue;
-        }
-
-        const approvedOnDate = approvedLeaves.find((l) =>
-            isLeaveConflictOnDate(d, l.startDate, l.endDate)
-        );
-
-        if (approvedOnDate) {
-            conflictingDates.push({
-                date: dateKey,
-                leaveType: approvedOnDate.leaveType,
-                reason: approvedOnDate.reason || "Approved Leave",
-                message: `Employee has APPROVED leave on ${dateKey} (${approvedOnDate.leaveType}).`,
-            });
-        }
-    }
-
-    return {
-        hasConflict: conflictingDates.length > 0,
-        count: conflictingDates.length,
-        totalRequestedDates: datesList.length,
-        allDatesBlocked: conflictingDates.length === datesList.length && datesList.length > 0,
-        conflictingDates,
-    };
-};
 
 module.exports = {
     // Rosters
@@ -1926,7 +1659,6 @@ module.exports = {
     addBulkRangeAssignments,
     updateAssignment,
     deleteAssignment,
-    checkLeaveConflicts,
     // My Roster
     getMyRoster,
 };

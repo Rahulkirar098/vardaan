@@ -13,15 +13,16 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { ArrowForwardRounded, LocalHospitalRounded } from '@mui/icons-material';
+import { ArrowForwardRounded, LocalHospitalRounded, VisibilityRounded } from '@mui/icons-material';
 import superAdmin from '../../services/superAdmin.service';
 import auth from '../../services/auth.service';
 import AppLayout from '../../wrapper/AppLayout';
 import KPIGrid from '../../wrapper/KPIGrid';
-import { MainContentLoader, PageHeader, KPICard } from '../../components/common';
+import { AppButton, MainContentLoader, PageHeader, KPICard } from '../../components/common';
 import StatusBadge from '../../components/StatusBadge';
 import GlassCard from '../../components/GlassCard';
 import ErrorState from '../../components/ErrorState';
+import { getSuperAdminHospitalDetailsPath } from '../../utils/superAdminNavigation';
 
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -174,12 +175,14 @@ const SuperAdminDashboard = () => {
                               {h.createdAt ? new Date(h.createdAt).toLocaleDateString() : 'N/A'}
                             </TableCell>
                             <TableCell align="right">
-                              <Button
+                              <AppButton
                                 size="small"
-                                onClick={() => navigate('/super-admin/hospitals')}
+                                variant="secondary"
+                                startIcon={<VisibilityRounded fontSize="small" />}
+                                onClick={() => navigate(getSuperAdminHospitalDetailsPath(h))}
                               >
-                                Manage
-                              </Button>
+                                View
+                              </AppButton>
                             </TableCell>
                           </TableRow>
                         ))}

@@ -11,6 +11,9 @@ const Hospital = require("../src/models/hospital.model");
 const Position = require("../src/models/position.model");
 const Employee = require("../src/models/employee.model");
 const Leave = require("../src/models/leave.model");
+const Roster = require("../src/models/roster.model");
+const RosterAssignment = require("../src/models/rosterAssignment.model");
+const Attendance = require("../src/models/attendance.model");
 const { generateToken } = require("../src/utils/jwt");
 const { hashPassword } = require("../src/utils/password");
 const { PERMISSIONS } = require("../src/config/permissions");
@@ -192,6 +195,36 @@ const runTests = async () => {
         await staffUser.save();
         const staffToken = generateToken({ id: staffUser._id.toString(), role: "employee", hospitalId: hospitalA._id });
 
+        const independentRoster = await Roster.create({
+            hospitalId: hospitalA._id,
+            title: `Independent Modules ${testTimestamp}`,
+            startDate: new Date("2026-10-10T00:00:00.000Z"),
+            endDate: new Date("2026-10-12T23:59:59.999Z"),
+            status: "PUBLISHED",
+            createdBy: adminA._id,
+        });
+        const independentAssignment = await RosterAssignment.create({
+            hospitalId: hospitalA._id,
+            rosterId: independentRoster._id,
+            employeeId: staffEmployee._id,
+            date: new Date("2026-10-10T00:00:00.000Z"),
+            shiftTitle: "Morning",
+            startTime: "08:00",
+            endTime: "16:00",
+            dutyArea: "Ward",
+            createdBy: adminA._id,
+        });
+        const independentAttendance = await Attendance.create({
+            hospitalId: hospitalA._id,
+            employeeId: staffEmployee._id,
+            userId: staffUser._id,
+            dateStr: "2026-10-10",
+            date: new Date("2026-10-10T00:00:00.000Z"),
+            status: "PRESENT",
+            checkIn: new Date("2026-10-10T08:00:00.000Z"),
+            notes: "Existing punch record",
+        });
+
         // Inactive Employee in Hospital A
         const inactiveUser = await User.create({
             _id: inactiveUserId,
@@ -267,8 +300,11 @@ const runTests = async () => {
             assert.strictEqual(res.body.data.leave.totalDays, 3);
             assert.strictEqual(res.body.data.leave.status, "pending");
             assert.strictEqual(res.body.data.leave.leaveType, "CASUAL");
+            assert.strictEqual(await RosterAssignment.countDocuments({ _id: independentAssignment._id }), 1);
+            const attendanceAfterApply = await Attendance.findById(independentAttendance._id).lean();
+            assert.strictEqual(attendanceAfterApply.notes, "Existing punch record");
             leave1Id = res.body.data.leave._id;
-            console.log("  ✓ 1. Staff Employee applies for valid Casual Leave (totalDays calculated = 3)");
+            console.log("  ✓ 1. Leave application preserves overlapping roster assignment and attendance record");
         }
 
         // Test 2: Employee cannot apply for leave on behalf of another employee
@@ -446,6 +482,10 @@ const runTests = async () => {
             assert.strictEqual(res.status, 200, `Expected 200 OK: ${JSON.stringify(res.body)}`);
             assert.strictEqual(res.body.data.leave.status, "approved");
             assert(res.body.data.leave.approvedBy);
+            assert.strictEqual(await RosterAssignment.countDocuments({ _id: independentAssignment._id }), 1);
+            const attendanceAfterApproval = await Attendance.findById(independentAttendance._id).lean();
+            assert.strictEqual(attendanceAfterApproval.status, "PRESENT");
+            assert.strictEqual(attendanceAfterApproval.notes, "Existing punch record");
             console.log("  ✓ 11. Authorized HR Manager can approve other employee leave");
         }
 

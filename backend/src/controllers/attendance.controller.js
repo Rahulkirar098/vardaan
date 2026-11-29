@@ -254,7 +254,7 @@ const getAttendanceStats = async (req, res) => {
 
 /**
  * Submit Regularization Request
- * POST /api/v1/attendance/regularization
+ * POST /api/v1/hrms/attendance/regularization
  */
 const createRegularizationRequest = async (req, res) => {
   try {
@@ -307,7 +307,7 @@ const createRegularizationRequest = async (req, res) => {
 
 /**
  * Get My Regularization Requests
- * GET /api/v1/attendance/regularization/my
+ * GET /api/v1/hrms/attendance/regularization/my
  */
 const getMyRegularizationRequests = async (req, res) => {
   try {
@@ -350,7 +350,7 @@ const getMyRegularizationRequests = async (req, res) => {
 
 /**
  * Cancel Pending Regularization Request
- * PATCH /api/v1/attendance/regularization/:id/cancel
+ * PATCH /api/v1/hrms/attendance/regularization/:id/cancel
  */
 const cancelRegularizationRequest = async (req, res) => {
   try {
@@ -394,7 +394,7 @@ const cancelRegularizationRequest = async (req, res) => {
 
 /**
  * Get Hospital Regularization Requests (Management)
- * GET /api/v1/attendance/regularization
+ * GET /api/v1/hrms/attendance/regularization
  */
 const getHospitalRegularizationRequests = async (req, res) => {
   try {
@@ -432,7 +432,7 @@ const getHospitalRegularizationRequests = async (req, res) => {
 
 /**
  * Approve Regularization Request (Management)
- * PATCH /api/v1/attendance/regularization/:id/approve
+ * PATCH /api/v1/hrms/attendance/regularization/:id/approve
  */
 const approveRegularizationRequest = async (req, res) => {
   try {
@@ -468,7 +468,7 @@ const approveRegularizationRequest = async (req, res) => {
 
 /**
  * Reject Regularization Request (Management)
- * PATCH /api/v1/attendance/regularization/:id/reject
+ * PATCH /api/v1/hrms/attendance/regularization/:id/reject
  */
 const rejectRegularizationRequest = async (req, res) => {
   try {

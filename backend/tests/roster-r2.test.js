@@ -223,11 +223,7 @@ async function runTests() {
                 endDate: "2026-10-10",
             },
         });
-        assert.strictEqual(checkRes4.status, 200, "TC-R2-004: check-leave-conflicts status 200");
-        assert.strictEqual(checkRes4.body.hasConflict, true, "TC-R2-004: hasConflict is true");
-        assert.strictEqual(checkRes4.body.count, 1, "TC-R2-004: 1 conflicting date");
-        assert.strictEqual(checkRes4.body.conflictingDates[0].date, "2026-10-06");
-        console.log("  ✓ TC-R2-004: Approved leave on 6 Oct detected via pre-check API.");
+        assert.strictEqual(checkRes4.status, 404, "Leave conflict precheck endpoint is removed");
 
         // Bulk range save after user clicks Continue
         const rangeAssignRes = await request(`/api/v1/hrms/rosters/${currentRoster._id}/assignments/bulk-range`, {
@@ -245,10 +241,10 @@ async function runTests() {
             },
         });
         assert.strictEqual(rangeAssignRes.status, 201, "TC-R2-004: Bulk assignment status 201");
-        assert.strictEqual(rangeAssignRes.body.data.length, 9, "TC-R2-004: Exactly 9 non-leave dates assigned out of 10");
+        assert.strictEqual(rangeAssignRes.body.data.length, 10, "All 10 dates are assigned independent of leave status");
         const assignedDates4 = rangeAssignRes.body.data.map((a) => new Date(a.date).toISOString().split("T")[0]);
-        assert(!assignedDates4.includes("2026-10-06"), "6 Oct MUST NOT be assigned");
-        console.log("  ✓ TC-R2-004: Continue assigns 9 available dates and skips 6 Oct approved leave.");
+        assert(assignedDates4.includes("2026-10-06"), "6 Oct with approved leave remains assignable");
+        console.log("  ✓ Bulk roster assignments include approved leave dates.");
 
         // TC-R2-005: Cancel leave dialog
         const dbCountBeforeCancel = await RosterAssignment.countDocuments({ rosterId: currentRoster._id, employeeId: nurseEmp._id, shiftTitle: "Evening" });
@@ -277,9 +273,7 @@ async function runTests() {
                 endDate: "2026-10-13",
             },
         });
-        assert.strictEqual(checkRes6.status, 200);
-        assert.strictEqual(checkRes6.body.hasConflict, true);
-        assert.strictEqual(checkRes6.body.allDatesBlocked, true, "TC-R2-006: allDatesBlocked is true");
+        assert.strictEqual(checkRes6.status, 404, "Leave conflict precheck endpoint is removed");
 
         const rangeAllLeaveRes = await request(`/api/v1/hrms/rosters/${currentRoster._id}/assignments/bulk-range`, {
             method: "POST",
@@ -296,8 +290,8 @@ async function runTests() {
             },
         });
         assert.strictEqual(rangeAllLeaveRes.status, 201);
-        assert.strictEqual(rangeAllLeaveRes.body.data.length, 0, "TC-R2-006: Exactly 0 assignments created when leave covers entire range");
-        console.log("  ✓ TC-R2-006: Leave covering entire requested range produces 0 assignments.");
+        assert.strictEqual(rangeAllLeaveRes.body.data.length, 3, "Approved leave does not block the requested range");
+        console.log("  ✓ TC-R2-006: Range assignments succeed even when leave covers the whole range.");
 
         // TC-R2-007: No leave conflict
         const checkRes7 = await request(`/api/v1/hrms/rosters/${currentRoster._id}/check-leave-conflicts`, {
@@ -309,9 +303,7 @@ async function runTests() {
                 endDate: "2026-10-15",
             },
         });
-        assert.strictEqual(checkRes7.status, 200);
-        assert.strictEqual(checkRes7.body.hasConflict, false, "TC-R2-007: hasConflict is false when no leave exists");
-        console.log("  ✓ TC-R2-007: No leave conflict correctly reported for available dates.");
+        assert.strictEqual(checkRes7.status, 404, "Leave conflict precheck endpoint is removed");
 
         // TC-R2-008: Single-date assignment on leave
         const checkRes8 = await request(`/api/v1/hrms/rosters/${currentRoster._id}/check-leave-conflicts`, {
@@ -323,8 +315,7 @@ async function runTests() {
                 endDate: "2026-10-06",
             },
         });
-        assert.strictEqual(checkRes8.status, 200);
-        assert.strictEqual(checkRes8.body.hasConflict, true);
+        assert.strictEqual(checkRes8.status, 404, "Leave conflict precheck endpoint is removed");
 
         const singleOnLeaveRes = await request(`/api/v1/hrms/rosters/${currentRoster._id}/assignments`, {
             method: "POST",
@@ -339,9 +330,9 @@ async function runTests() {
                 dutyArea: "ICU",
             },
         });
-        assert.strictEqual(singleOnLeaveRes.status, 409, "TC-R2-008: Single date on approved leave returns 409 LEAVE_CONFLICT");
-        assert.strictEqual(singleOnLeaveRes.body.code, "LEAVE_CONFLICT");
-        console.log("  ✓ TC-R2-008: Single date assignment on approved leave date blocked with 409 LEAVE_CONFLICT.");
+        assert.strictEqual(singleOnLeaveRes.status, 409, "Existing assignment still rejects duplicate shift");
+        assert.strictEqual(singleOnLeaveRes.body.code, "DUPLICATE_ASSIGNMENT");
+        console.log("  ✓ Single assignment remains constrained by duplicate shift rules, not leave.");
 
         // ─── R2-04: LEAVE VS DUPLICATE CONFLICT PRIORITY (TC-R2-009) ───
         console.log("\n--- 3. R2-04: LEAVE VS DUPLICATE CONFLICT PRIORITY TESTS ---");
@@ -373,8 +364,8 @@ async function runTests() {
             },
         });
         assert.strictEqual(priorityRes.status, 409, "TC-R2-009: Status 409");
-        assert.strictEqual(priorityRes.body.code, "LEAVE_CONFLICT", "TC-R2-009: Approved Leave takes priority over duplicate shift error");
-        console.log("  ✓ TC-R2-009: Leave Conflict takes priority over duplicate shift error when both exist.");
+        assert.strictEqual(priorityRes.body.code, "DUPLICATE_ASSIGNMENT", "Duplicate shift validation remains active");
+        console.log("  ✓ TC-R2-009: Duplicate shift validation remains active on a leave date.");
 
         // ─── R2-05 & R2-06: PUBLISHED ROSTER INTEGRITY TESTS (TC-R2-010 to 014) ───
         console.log("\n--- 4. R2-05 & R2-06: PUBLISHED ROSTER INTEGRITY TESTS ---");

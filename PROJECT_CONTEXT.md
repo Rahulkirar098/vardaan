@@ -102,8 +102,8 @@ VARDAAN SaaS
 - **Multiple Active Rosters & Roster Switcher:** Multiple published rosters can coexist simultaneously in the same date range. The Current Roster UI provides a dropdown roster switcher enabling users to select and view any active roster.
 - **Populated Staff Contact Details:** Assignments populate staff name, email, and phone number (`phone`), providing direct contact visibility in roster duty cells and mobile-responsive views.
 - **My Roster (Current vs History):** Computes two independent datasets: Current/Upcoming (`assignment.date >= TODAY`) and Past Duty History (`assignment.date < TODAY`). Past history state does not restrict viewing current/upcoming duties.
-- **Delete Draft Roster:** Draft rosters can be permanently deleted by authorized managers (`roster.manage`) via `DELETE /api/v1/rosters/:id`.
-- **Roster History:** Published rosters past their end date move to **Roster History** (`GET /api/v1/rosters/history`). Historical rosters are strictly **read-only** (API rejects updates, deletion, or re-publishing with HTTP `409 Conflict`).
+- **Delete Draft Roster:** Draft rosters can be permanently deleted by authorized managers (`roster.manage`) via `DELETE /api/v1/hrms/rosters/:id`.
+- **Roster History:** Published rosters past their end date move to **Roster History** (`GET /api/v1/hrms/rosters/history`). Historical rosters are strictly **read-only** (API rejects updates, deletion, or re-publishing with HTTP `409 Conflict`).
 - **Single-Page Roster PDF Export:** Downloads an exact single-page summary PDF regardless of roster date range. Employees are deduplicated per Shift + Duty Area cell (no repeating daily entries), and unassigned cells remain empty without printing "No Staff Assigned".
 - **RosterAssignment:** Staff duty record (`rosterId`, `hospitalId`, `employeeId`, `date`, `columnId`, `shiftTitle`, `startTime`, `endTime`, `dutyArea`, `notes`). Identity links to `Employee` via `employeeId` without duplicating personal info.
 - **Duty Area:** Dynamic operational duty area rows (e.g. "General Ward Female + Male + Day Care", "NICU 2nd Floor", "PICU", "ICU 3rd Floor", "OT"). Does NOT depend on Floor/Room structure.
@@ -197,8 +197,8 @@ VARDAAN SaaS
   - `GET /api/v1/hrms/attendance/regularization` (Workforce regularization requests)
   - `PATCH /api/v1/hrms/attendance/regularization/:id/approve` & `PATCH /api/v1/hrms/attendance/regularization/:id/reject`
 - **Rosters & Templates:**
-  - `/api/v1/rosters/*` (List, Get, History, Create, Update Draft, Delete Draft, Publish, Review Comments, Assignments, Bulk Range Assignments, My Roster)
-  - `/api/v1/roster-templates/*` (List, Get, Create, Update, Duplicate, Activate/Deactivate, Delete)
+  - `/api/v1/hrms/rosters/*` (List, Get, History, Create, Update Draft, Delete Draft, Publish, Review Comments, Assignments, Bulk Range Assignments, My Roster)
+  - `/api/v1/hrms/roster-templates/*` (List, Get, Create, Update, Duplicate, Activate/Deactivate, Delete)
 - **Platform Modules & Super Admin:**
   - `/api/v1/modules/*` (Module Catalog & Access)
   - `/api/v1/super-admin/*` (Super admin platform administration, hospitals with optional pagination)

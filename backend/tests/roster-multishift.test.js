@@ -182,7 +182,7 @@ async function runMultiShiftTests() {
         nurse2Token = generateToken({ id: nurse2User._id, role: nurse2User.role, hospitalId: hospitalA._id, employeeId: nurse2Employee._id });
 
         // Create Roster A
-        const resRosterA = await makeRequest("/api/v1/rosters", {
+        const resRosterA = await makeRequest("/api/v1/hrms/rosters", {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -207,7 +207,7 @@ async function runMultiShiftTests() {
         const rosterAId = rosterA._id;
 
         // Publish Roster A
-        const resPub = await makeRequest(`/api/v1/rosters/${rosterAId}/publish`, {
+        const resPub = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/publish`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
         });
@@ -215,7 +215,7 @@ async function runMultiShiftTests() {
 
         console.log("--- TEST 1: Same nurse, same date, Morning + Evening (non-overlapping) ---");
         // Morning: 07:00 - 13:00 on 2026-11-25
-        const resMorn = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const resMorn = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -232,7 +232,7 @@ async function runMultiShiftTests() {
         const mornAssignId = resMorn.body.data._id;
 
         // Evening: 14:00 - 20:00 on 2026-11-25
-        const resEve = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const resEve = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -251,7 +251,7 @@ async function runMultiShiftTests() {
 
         console.log("\n--- TEST 2: Same nurse, same date, Morning + Evening + Night (non-overlapping) ---");
         // Night: 21:00 - 07:00 on 2026-11-25
-        const resNight = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const resNight = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -270,7 +270,7 @@ async function runMultiShiftTests() {
 
         console.log("\n--- TEST 3: Same nurse, same date, overlapping shift rejected ---");
         // Overlap: 11:00 - 17:00 on 2026-11-25 (overlaps Morning 07:00-13:00 and Evening 14:00-20:00)
-        const resOverlap = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const resOverlap = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -289,7 +289,7 @@ async function runMultiShiftTests() {
 
         console.log("\n--- TEST 4: Same nurse, same date, exact duplicate shift assignment rejected ---");
         // Exact duplicate of Morning shift on 2026-11-25
-        const resDup = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const resDup = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -308,7 +308,7 @@ async function runMultiShiftTests() {
 
         console.log("\n--- TEST 5: Different nurses assigned to the same shift allowed ---");
         // Nurse 2 assigned to Morning on 2026-11-25
-        const resNurse2 = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const resNurse2 = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -326,7 +326,7 @@ async function runMultiShiftTests() {
 
         console.log("\n--- TEST 6: Same nurse assigned to different dates allowed ---");
         // Nurse 1 assigned to Morning on 2026-11-26
-        const resNextDate = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const resNextDate = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -347,7 +347,7 @@ async function runMultiShiftTests() {
 
         console.log("\n--- TEST 7: Overnight shift overlapping next day's shift rejected ---");
         // Nurse 2: Assign Night shift on 2026-11-27: 21:00 - 07:00 (ends 2026-11-28 07:00)
-        const resNight2 = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const resNight2 = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -363,7 +363,7 @@ async function runMultiShiftTests() {
         assert.strictEqual(resNight2.status, 201);
 
         // Nurse 2: Attempt Early Morning on 2026-11-28: 06:00 - 12:00 (overlaps with 21:00-07:00 overnight from Nov 27)
-        const resEarlyMorn = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const resEarlyMorn = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -381,7 +381,7 @@ async function runMultiShiftTests() {
 
         console.log("\n--- TEST 8: Overnight shift contiguous with next day's shift allowed ---");
         // Nurse 2: Assign Day Shift on 2026-11-28: 07:00 - 13:00 (Night ended exactly at 07:00)
-        const resContigMorn = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const resContigMorn = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -397,7 +397,7 @@ async function runMultiShiftTests() {
         assert.strictEqual(resContigMorn.status, 201, `Expected 201 for contiguous shift, got ${resContigMorn.status}`);
         console.log("  ✓ PASS: Overnight shift contiguous with next day's shift allowed.");
 
-        console.log("\n--- TEST 9: Approved leave conflict rejected ---");
+        console.log("\n--- TEST 9: Approved leave does not restrict roster assignment ---");
         // Create an approved leave for Nurse 1 on 2026-11-30
         await Leave.create({
             hospitalId: hospitalA._id,
@@ -412,7 +412,7 @@ async function runMultiShiftTests() {
             createdBy: hrUser._id,
         });
 
-        const resLeaveConflict = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const resLeaveConflict = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -425,8 +425,10 @@ async function runMultiShiftTests() {
                 dutyArea: "ICU Ward",
             },
         });
-        assert.strictEqual(resLeaveConflict.status, 409, `Expected 409 for leave conflict, got ${resLeaveConflict.status}`);
-        console.log("  ✓ PASS: Approved leave conflict rejected with 409 Conflict:", resLeaveConflict.body.message);
+        assert.strictEqual(resLeaveConflict.status, 201, `Expected 201 despite approved leave, got ${resLeaveConflict.status}`);
+        const savedLeave = await Leave.findOne({ hospitalId: hospitalA._id, employeeId: nurse1Employee._id, status: "approved" });
+        assert.ok(savedLeave, "Roster assignment must preserve approved leave record");
+        console.log("  ✓ PASS: Single assignment is allowed on an approved leave date; leave remains unchanged.");
 
         console.log("\n--- TEST 10: Hospital tenant isolation preserved ---");
         // Try assigning Nurse 1 (Hospital A) in Hospital B or reading Hospital A roster as Hospital B
@@ -443,7 +445,7 @@ async function runMultiShiftTests() {
         const hospBToken = generateToken({ id: hospBAdmin._id, role: hospBAdmin.role, hospitalId: hospitalB._id });
 
         // Hosp B cannot access Hosp A's roster
-        const resCrossHosp = await makeRequest(`/api/v1/rosters/${rosterAId}`, {
+        const resCrossHosp = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}`, {
             method: "GET",
             headers: { Authorization: `Bearer ${hospBToken}` },
         });
@@ -452,7 +454,7 @@ async function runMultiShiftTests() {
 
         console.log("\n--- TEST 11: Updating an assignment to an overlapping shift rejected ---");
         // Update Evening shift (14:00-20:00) to 08:00-14:00 (overlaps with Morning 07:00-13:00)
-        const resUpdateOverlap = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments/${eveAssignId}`, {
+        const resUpdateOverlap = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments/${eveAssignId}`, {
             method: "PUT",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -465,14 +467,14 @@ async function runMultiShiftTests() {
 
         console.log("\n--- TEST 12: Deleting one assignment does NOT delete other shifts on that date ---");
         // Delete Evening shift
-        const resDelEve = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments/${eveAssignId}`, {
+        const resDelEve = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments/${eveAssignId}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${hrToken}` },
         });
         assert.strictEqual(resDelEve.status, 200, `Expected 200 deleting assignment, got ${resDelEve.status}`);
 
         // Verify Morning and Night shifts still exist for Nurse 1 on 2026-11-25
-        const resRosterView = await makeRequest(`/api/v1/rosters/${rosterAId}`, {
+        const resRosterView = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}`, {
             method: "GET",
             headers: { Authorization: `Bearer ${hrToken}` },
         });
@@ -487,9 +489,10 @@ async function runMultiShiftTests() {
         assert.deepStrictEqual(titles, ["Morning", "Night"]);
         console.log("  ✓ PASS: Deleting Evening shift left Morning and Night intact on 2026-11-25.");
 
-        console.log("\n--- TEST 13: Attendance-protected assignment cannot be modified or deleted ---");
-        // Create an Attendance record linked to mornAssignId
-        await Attendance.create({
+        console.log("\n--- TEST 13: Roster edits do not depend on or modify attendance ---");
+        // Create an attendance record linked to a roster assignment and ensure roster
+        // edits/deletion leave the attendance record intact.
+        const linkedAttendance = await Attendance.create({
             hospitalId: hospitalA._id,
             employeeId: nurse1Employee._id,
             rosterAssignmentId: mornAssignId,
@@ -499,28 +502,25 @@ async function runMultiShiftTests() {
             punchRecords: [{ type: "IN", timestamp: new Date("2026-11-25T07:05:00.000Z") }],
         });
 
-        // Attempt to delete mornAssignId
-        const resDelProtected = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments/${mornAssignId}`, {
+        // Move the assignment to a date without another assignment for this employee.
+        const resEditProtected = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments/${mornAssignId}`, {
+            method: "PUT",
+            headers: { Authorization: `Bearer ${hrToken}` },
+            body: { date: "2026-11-24" },
+        });
+        assert.strictEqual(resEditProtected.status, 200, `Expected 200 updating attendance-linked assignment, got ${resEditProtected.status}`);
+
+        const resDelProtected = await makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments/${mornAssignId}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${hrToken}` },
         });
-        assert.strictEqual(resDelProtected.status, 409, `Expected 409 deleting attendance-linked assignment, got ${resDelProtected.status}`);
-
-        // Attempt to change employee/time of mornAssignId
-        const resEditProtected = await makeRequest(`/api/v1/rosters/${rosterAId}/assignments/${mornAssignId}`, {
-            method: "PUT",
-            headers: { Authorization: `Bearer ${hrToken}` },
-            body: {
-                startTime: "06:00",
-                endTime: "12:00",
-            },
-        });
-        assert.strictEqual(resEditProtected.status, 409, `Expected 409 modifying attendance-linked assignment core fields, got ${resEditProtected.status}`);
-        console.log("  ✓ PASS: Attendance-protected assignment cannot be deleted or modified.");
+        assert.strictEqual(resDelProtected.status, 200, `Expected 200 deleting attendance-linked assignment, got ${resDelProtected.status}`);
+        assert.ok(await Attendance.findById(linkedAttendance._id), "Roster operations must preserve attendance records");
+        console.log("  ✓ PASS: Attendance-linked assignment can be updated/deleted without modifying attendance.");
 
         console.log("\n--- TEST 14: Concurrent duplicate/overlapping requests ---");
         // Launch 2 parallel requests to assign Nurse 2 to Evening on 2026-11-26
-        const req1 = makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const req1 = makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -533,7 +533,7 @@ async function runMultiShiftTests() {
                 dutyArea: "ICU Ward",
             },
         });
-        const req2 = makeRequest(`/api/v1/rosters/${rosterAId}/assignments`, {
+        const req2 = makeRequest(`/api/v1/hrms/rosters/${rosterAId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {

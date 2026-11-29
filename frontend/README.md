@@ -161,4 +161,6 @@ Create a `.env` file in the `frontend` directory:
 VITE_API_URL=http://localhost:3000/api
 ```
 
-Defaults to `http://localhost:3000/api` if unspecified.
+Defaults to `http://localhost:3000/api` if unspecified. The value is the API base through `/api`; service paths add `/v1/...` (for example, `/v1/auth/login` becomes `/api/v1/auth/login`). Do not include `/v1` in `VITE_API_URL`.
+
+Frontend services use canonical `/api/v1/` endpoints. All HRMS services use `/api/v1/hrms/`. The backend exposes only the canonical mounts listed in `API_VERSIONING_MIGRATION_REPORT.md`; legacy and alternate prefixes are not mounted.

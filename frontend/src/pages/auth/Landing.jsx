@@ -72,7 +72,7 @@ const workflow = [
   [
     "04",
     "Plan and manage every shift",
-    "Create rosters, coordinate leave and manage daily staffing.",
+    "Create rosters, manage leave requests and coordinate daily staffing.",
   ],
 ];
 

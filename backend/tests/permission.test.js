@@ -363,7 +363,7 @@ const runTests = async () => {
 
         // 13. HR can view auth profile
         await test("TEST 13: HR can view own auth profile", async () => {
-            const res = await fetch(`${baseUrl}/api/auth/me`, {
+            const res = await fetch(`${baseUrl}/api/v1/auth/me`, {
                 method: "GET",
                 headers: {
                     Authorization: `Bearer ${tokenHrA}`,

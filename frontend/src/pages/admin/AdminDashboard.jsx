@@ -218,8 +218,7 @@ const AttendanceDonutGraph = ({ data }) => {
   const present = data?.present || 0;
   const late = data?.late || 0;
   const absent = data?.absent || 0;
-  const onLeave = data?.onLeave || 0;
-  const total = data?.total || (present + late + absent + onLeave);
+  const total = data?.total || (present + late + absent);
 
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
@@ -232,7 +231,6 @@ const AttendanceDonutGraph = ({ data }) => {
       { count: present, color: theme.palette.status?.success || '#10B981', label: 'Present' },
       { count: late, color: theme.palette.status?.warning || '#F59E0B', label: 'Late' },
       { count: absent, color: theme.palette.status?.danger || '#EF4444', label: 'Absent' },
-      { count: onLeave, color: theme.palette.status?.info || '#6366F1', label: 'On Leave' },
     ];
     let currentOffset = 0;
     return items.map((item) => {
@@ -245,7 +243,7 @@ const AttendanceDonutGraph = ({ data }) => {
       currentOffset += segmentLen;
       return res;
     });
-  }, [present, late, absent, onLeave, total, circumference, theme]);
+  }, [present, late, absent, total, circumference, theme]);
 
   return (
     <StyledPanel
@@ -327,17 +325,6 @@ const AttendanceDonutGraph = ({ data }) => {
               </Typography>
               <Typography sx={{ fontSize: '0.8125rem', fontWeight: 800, color: theme.palette.text.primary, ml: 'auto' }}>
                 {absent}
-              </Typography>
-            </Stack>
-          </Grid>
-          <Grid xs={6}>
-            <Stack direction="row" sx={{ alignItems: 'center' }} spacing={1}>
-              <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: theme.palette.status?.info || '#6366F1' }} />
-              <Typography sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, fontWeight: 600 }}>
-                On Leave
-              </Typography>
-              <Typography sx={{ fontSize: '0.8125rem', fontWeight: 800, color: theme.palette.text.primary, ml: 'auto' }}>
-                {onLeave}
               </Typography>
             </Stack>
           </Grid>
@@ -469,7 +456,7 @@ const OperationalGraphsSection = ({
     });
   }
 
-  if (canViewAttendance) {
+  if (canViewAttendance && attendanceData) {
     visibleCards.push({
       key: 'attendance',
       component: <AttendanceDonutGraph data={attendanceData} />,
@@ -642,8 +629,7 @@ const AdminDashboard = () => {
                 present: data.present || 0,
                 late: data.halfDay || data.late || 0,
                 absent: data.absent || 0,
-                onLeave: data.onLeave || 0,
-                total: (data.present || 0) + (data.halfDay || data.late || 0) + (data.absent || 0) + (data.onLeave || 0),
+                total: (data.present || 0) + (data.halfDay || data.late || 0) + (data.absent || 0),
               });
             })
             .catch(() => {})
@@ -746,7 +732,7 @@ const AdminDashboard = () => {
   const isCheckedIn = !isCheckedOut && Boolean(checkInVal);
 
   const isAbsent = !checkInVal && todayAttendanceState?.status === 'ABSENT';
-  const isOnLeave = !checkInVal && todayAttendanceState?.status === 'ON_LEAVE';
+  const hasAttendanceRecord = Boolean(todayAttendanceState);
 
   const [liveTimerNow, setLiveTimerNow] = useState(Date.now());
 
@@ -779,31 +765,6 @@ const AdminDashboard = () => {
     }
     return '';
   }, [isCheckedOut, isCheckedIn, checkInVal, checkOutVal, todayAttendanceState?.workingMinutes, liveWorkDurationStr]);
-
-  const isCheckoutPending = useMemo(() => {
-    if (!isCheckedIn || !todayRosterDuty?.endTime) return false;
-    try {
-      const todayStr = getTodayDateStr();
-      let endStr = todayRosterDuty.endTime.trim();
-      let endParts = endStr.split(':').map(Number);
-      if (!isNaN(endParts[0])) {
-        let endObj = new Date(`${todayStr}T${String(endParts[0]).padStart(2, '0')}:${String(endParts[1] || 0).padStart(2, '0')}:00`);
-        if (todayRosterDuty.startTime) {
-          let startParts = todayRosterDuty.startTime.trim().split(':').map(Number);
-          if (!isNaN(startParts[0])) {
-            let startObj = new Date(`${todayStr}T${String(startParts[0]).padStart(2, '0')}:${String(startParts[1] || 0).padStart(2, '0')}:00`);
-            if (endObj.getTime() <= startObj.getTime()) {
-              endObj = new Date(endObj.getTime() + 24 * 60 * 60 * 1000);
-            }
-          }
-        }
-        return Date.now() > endObj.getTime();
-      }
-    } catch (e) {
-      return false;
-    }
-    return false;
-  }, [isCheckedIn, todayRosterDuty]);
 
   if (userRole === 'employee') {
     return (
@@ -840,8 +801,8 @@ const AdminDashboard = () => {
                             ? 'Checked In'
                             : isAbsent
                             ? 'Absent'
-                            : isOnLeave
-                            ? 'On Leave'
+                            : hasAttendanceRecord
+                            ? 'Attendance Recorded'
                             : 'Not Checked In Yet'}
                         </Typography>
 
@@ -851,10 +812,10 @@ const AdminDashboard = () => {
                             : isCheckedIn
                             ? `${format12h(checkInVal)}`
                             : isAbsent
-                            ? 'Automatically marked absent for today\'s scheduled shift.'
-                            : isOnLeave
-                            ? 'Approved leave covering today.'
-                            : 'Record your check-in time for today\'s shift.'}
+                            ? 'An absence record is on file for today.'
+                            : hasAttendanceRecord
+                            ? 'An attendance record is on file for today.'
+                            : 'Record your check-in time for today.'}
                         </Typography>
 
                         {(isCheckedIn || isCheckedOut) && workDurationStr && (
@@ -863,25 +824,10 @@ const AdminDashboard = () => {
                           </Typography>
                         )}
 
-                        {isCheckoutPending && (
-                          <Box sx={{ mt: 1 }}>
-                            <Chip
-                              label="⚠ Checkout pending"
-                              size="small"
-                              sx={{
-                                fontWeight: 700,
-                                backgroundColor: '#FEF3C7',
-                                color: '#D97706',
-                                borderRadius: '6px',
-                                fontSize: '0.75rem',
-                              }}
-                            />
-                          </Box>
-                        )}
                       </Box>
 
                       <Box pt={1}>
-                        {!isCheckedIn && !isCheckedOut && !isAbsent && !isOnLeave && (
+                        {!isCheckedIn && !isCheckedOut && !hasAttendanceRecord && (
                           <Button
                             variant="contained"
                             startIcon={<LoginRounded />}
@@ -908,7 +854,7 @@ const AdminDashboard = () => {
                         {isCheckedOut && (
                           <Chip
                             icon={<CheckCircleOutlineRounded />}
-                            label="Shift Completed"
+                            label="Check-out Recorded"
                             sx={{ fontWeight: 600, backgroundColor: '#DCFCE7', color: '#15803D', borderRadius: '6px' }}
                           />
                         )}
@@ -920,12 +866,6 @@ const AdminDashboard = () => {
                           />
                         )}
 
-                        {isOnLeave && (
-                          <Chip
-                            label="On Leave"
-                            sx={{ fontWeight: 600, backgroundColor: '#E0F2FE', color: '#0284C7', borderRadius: '6px' }}
-                          />
-                        )}
                       </Box>
                     </Stack>
                   </Box>
@@ -997,7 +937,7 @@ const AdminDashboard = () => {
                 />
                 <KPICardWithAction
                   title="My Attendance"
-                  value={todayAttendanceState ? 'Active' : 'Recorded'}
+                  value={isCheckedOut ? 'Completed' : isCheckedIn ? 'Active' : isAbsent ? 'Absent' : hasAttendanceRecord ? 'Recorded' : 'None'}
                   description="View past attendance history"
                   icon={AccessTimeRounded}
                   actionLabel="Attendance History →"
@@ -1027,13 +967,13 @@ const AdminDashboard = () => {
                 canViewAttendance={canViewAttendanceGraph}
                 canViewLeave={canViewLeaveGraph}
                 workforceData={workforceGraphData}
-                attendanceData={attendanceGraphData || {
-                  present: todayAttendanceState?.checkInTime ? 1 : 0,
-                  late: 0,
-                  absent: 0,
-                  onLeave: 0,
-                  total: todayAttendanceState?.checkInTime ? 1 : 0,
-                }}
+                attendanceData={attendanceGraphData || (() => {
+                  const status = String(todayAttendanceState?.status || '').toUpperCase();
+                  const late = status === 'HALF_DAY' ? 1 : 0;
+                  const absent = status === 'ABSENT' ? 1 : 0;
+                  const present = status === 'PRESENT' || status === 'CHECKED_OUT' || (Boolean(checkInVal) && !late && !absent) ? 1 : 0;
+                  return { present, late, absent, total: present + late + absent };
+                })()}
                 leaveData={leaveGraphData || {
                   pending: pendingLeavesCount,
                   approved: myLeaves.filter((l) => (l.status || '').toUpperCase() === 'APPROVED').length,
@@ -1151,7 +1091,7 @@ const AdminDashboard = () => {
               <KPICardWithAction
                 title="Today's Attendance"
                 value={stats.todayAttendance}
-                description="Present / Checked in staff today"
+                description="Attendance records recorded today"
                 icon={AccessTimeRounded}
                 actionLabel="View Attendance →"
                 onAction={() => navigate('/attendance')}
@@ -1187,13 +1127,7 @@ const AdminDashboard = () => {
               canViewAttendance={canViewAttendanceGraph}
               canViewLeave={canViewLeaveGraph}
               workforceData={workforceGraphData}
-              attendanceData={attendanceGraphData || {
-                present: stats.todayAttendance || 0,
-                late: 0,
-                absent: Math.max(0, (stats.activeEmployees || stats.totalEmployees || 0) - (stats.todayAttendance || 0)),
-                onLeave: leaveGraphData?.currentlyOnLeave || stats.pendingLeaves || 0,
-                total: stats.totalEmployees || stats.activeEmployees || 0,
-              }}
+              attendanceData={attendanceGraphData}
               leaveData={leaveGraphData || {
                 pending: stats.pendingLeaves || 0,
                 approved: leaveGraphData?.approved || 0,
@@ -1217,9 +1151,9 @@ const AdminDashboard = () => {
               {canViewAttendance && (
                 <SectionCard
                   title="Attendance Today"
-                  subtitle="Track staff check-ins, check-outs, and active duty status."
+                  subtitle="Track attendance records and check-in or check-out times."
                   value={stats.todayAttendance}
-                  valueLabel="Staff checked in for today's shift"
+                  valueLabel="Staff with attendance recorded today"
                   icon={AccessTimeRounded}
                   action={
                     <Button

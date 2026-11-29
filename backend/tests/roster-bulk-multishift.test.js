@@ -224,7 +224,7 @@ async function runBulkMultiShiftTests() {
 
         console.log("--- TEST 1: Assigning two shifts across a date range ---");
         // Dec 01 to Dec 03 (3 days) x 2 shifts (Morning + Evening) = 6 assignments
-        const test1Res = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+        const test1Res = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -241,7 +241,7 @@ async function runBulkMultiShiftTests() {
 
         console.log("\n--- TEST 2: Assigning three shifts across a date range ---");
         // Dec 04 to Dec 05 (2 days) x 3 shifts (Morning + Evening + Night) = 6 assignments
-        const test2Res = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+        const test2Res = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -272,7 +272,7 @@ async function runBulkMultiShiftTests() {
             createdBy: hrUser._id,
         });
 
-        const test3Res = await makeRequest(`/api/v1/rosters/${fullRoster._id}/assignments/bulk-range`, {
+        const test3Res = await makeRequest(`/api/v1/hrms/rosters/${fullRoster._id}/assignments/bulk-range`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -289,7 +289,7 @@ async function runBulkMultiShiftTests() {
 
         console.log("\n--- TEST 4: Assigning shifts for selected dates only ---");
         // Specific dates: Dec 10, Dec 12, Dec 14 (3 non-consecutive dates) x 2 shifts = 6
-        const test4Res = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+        const test4Res = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -310,7 +310,7 @@ async function runBulkMultiShiftTests() {
 
         console.log("\n--- TEST 5: Blocking duplicate assignments on any requested date ---");
         // Attempting to re-assign Morning shift on Dec 01–03 when Dec 01 already has Morning
-        const test5Res = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+        const test5Res = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -327,7 +327,7 @@ async function runBulkMultiShiftTests() {
 
         console.log("\n--- TEST 6: Blocking overlapping shifts on any requested date ---");
         // Priya has Morning (07:00-13:00) on Dec 01. Attempting to bulk-assign a custom shift (11:00-17:00) for Dec 01-03
-        const test6Res = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+        const test6Res = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -361,7 +361,7 @@ async function runBulkMultiShiftTests() {
         });
 
         // Request Dec 18 to Dec 22 (Dec 20 falls inside)
-        const test7Res = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+        const test7Res = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -372,9 +372,11 @@ async function runBulkMultiShiftTests() {
                 dutyArea: "OT",
             },
         });
-        assert.strictEqual(test7Res.status, 409, `Expected 409, got ${test7Res.status}`);
-        assert.ok(test7Res.body.message.includes("approved leave"));
-        console.log("  ✓ PASS: Approved leave conflict rejected with 409 Conflict:", test7Res.body.message);
+        assert.strictEqual(test7Res.status, 201, `Expected 201 despite approved leave, got ${test7Res.status}`);
+        const assignedOverLeave = test7Res.body.data.map((a) => new Date(a.date).toISOString().slice(0, 10));
+        assert.strictEqual(assignedOverLeave.length, 5);
+        assert.ok(assignedOverLeave.includes("2026-12-20"));
+        console.log("  ✓ PASS: Bulk assignment includes dates covered by approved leave.");
 
         console.log("\n--- TEST 8: Handling overnight shift conflicts across adjacent dates ---");
         // Assign Anita an overnight shift on Dec 23 (21:00 to 07:00 next day Dec 24)
@@ -392,7 +394,7 @@ async function runBulkMultiShiftTests() {
         });
 
         // Request Morning shift starting early at 06:00 to 12:00 on Dec 24 (overlaps 06:00-07:00 with overnight shift from Dec 23)
-        const test8Res = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+        const test8Res = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -409,7 +411,7 @@ async function runBulkMultiShiftTests() {
         console.log("  ✓ PASS: Overnight shift conflict across adjacent dates rejected with 409 Conflict:", test8Res.body.message);
 
         console.log("\n--- TEST 9: Rejecting invalid shift column IDs ---");
-        const test9Res = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+        const test9Res = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -426,7 +428,7 @@ async function runBulkMultiShiftTests() {
 
         console.log("\n--- TEST 10: Rejecting dates outside the roster range ---");
         // Roster A is Dec 01 to Dec 31. Requesting dates in November 2026
-        const test10Res = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+        const test10Res = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -459,7 +461,7 @@ async function runBulkMultiShiftTests() {
 
         // Request Morning shift across Dec 15 to Dec 17.
         // Dec 15 and Dec 17 are completely free. Dec 16 conflicts.
-        const test11Res = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+        const test11Res = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -496,12 +498,12 @@ async function runBulkMultiShiftTests() {
         };
 
         const [resA, resB] = await Promise.all([
-            makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+            makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
                 method: "POST",
                 headers: { Authorization: `Bearer ${hrToken}` },
                 body: reqPayload,
             }),
-            makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+            makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
                 method: "POST",
                 headers: { Authorization: `Bearer ${hrToken}` },
                 body: reqPayload,
@@ -515,7 +517,7 @@ async function runBulkMultiShiftTests() {
 
         console.log("\n--- TEST 13: Ensuring different nurses can receive the same shifts ---");
         // Priya has Dec 28-29 shifts; Anita can also receive Dec 28-29 shifts
-        const test13Res = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments/bulk-range`, {
+        const test13Res = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments/bulk-range`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -531,7 +533,7 @@ async function runBulkMultiShiftTests() {
 
         console.log("\n--- TEST 14: Verifying existing Phase 1 single-date functionality still works ---");
         // Test single-date assignment API: Dec 30 Morning
-        const singleDateRes1 = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments`, {
+        const singleDateRes1 = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -547,7 +549,7 @@ async function runBulkMultiShiftTests() {
         assert.strictEqual(singleDateRes1.status, 201, "Phase 1 single-date assign Morning should succeed");
 
         // Same date non-overlapping Evening shift should succeed
-        const singleDateRes2 = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments`, {
+        const singleDateRes2 = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
@@ -563,7 +565,7 @@ async function runBulkMultiShiftTests() {
         assert.strictEqual(singleDateRes2.status, 201, "Phase 1 single-date assign Evening should succeed");
 
         // Same date overlapping shift should fail (409)
-        const singleDateRes3 = await makeRequest(`/api/v1/rosters/${rosterA._id}/assignments`, {
+        const singleDateRes3 = await makeRequest(`/api/v1/hrms/rosters/${rosterA._id}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {

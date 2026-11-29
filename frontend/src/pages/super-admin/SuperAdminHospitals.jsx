@@ -9,6 +9,7 @@ import AppLayout from '../../wrapper/AppLayout';
 import KPIGrid from '../../wrapper/KPIGrid';
 import StatusBadge from '../../components/StatusBadge';
 import DataTable from '../../components/DataTable';
+import { getSuperAdminHospitalDetailsPath } from '../../utils/superAdminNavigation';
 
 const formatDate = (dateString) => {
   if (!dateString) return '—';
@@ -198,7 +199,7 @@ const Hospitals = () => {
                 size="small"
                 variant="secondary"
                 startIcon={<VisibilityRounded fontSize="small" />}
-                onClick={() => navigate(`/super-admin/hospitals/${row?.id || row?._id}`)}
+                onClick={() => navigate(getSuperAdminHospitalDetailsPath(row))}
               >
                 View
               </AppButton>

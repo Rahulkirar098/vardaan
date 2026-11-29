@@ -93,37 +93,18 @@ app.get("/", (req, res) => {
     });
 });
 
-app.use("/api/auth", authUserRoute);
 app.use("/api/v1/auth", authUserRoute);
-app.use("/api/hospitals", hospitalRoute);
 app.use("/api/v1/hospitals", hospitalRoute);
-app.use("/api/super-admin", superAdminRoute);
-app.use("/api/v1/super-admin", superAdminRoute);
 app.use("/api/v1/hospitals/:hospitalId", structureRoute);
+app.use("/api/v1/super-admin", superAdminRoute);
 app.use("/api/v1/modules", moduleRoute);
-app.use("/api/modules", moduleRoute);
 app.use("/api/v1/hrms/leaves", leaveRoute);
-app.use("/api/hrms/leaves", leaveRoute);
-app.use("/api/v1/leaves", leaveRoute);
-app.use("/api/leaves", leaveRoute);
 app.use("/api/v1/hrms/attendance", attendanceRoute);
-app.use("/api/hrms/attendance", attendanceRoute);
-app.use("/api/v1/attendance", attendanceRoute);
-app.use("/api/attendance", attendanceRoute);
-app.use("/api/v1/rosters", rosterRoute);
-app.use("/api/rosters", rosterRoute);
 app.use("/api/v1/hrms/rosters", rosterRoute);
-app.use("/api/hrms/rosters", rosterRoute);
-app.use("/api/v1/roster-templates", rosterTemplateRoute);
-app.use("/api/roster-templates", rosterTemplateRoute);
 app.use("/api/v1/hrms/roster-templates", rosterTemplateRoute);
-app.use("/api/hrms/roster-templates", rosterTemplateRoute);
 app.use("/api/v1/hrms", employeeRoute);
-app.use("/api/hrms", employeeRoute);
-app.use("/api/positions", positionRoute);
 app.use("/api/v1/positions", positionRoute);
 app.use("/api/v1/access-management", accessManagementRoute);
-app.use("/api/access-management", accessManagementRoute);
 
 const Floor = require("./src/models/floor.model");
 const Room = require("./src/models/room.model");
@@ -135,52 +116,6 @@ const AttendanceRegularization = require("./src/models/attendanceRegularization.
 const Roster = require("./src/models/roster.model");
 const RosterAssignment = require("./src/models/rosterAssignment.model");
 const RosterTemplate = require("./src/models/rosterTemplate.model");
-
-const attendanceService = require("./src/services/attendance.service");
-
-let automaticAbsenceTimer = null;
-const AUTOMATIC_ABSENCE_INTERVAL_MS = 60 * 1000; // 1 minute
-
-const runAutomaticAbsenceJob = async () => {
-    try {
-        if (mongoose.connection.readyState >= 1) {
-            await attendanceService.processAutomaticAbsence();
-        }
-    } catch (err) {
-        console.error("Automatic Absence Scheduler Error:", err.message || err);
-    }
-};
-
-const startAutomaticAbsenceScheduler = (intervalMs = AUTOMATIC_ABSENCE_INTERVAL_MS) => {
-    if (automaticAbsenceTimer) {
-        return automaticAbsenceTimer;
-    }
-    runAutomaticAbsenceJob();
-    automaticAbsenceTimer = setInterval(runAutomaticAbsenceJob, intervalMs);
-    if (automaticAbsenceTimer && automaticAbsenceTimer.unref) {
-        automaticAbsenceTimer.unref();
-    }
-    return automaticAbsenceTimer;
-};
-
-const stopAutomaticAbsenceScheduler = () => {
-    if (automaticAbsenceTimer) {
-        clearInterval(automaticAbsenceTimer);
-        automaticAbsenceTimer = null;
-    }
-};
-
-process.on("SIGINT", () => {
-    stopAutomaticAbsenceScheduler();
-});
-
-process.on("SIGTERM", () => {
-    stopAutomaticAbsenceScheduler();
-});
-
-app.startAutomaticAbsenceScheduler = startAutomaticAbsenceScheduler;
-app.stopAutomaticAbsenceScheduler = stopAutomaticAbsenceScheduler;
-app.runAutomaticAbsenceJob = runAutomaticAbsenceJob;
 
 if (require.main === module) {
     mongoose
@@ -202,9 +137,6 @@ if (require.main === module) {
             } catch (indexErr) {
                 console.error("Error syncing indexes:", indexErr);
             }
-
-            // Start automatic absence background scheduler
-            startAutomaticAbsenceScheduler();
 
             app.listen(process.env.PORT || 3000, () => {
                 console.log(

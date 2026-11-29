@@ -22,6 +22,21 @@ import RosterManagementPage from '../pages/admin/RosterManagementPage';
 import NotFoundPage from '../pages/shared/NotFoundPage';
 import { hasPermission, PERMISSIONS } from '../utils/permissions';
 
+const clearSession = () => {
+  [
+    'token',
+    'userId',
+    'role',
+    'userName',
+    'userEmail',
+    'positionName',
+    'permissions',
+    'modules',
+    'hospitalId',
+    'employeeId',
+  ].forEach((key) => localStorage.removeItem(key));
+};
+
 const getUserRole = () => {
   const token = localStorage.getItem('token');
 
@@ -32,21 +47,13 @@ const getUserRole = () => {
     const payload = JSON.parse(atob(base64));
 
     if (payload.exp && Date.now() >= payload.exp * 1000) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('userId');
-      localStorage.removeItem('role');
-      localStorage.removeItem('userName');
-      localStorage.removeItem('userEmail');
-      localStorage.removeItem('positionName');
-      localStorage.removeItem('permissions');
-      localStorage.removeItem('modules');
-      localStorage.removeItem('hospitalId');
-      localStorage.removeItem('employeeId');
+      clearSession();
       return null;
     }
 
     return payload.role || null;
   } catch {
+    clearSession();
     return null;
   }
 };

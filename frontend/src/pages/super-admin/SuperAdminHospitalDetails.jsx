@@ -74,7 +74,7 @@ const HospitalDetails = () => {
                 variant="text"
                 size="small"
                 startIcon={<ArrowBackRounded fontSize="small" />}
-                onClick={() => navigate('/super-admin/dashboard')}
+                onClick={() => navigate('/super-admin/hospitals')}
                 sx={{ px: 0, mb: -0.5 }}
               >
                 Back to Hospitals

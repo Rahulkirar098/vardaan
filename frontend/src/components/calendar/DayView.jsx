@@ -72,7 +72,7 @@ const DayView = ({
               No entries or requests for this date
             </Typography>
             <Typography variant="caption" sx={{ color: '#94A3B8', mt: 0.5 }}>
-              Approved leaves and daily logs for this date will appear here.
+              Records for this date will appear here when available.
             </Typography>
           </Box>
         ) : (

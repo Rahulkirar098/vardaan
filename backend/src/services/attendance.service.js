@@ -2,10 +2,6 @@ const mongoose = require("mongoose");
 const Attendance = require("../models/attendance.model");
 const AttendanceRegularization = require("../models/attendanceRegularization.model");
 const Employee = require("../models/employee.model");
-const Roster = require("../models/roster.model");
-const RosterAssignment = require("../models/rosterAssignment.model");
-const Leave = require("../models/leave.model");
-const Hospital = require("../models/hospital.model");
 const {
   ATTENDANCE_STATUSES,
   REGULARIZATION_STATUSES,
@@ -13,9 +9,6 @@ const {
   VALID_REQUESTED_ATTENDANCE_STATUSES,
 } = require("../constants/attendance.constants");
 const {
-  isValidTimezone,
-  getHospitalTodayDateStr,
-  getHospitalDayOfWeek,
   parseHospitalTimeToDate,
 } = require("../utils/timezone.utils");
 const { parsePagination, buildPaginationMeta } = require("../utils/pagination.util");
@@ -84,303 +77,10 @@ const normalizeRequestedStatus = (status) => {
 
 
 /**
- * Resolve schedule for a day (backward-compatible for boolean or object day schedules)
+ * Retained as a no-op for callers of the former scheduler API. Attendance is
+ * recorded only from explicit punch/check-in operations.
  */
-const resolveDaySchedule = (schedule, dayOfWeek) => {
-  if (!schedule) {
-    return {
-      workingDay: dayOfWeek !== "sunday",
-      startTime: dayOfWeek !== "sunday" ? "09:00" : null,
-      endTime: dayOfWeek !== "sunday" ? "18:00" : null,
-    };
-  }
-
-  const rawDay = schedule[dayOfWeek];
-  if (typeof rawDay === "boolean") {
-    return {
-      workingDay: rawDay,
-      startTime: rawDay ? "09:00" : null,
-      endTime: rawDay ? "18:00" : null,
-    };
-  }
-
-  if (rawDay && typeof rawDay === "object") {
-    const isWorking = rawDay.workingDay !== undefined
-      ? Boolean(rawDay.workingDay)
-      : (rawDay.isWorkingDay !== undefined ? Boolean(rawDay.isWorkingDay) : (dayOfWeek !== "sunday"));
-
-    if (!isWorking) {
-      return { workingDay: false, startTime: null, endTime: null };
-    }
-
-    return {
-      workingDay: true,
-      startTime: rawDay.startTime || "09:00",
-      endTime: rawDay.endTime || "18:00",
-    };
-  }
-
-  return {
-    workingDay: dayOfWeek !== "sunday",
-    startTime: dayOfWeek !== "sunday" ? "09:00" : null,
-    endTime: dayOfWeek !== "sunday" ? "18:00" : null,
-  };
-};
-
-/**
- * Process automatic absence for scheduled employees whose shift end time has passed
- */
-const processAutomaticAbsence = async (param1, param2, param3) => {
-  let hospitalId = null;
-  let dateStr = null;
-  let customNow = null;
-
-  if (param1 && typeof param1 === "object" && param1.constructor === Object) {
-    hospitalId = param1.hospitalId || null;
-    dateStr = param1.dateStr || null;
-    customNow = param1.now || null;
-  } else {
-    hospitalId = param1 || null;
-    if (param2 instanceof Date) {
-      dateStr = getTodayDateStr(param2);
-    } else {
-      dateStr = param2 || null;
-    }
-    if (param3 instanceof Date) {
-      customNow = param3 || null;
-    }
-  }
-
-  const targetDateStr = dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : getTodayDateStr();
-  const startOfDay = new Date(`${targetDateStr}T00:00:00.000Z`);
-  const endOfDay = new Date(`${targetDateStr}T23:59:59.999Z`);
-  const now = customNow || new Date();
-
-  const processed = [];
-  const evaluatedEmployees = new Set();
-
-  const isValidHosp = hospitalId && mongoose.Types.ObjectId.isValid(hospitalId);
-  const validHospId = isValidHosp ? hospitalId : null;
-
-  // Fetch hospital timezone map
-  const allHospitals = await Hospital.find({}).select("_id timezone").lean();
-  const hospTzMap = {};
-  for (const h of allHospitals) {
-    if (h && h._id) {
-      hospTzMap[h._id.toString()] = h.timezone || "Asia/Kolkata";
-    }
-  }
-
-  // ─── 1. ROSTER EMPLOYEES (rosterEligible = true) ───
-  const rosterQuery = {
-    status: "PUBLISHED",
-    startDate: { $lte: endOfDay },
-    endDate: { $gte: startOfDay },
-  };
-  if (validHospId) rosterQuery.hospitalId = validHospId;
-  const allPublished = await Roster.find(rosterQuery)
-    .select("_id hospitalId")
-    .lean();
-
-  if (allPublished.length > 0) {
-    const rosterIds = allPublished.map((r) => r._id);
-    const assignmentQuery = {
-      rosterId: { $in: rosterIds },
-      date: { $gte: startOfDay, $lte: endOfDay },
-    };
-    if (validHospId) assignmentQuery.hospitalId = validHospId;
-
-    const assignments = await RosterAssignment.find(assignmentQuery).populate("employeeId").lean();
-
-    for (const assignment of assignments) {
-      const emp = assignment.employeeId;
-      if (!emp || emp.employmentStatus === "INACTIVE" || emp.status === "inactive" || emp.isDeleted) {
-        continue;
-      }
-
-      const empId = emp._id;
-      const hospId = assignment.hospitalId;
-      const hospTz = hospTzMap[hospId ? hospId.toString() : ""] || "Asia/Kolkata";
-
-      const { isEmployeeEmployedOnDate } = require("../utils/employment.utils");
-      if (!isEmployeeEmployedOnDate(emp, targetDateStr, hospTz)) {
-        continue;
-      }
-
-      const empKey = `${hospId.toString()}_${empId.toString()}`;
-      if (evaluatedEmployees.has(empKey)) {
-        continue;
-      }
-      evaluatedEmployees.add(empKey);
-
-      // 1. Calculate shift end timestamp
-      let shiftEndObj = null;
-      try {
-        shiftEndObj = parseTimeToDate(assignment.endTime, targetDateStr, hospTz);
-      } catch {
-        shiftEndObj = null;
-      }
-
-      // Handle night shifts (e.g. 20:00 to 08:00 next day)
-      if (assignment.startTime && assignment.endTime) {
-        try {
-          const startObj = parseTimeToDate(assignment.startTime, targetDateStr, hospTz);
-          if (startObj && shiftEndObj && shiftEndObj.getTime() <= startObj.getTime()) {
-            shiftEndObj = new Date(shiftEndObj.getTime() + 24 * 60 * 60 * 1000);
-          }
-        } catch {}
-      }
-
-      // If current server time <= shift end time, DO NOT mark absent yet
-      if (shiftEndObj && now.getTime() <= shiftEndObj.getTime()) {
-        continue;
-      }
-
-      // Check if employee has approved leave covering target date
-      const approvedLeave = await Leave.findOne({
-        hospitalId: hospId,
-        employeeId: empId,
-        status: { $in: ["APPROVED", "approved"] },
-        startDate: { $lte: endOfDay },
-        endDate: { $gte: startOfDay },
-      }).lean();
-
-      if (approvedLeave) {
-        continue;
-      }
-
-      // Check if attendance record already exists
-      const existing = await Attendance.findOne({
-        hospitalId: hospId,
-        employeeId: empId,
-        dateStr: targetDateStr,
-      });
-
-      if (existing) {
-        if (existing.checkIn || existing.status === ATTENDANCE_STATUSES.PRESENT || existing.status === ATTENDANCE_STATUSES.HALF_DAY || existing.status === ATTENDANCE_STATUSES.ABSENT || existing.status === ATTENDANCE_STATUSES.ON_LEAVE) {
-          continue;
-        }
-        existing.status = ATTENDANCE_STATUSES.ABSENT;
-        await existing.save();
-        processed.push(existing);
-      } else {
-        const newAbsence = await Attendance.create({
-          hospitalId: hospId,
-          employeeId: empId,
-          userId: emp.userId || null,
-          dateStr: targetDateStr,
-          date: startOfDay,
-          status: ATTENDANCE_STATUSES.ABSENT,
-          checkIn: null,
-          checkOut: null,
-          workingMinutes: 0,
-          notes: "Automatically marked absent after scheduled shift end.",
-        });
-        processed.push(newAbsence);
-      }
-    }
-  }
-
-  // ─── 2. NORMAL EMPLOYEES (rosterEligible = false) ───
-  const normalEmpQuery = {
-    employmentStatus: "ACTIVE",
-  };
-  if (validHospId) normalEmpQuery.hospitalId = validHospId;
-
-  const normalEmployees = await Employee.find(normalEmpQuery).populate("positionId").lean();
-
-  for (const emp of normalEmployees) {
-    if (!emp || emp.isDeleted || !emp.positionId) continue;
-    const position = emp.positionId;
-    if (position.rosterEligible || position.status === "inactive") continue;
-
-    const empId = emp._id;
-    const hospId = emp.hospitalId;
-    const hospTz = hospTzMap[hospId ? hospId.toString() : ""] || "Asia/Kolkata";
-    const dayOfWeek = getHospitalDayOfWeek(targetDateStr, hospTz);
-
-    const { isEmployeeEmployedOnDate } = require("../utils/employment.utils");
-    if (!isEmployeeEmployedOnDate(emp, targetDateStr, hospTz)) {
-      continue;
-    }
-
-    const empKey = `${hospId.toString()}_${empId.toString()}`;
-    if (evaluatedEmployees.has(empKey)) continue;
-    evaluatedEmployees.add(empKey);
-
-    // Work Schedule check
-    const daySched = resolveDaySchedule(position.workSchedule, dayOfWeek);
-    if (!daySched.workingDay) {
-      // Non-working day / Weekly off -> DO NOT mark ABSENT
-      continue;
-    }
-
-    // Determine exact scheduled end datetime for shift timing
-    let shiftStartObj = null;
-    let shiftEndObj = null;
-    try {
-      if (daySched.startTime) shiftStartObj = parseTimeToDate(daySched.startTime, targetDateStr, hospTz);
-      if (daySched.endTime) shiftEndObj = parseTimeToDate(daySched.endTime, targetDateStr, hospTz);
-    } catch {}
-
-    if (!shiftEndObj) {
-      shiftEndObj = parseTimeToDate("18:00", targetDateStr, hospTz);
-    }
-
-    // Overnight schedule check: if endTime <= startTime (e.g. 22:00 -> 06:00), shift ends next morning (+24h)
-    if (shiftStartObj && shiftEndObj && shiftEndObj.getTime() <= shiftStartObj.getTime()) {
-      shiftEndObj = new Date(shiftEndObj.getTime() + 24 * 60 * 60 * 1000);
-    }
-
-    // If current time <= shift end time, shift has NOT ended yet -> DO NOT mark ABSENT
-    if (now.getTime() <= shiftEndObj.getTime()) {
-      continue;
-    }
-
-    // Approved Leave check
-    const approvedLeave = await Leave.findOne({
-      hospitalId: hospId,
-      employeeId: empId,
-      status: { $in: ["APPROVED", "approved"] },
-      startDate: { $lte: endOfDay },
-      endDate: { $gte: startOfDay },
-    }).lean();
-
-    if (approvedLeave) continue;
-
-    // Existing Attendance check
-    const existing = await Attendance.findOne({
-      hospitalId: hospId,
-      employeeId: empId,
-      dateStr: targetDateStr,
-    });
-
-    if (existing) {
-      if (existing.checkIn || existing.status === ATTENDANCE_STATUSES.PRESENT || existing.status === ATTENDANCE_STATUSES.HALF_DAY || existing.status === ATTENDANCE_STATUSES.ABSENT || existing.status === ATTENDANCE_STATUSES.ON_LEAVE) {
-        continue;
-      }
-      existing.status = ATTENDANCE_STATUSES.ABSENT;
-      await existing.save();
-      processed.push(existing);
-    } else {
-      const newAbsence = await Attendance.create({
-        hospitalId: hospId,
-        employeeId: empId,
-        userId: emp.userId || null,
-        dateStr: targetDateStr,
-        date: startOfDay,
-        status: ATTENDANCE_STATUSES.ABSENT,
-        checkIn: null,
-        checkOut: null,
-        workingMinutes: 0,
-        notes: "Automatically marked absent for scheduled normal employment working day.",
-      });
-      processed.push(newAbsence);
-    }
-  }
-
-  return processed;
-};
+const processAutomaticAbsence = async () => [];
 
 /**
  * Check In employee for a date
@@ -418,7 +118,7 @@ const checkIn = async ({ hospitalId, employeeId, userId, dateStr, notes }) => {
 
   if (existing) {
     if (existing.status === ATTENDANCE_STATUSES.ABSENT) {
-      const error = new Error("Cannot check in. Employee was automatically marked absent for today. Requires regularization or manager correction.");
+      const error = new Error("Cannot check in because an absence record already exists. Please request regularization or manager correction.");
       error.code = "FORBIDDEN";
       throw error;
     }
@@ -479,12 +179,6 @@ const checkOut = async ({ hospitalId, employeeId, dateStr, notes }) => {
     throw error;
   }
 
-  if (record.status === ATTENDANCE_STATUSES.ON_LEAVE) {
-    const error = new Error("Cannot check out. Attendance status is ON_LEAVE.");
-    error.code = "FORBIDDEN";
-    throw error;
-  }
-
   const checkOutTime = new Date();
   record.checkOut = checkOutTime;
 
@@ -506,8 +200,6 @@ const checkOut = async ({ hospitalId, employeeId, dateStr, notes }) => {
 const getTodayAttendance = async ({ hospitalId, employeeId, dateStr }) => {
   const effectiveDateStr = dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : getTodayDateStr();
 
-  await processAutomaticAbsence({ hospitalId, dateStr: effectiveDateStr }).catch(() => {});
-
   const record = await Attendance.findOne({
     hospitalId,
     employeeId,
@@ -515,25 +207,6 @@ const getTodayAttendance = async ({ hospitalId, employeeId, dateStr }) => {
   })
   if (record) {
     return record;
-  }
-
-  // Check if today is a non-working day for normal employee position
-  const employee = await Employee.findOne({ _id: employeeId, hospitalId }).populate("positionId").lean();
-  if (employee && employee.positionId && !employee.positionId.rosterEligible) {
-    const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-    const targetDateObj = new Date(`${effectiveDateStr}T00:00:00.000Z`);
-    const dayOfWeek = dayNames[targetDateObj.getUTCDay()];
-    const daySched = resolveDaySchedule(employee.positionId.workSchedule, dayOfWeek);
-    if (!daySched.workingDay) {
-      return {
-        hospitalId,
-        employeeId,
-        dateStr: effectiveDateStr,
-        status: "WEEKLY_OFF",
-        isWeeklyOff: true,
-        isWorkingDay: false,
-      };
-    }
   }
 
   return null;
@@ -578,9 +251,6 @@ const getHospitalAttendance = async ({
   page = 1,
   limit = 50,
 }) => {
-  const effectiveDateStr = dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : getTodayDateStr();
-  await processAutomaticAbsence({ hospitalId, dateStr: effectiveDateStr }).catch(() => {});
-
   const query = { hospitalId };
 
   if (employeeId && mongoose.Types.ObjectId.isValid(employeeId)) {

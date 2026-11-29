@@ -250,7 +250,7 @@ const runTests = async () => {
         console.log("--- 1. SUBMISSION & AUTHORIZATION SCENARIOS ---");
 
         // Test 1: Employee can submit regularization request
-        const createRes1 = await request("/api/v1/attendance/regularization", {
+        const createRes1 = await request("/api/v1/hrms/attendance/regularization", {
             method: "POST",
             headers: { Authorization: `Bearer ${staff1Token}` },
             body: {
@@ -279,7 +279,7 @@ const runTests = async () => {
 
         // Test 2: employeeId is taken from authenticated user (ignoring any passed employeeId)
         const spoofEmpId = new mongoose.Types.ObjectId();
-        const createRes2 = await request("/api/v1/attendance/regularization", {
+        const createRes2 = await request("/api/v1/hrms/attendance/regularization", {
             method: "POST",
             headers: { Authorization: `Bearer ${staff1Token}` },
             body: {
@@ -302,7 +302,7 @@ const runTests = async () => {
 
         // Test 3: hospitalId is taken from authenticated user (ignoring spoofed hospitalId)
         const spoofHospitalId = hospitalB._id;
-        const createRes3 = await request("/api/v1/attendance/regularization", {
+        const createRes3 = await request("/api/v1/hrms/attendance/regularization", {
             method: "POST",
             headers: { Authorization: `Bearer ${staff1Token}` },
             body: {
@@ -337,7 +337,7 @@ const runTests = async () => {
         console.log("\n--- 2. DUPLICATE & PENDING PROTECTION ---");
 
         // Test 5: Duplicate pending request for the same date is rejected (409 Conflict)
-        const dupRes = await request("/api/v1/attendance/regularization", {
+        const dupRes = await request("/api/v1/hrms/attendance/regularization", {
             method: "POST",
             headers: { Authorization: `Bearer ${staff1Token}` },
             body: {
@@ -357,7 +357,7 @@ const runTests = async () => {
         console.log("\n--- 3. VALIDATION RULES ---");
 
         // Test 6: Missing reason is rejected (400)
-        const noReasonRes = await request("/api/v1/attendance/regularization", {
+        const noReasonRes = await request("/api/v1/hrms/attendance/regularization", {
             method: "POST",
             headers: { Authorization: `Bearer ${staff1Token}` },
             body: {
@@ -372,7 +372,7 @@ const runTests = async () => {
         console.log("  ✓ 6. Missing / empty reason is rejected (400 Bad Request)");
 
         // Test 7: Invalid date is rejected (400)
-        const invalidDateRes = await request("/api/v1/attendance/regularization", {
+        const invalidDateRes = await request("/api/v1/hrms/attendance/regularization", {
             method: "POST",
             headers: { Authorization: `Bearer ${staff1Token}` },
             body: {
@@ -386,7 +386,7 @@ const runTests = async () => {
         console.log("  ✓ 7. Invalid date string is rejected (400 Bad Request)");
 
         // Test 8: Invalid attendance status is rejected (400)
-        const invalidStatusRes = await request("/api/v1/attendance/regularization", {
+        const invalidStatusRes = await request("/api/v1/hrms/attendance/regularization", {
             method: "POST",
             headers: { Authorization: `Bearer ${staff1Token}` },
             body: {
@@ -400,7 +400,7 @@ const runTests = async () => {
         console.log("  ✓ 8. Invalid requested status is rejected (400 Bad Request)");
 
         // Test 9: Check-out before check-in is rejected (400)
-        const invalidTimesRes = await request("/api/v1/attendance/regularization", {
+        const invalidTimesRes = await request("/api/v1/hrms/attendance/regularization", {
             method: "POST",
             headers: { Authorization: `Bearer ${staff1Token}` },
             body: {
@@ -422,7 +422,7 @@ const runTests = async () => {
         console.log("\n--- 4. MY REQUESTS & RETRIEVAL ---");
 
         // Test 10: Employee can retrieve own requests (/my)
-        const myRequestsRes = await request("/api/v1/attendance/regularization/my", {
+        const myRequestsRes = await request("/api/v1/hrms/attendance/regularization/my", {
             method: "GET",
             headers: { Authorization: `Bearer ${staff1Token}` },
         });
@@ -434,7 +434,7 @@ const runTests = async () => {
         console.log("  ✓ 10. Employee can retrieve own regularization requests list");
 
         // Test 11: Employee 2 gets empty list (does not see Employee 1's requests)
-        const emp2RequestsRes = await request("/api/v1/attendance/regularization/my", {
+        const emp2RequestsRes = await request("/api/v1/hrms/attendance/regularization/my", {
             method: "GET",
             headers: { Authorization: `Bearer ${staff2Token}` },
         });
@@ -449,7 +449,7 @@ const runTests = async () => {
         console.log("\n--- 5. CANCELLATION SCENARIOS ---");
 
         // Test 12: Employee cannot cancel another employee's request (403 Forbidden)
-        const cancelOtherRes = await request(`/api/v1/attendance/regularization/${req1Id}/cancel`, {
+        const cancelOtherRes = await request(`/api/v1/hrms/attendance/regularization/${req1Id}/cancel`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${staff2Token}` },
         });
@@ -458,7 +458,7 @@ const runTests = async () => {
         console.log("  ✓ 12. Employee cannot cancel another employee's request (403 Forbidden)");
 
         // Test 13: Employee can cancel their own pending request
-        const cancelOwnRes = await request(`/api/v1/attendance/regularization/${req1Id}/cancel`, {
+        const cancelOwnRes = await request(`/api/v1/hrms/attendance/regularization/${req1Id}/cancel`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${staff1Token}` },
         });
@@ -470,7 +470,7 @@ const runTests = async () => {
         console.log("  ✓ 13. Employee can cancel their own pending regularization request");
 
         // Test 14: Cancelled request does not block a new request for that date
-        const reSubmitRes = await request("/api/v1/attendance/regularization", {
+        const reSubmitRes = await request("/api/v1/hrms/attendance/regularization", {
             method: "POST",
             headers: { Authorization: `Bearer ${staff1Token}` },
             body: {
@@ -487,7 +487,7 @@ const runTests = async () => {
         console.log("  ✓ 14. Cancelled request does NOT block a new request for the same date");
 
         // Test 15: Already cancelled request cannot be cancelled again (400)
-        const reCancelRes = await request(`/api/v1/attendance/regularization/${req1Id}/cancel`, {
+        const reCancelRes = await request(`/api/v1/hrms/attendance/regularization/${req1Id}/cancel`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${staff1Token}` },
         });
@@ -507,7 +507,7 @@ const runTests = async () => {
             status: REGULARIZATION_STATUSES.APPROVED,
         });
 
-        const cancelApprovedRes = await request(`/api/v1/attendance/regularization/${mockApprovedReq._id}/cancel`, {
+        const cancelApprovedRes = await request(`/api/v1/hrms/attendance/regularization/${mockApprovedReq._id}/cancel`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${staff1Token}` },
         });
@@ -525,7 +525,7 @@ const runTests = async () => {
             status: REGULARIZATION_STATUSES.REJECTED,
         });
 
-        const cancelRejectedRes = await request(`/api/v1/attendance/regularization/${mockRejectedReq._id}/cancel`, {
+        const cancelRejectedRes = await request(`/api/v1/hrms/attendance/regularization/${mockRejectedReq._id}/cancel`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${staff1Token}` },
         });
@@ -546,7 +546,7 @@ const runTests = async () => {
             updatedAt: new Date(),
         });
 
-        const cancelLegacyRes = await request(`/api/v1/attendance/regularization/${legacyPendingReq.insertedId}/cancel`, {
+        const cancelLegacyRes = await request(`/api/v1/hrms/attendance/regularization/${legacyPendingReq.insertedId}/cancel`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${staff1Token}` },
         });
@@ -595,7 +595,7 @@ const runTests = async () => {
             status: REGULARIZATION_STATUSES.PENDING,
         });
 
-        const cancelUnlinkedRes = await request(`/api/v1/attendance/regularization/${unlinkedReq._id}/cancel`, {
+        const cancelUnlinkedRes = await request(`/api/v1/hrms/attendance/regularization/${unlinkedReq._id}/cancel`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${unlinkedToken}` },
         });
@@ -626,7 +626,7 @@ const runTests = async () => {
             status: REGULARIZATION_STATUSES.PENDING,
         });
 
-        const approveResA = await request(`/api/v1/attendance/regularization/${pendingWithAttReq._id}/approve`, {
+        const approveResA = await request(`/api/v1/hrms/attendance/regularization/${pendingWithAttReq._id}/approve`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${adminToken}` },
         });
@@ -656,7 +656,7 @@ const runTests = async () => {
             status: REGULARIZATION_STATUSES.PENDING,
         });
 
-        const approveResB = await request(`/api/v1/attendance/regularization/${pendingNoAttReq._id}/approve`, {
+        const approveResB = await request(`/api/v1/hrms/attendance/regularization/${pendingNoAttReq._id}/approve`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${adminToken}` },
         });
@@ -672,7 +672,7 @@ const runTests = async () => {
         console.log("  ✓ TEST B: Approval without existing attendance creates Attendance and links attendanceId atomically");
 
         // TEST C: Approval is idempotently protected (Cannot approve already approved request)
-        const reApproveRes = await request(`/api/v1/attendance/regularization/${pendingNoAttReq._id}/approve`, {
+        const reApproveRes = await request(`/api/v1/hrms/attendance/regularization/${pendingNoAttReq._id}/approve`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${adminToken}` },
         });
@@ -682,7 +682,7 @@ const runTests = async () => {
         console.log("  ✓ TEST C: Idempotency protected - already approved request cannot be approved again (400 Bad Request)");
 
         // TEST D: Rejected request cannot be approved
-        const approveRejectedRes = await request(`/api/v1/attendance/regularization/${mockRejectedReq._id}/approve`, {
+        const approveRejectedRes = await request(`/api/v1/hrms/attendance/regularization/${mockRejectedReq._id}/approve`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${adminToken}` },
         });
@@ -691,7 +691,7 @@ const runTests = async () => {
         console.log("  ✓ TEST D: Rejected request cannot be approved (400 Bad Request)");
 
         // TEST E: Cancelled request cannot be approved
-        const approveCancelledRes = await request(`/api/v1/attendance/regularization/${req1Id}/approve`, {
+        const approveCancelledRes = await request(`/api/v1/hrms/attendance/regularization/${req1Id}/approve`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${adminToken}` },
         });
@@ -722,7 +722,7 @@ const runTests = async () => {
             status: REGULARIZATION_STATUSES.PENDING,
         });
 
-        const crossApproveRes = await request(`/api/v1/attendance/regularization/${crossApproveReq._id}/approve`, {
+        const crossApproveRes = await request(`/api/v1/hrms/attendance/regularization/${crossApproveReq._id}/approve`, {
             method: "PATCH",
             headers: { Authorization: `Bearer ${adminBToken}` },
         });

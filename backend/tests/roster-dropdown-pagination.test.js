@@ -335,7 +335,7 @@ const runTests = async () => {
         const empFromPage11 = res105P11.body.data.employees[0];
 
         // Create Roster Draft in Hospital A
-        const rosterRes = await request("/api/v1/rosters", {
+        const rosterRes = await request("/api/v1/hrms/rosters", {
             method: "POST",
             headers: { Authorization: `Bearer ${adminToken}` },
             body: {
@@ -350,7 +350,7 @@ const runTests = async () => {
         const rosterId = rosterRes.body.data._id;
 
         // Assign employee from Page 2
-        const assign1 = await request(`/api/v1/rosters/${rosterId}/assignments`, {
+        const assign1 = await request(`/api/v1/hrms/rosters/${rosterId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${adminToken}` },
             body: {
@@ -366,7 +366,7 @@ const runTests = async () => {
         assert.strictEqual(assign1.status, 201);
 
         // Assign employee from Page 11 on a different date
-        const assign2 = await request(`/api/v1/rosters/${rosterId}/assignments`, {
+        const assign2 = await request(`/api/v1/hrms/rosters/${rosterId}/assignments`, {
             method: "POST",
             headers: { Authorization: `Bearer ${adminToken}` },
             body: {
@@ -382,7 +382,7 @@ const runTests = async () => {
         assert.strictEqual(assign2.status, 201);
 
         // Publish roster
-        const pubRes = await request(`/api/v1/rosters/${rosterId}/publish`, {
+        const pubRes = await request(`/api/v1/hrms/rosters/${rosterId}/publish`, {
             method: "POST",
             headers: { Authorization: `Bearer ${adminToken}` },
         });

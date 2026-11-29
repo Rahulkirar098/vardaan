@@ -370,17 +370,8 @@ const addAssignment = async (req, res) => {
             success: true,
             message: "Assignment added to roster successfully",
             data: result.assignment,
-            leaveWarning: result.leaveWarning,
         });
     } catch (error) {
-        if (error.code === "LEAVE_CONFLICT") {
-            return res.status(409).json({
-                success: false,
-                code: "LEAVE_CONFLICT",
-                message: error.message,
-                details: error.details,
-            });
-        }
         if (error.code === 11000 || error.code === "DUPLICATE_ASSIGNMENT" || error.code === "SHIFT_OVERLAP") {
             return res.status(409).json({
                 success: false,
@@ -431,14 +422,6 @@ const updateAssignment = async (req, res) => {
             data: assignment,
         });
     } catch (error) {
-        if (error.code === "LEAVE_CONFLICT") {
-            return res.status(409).json({
-                success: false,
-                code: "LEAVE_CONFLICT",
-                message: error.message,
-                details: error.details,
-            });
-        }
         if (error.code === 11000 || error.code === "DUPLICATE_ASSIGNMENT" || error.code === "SHIFT_OVERLAP") {
             return res.status(409).json({
                 success: false,
@@ -545,19 +528,8 @@ const addBulkRangeAssignments = async (req, res) => {
             message: `${result.createdCount} assignments applied successfully`,
             data: result.createdAssignments,
             conflicts: result.conflicts,
-            leaveWarnings: result.leaveWarnings,
-            approvedLeaveConflicts: result.approvedLeaveConflicts,
         });
     } catch (error) {
-        if (error.code === "LEAVE_CONFLICT") {
-            return res.status(409).json({
-                success: false,
-                code: "LEAVE_CONFLICT",
-                message: error.message,
-                details: error.details,
-                conflicts: error.details?.conflicts || [],
-            });
-        }
         if (
             error.code === 11000 ||
             error.code === "DUPLICATE_ASSIGNMENT" ||
@@ -615,41 +587,6 @@ const getMyRoster = async (req, res) => {
     }
 };
 
-const checkLeaveConflicts = async (req, res) => {
-    try {
-        const hospitalId = await getHospitalIdFromContext(req.user);
-        if (!hospitalId) {
-            return res.status(404).json({ success: false, message: "Hospital not found" });
-        }
-
-        const { employeeId, startDate, endDate, date } = req.body;
-        const sDate = startDate || date;
-        const eDate = endDate || sDate;
-
-        const result = await rosterService.checkLeaveConflicts({
-            hospitalId,
-            employeeId,
-            startDate: sDate,
-            endDate: eDate,
-        });
-
-        return res.status(200).json({
-            success: true,
-            data: result,
-            ...result,
-        });
-    } catch (error) {
-        if (error.code === "VALIDATION_ERROR") {
-            return res.status(400).json({ success: false, message: error.message });
-        }
-        if (error.code === "NOT_FOUND") {
-            return res.status(404).json({ success: false, message: error.message });
-        }
-        console.error("Check Leave Conflicts Error:", error);
-        return res.status(500).json({ success: false, message: "Internal Server Error" });
-    }
-};
-
 module.exports = {
     // Rosters
     listRosters,
@@ -668,7 +605,6 @@ module.exports = {
     addBulkRangeAssignments,
     updateAssignment,
     deleteAssignment,
-    checkLeaveConflicts,
     // My Roster
     getMyRoster,
 };

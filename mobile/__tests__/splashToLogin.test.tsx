@@ -1,8 +1,11 @@
 import React from 'react';
 import { AccessibilityInfo, Animated, Text, TextInput } from 'react-native';
+import { Provider } from 'react-redux';
 import ReactTestRenderer from 'react-test-renderer';
+import RootNavigator from '../src/navigation';
 import { routes } from '../src/navigation/routes';
 import * as navigationRefModule from '../src/navigation/navigationRef';
+import { store } from '../src/redux';
 import LoginScreen from '../src/screen/auth/login';
 import SplashScreen from '../src/screen/auth/splash';
 
@@ -15,10 +18,15 @@ type AnimationEndCallback = Parameters<
   Animated.CompositeAnimation['start']
 >[0];
 
+type GlobalWithDev = typeof globalThis & { __DEV__: boolean };
+
 const flushPromises = () =>
   new Promise<void>(resolve => setImmediate(resolve));
 
-describe('Splash to Dummy Login flow', () => {
+describe('Splash startup navigation (DEV vs Production)', () => {
+  const globalObj = globalThis as GlobalWithDev;
+  const originalDev = globalObj.__DEV__;
+
   let resetNavigationSpy: jest.SpyInstance;
   let reduceMotionSpy: jest.SpyInstance;
   let addEventListenerSpy: jest.SpyInstance;
@@ -28,6 +36,7 @@ describe('Splash to Dummy Login flow', () => {
   let motionListener: ((enabled: boolean) => void) | undefined;
 
   beforeEach(() => {
+    globalObj.__DEV__ = true;
     capturedCompletion = undefined;
     stopMock = jest.fn();
     motionListener = undefined;
@@ -59,13 +68,15 @@ describe('Splash to Dummy Login flow', () => {
   });
 
   afterEach(() => {
+    globalObj.__DEV__ = originalDev;
     resetNavigationSpy.mockRestore();
     reduceMotionSpy.mockRestore();
     addEventListenerSpy.mockRestore();
     sequenceSpy.mockRestore();
   });
 
-  test('navigates to Login only after final animation sequence finishes', async () => {
+  test('navigates to AppComponents in development mode only after animation completes', async () => {
+    globalObj.__DEV__ = true;
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
@@ -75,6 +86,31 @@ describe('Splash to Dummy Login flow', () => {
 
     expect(sequenceSpy).toHaveBeenCalledTimes(1);
     expect(capturedCompletion).toBeDefined();
+    expect(resetNavigationSpy).not.toHaveBeenCalled();
+
+    await ReactTestRenderer.act(async () => {
+      capturedCompletion?.({ finished: true });
+    });
+
+    expect(resetNavigationSpy).toHaveBeenCalledTimes(1);
+    expect(resetNavigationSpy).toHaveBeenCalledWith(
+      routes.development.appComponents,
+    );
+
+    await ReactTestRenderer.act(async () => {
+      renderer?.unmount();
+    });
+  });
+
+  test('navigates to Login in production mode only after animation completes', async () => {
+    globalObj.__DEV__ = false;
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(<SplashScreen />);
+      await flushPromises();
+    });
+
     expect(resetNavigationSpy).not.toHaveBeenCalled();
 
     await ReactTestRenderer.act(async () => {
@@ -145,7 +181,79 @@ describe('Splash to Dummy Login flow', () => {
 
     expect(sequenceSpy).not.toHaveBeenCalled();
     expect(resetNavigationSpy).toHaveBeenCalledTimes(1);
-    expect(resetNavigationSpy).toHaveBeenCalledWith(routes.authentication.login);
+    expect(resetNavigationSpy).toHaveBeenCalledWith(
+      routes.development.appComponents,
+    );
+
+    await ReactTestRenderer.act(async () => {
+      renderer?.unmount();
+    });
+  });
+
+  test('RootNavigator resets stack without back history in DEV and blocks AppComponents in production', async () => {
+    resetNavigationSpy.mockRestore();
+
+    // Development mode: Splash -> AppComponents with empty back stack
+    globalObj.__DEV__ = true;
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <RootNavigator />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    expect(
+      navigationRefModule.navigationRef.getRootState()?.routeNames,
+    ).toContain(routes.development.appComponents);
+
+    await ReactTestRenderer.act(async () => {
+      capturedCompletion?.({ finished: true });
+    });
+
+    expect(
+      navigationRefModule.navigationRef.getCurrentRoute()?.name,
+    ).toBe(routes.development.appComponents);
+    expect(navigationRefModule.navigationRef.canGoBack()).toBe(false);
+
+    await ReactTestRenderer.act(async () => {
+      renderer?.unmount();
+    });
+
+    // Production mode: AppComponents is unregistered and unreachable
+    globalObj.__DEV__ = false;
+    capturedCompletion = undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <RootNavigator />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    expect(
+      navigationRefModule.navigationRef.getRootState()?.routeNames,
+    ).not.toContain(routes.development.appComponents);
+    expect(
+      navigationRefModule.navigate(routes.development.appComponents),
+    ).toBe(false);
+    expect(
+      navigationRefModule.resetNavigation(routes.development.appComponents),
+    ).toBe(false);
+
+    await ReactTestRenderer.act(async () => {
+      capturedCompletion?.({ finished: true });
+    });
+
+    expect(
+      navigationRefModule.navigationRef.getCurrentRoute()?.name,
+    ).toBe(routes.authentication.login);
+    expect(navigationRefModule.navigationRef.canGoBack()).toBe(false);
 
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();

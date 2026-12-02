@@ -33,10 +33,14 @@ function SplashScreen() {
     let preferenceChanged = false;
     let reduceMotion = false;
 
-    const navigateToLogin = () => {
+    const targetRoute = __DEV__
+      ? routes.development.appComponents
+      : routes.authentication.login;
+
+    const navigateAfterSplash = () => {
       if (!isMounted || hasNavigatedRef.current) return;
 
-      if (resetNavigation(routes.authentication.login)) {
+      if (resetNavigation(targetRoute)) {
         hasNavigatedRef.current = true;
       }
     };
@@ -49,7 +53,7 @@ function SplashScreen() {
       });
       taglineOpacity.setValue(1);
       taglineTranslateY.setValue(0);
-      navigateToLogin();
+      navigateAfterSplash();
     };
 
     const playAnimations = () => {
@@ -105,7 +109,7 @@ function SplashScreen() {
       ]);
       activeAnimation.current.start(({ finished }) => {
         if (!finished || !isMounted) return;
-        navigateToLogin();
+        navigateAfterSplash();
       });
     };
 

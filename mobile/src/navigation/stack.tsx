@@ -2,6 +2,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAppSelector } from '../redux';
 import LoginScreen from '../screen/auth/login';
 import SplashScreen from '../screen/auth/splash';
+import AppComponentsScreen from '../screen/development/AppComponents';
 import HomeScreen from '../screen/main/home';
 import { routes, type RootStackParamList } from './routes';
 import { selectCanAccessMainRoutes } from './guards';
@@ -20,6 +21,12 @@ function RootStack() {
         name={routes.authentication.splash}
         component={SplashScreen}
       />
+      {__DEV__ ? (
+        <Stack.Screen
+          name={routes.development.appComponents}
+          component={AppComponentsScreen}
+        />
+      ) : null}
       {canAccessMainRoutes ? (
         <Stack.Screen name={routes.main.home} component={HomeScreen} />
       ) : (

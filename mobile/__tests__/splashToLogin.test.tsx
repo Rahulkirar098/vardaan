@@ -1,13 +1,22 @@
 import React from 'react';
-import { AccessibilityInfo, Animated, Text, TextInput } from 'react-native';
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  Animated,
+  StyleSheet,
+  Text,
+  TextInput,
+} from 'react-native';
 import { Provider } from 'react-redux';
 import ReactTestRenderer from 'react-test-renderer';
 import RootNavigator from '../src/navigation';
+import { AppContainer, AppText } from '../src/components/common';
 import { routes } from '../src/navigation/routes';
 import * as navigationRefModule from '../src/navigation/navigationRef';
 import { store } from '../src/redux';
 import LoginScreen from '../src/screen/auth/login';
 import SplashScreen from '../src/screen/auth/splash';
+import { colors, fontFamily, fontWeight, typography } from '../src/theme';
 
 jest.mock(
   'react-native-safe-area-context',
@@ -73,6 +82,84 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     reduceMotionSpy.mockRestore();
     addEventListenerSpy.mockRestore();
     sequenceSpy.mockRestore();
+  });
+
+  test('renders centered VARDAAN branding, subtitle, and subtle background waves with no extra elements', async () => {
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(<SplashScreen />);
+      await flushPromises();
+    });
+
+    const screenRoot = renderer!.root.findByProps({ testID: 'splash-screen' });
+    expect(StyleSheet.flatten(screenRoot.props.style)).toMatchObject({
+      backgroundColor: colors.white,
+    });
+
+    const waves = renderer!.root.findByProps({
+      testID: 'splash-background-waves',
+    });
+    expect(waves.props.accessible).toBe(false);
+    expect(waves.props.pointerEvents).toBe('none');
+
+    const container = renderer!.root.findByType(AppContainer);
+    expect(container.props.backgroundColor).toBe('transparent');
+    expect(container.props.paddingHorizontal).toBe('lg');
+    expect(container.props.safeArea).toBe(true);
+    expect(container.props.scrollable).toBe(false);
+
+    const appTexts = renderer!.root.findAllByType(AppText);
+    expect(appTexts).toHaveLength(2);
+    expect(appTexts[0].props.children).toBe('VARDAAN');
+    expect(appTexts[0].props.color).toBe('primary');
+    expect(appTexts[0].props.weight).toBe('bold');
+    expect(appTexts[1].props.children).toBe('Healthcare Workforce Management');
+    expect(appTexts[1].props.variant).toBe('body');
+    expect(appTexts[1].props.color).toBe('textSecondary');
+    expect(appTexts[1].props.weight).toBe('regular');
+
+    const textNodes = renderer!.root.findAllByType(Text);
+    expect(textNodes).toHaveLength(2);
+    expect(textNodes[0].props.children).toBe('VARDAAN');
+    expect(textNodes[0].props.accessibilityRole).toBe('header');
+    expect(StyleSheet.flatten(textNodes[0].props.style)).toMatchObject({
+      fontFamily: fontFamily.primary,
+      fontSize: typography.display.fontSize,
+      fontWeight: fontWeight.bold,
+      color: colors.primary,
+      letterSpacing: 1.5,
+      textAlign: 'center',
+    });
+
+    expect(textNodes[1].props.children).toBe(
+      'Healthcare Workforce Management',
+    );
+    expect(StyleSheet.flatten(textNodes[1].props.style)).toMatchObject({
+      fontFamily: fontFamily.primary,
+      fontSize: typography.body.fontSize,
+      fontWeight: fontWeight.regular,
+      color: colors.textSecondary,
+      textAlign: 'center',
+    });
+
+    expect(
+      renderer!.root.findByProps({ testID: 'splash-brand-animated' }),
+    ).toBeDefined();
+    expect(
+      renderer!.root.findByProps({ testID: 'splash-subtitle-animated' }),
+    ).toBeDefined();
+
+    expect(renderer!.root.findAllByType(ActivityIndicator)).toHaveLength(0);
+    expect(
+      renderer!.root.findAll(
+        node => typeof node.props?.onPress === 'function',
+      ),
+    ).toHaveLength(0);
+
+    await ReactTestRenderer.act(async () => {
+      renderer?.unmount();
+    });
   });
 
   test('navigates to AppComponents in development mode only after animation completes', async () => {

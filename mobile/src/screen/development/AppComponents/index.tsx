@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StatusBar, View } from 'react-native';
+import { Modal, ScrollView, StatusBar, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Activity,
@@ -87,6 +87,7 @@ import {
   type AppTimelineItem,
   type AppToastType,
 } from '../../../components/common';
+import { AuthLayout } from '../../../layout';
 import { colors, type ColorToken } from '../../../theme';
 import styles from './styles';
 
@@ -412,6 +413,8 @@ function AppComponentsScreen() {
   const [pickedImage, setPickedImage] = React.useState<AppPickedImage | null>(
     SAMPLE_IMAGE,
   );
+  const [isAuthLayoutPreviewVisible, setIsAuthLayoutPreviewVisible] =
+    React.useState(false);
 
   const focusDemoRef = React.useRef<AppInputRef>(null);
 
@@ -2132,6 +2135,50 @@ function AppComponentsScreen() {
               helperText="Max 2 MB · Up to 1920×1080px (parent callback simulated in dev showcase)"
               testID="showcase-image-picker"
             />
+          </View>
+
+          <AppDivider />
+
+          <View style={styles.subsection}>
+            <AppText variant="label" color="textSecondary">
+              AuthLayout Preview (Shared Authentication Frame)
+            </AppText>
+            <AppButton
+              title="Open AuthLayout Preview"
+              variant="secondary"
+              size="small"
+              onPress={() => setIsAuthLayoutPreviewVisible(true)}
+              testID="showcase-open-auth-layout"
+            />
+            <Modal
+              visible={isAuthLayoutPreviewVisible}
+              animationType="slide"
+              onRequestClose={() => setIsAuthLayoutPreviewVisible(false)}
+              testID="showcase-auth-layout-modal"
+            >
+              <AuthLayout
+                title="Welcome back"
+                subtitle="Access your account"
+                showBackButton
+                onBackPress={() => setIsAuthLayoutPreviewVisible(false)}
+                footer={
+                  <AppButton
+                    title="Close Preview"
+                    variant="outline"
+                    fullWidth
+                    onPress={() => setIsAuthLayoutPreviewVisible(false)}
+                    testID="showcase-close-auth-layout"
+                  />
+                }
+                testID="showcase-auth-layout"
+              >
+                <AppText variant="bodySmall" color="textSecondary">
+                  Reusable authentication layout frame with VARDAAN header,
+                  decorative waves, safe area support, keyboard avoidance, and
+                  responsive elevated card.
+                </AppText>
+              </AuthLayout>
+            </Modal>
           </View>
         </View>
       </ScrollView>

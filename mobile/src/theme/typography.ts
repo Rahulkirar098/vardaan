@@ -1,3 +1,4 @@
+
 import { clamp, moderateScale } from '../utils/scale';
 
 const scaleFont = (size: number): number => {
@@ -25,25 +26,33 @@ export const fontStyle = {
 } as const;
 
 export const typography = {
+  display: {
+    fontFamily: fontFamily.primary,
+    fontSize: scaleFont(40),
+    fontWeight: fontWeight.bold,
+    lineHeight: scaleFont(48),
+    letterSpacing: 1.5,
+    fontStyle: fontStyle.normal,
+  },
   h1: {
     fontFamily: fontFamily.primary,
-    fontSize: scaleFont(24),
+    fontSize: scaleFont(30),
     fontWeight: fontWeight.bold,
-    lineHeight: scaleFont(32),
+    lineHeight: scaleFont(38),
     fontStyle: fontStyle.normal,
   },
   h2: {
     fontFamily: fontFamily.primary,
-    fontSize: scaleFont(20),
-    fontWeight: fontWeight.semiBold,
-    lineHeight: scaleFont(28),
+    fontSize: scaleFont(26),
+    fontWeight: fontWeight.bold,
+    lineHeight: scaleFont(34),
     fontStyle: fontStyle.normal,
   },
   h3: {
     fontFamily: fontFamily.primary,
-    fontSize: scaleFont(16),
+    fontSize: scaleFont(20),
     fontWeight: fontWeight.semiBold,
-    lineHeight: scaleFont(24),
+    lineHeight: scaleFont(28),
     fontStyle: fontStyle.normal,
   },
   body: {

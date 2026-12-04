@@ -1,31 +1,35 @@
 import React from 'react';
 import { AccessibilityInfo, Animated, StatusBar, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { routes } from '../../../navigation/routes';
+import Svg, { Path } from 'react-native-svg';
+import { AppContainer, AppText } from '../../../components/common';
 import { resetNavigation } from '../../../navigation/navigationRef';
-import { animationDelay, animations, colors } from '../../../theme';
+import { routes } from '../../../navigation/routes';
+import { animationEasing, colors } from '../../../theme';
 import styles from './styles';
 
 const BRAND_NAME = 'VARDAAN';
+const SUBTITLE_TEXT = 'Healthcare Workforce Management';
 
-type LetterAnimation = {
-  opacity: Animated.Value;
-  scale: Animated.Value;
-};
+const BRAND_INITIAL_OFFSET_Y = 14;
+const SUBTITLE_INITIAL_OFFSET_Y = 10;
+const BRAND_DURATION_MS = 700;
+const SUBTITLE_DURATION_MS = 650;
+const STAGGER_DELAY_MS = 250;
+const SETTLE_HOLD_MS = 150;
 
 function SplashScreen() {
-  const letters = React.useRef<LetterAnimation[]>([]);
-  if (letters.current.length === 0) {
-    letters.current = BRAND_NAME.split('').map(() => ({
-      opacity: new Animated.Value(0),
-      scale: new Animated.Value(0.75),
-    }));
-  }
+  const brandOpacity = React.useRef(new Animated.Value(0)).current;
+  const brandTranslateY = React.useRef(
+    new Animated.Value(BRAND_INITIAL_OFFSET_Y),
+  ).current;
+  const subtitleOpacity = React.useRef(new Animated.Value(0)).current;
+  const subtitleTranslateY = React.useRef(
+    new Animated.Value(SUBTITLE_INITIAL_OFFSET_Y),
+  ).current;
 
-  const taglineOpacity = React.useRef(new Animated.Value(0)).current;
-  const taglineTranslateY = React.useRef(new Animated.Value(8)).current;
-  const activeAnimation = React.useRef<Animated.CompositeAnimation | null>(null);
+  const activeAnimation = React.useRef<Animated.CompositeAnimation | null>(
+    null,
+  );
   const hasNavigatedRef = React.useRef(false);
 
   React.useEffect(() => {
@@ -38,7 +42,9 @@ function SplashScreen() {
       : routes.authentication.login;
 
     const navigateAfterSplash = () => {
-      if (!isMounted || hasNavigatedRef.current) return;
+      if (!isMounted || hasNavigatedRef.current) {
+        return;
+      }
 
       if (resetNavigation(targetRoute)) {
         hasNavigatedRef.current = true;
@@ -47,68 +53,66 @@ function SplashScreen() {
 
     const showImmediately = () => {
       activeAnimation.current?.stop();
-      letters.current.forEach(({ opacity, scale }) => {
-        opacity.setValue(1);
-        scale.setValue(1);
-      });
-      taglineOpacity.setValue(1);
-      taglineTranslateY.setValue(0);
+      brandOpacity.setValue(1);
+      brandTranslateY.setValue(0);
+      subtitleOpacity.setValue(1);
+      subtitleTranslateY.setValue(0);
       navigateAfterSplash();
     };
 
-    const playAnimations = () => {
-      if (!isMounted || hasNavigatedRef.current) return;
+    const playEntranceAnimation = () => {
+      if (!isMounted || hasNavigatedRef.current) {
+        return;
+      }
       if (reduceMotion) {
         showImmediately();
         return;
       }
 
       activeAnimation.current?.stop();
-      letters.current.forEach(({ opacity, scale }) => {
-        opacity.setValue(0);
-        scale.setValue(0.75);
-      });
-      taglineOpacity.setValue(0);
-      taglineTranslateY.setValue(8);
+      brandOpacity.setValue(0);
+      brandTranslateY.setValue(BRAND_INITIAL_OFFSET_Y);
+      subtitleOpacity.setValue(0);
+      subtitleTranslateY.setValue(SUBTITLE_INITIAL_OFFSET_Y);
 
-      const letterAnimations = Animated.stagger(
-        animationDelay.letterStagger,
-        letters.current.map(({ opacity, scale }) =>
-          Animated.parallel([
-            Animated.timing(opacity, {
-              toValue: 1,
-              ...animations.brandLetter,
-              useNativeDriver: true,
-            }),
-            Animated.timing(scale, {
-              toValue: 1,
-              ...animations.brandLetter,
-              useNativeDriver: true,
-            }),
-          ]),
-        ),
-      );
-
-      const taglineAnimation = Animated.parallel([
-        Animated.timing(taglineOpacity, {
+      const brandEntrance = Animated.parallel([
+        Animated.timing(brandOpacity, {
           toValue: 1,
-          ...animations.taglineReveal,
+          duration: BRAND_DURATION_MS,
+          easing: animationEasing.enter,
           useNativeDriver: true,
         }),
-        Animated.timing(taglineTranslateY, {
+        Animated.timing(brandTranslateY, {
           toValue: 0,
-          ...animations.taglineReveal,
+          duration: BRAND_DURATION_MS,
+          easing: animationEasing.enter,
+          useNativeDriver: true,
+        }),
+      ]);
+
+      const subtitleEntrance = Animated.parallel([
+        Animated.timing(subtitleOpacity, {
+          toValue: 1,
+          duration: SUBTITLE_DURATION_MS,
+          easing: animationEasing.enter,
+          useNativeDriver: true,
+        }),
+        Animated.timing(subtitleTranslateY, {
+          toValue: 0,
+          duration: SUBTITLE_DURATION_MS,
+          easing: animationEasing.enter,
           useNativeDriver: true,
         }),
       ]);
 
       activeAnimation.current = Animated.sequence([
-        Animated.delay(animationDelay.splashStart),
-        letterAnimations,
-        taglineAnimation,
+        Animated.stagger(STAGGER_DELAY_MS, [brandEntrance, subtitleEntrance]),
+        Animated.delay(SETTLE_HOLD_MS),
       ]);
       activeAnimation.current.start(({ finished }) => {
-        if (!finished || !isMounted) return;
+        if (!finished || !isMounted) {
+          return;
+        }
         navigateAfterSplash();
       });
     };
@@ -116,27 +120,33 @@ function SplashScreen() {
     const motionSubscription = AccessibilityInfo.addEventListener(
       'reduceMotionChanged',
       enabled => {
-        if (!isMounted) return;
+        if (!isMounted) {
+          return;
+        }
 
         preferenceChanged = true;
         reduceMotion = enabled;
         if (enabled) {
           showImmediately();
         } else {
-          playAnimations();
+          playEntranceAnimation();
         }
       },
     );
 
     AccessibilityInfo.isReduceMotionEnabled()
       .then(enabled => {
-        if (!isMounted || preferenceChanged) return;
+        if (!isMounted || preferenceChanged) {
+          return;
+        }
         reduceMotion = enabled;
-        playAnimations();
+        playEntranceAnimation();
       })
       .catch(() => {
-        if (!isMounted || preferenceChanged) return;
-        playAnimations();
+        if (!isMounted || preferenceChanged) {
+          return;
+        }
+        playEntranceAnimation();
       });
 
     return () => {
@@ -144,75 +154,88 @@ function SplashScreen() {
       motionSubscription.remove();
       activeAnimation.current?.stop();
     };
-  }, [taglineOpacity, taglineTranslateY]);
+  }, [brandOpacity, brandTranslateY, subtitleOpacity, subtitleTranslateY]);
+
+  const brandAnimatedStyle = {
+    opacity: brandOpacity,
+    transform: [{ translateY: brandTranslateY }],
+  };
+
+  const subtitleAnimatedStyle = {
+    opacity: subtitleOpacity,
+    transform: [{ translateY: subtitleTranslateY }],
+  };
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} testID="splash-screen">
       <StatusBar barStyle="dark-content" />
+
       <Svg
         accessible={false}
         pointerEvents="none"
-        style={styles.gradient}
+        preserveAspectRatio="none"
+        style={styles.waveLayer}
+        testID="splash-background-waves"
+        viewBox="0 0 375 812"
         width="100%"
         height="100%"
       >
-        <Defs>
-          <LinearGradient
-            id="vardaanSplashGradient"
-            x1="0%"
-            y1="0%"
-            x2="0%"
-            y2="100%"
-          >
-            <Stop offset="0%" stopColor={colors.gradientTop} />
-            <Stop offset="35%" stopColor={colors.primaryBright} />
-            <Stop offset="68%" stopColor={colors.primary} />
-            <Stop offset="100%" stopColor={colors.gradientBottom} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#vardaanSplashGradient)" />
+        <Path
+          d="M0 0 H375 V150 C295 190 190 112 0 176 Z"
+          fill={colors.background}
+        />
+        <Path
+          d="M0 660 C118 608 242 692 375 642 V812 H0 Z"
+          fill={colors.background}
+        />
       </Svg>
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.container}>
-          <View
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={BRAND_NAME}
-            style={styles.brandName}
-          >
-            {BRAND_NAME.split('').map((letter, index) => {
-              const animation = letters.current[index];
 
-              return (
-                <Animated.Text
-                  key={`${letter}-${index}`}
-                  accessible={false}
-                  style={[
-                    styles.brandLetter,
-                    {
-                      opacity: animation.opacity,
-                      transform: [{ scale: animation.scale }],
-                    },
-                  ]}
-                >
-                  {letter}
-                </Animated.Text>
-              );
-            })}
-          </View>
-          <Animated.Text
-            style={[
-              styles.tagline,
-              {
-                opacity: taglineOpacity,
-                transform: [{ translateY: taglineTranslateY }],
-              },
-            ]}
+      <AppContainer
+        backgroundColor="transparent"
+        paddingHorizontal="lg"
+        safeArea
+        scrollable={false}
+        style={styles.container}
+        testID="splash-safe-container"
+      >
+        <View style={styles.brandGroup}>
+          <Animated.View
+            style={brandAnimatedStyle}
+            testID="splash-brand-animated"
           >
-            Healthcare Workforce Management
-          </Animated.Text>
+            <AppText
+              accessible
+              accessibilityLabel={BRAND_NAME}
+              accessibilityRole="header"
+              align="center"
+              color="primary"
+              style={styles.brandText}
+              testID="splash-brand-text"
+              variant="h1"
+              weight="bold"
+            >
+              {BRAND_NAME}
+            </AppText>
+          </Animated.View>
+
+          <Animated.View
+            style={[styles.subtitleContainer, subtitleAnimatedStyle]}
+            testID="splash-subtitle-animated"
+          >
+            <AppText
+              accessible
+              accessibilityLabel={SUBTITLE_TEXT}
+              align="center"
+              color="textSecondary"
+              testID="splash-subtitle-text"
+              variant="body"
+              weight="regular"
+            >
+              {SUBTITLE_TEXT}
+            </AppText>
+          </Animated.View>
         </View>
-      </SafeAreaView>
+      </AppContainer>
     </View>
   );
 }

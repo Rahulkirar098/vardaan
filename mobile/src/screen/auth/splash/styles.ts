@@ -4,41 +4,28 @@ import { colors, spacing, typography } from '../../../theme';
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.gradientBottom,
+    backgroundColor: colors.white,
   },
-  gradient: {
+  waveLayer: {
     position: 'absolute',
     top: 0,
     right: 0,
     bottom: 0,
     left: 0,
   },
-  safeArea: {
-    flex: 1,
-  },
   container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-  },
-  brandName: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandLetter: {
-    ...typography.h1,
-    fontSize: 36,
-    lineHeight: 44,
-    color: colors.white,
-    letterSpacing: 1,
+  brandGroup: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  tagline: {
-    ...typography.bodySmall,
+  brandText: {
+    ...typography.display,
+  },
+  subtitleContainer: {
     marginTop: spacing.sm,
-    color: colors.white,
-    textAlign: 'center',
   },
 });
 

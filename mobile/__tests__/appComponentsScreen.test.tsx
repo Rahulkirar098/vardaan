@@ -347,6 +347,9 @@ describe('AppComponentsScreen showcase', () => {
     expect(
       renderer!.root.findByProps({ testID: 'showcase-image-picker' }),
     ).toBeDefined();
+    expect(
+      renderer!.root.findByProps({ testID: 'showcase-open-auth-layout' }),
+    ).toBeDefined();
 
     const primaryIconBtn = renderer!.root.findByProps({
       testID: 'icon-btn-primary',

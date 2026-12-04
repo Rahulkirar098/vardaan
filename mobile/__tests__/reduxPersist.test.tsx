@@ -61,16 +61,19 @@ describe('Selective Redux Persist', () => {
   test('App renders SplashScreen through PersistGate after rehydration', async () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
-    await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<App />);
-      await flushMicrotasks();
-    });
+    try {
+      await ReactTestRenderer.act(async () => {
+        renderer = ReactTestRenderer.create(<App />);
+        await flushMicrotasks();
+      });
 
-    const json = JSON.stringify(renderer?.toJSON());
-    expect(json).toContain('Healthcare Workforce Management');
-
-    await ReactTestRenderer.act(async () => {
-      renderer?.unmount();
-    });
+      const json = JSON.stringify(renderer?.toJSON());
+      expect(json).toContain('VARDAAN');
+      expect(json).toContain('Healthcare Workforce Management');
+    } finally {
+      await ReactTestRenderer.act(async () => {
+        renderer?.unmount();
+      });
+    }
   });
 });

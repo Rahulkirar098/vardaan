@@ -1,25 +1,32 @@
+
 export const colors = {
-  primary: '#15803D',
-  primaryLight: '#DCFCE7',
-  primaryBright: '#22C55E',
-  primaryDark: '#166534',
-  gradientTop: '#86EFAC',
-  gradientBottom: '#064E3B',
+  // Primary — Navy
+  primary: '#20263D',
+  primaryLight: '#E8EAF0',
+  primaryBright: '#343B56',
+  primaryDark: '#171C30',
 
-  background: '#F8FAFC',
+  // Backgrounds
+  gradientTop: '#F8F9FC',
+  gradientBottom: '#E9EBF2',
+
+  background: '#F4F5F9',
   surface: '#FFFFFF',
-  surfaceGreen: '#F0FDF4',
+  surfaceGreen: '#F8F9FC', // Retained key to avoid breaking existing references
 
-  textPrimary: '#111827',
-  textSecondary: '#6B7280',
-  textDisabled: '#9CA3AF',
+  // Text
+  textPrimary: '#151925',
+  textSecondary: '#555D70',
+  textDisabled: '#A0A5B2',
 
-  border: '#E5E7EB',
+  // Borders
+  border: '#C7CCDA',
 
-  success: '#16A34A',
-  warning: '#D97706',
-  error: '#DC2626',
-  info: '#2563EB',
+  // Status colors — independent of brand
+  success: '#16845B',
+  warning: '#D99027',
+  error: '#D64545',
+  info: '#426B9B',
 
   white: '#FFFFFF',
   black: '#000000',

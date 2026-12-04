@@ -58,6 +58,7 @@ export const AppInput = React.forwardRef<AppInputRef, AppInputProps>(
       helperText,
       disabled = false,
       required = false,
+      showPasswordToggle = true,
       leftIcon,
       rightIcon,
       maxLength,
@@ -131,7 +132,13 @@ export const AppInput = React.forwardRef<AppInputRef, AppInputProps>(
             placeholderTextColor={placeholderTextColor ?? colors.textDisabled}
             editable={!disabled}
             maxLength={maxLength}
-            secureTextEntry={isPassword ? !isPasswordVisible : secureTextEntry}
+            secureTextEntry={
+              isPassword
+                ? showPasswordToggle
+                  ? !isPasswordVisible
+                  : true
+                : secureTextEntry
+            }
             onFocus={handleFocus}
             onBlur={handleBlur}
             accessibilityLabel={accessibilityLabel ?? label}
@@ -150,7 +157,7 @@ export const AppInput = React.forwardRef<AppInputRef, AppInputProps>(
 
           {rightIcon ? <View style={styles.iconSlot}>{rightIcon}</View> : null}
 
-          {isPassword ? (
+          {isPassword && showPasswordToggle ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={

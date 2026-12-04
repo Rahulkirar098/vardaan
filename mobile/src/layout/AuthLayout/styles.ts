@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, spacing, typography } from '../../theme';
+import { colors, spacing } from '../../theme';
 import { clamp, moderateScale } from '../../utils/scale';
 
 const AUTH_CARD_MAX_WIDTH = clamp(moderateScale(420, 0.25), 320, 460);
@@ -33,14 +33,6 @@ const styles = StyleSheet.create({
   topActionRow: {
     alignSelf: 'flex-start',
     marginBottom: -spacing.md,
-  },
-  brandHeader: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-  },
-  brandTitle: {
-    letterSpacing: typography.display.letterSpacing,
   },
   card: {
     width: '100%',

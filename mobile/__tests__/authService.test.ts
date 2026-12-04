@@ -1,0 +1,207 @@
+import { AxiosError, AxiosHeaders } from 'axios';
+import {
+  API_ENDPOINTS,
+  apiClient,
+  authService,
+  forgotPassword,
+  getCurrentUser,
+  login,
+  logout,
+  type ForgotPasswordResponse,
+  type GetCurrentUserResponse,
+  type LoginResponse,
+  type LogoutResponse,
+} from '../src/services/api';
+
+describe('Authentication API Service', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('login posts credentials to /auth/login and preserves data.token and user payload', async () => {
+    const mockResponse: LoginResponse = {
+      success: true,
+      message: 'Login successful',
+      data: {
+        token: 'jwt-auth-token-value',
+        user: {
+          id: 'user-1',
+          name: 'Dr. Ananya Sharma',
+          email: 'ananya@vardaan.org',
+          phone: '9876543210',
+          role: 'admin',
+          hospitalId: 'hosp-1',
+          hospitalName: 'Vardaan General',
+          employeeId: null,
+          positionName: null,
+          status: 'active',
+          permissions: ['employees:read'],
+          modules: ['core', 'hrms'],
+        },
+      },
+    };
+
+    const postSpy = jest
+      .spyOn(apiClient, 'post')
+      .mockResolvedValueOnce({ data: mockResponse });
+
+    const payload = {
+      email: 'ananya@vardaan.org',
+      password: 'Password@123',
+    };
+    const result = await login(payload);
+
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(postSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.login, payload);
+    expect(result).toEqual(mockResponse);
+    expect(result.data.token).toBe('jwt-auth-token-value');
+    expect(result.data.user.role).toBe('admin');
+    expect(authService.login).toBe(login);
+  });
+
+  test('getCurrentUser requests /auth/me and returns hydrated current user payload', async () => {
+    const mockResponse: GetCurrentUserResponse = {
+      success: true,
+      message: 'Current user retrieved successfully',
+      data: {
+        id: 'user-2',
+        name: 'Nurse Kiran',
+        email: 'kiran@vardaan.org',
+        phone: null,
+        role: 'employee',
+        hospitalId: 'hosp-1',
+        hospitalName: 'Vardaan General',
+        hospitalLocation: 'Pune, Maharashtra',
+        employeeId: 'emp-10',
+        employeeCode: 'EMP-010',
+        dateOfJoining: '2026-01-15T00:00:00.000Z',
+        positionName: 'Senior Nurse',
+        status: 'active',
+        permissions: [],
+        modules: ['core'],
+      },
+    };
+
+    const getSpy = jest
+      .spyOn(apiClient, 'get')
+      .mockResolvedValueOnce({ data: mockResponse });
+
+    const result = await getCurrentUser();
+
+    expect(getSpy).toHaveBeenCalledTimes(1);
+    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.me);
+    expect(result).toEqual(mockResponse);
+    expect(result.data.employeeCode).toBe('EMP-010');
+    expect(authService.getCurrentUser).toBe(getCurrentUser);
+  });
+
+  test('forgotPassword posts email to /auth/forgot-password', async () => {
+    const mockResponse: ForgotPasswordResponse = {
+      success: true,
+      message:
+        'If an account exists for this email, a password reset link has been sent.',
+    };
+
+    const postSpy = jest
+      .spyOn(apiClient, 'post')
+      .mockResolvedValueOnce({ data: mockResponse });
+
+    const payload = { email: 'user@vardaan.org' };
+    const result = await forgotPassword(payload);
+
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(postSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.auth.forgotPassword,
+      payload,
+    );
+    expect(result).toEqual(mockResponse);
+    expect(authService.forgotPassword).toBe(forgotPassword);
+  });
+
+  test('logout posts to /auth/logout and returns backend message envelope', async () => {
+    const mockResponse: LogoutResponse = {
+      success: true,
+      message: 'Logout successful',
+    };
+
+    const postSpy = jest
+      .spyOn(apiClient, 'post')
+      .mockResolvedValueOnce({ data: mockResponse });
+
+    const result = await logout();
+
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(postSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.logout);
+    expect(result).toEqual(mockResponse);
+    expect(authService.logout).toBe(logout);
+  });
+
+  test('propagates normalized API errors preserving backend message, status code, and error code', async () => {
+    const headers = new AxiosHeaders();
+    const backendError = new AxiosError(
+      'Request failed with status code 403',
+      'ERR_BAD_REQUEST',
+      { headers },
+      undefined,
+      {
+        status: 403,
+        statusText: 'Forbidden',
+        headers,
+        config: { headers },
+        data: {
+          success: false,
+          code: 'EMPLOYMENT_ENDED',
+          message:
+            'Your employment with this hospital has ended. Please contact the hospital administrator.',
+        },
+      },
+    );
+
+    jest.spyOn(apiClient, 'post').mockRejectedValueOnce(backendError);
+
+    await expect(
+      login({ email: 'former@vardaan.org', password: 'Password@123' }),
+    ).rejects.toEqual({
+      name: 'ApiError',
+      message:
+        'Your employment with this hospital has ended. Please contact the hospital administrator.',
+      statusCode: 403,
+      code: 'EMPLOYMENT_ENDED',
+      kind: 'HTTP_ERROR',
+      isNetworkError: false,
+      isUnauthorized: false,
+      details: {
+        success: false,
+        code: 'EMPLOYMENT_ENDED',
+        message:
+          'Your employment with this hospital has ended. Please contact the hospital administrator.',
+      },
+    });
+
+    const unauthorizedError = new AxiosError(
+      'Unauthorized',
+      'ERR_BAD_REQUEST',
+      { headers },
+      undefined,
+      {
+        status: 401,
+        statusText: 'Unauthorized',
+        headers,
+        config: { headers },
+        data: {
+          success: false,
+          message: 'Authorization header is required',
+        },
+      },
+    );
+
+    jest.spyOn(apiClient, 'post').mockRejectedValueOnce(unauthorizedError);
+
+    await expect(logout()).rejects.toMatchObject({
+      name: 'ApiError',
+      statusCode: 401,
+      isUnauthorized: true,
+      message: 'Authorization header is required',
+    });
+  });
+});

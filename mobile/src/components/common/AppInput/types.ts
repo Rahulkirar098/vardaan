@@ -24,6 +24,7 @@ export type AppInputProps = Omit<
   helperText?: string;
   disabled?: boolean;
   required?: boolean;
+  showPasswordToggle?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   maxLength?: number;

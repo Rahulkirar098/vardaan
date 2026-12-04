@@ -8,12 +8,9 @@ export interface AuthLayoutProps {
   children: ReactNode;
   footer?: ReactNode;
   headerAlign?: AppTextAlign;
-  showBrandHeader?: boolean;
   showBackButton?: boolean;
   onBackPress?: () => void;
   backAccessibilityLabel?: string;
-  brandTitle?: string;
-  brandSubtitle?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
   cardStyle?: StyleProp<ViewStyle>;

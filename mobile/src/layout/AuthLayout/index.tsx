@@ -19,8 +19,6 @@ import { colors } from '../../theme';
 import styles from './styles';
 import type { AuthLayoutProps } from './types';
 
-const DEFAULT_BRAND_TITLE = 'VARDAAN';
-const DEFAULT_BRAND_SUBTITLE = 'Healthcare Workforce Management';
 const DEFAULT_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
 
 export function AuthLayout({
@@ -29,12 +27,9 @@ export function AuthLayout({
   children,
   footer,
   headerAlign = 'left',
-  showBrandHeader = true,
   showBackButton = false,
   onBackPress,
   backAccessibilityLabel = 'Go back',
-  brandTitle = DEFAULT_BRAND_TITLE,
-  brandSubtitle = DEFAULT_BRAND_SUBTITLE,
   testID = 'auth-layout',
   style,
   cardStyle,
@@ -94,32 +89,6 @@ export function AuthLayout({
                   testID={`${testID}-back-button`}
                   variant="ghost"
                 />
-              </View>
-            ) : null}
-
-            {showBrandHeader ? (
-              <View style={styles.brandHeader} testID={`${testID}-brand-header`}>
-                <AppText
-                  accessible
-                  accessibilityRole="header"
-                  align="center"
-                  color="primary"
-                  style={styles.brandTitle}
-                  testID={`${testID}-brand-title`}
-                  variant="h1"
-                  weight="bold"
-                >
-                  {brandTitle}
-                </AppText>
-                <AppText
-                  align="center"
-                  color="textSecondary"
-                  testID={`${testID}-brand-subtitle`}
-                  variant="bodySmall"
-                  weight="regular"
-                >
-                  {brandSubtitle}
-                </AppText>
               </View>
             ) : null}
 

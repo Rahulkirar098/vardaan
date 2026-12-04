@@ -259,6 +259,32 @@ describe('AppInput', () => {
     ).toBe('Hide password');
   });
 
+  test('hides password visibility toggle when showPasswordToggle is false', async () => {
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(
+        <AppInput
+          label="Password"
+          type="password"
+          showPasswordToggle={false}
+          value="secret123"
+          onChangeText={jest.fn()}
+          testID="pwd-no-toggle"
+        />,
+      );
+    });
+
+    expect(renderer!.root.findByType(TextInput).props.secureTextEntry).toBe(
+      true,
+    );
+    expect(
+      renderer!.root.findAllByProps({
+        testID: 'pwd-no-toggle-password-toggle',
+      }),
+    ).toHaveLength(0);
+  });
+
   test('renders helperText and prioritizes error message', async () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 

@@ -1,21 +1,24 @@
 import { StyleSheet } from 'react-native';
-import { colors, screenPadding, typography } from '../../../theme';
+import { spacing } from '../../../theme';
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
+  form: {
+    width: '100%',
+    gap: spacing.md,
   },
-  container: {
-    flex: 1,
+  optionsRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: screenPadding.horizontal,
+    justifyContent: 'flex-end',
   },
-  title: {
-    ...typography.h1,
-    color: colors.textPrimary,
-    textAlign: 'center',
+  forgotPasswordButton: {
+    paddingVertical: spacing.xs,
+  },
+  forgotPasswordPressed: {
+    opacity: 0.75,
+  },
+  submitButton: {
+    marginTop: spacing.xs,
   },
 });
 

@@ -5,7 +5,6 @@ import {
   Animated,
   StyleSheet,
   Text,
-  TextInput,
 } from 'react-native';
 import { Provider } from 'react-redux';
 import ReactTestRenderer from 'react-test-renderer';
@@ -162,7 +161,7 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     });
   });
 
-  test('navigates to AppComponents in development mode only after animation completes', async () => {
+  test('navigates to LoginScreen in development mode only after animation completes', async () => {
     globalObj.__DEV__ = true;
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
@@ -180,7 +179,8 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     });
 
     expect(resetNavigationSpy).toHaveBeenCalledTimes(1);
-    expect(resetNavigationSpy).toHaveBeenCalledWith(
+    expect(resetNavigationSpy).toHaveBeenCalledWith(routes.authentication.login);
+    expect(resetNavigationSpy).not.toHaveBeenCalledWith(
       routes.development.appComponents,
     );
 
@@ -268,9 +268,7 @@ describe('Splash startup navigation (DEV vs Production)', () => {
 
     expect(sequenceSpy).not.toHaveBeenCalled();
     expect(resetNavigationSpy).toHaveBeenCalledTimes(1);
-    expect(resetNavigationSpy).toHaveBeenCalledWith(
-      routes.development.appComponents,
-    );
+    expect(resetNavigationSpy).toHaveBeenCalledWith(routes.authentication.login);
 
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();
@@ -280,7 +278,7 @@ describe('Splash startup navigation (DEV vs Production)', () => {
   test('RootNavigator resets stack without back history in DEV and blocks AppComponents in production', async () => {
     resetNavigationSpy.mockRestore();
 
-    // Development mode: Splash -> AppComponents with empty back stack
+    // Development mode: Splash -> LoginScreen with empty back stack
     globalObj.__DEV__ = true;
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
@@ -303,7 +301,7 @@ describe('Splash startup navigation (DEV vs Production)', () => {
 
     expect(
       navigationRefModule.navigationRef.getCurrentRoute()?.name,
-    ).toBe(routes.development.appComponents);
+    ).toBe(routes.authentication.login);
     expect(navigationRefModule.navigationRef.canGoBack()).toBe(false);
 
     await ReactTestRenderer.act(async () => {
@@ -347,21 +345,22 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     });
   });
 
-  test('LoginScreen renders only the Login text with no auth controls', async () => {
+  test('LoginScreen renders VARDAAN Login UI via AuthLayout', async () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
       renderer = ReactTestRenderer.create(<LoginScreen />);
     });
 
-    const textNodes = renderer!.root.findAllByType(Text);
-    expect(textNodes).toHaveLength(1);
-    expect(textNodes[0].props.children).toBe('Login');
+    const texts = renderer!.root
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .flat()
+      .filter((item): item is string => typeof item === 'string');
 
-    expect(renderer!.root.findAllByType(TextInput)).toHaveLength(0);
-    expect(
-      renderer!.root.findAll(node => typeof node.props.onPress === 'function'),
-    ).toHaveLength(0);
+    expect(texts).toContain('Welcome Back!');
+    expect(texts).toContain('Sign in to continue to your account.');
+    expect(texts).toContain('Sign In');
 
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();

@@ -37,9 +37,7 @@ function SplashScreen() {
     let preferenceChanged = false;
     let reduceMotion = false;
 
-    const targetRoute = __DEV__
-      ? routes.development.appComponents
-      : routes.authentication.login;
+    const targetRoute = routes.authentication.login;
 
     const navigateAfterSplash = () => {
       if (!isMounted || hasNavigatedRef.current) {

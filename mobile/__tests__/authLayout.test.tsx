@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, StyleSheet, Text } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { AppButton, AppCard, AppContainer, AppInput, AppText } from '../src/components/common';
 import { AuthLayout } from '../src/layout';
-import { colors, fontFamily, fontWeight } from '../src/theme';
+import { colors } from '../src/theme';
 
 jest.mock(
   'react-native-safe-area-context',
@@ -11,7 +11,7 @@ jest.mock(
 );
 
 describe('AuthLayout', () => {
-  it('renders brand header, decorative non-blocking waves, keyboard-avoiding scrollable container, and elevated card', async () => {
+  it('renders decorative non-blocking waves, keyboard-avoiding scrollable container, and elevated card without a brand header', async () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
@@ -55,20 +55,9 @@ describe('AuthLayout', () => {
     expect(card.props.padding).toBe('xl');
     expect(card.props.radius).toBe('xl');
 
-    const brandTitle = renderer!.root
-      .findByProps({ testID: 'auth-layout-brand-title' })
-      .findByType(Text);
-    expect(brandTitle.props.children).toBe('VARDAAN');
-    expect(StyleSheet.flatten(brandTitle.props.style)).toMatchObject({
-      fontFamily: fontFamily.primary,
-      fontWeight: fontWeight.bold,
-      color: colors.primary,
-    });
-
-    const brandSubtitle = renderer!.root
-      .findByProps({ testID: 'auth-layout-brand-subtitle' })
-      .findByType(Text);
-    expect(brandSubtitle.props.children).toBe('Healthcare Workforce Management');
+    expect(
+      renderer!.root.findAllByProps({ testID: 'auth-layout-brand-header' }),
+    ).toHaveLength(0);
 
     const cardTitle = renderer!.root
       .findByProps({ testID: 'auth-layout-title' })
@@ -89,7 +78,7 @@ describe('AuthLayout', () => {
     });
   });
 
-  it('supports long wrapping titles/subtitles, optional back button, and optional brand header/footer omission', async () => {
+  it('supports long wrapping titles/subtitles, optional back button, and optional footer omission', async () => {
     const onBackPress = jest.fn();
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
@@ -98,7 +87,6 @@ describe('AuthLayout', () => {
         <AuthLayout
           onBackPress={onBackPress}
           showBackButton
-          showBrandHeader={false}
           subtitle="A very long descriptive subtitle explaining account recovery steps across narrow mobile screens without clipping"
           testID="custom-auth"
           title="Forgot Your VARDAAN Account Password?"
@@ -108,9 +96,6 @@ describe('AuthLayout', () => {
       );
     });
 
-    expect(
-      renderer!.root.findAllByProps({ testID: 'custom-auth-brand-header' }),
-    ).toHaveLength(0);
     expect(
       renderer!.root.findAllByProps({ testID: 'custom-auth-footer' }),
     ).toHaveLength(0);

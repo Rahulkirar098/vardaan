@@ -180,9 +180,6 @@ describe('Splash startup navigation (DEV vs Production)', () => {
 
     expect(resetNavigationSpy).toHaveBeenCalledTimes(1);
     expect(resetNavigationSpy).toHaveBeenCalledWith(routes.authentication.login);
-    expect(resetNavigationSpy).not.toHaveBeenCalledWith(
-      routes.development.appComponents,
-    );
 
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();
@@ -275,7 +272,7 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     });
   });
 
-  test('RootNavigator resets stack without back history in DEV and blocks AppComponents in production', async () => {
+  test('RootNavigator resets stack from Splash to Login without back history in DEV and production', async () => {
     resetNavigationSpy.mockRestore();
 
     // Development mode: Splash -> LoginScreen with empty back stack
@@ -291,10 +288,6 @@ describe('Splash startup navigation (DEV vs Production)', () => {
       await flushPromises();
     });
 
-    expect(
-      navigationRefModule.navigationRef.getRootState()?.routeNames,
-    ).toContain(routes.development.appComponents);
-
     await ReactTestRenderer.act(async () => {
       capturedCompletion?.({ finished: true });
     });
@@ -308,7 +301,7 @@ describe('Splash startup navigation (DEV vs Production)', () => {
       renderer?.unmount();
     });
 
-    // Production mode: AppComponents is unregistered and unreachable
+    // Production mode: Splash -> LoginScreen with empty back stack
     globalObj.__DEV__ = false;
     capturedCompletion = undefined;
 
@@ -320,16 +313,6 @@ describe('Splash startup navigation (DEV vs Production)', () => {
       );
       await flushPromises();
     });
-
-    expect(
-      navigationRefModule.navigationRef.getRootState()?.routeNames,
-    ).not.toContain(routes.development.appComponents);
-    expect(
-      navigationRefModule.navigate(routes.development.appComponents),
-    ).toBe(false);
-    expect(
-      navigationRefModule.resetNavigation(routes.development.appComponents),
-    ).toBe(false);
 
     await ReactTestRenderer.act(async () => {
       capturedCompletion?.({ finished: true });

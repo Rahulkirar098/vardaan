@@ -1,4 +1,6 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PersistGate } from 'redux-persist/integration/react';
@@ -8,6 +10,12 @@ import { persistor, store } from './src/redux';
 import { setUnauthenticated } from './src/redux/reducer/auth';
 import { configureApiAuthHandlers } from './src/services/api';
 import { clearAuthToken, getAuthToken } from './src/services/storage';
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+});
 
 function App() {
   React.useEffect(() => {
@@ -22,15 +30,17 @@ function App() {
   }, []);
 
   return (
-    <Provider store={store}>
-      <SafeAreaProvider>
-        <PersistGate loading={null} persistor={persistor}>
-          <AppToastProvider>
-            <RootNavigator />
-          </AppToastProvider>
-        </PersistGate>
-      </SafeAreaProvider>
-    </Provider>
+    <GestureHandlerRootView style={styles.root}>
+      <Provider store={store}>
+        <SafeAreaProvider>
+          <PersistGate loading={null} persistor={persistor}>
+            <AppToastProvider>
+              <RootNavigator />
+            </AppToastProvider>
+          </PersistGate>
+        </SafeAreaProvider>
+      </Provider>
+    </GestureHandlerRootView>
   );
 }
 

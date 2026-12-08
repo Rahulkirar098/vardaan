@@ -1,16 +1,30 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAppSelector } from '../redux';
-import ForgotPasswordScreen from '../screen/auth/forgotPassword';
-import LoginScreen from '../screen/auth/login';
-import SplashScreen from '../screen/auth/splash';
-import AppComponentsScreen from '../screen/development/AppComponents';
-import HomeScreen from '../screen/main/home';
+import {
+  authNavigation,
+  mainNavigation,
+  startupNavigation,
+  type StackRouteConfig,
+} from './navigationConfig';
 import { navigationRef, resetNavigation } from './navigationRef';
 import { routes, type RootStackParamList } from './routes';
 import { selectCanAccessMainRoutes } from './guards';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const isAuthRoute = (routeName?: string): boolean =>
+  authNavigation.some(item => item.name === routeName);
+
+const renderStackScreens = (items: readonly StackRouteConfig[]) =>
+  items.map(item => (
+    <Stack.Screen
+      key={item.name}
+      name={item.name}
+      component={item.component}
+      options={item.options}
+    />
+  ));
 
 function RootStack() {
   const canAccessMainRoutes = useAppSelector(selectCanAccessMainRoutes);
@@ -30,8 +44,7 @@ function RootStack() {
     const currentRoute = navigationRef.getCurrentRoute()?.name;
     if (
       currentRoute !== routes.authentication.splash &&
-      currentRoute !== routes.authentication.login &&
-      currentRoute !== routes.authentication.forgotPassword
+      !isAuthRoute(currentRoute)
     ) {
       resetNavigation(routes.authentication.login);
     }
@@ -42,29 +55,9 @@ function RootStack() {
       initialRouteName={routes.authentication.splash}
       screenOptions={{ headerShown: false }}
     >
-      <Stack.Screen
-        name={routes.authentication.splash}
-        component={SplashScreen}
-      />
-      {__DEV__ ? (
-        <Stack.Screen
-          name={routes.development.appComponents}
-          component={AppComponentsScreen}
-        />
-      ) : null}
-      {canAccessMainRoutes ? (
-        <Stack.Screen name={routes.main.home} component={HomeScreen} />
-      ) : (
-        <>
-          <Stack.Screen
-            name={routes.authentication.login}
-            component={LoginScreen}
-          />
-          <Stack.Screen
-            name={routes.authentication.forgotPassword}
-            component={ForgotPasswordScreen}
-          />
-        </>
+      {renderStackScreens(startupNavigation)}
+      {renderStackScreens(
+        canAccessMainRoutes ? mainNavigation : authNavigation,
       )}
     </Stack.Navigator>
   );

@@ -62,15 +62,13 @@ mobile/
     ├── layout/                   # Shared screen layouts (e.g. AuthLayout) + barrel index.ts
     ├── navigation/               # NavigationContainer, stack, routes, guards, navigationRef
     ├── redux/                    # Store, redux-persist, rootReducer, typed hooks, slices, types
-    ├── screen/                   # Feature screens grouped by flow (auth, main, development)
+    ├── screen/                   # Feature screens grouped by flow (auth, main)
     │   ├── auth/
     │   │   ├── splash/
     │   │   ├── login/
     │   │   └── forgotPassword/
-    │   ├── main/
-    │   │   └── home/
-    │   └── development/
-    │       └── AppComponents/    # __DEV__-only component showcase screen
+    │   └── main/
+    │       └── home/
     ├── services/
     │   └── api/                  # Shared Axios provider + feature API service modules
     │       ├── provider/         # axios instance, apiConfig, endpoints, interceptors, errors, base types
@@ -152,8 +150,6 @@ Always compose screens using these 43 primitives (exported via `src/components/c
 - **Data Display:** `AppAvatar`, `AppBadge`, `AppChip`, `AppListItem`, `AppDataTable`, `AppAccordion`, `AppTabs`, `AppStatCard`, `AppTimeline`, `AppPagination`, `AppStepper`
 - **Feedback & Overlays:** `AppAlert`, `AppLoader`, `AppSkeleton`, `AppEmptyState`, `AppErrorState`, `AppProgress`, `AppToast` (`AppToastProvider`, `useToast`), `AppModal`, `AppBottomSheet`, `AppActionSheet`, `AppMenu`, `AppTooltip`
 
-In `__DEV__` builds, `AppComponentsScreen` (`src/screen/development/AppComponents/`) provides an interactive gallery showcasing these components.
-
 ### 6.2 Layouts (`src/layout/`)
 - **`AuthLayout`:** Provides the white/background SVG wave backdrop, `StatusBar`, `KeyboardAvoidingView`, scrollable `AppContainer`, centered width-clamped `AppCard`, optional `showBackButton`/`onBackPress`, `title`, `subtitle`, and optional `footer`.
 - Do not duplicate auth layout wrappers inside individual auth screens (`LoginScreen`, `ForgotPasswordScreen`, etc.) — reuse `AuthLayout`.
@@ -185,12 +181,12 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 
 ## 8. Navigation & Route Guards (`src/navigation/`)
 
-- **`routes.ts`:** Single source of truth for route keys (`routes.authentication.*`, `routes.main.*`, `routes.development.*`) and `RootStackParamList` / `RootRouteName`. Never hardcode route name strings in screens.
+- **`routes.ts`:** Single source of truth for route keys (`routes.authentication.*`, `routes.main.*`) and `RootStackParamList` / `RootRouteName`. Never hardcode route name strings in screens.
+- **`navigationConfig.ts`:** Typed route arrays (`startupNavigation`, `authNavigation`, `mainNavigation`) built from `routes` and screen barrel exports (`src/screen/auth`, `src/screen/main`).
 - **`guards.tsx`:** Exports `selectCanAccessMainRoutes(state)` which returns `state.auth.status === 'authenticated'`.
-- **`stack.tsx`:** Uses `createNativeStackNavigator<RootStackParamList>()` with `initialRouteName={routes.authentication.splash}` and `screenOptions={{ headerShown: false }}`.
-  - `SplashScreen` is always registered.
-  - `AppComponentsScreen` is registered only when `__DEV__` is true.
-  - Authenticated state registers `routes.main.*` (`HomeScreen`); unauthenticated/loading state registers `routes.authentication.login` and `routes.authentication.forgotPassword`.
+- **`stack.tsx`:** Uses `createNativeStackNavigator<RootStackParamList>()` with `initialRouteName={routes.authentication.splash}` and `screenOptions={{ headerShown: false }}`, mapping screens via `renderStackScreens` with `key={item.name}`.
+  - `startupNavigation` (`SplashScreen`) is always registered.
+  - Authenticated state registers `mainNavigation` (`HomeScreen`); unauthenticated/loading state registers `authNavigation` (`LoginScreen`, `ForgotPasswordScreen`).
 - **`navigationRef.ts`:** Exports `navigationRef`, `isNavigationReady()`, `navigate(routeName)`, and `resetNavigation(routeName)`. Both `navigate` and `resetNavigation` check `navigationRef.isReady()` and confirm the route is currently registered in root state before navigating.
 
 ---

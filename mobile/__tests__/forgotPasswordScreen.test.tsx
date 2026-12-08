@@ -1,5 +1,6 @@
 import React from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Text, TextInput } from 'react-native';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { Provider } from 'react-redux';
 import ReactTestRenderer from 'react-test-renderer';
 import { AppIcon } from '../src/components/common';
@@ -10,6 +11,11 @@ import { routes } from '../src/navigation/routes';
 import { store } from '../src/redux';
 import ForgotPasswordScreen from '../src/screen/auth/forgotPassword';
 import LoginScreen from '../src/screen/auth/login';
+import {
+  API_ENDPOINTS,
+  apiClient,
+  type ForgotPasswordResponse,
+} from '../src/services/api';
 
 jest.mock(
   'react-native-safe-area-context',
@@ -261,7 +267,11 @@ describe('ForgotPasswordScreen & Auth Navigation', () => {
 
     let loginRenderer: ReactTestRenderer.ReactTestRenderer | undefined;
     await ReactTestRenderer.act(async () => {
-      loginRenderer = ReactTestRenderer.create(<LoginScreen />);
+      loginRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <LoginScreen />
+        </Provider>,
+      );
     });
     const standaloneForgotBtn = loginRenderer!.root.findAll(
       node =>
@@ -276,6 +286,139 @@ describe('ForgotPasswordScreen & Auth Navigation', () => {
     );
     await ReactTestRenderer.act(async () => {
       loginRenderer?.unmount();
+    });
+  });
+
+  test('11. submits forgotPassword API, renders success banner, and clears banner on input edit', async () => {
+    const mockResponse: ForgotPasswordResponse = {
+      success: true,
+      message:
+        'If an account exists for this email, a password reset link has been sent.',
+    };
+
+    const postSpy = jest
+      .spyOn(apiClient, 'post')
+      .mockResolvedValueOnce({ data: mockResponse });
+
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(<ForgotPasswordScreen />);
+    });
+
+    const getEmailInput = () =>
+      renderer!.root
+        .findByProps({ testID: 'forgot-password-email-input' })
+        .findByType(TextInput);
+    const getSubmitBtn = () =>
+      renderer!.root.findAll(
+        node =>
+          node.props?.accessibilityRole === 'button' &&
+          node.props?.testID === 'forgot-password-submit-button',
+      )[0];
+
+    await ReactTestRenderer.act(async () => {
+      getEmailInput().props.onChangeText('  nurse@vardaan.org  ');
+    });
+
+    await ReactTestRenderer.act(async () => {
+      getSubmitBtn().props.onPress();
+      await flushPromises();
+    });
+
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(postSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.forgotPassword, {
+      email: 'nurse@vardaan.org',
+    });
+    expect(
+      renderer!.root.findByProps({ testID: 'forgot-password-success-banner' }),
+    ).toBeDefined();
+    expect(collectTexts(renderer!)).toContain(mockResponse.message);
+    expect(getSubmitBtn().props.disabled).toBe(false);
+    expect(renderer!.root.findAllByType(AppIcon)).toHaveLength(0);
+
+    await ReactTestRenderer.act(async () => {
+      getEmailInput().props.onChangeText('nurse2@vardaan.org');
+    });
+
+    expect(
+      renderer!.root.findAllByProps({
+        testID: 'forgot-password-success-banner',
+      }),
+    ).toHaveLength(0);
+
+    await ReactTestRenderer.act(async () => {
+      renderer?.unmount();
+    });
+  });
+
+  test('12. displays normalized API error banner on failure and clears banner on input edit', async () => {
+    const headers = new AxiosHeaders();
+    const apiFailure = new AxiosError(
+      'Request failed with status code 500',
+      'ERR_BAD_RESPONSE',
+      { headers },
+      undefined,
+      {
+        status: 500,
+        statusText: 'Internal Server Error',
+        headers,
+        config: { headers },
+        data: {
+          success: false,
+          message: 'Unable to send the password reset email. Please try again.',
+        },
+      },
+    );
+
+    jest.spyOn(apiClient, 'post').mockRejectedValueOnce(apiFailure);
+
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(<ForgotPasswordScreen />);
+    });
+
+    const getEmailInput = () =>
+      renderer!.root
+        .findByProps({ testID: 'forgot-password-email-input' })
+        .findByType(TextInput);
+    const getSubmitBtn = () =>
+      renderer!.root.findAll(
+        node =>
+          node.props?.accessibilityRole === 'button' &&
+          node.props?.testID === 'forgot-password-submit-button',
+      )[0];
+
+    await ReactTestRenderer.act(async () => {
+      getEmailInput().props.onChangeText('nurse@vardaan.org');
+    });
+
+    await ReactTestRenderer.act(async () => {
+      getSubmitBtn().props.onPress();
+      await flushPromises();
+    });
+
+    expect(
+      renderer!.root.findByProps({ testID: 'forgot-password-error-banner' }),
+    ).toBeDefined();
+    expect(collectTexts(renderer!)).toContain(
+      'Unable to send the password reset email. Please try again.',
+    );
+    expect(getSubmitBtn().props.disabled).toBe(false);
+
+    await ReactTestRenderer.act(async () => {
+      getEmailInput().props.onChangeText('updated@vardaan.org');
+    });
+
+    expect(
+      renderer!.root.findAllByProps({
+        testID: 'forgot-password-error-banner',
+      }),
+    ).toHaveLength(0);
+
+    await ReactTestRenderer.act(async () => {
+      renderer?.unmount();
     });
   });
 });

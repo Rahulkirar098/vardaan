@@ -2,10 +2,16 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Formik, type FormikHelpers } from 'formik';
 import * as Yup from 'yup';
-import { AppButton, AppInput, AppText } from '../../../components/common';
+import {
+  AppAlert,
+  AppButton,
+  AppInput,
+  AppText,
+} from '../../../components/common';
 import { AuthLayout } from '../../../layout';
 import { navigate } from '../../../navigation/navigationRef';
 import { routes } from '../../../navigation/routes';
+import { forgotPassword, normalizeApiError } from '../../../services/api';
 import styles from './styles';
 
 export interface ForgotPasswordFormValues {
@@ -37,16 +43,36 @@ function ForgotPasswordScreen({
   onSubmitForgotPassword,
   onBackToLoginPress,
 }: ForgotPasswordScreenProps) {
+  const [apiError, setApiError] = React.useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = React.useState<string | null>(
+    null,
+  );
+
   const handleFormSubmit = async (
     values: ForgotPasswordFormValues,
     helpers: FormikHelpers<ForgotPasswordFormValues>,
   ) => {
+    setApiError(null);
+    setSuccessMessage(null);
+
     const normalizedValues: ForgotPasswordFormValues = {
       email: values.email.trim(),
     };
 
     try {
-      await onSubmitForgotPassword?.(normalizedValues);
+      if (onSubmitForgotPassword) {
+        await onSubmitForgotPassword(normalizedValues);
+        return;
+      }
+
+      const response = await forgotPassword(normalizedValues);
+      const message = response.message?.trim();
+      if (message) {
+        setSuccessMessage(message);
+      }
+    } catch (error) {
+      const normalizedError = normalizeApiError(error);
+      setApiError(normalizedError.message);
     } finally {
       helpers.setSubmitting(false);
     }
@@ -84,15 +110,41 @@ function ForgotPasswordScreen({
           const emailError =
             touched.email || submitCount > 0 ? errors.email : undefined;
 
+          const handleEmailChange = (text: string) => {
+            if (apiError) {
+              setApiError(null);
+            }
+            if (successMessage) {
+              setSuccessMessage(null);
+            }
+            handleChange('email')(text);
+          };
+
           return (
             <View style={styles.form}>
+              {apiError ? (
+                <AppAlert
+                  message={apiError}
+                  testID="forgot-password-error-banner"
+                  variant="error"
+                />
+              ) : null}
+
+              {successMessage ? (
+                <AppAlert
+                  message={successMessage}
+                  testID="forgot-password-success-banner"
+                  variant="success"
+                />
+              ) : null}
+
               <AppInput
                 accessibilityLabel="Email Address"
                 disabled={isSubmitting}
                 error={emailError}
                 label="Email Address"
                 onBlur={handleBlur('email')}
-                onChangeText={handleChange('email')}
+                onChangeText={handleEmailChange}
                 onSubmitEditing={() => {
                   if (!isSubmitting) {
                     handleSubmit();

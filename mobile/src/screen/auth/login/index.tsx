@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Formik, type FormikHelpers } from 'formik';
 import * as Yup from 'yup';
 import {
+  AppAlert,
   AppButton,
   AppInput,
   AppText,
@@ -10,6 +11,10 @@ import {
 import { AuthLayout } from '../../../layout';
 import { navigate } from '../../../navigation/navigationRef';
 import { routes } from '../../../navigation/routes';
+import { useAppDispatch } from '../../../redux';
+import { setAuthenticated } from '../../../redux/reducer/auth';
+import { login, normalizeApiError } from '../../../services/api';
+import { saveAuthToken } from '../../../services/storage';
 import styles from './styles';
 
 export interface LoginFormValues {
@@ -41,6 +46,8 @@ function LoginScreen({
   onSubmitLogin,
   onForgotPasswordPress,
 }: LoginScreenProps) {
+  const dispatch = useAppDispatch();
+  const [apiError, setApiError] = React.useState<string | null>(null);
   const passwordInputRef = React.useRef<
     React.ComponentRef<typeof AppInput> | null
   >(null);
@@ -49,13 +56,37 @@ function LoginScreen({
     values: LoginFormValues,
     helpers: FormikHelpers<LoginFormValues>,
   ) => {
+    setApiError(null);
+
     const normalizedValues: LoginFormValues = {
       email: values.email.trim(),
       password: values.password,
     };
 
     try {
-      await onSubmitLogin?.(normalizedValues);
+      if (onSubmitLogin) {
+        await onSubmitLogin(normalizedValues);
+        return;
+      }
+
+      const response = await login(normalizedValues);
+      const token = response.data?.token;
+      const user = response.data?.user;
+
+      if (!token || !user) {
+        throw new Error('Invalid login response received from server.');
+      }
+
+      await saveAuthToken(token);
+      dispatch(
+        setAuthenticated({
+          user,
+          accessToken: token,
+        }),
+      );
+    } catch (error) {
+      const normalizedError = normalizeApiError(error);
+      setApiError(normalizedError.message);
     } finally {
       helpers.setSubmitting(false);
     }
@@ -95,15 +126,37 @@ function LoginScreen({
           const passwordError =
             touched.password || submitCount > 0 ? errors.password : undefined;
 
+          const handleEmailChange = (text: string) => {
+            if (apiError) {
+              setApiError(null);
+            }
+            handleChange('email')(text);
+          };
+
+          const handlePasswordChange = (text: string) => {
+            if (apiError) {
+              setApiError(null);
+            }
+            handleChange('password')(text);
+          };
+
           return (
             <View style={styles.form}>
+              {apiError ? (
+                <AppAlert
+                  message={apiError}
+                  testID="login-error-banner"
+                  variant="error"
+                />
+              ) : null}
+
               <AppInput
                 accessibilityLabel="Email Address"
                 disabled={isSubmitting}
                 error={emailError}
                 label="Email Address"
                 onBlur={handleBlur('email')}
-                onChangeText={handleChange('email')}
+                onChangeText={handleEmailChange}
                 onSubmitEditing={() => passwordInputRef.current?.focus()}
                 placeholder="Enter your email address"
                 returnKeyType="next"
@@ -119,7 +172,7 @@ function LoginScreen({
                 error={passwordError}
                 label="Password"
                 onBlur={handleBlur('password')}
-                onChangeText={handleChange('password')}
+                onChangeText={handlePasswordChange}
                 onSubmitEditing={() => {
                   if (!isSubmitting) {
                     handleSubmit();
@@ -127,7 +180,6 @@ function LoginScreen({
                 }}
                 placeholder="Enter your password"
                 returnKeyType="done"
-                showPasswordToggle={false}
                 testID="login-password-input"
                 type="password"
                 value={values.password}

@@ -1,13 +1,45 @@
 import React from 'react';
-import { ActivityIndicator, Text, TextInput } from 'react-native';
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  Animated,
+  Text,
+  TextInput,
+} from 'react-native';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { Provider } from 'react-redux';
 import ReactTestRenderer from 'react-test-renderer';
+import App from '../App';
 import { AppIcon } from '../src/components/common';
-import LoginScreen from '../src/screen/auth/login';
+import * as navigationRefModule from '../src/navigation/navigationRef';
+import { routes } from '../src/navigation/routes';
+import { store } from '../src/redux';
+import { setUnauthenticated } from '../src/redux/reducer/auth';
+import LoginScreen, { type LoginScreenProps } from '../src/screen/auth/login';
+import {
+  API_ENDPOINTS,
+  apiClient,
+  resetApiAuthHandlers,
+  type LoginResponse,
+} from '../src/services/api';
+import { getAuthToken } from '../src/services/storage';
+import { __resetMockKeychain } from '../__mocks__/react-native-keychain';
 
 jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 );
+
+const flushPromises = () =>
+  new Promise<void>(resolve => setImmediate(resolve));
+
+function renderLoginScreen(props: LoginScreenProps = {}) {
+  return ReactTestRenderer.create(
+    <Provider store={store}>
+      <LoginScreen {...props} />
+    </Provider>,
+  );
+}
 
 function collectTexts(renderer: ReactTestRenderer.ReactTestRenderer): string[] {
   return renderer.root
@@ -21,11 +53,18 @@ function collectTexts(renderer: ReactTestRenderer.ReactTestRenderer): string[] {
 }
 
 describe('LoginScreen', () => {
-  test('renders AuthLayout card, Email field, Password field without visibility toggle, Forgot Password with no brand header, icons, checkbox, or footer', async () => {
+  afterEach(() => {
+    store.dispatch(setUnauthenticated());
+    resetApiAuthHandlers();
+    __resetMockKeychain();
+    jest.restoreAllMocks();
+  });
+
+  test('renders AuthLayout card, Email field, Password field with visibility toggle, Forgot Password with no brand header, checkbox, or footer', async () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<LoginScreen />);
+      renderer = renderLoginScreen();
     });
 
     const texts = collectTexts(renderer!);
@@ -57,21 +96,35 @@ describe('LoginScreen', () => {
     expect(emailInput.props.keyboardType).toBe('email-address');
     expect(emailInput.props.autoCapitalize).toBe('none');
 
-    const passwordInput = renderer!.root
-      .findByProps({ testID: 'login-password-input' })
-      .findByType(TextInput);
-    expect(passwordInput.props.placeholder).toBe('Enter your password');
-    expect(passwordInput.props.secureTextEntry).toBe(true);
+    const getPasswordInput = () =>
+      renderer!.root
+        .findByProps({ testID: 'login-password-input' })
+        .findByType(TextInput);
+    expect(getPasswordInput().props.placeholder).toBe('Enter your password');
+    expect(getPasswordInput().props.secureTextEntry).toBe(true);
 
-    // Password visibility toggle must be absent
-    expect(
-      renderer!.root.findAllByProps({
-        testID: 'login-password-input-password-toggle',
-      }),
-    ).toHaveLength(0);
+    // Password visibility toggle works cleanly (only the password toggle icon renders)
+    const getPasswordToggle = () =>
+      renderer!.root.findAll(
+        node =>
+          node.props?.accessibilityRole === 'button' &&
+          node.props?.testID === 'login-password-input-password-toggle',
+      )[0];
+    expect(getPasswordToggle()).toBeDefined();
+    expect(getPasswordToggle().props.accessibilityLabel).toBe('Show password');
+    expect(renderer!.root.findAllByType(AppIcon)).toHaveLength(1);
 
-    // Zero AppIcon instances when checkbox is unchecked and no decorative icons exist
-    expect(renderer!.root.findAllByType(AppIcon)).toHaveLength(0);
+    await ReactTestRenderer.act(async () => {
+      getPasswordToggle().props.onPress();
+    });
+    expect(getPasswordInput().props.secureTextEntry).toBe(false);
+    expect(getPasswordToggle().props.accessibilityLabel).toBe('Hide password');
+
+    await ReactTestRenderer.act(async () => {
+      getPasswordToggle().props.onPress();
+    });
+    expect(getPasswordInput().props.secureTextEntry).toBe(true);
+    expect(getPasswordToggle().props.accessibilityLabel).toBe('Show password');
 
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();
@@ -83,9 +136,7 @@ describe('LoginScreen', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(
-        <LoginScreen onSubmitLogin={onSubmitLogin} />,
-      );
+      renderer = renderLoginScreen({ onSubmitLogin });
     });
 
     const submitBtn = renderer!.root.findAll(
@@ -138,12 +189,10 @@ describe('LoginScreen', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(
-        <LoginScreen
-          onForgotPasswordPress={onForgotPasswordPress}
-          onSubmitLogin={onSubmitLogin}
-        />,
-      );
+      renderer = renderLoginScreen({
+        onForgotPasswordPress,
+        onSubmitLogin,
+      });
     });
 
     const emailInput = renderer!.root
@@ -209,5 +258,275 @@ describe('LoginScreen', () => {
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();
     });
+  });
+
+  test('authenticates via login API, saves token to Keychain, and updates Redux auth state', async () => {
+    const mockResponse: LoginResponse = {
+      success: true,
+      message: 'Login successful',
+      data: {
+        token: 'jwt-login-token-123',
+        user: {
+          id: 'user-42',
+          name: 'Dr. Meera Nair',
+          email: 'meera@vardaan.org',
+          phone: '9876543210',
+          role: 'employee',
+          hospitalId: 'hosp-1',
+          hospitalName: 'Vardaan General',
+          employeeId: 'emp-42',
+          positionName: 'Staff Nurse',
+          status: 'active',
+          permissions: ['roster.view'],
+          modules: ['core', 'hrms'],
+        },
+      },
+    };
+
+    const postSpy = jest
+      .spyOn(apiClient, 'post')
+      .mockResolvedValueOnce({ data: mockResponse });
+
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = renderLoginScreen();
+    });
+
+    const emailInput = renderer!.root
+      .findByProps({ testID: 'login-email-input' })
+      .findByType(TextInput);
+    const passwordInput = renderer!.root
+      .findByProps({ testID: 'login-password-input' })
+      .findByType(TextInput);
+    const submitBtn = renderer!.root.findAll(
+      node =>
+        node.props?.accessibilityRole === 'button' &&
+        node.props?.testID === 'login-submit-button',
+    )[0];
+
+    await ReactTestRenderer.act(async () => {
+      emailInput.props.onChangeText('  meera@vardaan.org  ');
+      passwordInput.props.onChangeText('Secret@123');
+    });
+
+    await ReactTestRenderer.act(async () => {
+      submitBtn.props.onPress();
+      await flushPromises();
+    });
+
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(postSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.login, {
+      email: 'meera@vardaan.org',
+      password: 'Secret@123',
+    });
+    expect(await getAuthToken()).toBe('jwt-login-token-123');
+    expect(store.getState().auth).toEqual({
+      status: 'authenticated',
+      user: mockResponse.data.user,
+      accessToken: 'jwt-login-token-123',
+    });
+
+    await ReactTestRenderer.act(async () => {
+      renderer?.unmount();
+    });
+  });
+
+  test('displays normalized API error banner on login failure and clears it when editing fields', async () => {
+    const headers = new AxiosHeaders();
+    const apiFailure = new AxiosError(
+      'Request failed with status code 401',
+      'ERR_BAD_REQUEST',
+      { headers },
+      undefined,
+      {
+        status: 401,
+        statusText: 'Unauthorized',
+        headers,
+        config: { headers },
+        data: {
+          success: false,
+          message: 'Invalid email or password',
+        },
+      },
+    );
+
+    jest.spyOn(apiClient, 'post').mockRejectedValueOnce(apiFailure);
+
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = renderLoginScreen();
+    });
+
+    const getEmailInput = () =>
+      renderer!.root
+        .findByProps({ testID: 'login-email-input' })
+        .findByType(TextInput);
+    const getPasswordInput = () =>
+      renderer!.root
+        .findByProps({ testID: 'login-password-input' })
+        .findByType(TextInput);
+    const getSubmitBtn = () =>
+      renderer!.root.findAll(
+        node =>
+          node.props?.accessibilityRole === 'button' &&
+          node.props?.testID === 'login-submit-button',
+      )[0];
+
+    await ReactTestRenderer.act(async () => {
+      getEmailInput().props.onChangeText('nurse@vardaan.org');
+      getPasswordInput().props.onChangeText('wrong-password');
+    });
+
+    await ReactTestRenderer.act(async () => {
+      getSubmitBtn().props.onPress();
+      await flushPromises();
+    });
+
+    expect(await getAuthToken()).toBeNull();
+    expect(store.getState().auth.status).not.toBe('authenticated');
+
+    const errorBanner = renderer!.root.findByProps({
+      testID: 'login-error-banner',
+    });
+    expect(errorBanner).toBeDefined();
+    expect(collectTexts(renderer!)).toContain('Invalid email or password');
+    expect(getSubmitBtn().props.disabled).toBe(false);
+
+    // Editing a field clears the stale error banner
+    await ReactTestRenderer.act(async () => {
+      getPasswordInput().props.onChangeText('corrected-password');
+    });
+
+    expect(
+      renderer!.root.findAllByProps({ testID: 'login-error-banner' }),
+    ).toHaveLength(0);
+
+    await ReactTestRenderer.act(async () => {
+      renderer?.unmount();
+    });
+  });
+
+  test('App navigates from LoginScreen to HomeScreen after login and attaches Bearer token for protected requests', async () => {
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockResolvedValue(true);
+    jest.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({
+      remove: jest.fn(),
+    } as unknown as ReturnType<typeof AccessibilityInfo.addEventListener>);
+    jest.spyOn(Animated, 'sequence').mockImplementation(() => ({
+      start: jest.fn(),
+      stop: jest.fn(),
+      reset: jest.fn(),
+    }));
+
+    const mockResponse: LoginResponse = {
+      success: true,
+      message: 'Login successful',
+      data: {
+        token: 'jwt-app-token',
+        user: {
+          id: 'user-99',
+          name: 'Admin User',
+          email: 'admin@vardaan.org',
+          phone: null,
+          role: 'admin',
+          hospitalId: 'hosp-9',
+          hospitalName: 'Vardaan Medical',
+          employeeId: null,
+          positionName: null,
+          status: 'active',
+          permissions: [],
+          modules: ['core'],
+        },
+      },
+    };
+
+    const originalAdapter = apiClient.defaults.adapter;
+    let capturedAuthHeader: unknown;
+    apiClient.defaults.adapter = async config => {
+      if (config.url?.includes(API_ENDPOINTS.auth.login)) {
+        return {
+          data: mockResponse,
+          status: 200,
+          statusText: 'OK',
+          headers: new AxiosHeaders(),
+          config,
+        };
+      }
+
+      capturedAuthHeader = config.headers?.Authorization;
+      const headers = new AxiosHeaders();
+      throw new AxiosError('Expired', 'ERR_BAD_REQUEST', config, undefined, {
+        status: 401,
+        statusText: 'Unauthorized',
+        headers,
+        config,
+        data: { success: false, message: 'Session expired' },
+      });
+    };
+
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    try {
+      await ReactTestRenderer.act(async () => {
+        renderer = ReactTestRenderer.create(<App />);
+        await flushPromises();
+      });
+
+      expect(
+        navigationRefModule.navigationRef.getCurrentRoute()?.name,
+      ).toBe(routes.authentication.login);
+
+      const emailInput = renderer!.root
+        .findByProps({ testID: 'login-email-input' })
+        .findByType(TextInput);
+      const passwordInput = renderer!.root
+        .findByProps({ testID: 'login-password-input' })
+        .findByType(TextInput);
+      const submitBtn = renderer!.root.findAll(
+        node =>
+          node.props?.accessibilityRole === 'button' &&
+          node.props?.testID === 'login-submit-button',
+      )[0];
+
+      await ReactTestRenderer.act(async () => {
+        emailInput.props.onChangeText('admin@vardaan.org');
+        passwordInput.props.onChangeText('Admin@123');
+      });
+
+      await ReactTestRenderer.act(async () => {
+        submitBtn.props.onPress();
+        await flushPromises();
+      });
+
+      expect(
+        navigationRefModule.navigationRef.getCurrentRoute()?.name,
+      ).toBe(routes.main.home);
+      expect(navigationRefModule.navigationRef.canGoBack()).toBe(false);
+      expect(collectTexts(renderer!)).toContain('Home screen placeholder');
+
+      // Protected request automatically injects Bearer token and triggers 401 logout cleanup
+      await ReactTestRenderer.act(async () => {
+        await expect(apiClient.get(API_ENDPOINTS.auth.me)).rejects.toMatchObject({
+          statusCode: 401,
+          isUnauthorized: true,
+        });
+        await flushPromises();
+      });
+
+      expect(capturedAuthHeader).toBe('Bearer jwt-app-token');
+      expect(await getAuthToken()).toBeNull();
+      expect(store.getState().auth.status).toBe('unauthenticated');
+      expect(
+        navigationRefModule.navigationRef.getCurrentRoute()?.name,
+      ).toBe(routes.authentication.login);
+    } finally {
+      apiClient.defaults.adapter = originalAdapter;
+      await ReactTestRenderer.act(async () => {
+        renderer?.unmount();
+      });
+    }
   });
 });

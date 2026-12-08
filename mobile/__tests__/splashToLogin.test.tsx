@@ -349,7 +349,11 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<LoginScreen />);
+      renderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <LoginScreen />
+        </Provider>,
+      );
     });
 
     const texts = renderer!.root

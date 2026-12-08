@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { AuthState, AuthStatus, User } from '../../types';
+import type { AuthState, User } from '../../types';
 
 const initialState: AuthState = {
   status: 'loading',
@@ -24,20 +24,9 @@ const authSlice = createSlice({
       state.user = null;
       state.accessToken = null;
     },
-    updateAuthenticationStatus(state, action: PayloadAction<AuthStatus>) {
-      state.status = action.payload;
-      if (action.payload === 'unauthenticated') {
-        state.user = null;
-        state.accessToken = null;
-      }
-    },
   },
 });
 
-export const {
-  setAuthenticated,
-  setUnauthenticated,
-  updateAuthenticationStatus,
-} = authSlice.actions;
+export const { setAuthenticated, setUnauthenticated } = authSlice.actions;
 
 export default authSlice.reducer;

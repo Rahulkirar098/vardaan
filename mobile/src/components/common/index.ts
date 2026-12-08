@@ -94,6 +94,11 @@ export {
   type AppToastType,
 } from './AppToast';
 export {
+  default as AppAlert,
+  type AppAlertProps,
+  type AppAlertVariant,
+} from './AppAlert';
+export {
   default as AppBadge,
   type AppBadgeProps,
   type AppBadgeVariant,

@@ -9,15 +9,18 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ReactTestRenderer from 'react-test-renderer';
 import {
+  AppAlert,
   AppBadge,
   AppEmptyState,
   AppErrorState,
+  AppIcon,
   AppLoader,
   AppProgress,
   AppSkeleton,
   AppToast,
   AppToastProvider,
   useToast,
+  type AppAlertVariant,
   type AppBadgeVariant,
   type AppToastType,
 } from '../src/components/common';
@@ -426,6 +429,67 @@ describe('AppProgress', () => {
     expect(
       renderer!.root.findByProps({ testID: 'prog-indeterminate-bar' }),
     ).toBeDefined();
+
+    await ReactTestRenderer.act(async () => {
+      renderer?.unmount();
+    });
+  });
+});
+
+describe('AppAlert', () => {
+  test('renders inline variants without icons by default, supports optional icon/title/dismiss, and hides when message is empty', async () => {
+    const onDismiss = jest.fn();
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(
+        <AppAlert message={null} testID="empty-alert" variant="error" />,
+      );
+    });
+    expect(renderer!.toJSON()).toBeNull();
+
+    const variants: AppAlertVariant[] = ['error', 'success', 'warning', 'info'];
+    for (const variant of variants) {
+      await ReactTestRenderer.act(async () => {
+        renderer!.update(
+          <AppAlert
+            message={`Alert ${variant}`}
+            testID={`alert-${variant}`}
+            variant={variant}
+          />,
+        );
+      });
+
+      const alertNode = renderer!.root.findAll(
+        node =>
+          node.props?.testID === `alert-${variant}` &&
+          node.props?.accessibilityRole === 'alert',
+      )[0];
+      expect(alertNode).toBeDefined();
+      expect(renderer!.root.findAllByType(AppIcon)).toHaveLength(0);
+    }
+
+    await ReactTestRenderer.act(async () => {
+      renderer!.update(
+        <AppAlert
+          message="Action required"
+          onDismiss={onDismiss}
+          showIcon
+          testID="alert-full"
+          title="Heads up"
+          variant="warning"
+        />,
+      );
+    });
+
+    expect(renderer!.root.findAllByType(AppIcon)).toHaveLength(2);
+    const dismissBtn = renderer!.root.findByProps({
+      testID: 'alert-full-dismiss',
+    });
+    await ReactTestRenderer.act(async () => {
+      dismissBtn.props.onPress();
+    });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
 
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();

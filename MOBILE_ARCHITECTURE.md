@@ -58,7 +58,7 @@ mobile/
 ├── __tests__/                    # Jest unit & component tests (*.test.ts / *.test.tsx)
 └── src/
     ├── components/
-    │   └── common/               # 42 reusable App* UI primitives + barrel index.ts
+    │   └── common/               # 43 reusable App* UI primitives + barrel index.ts
     ├── layout/                   # Shared screen layouts (e.g. AuthLayout) + barrel index.ts
     ├── navigation/               # NavigationContainer, stack, routes, guards, navigationRef
     ├── redux/                    # Store, redux-persist, rootReducer, typed hooks, slices, types
@@ -146,11 +146,11 @@ Exported from `src/theme/index.ts`:
 ## 6. Reusable UI Components & Layouts
 
 ### 6.1 Common Component Library (`src/components/common/`)
-Always compose screens using these 42 primitives (exported via `src/components/common/index.ts`):
+Always compose screens using these 43 primitives (exported via `src/components/common/index.ts`):
 - **Foundation:** `AppText`, `AppIcon`, `AppButton`, `AppIconButton`, `AppContainer`, `AppCard`, `AppHeader`, `AppDivider`
 - **Form Inputs & Pickers:** `AppInput`, `AppPhoneInput`, `AppOtpInput`, `AppSearchInput`, `AppSelect`, `AppDatePicker`, `AppDateRangePicker`, `AppFilePicker`, `AppImagePicker`, `AppCheckbox`, `AppRadio`, `AppRadioGroup`, `AppSwitch`
 - **Data Display:** `AppAvatar`, `AppBadge`, `AppChip`, `AppListItem`, `AppDataTable`, `AppAccordion`, `AppTabs`, `AppStatCard`, `AppTimeline`, `AppPagination`, `AppStepper`
-- **Feedback & Overlays:** `AppLoader`, `AppSkeleton`, `AppEmptyState`, `AppErrorState`, `AppProgress`, `AppToast` (`AppToastProvider`, `useToast`), `AppModal`, `AppBottomSheet`, `AppActionSheet`, `AppMenu`, `AppTooltip`
+- **Feedback & Overlays:** `AppAlert`, `AppLoader`, `AppSkeleton`, `AppEmptyState`, `AppErrorState`, `AppProgress`, `AppToast` (`AppToastProvider`, `useToast`), `AppModal`, `AppBottomSheet`, `AppActionSheet`, `AppMenu`, `AppTooltip`
 
 In `__DEV__` builds, `AppComponentsScreen` (`src/screen/development/AppComponents/`) provides an interactive gallery showcasing these components.
 
@@ -202,7 +202,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
   - **Persistence Whitelist:** `persistConfig` sets `whitelist: ['common']`.
   - **Critical Security Rule:** **Never persist `auth` or access tokens in `AsyncStorage`.** `AsyncStorage` is unencrypted. Use `react-native-keychain` for native Keychain/Keystore token persistence when implementing session restoration.
 - **Slices (`src/redux/reducer/`):**
-  - `auth/authSlice.ts`: Holds `status: 'loading' | 'authenticated' | 'unauthenticated'`, `user: User | null`, `accessToken: string | null`, with `setAuthenticated`, `setUnauthenticated`, and `updateAuthenticationStatus`.
+  - `auth/authSlice.ts`: Holds `status: 'loading' | 'authenticated' | 'unauthenticated'`, `user: User | null`, `accessToken: string | null`, with `setAuthenticated` and `setUnauthenticated`.
   - `common/commonSlice.ts`: Holds non-sensitive persisted app preferences.
 - **Hooks & Types:**
   - Always import `useAppDispatch` and `useAppSelector` from `src/redux`.

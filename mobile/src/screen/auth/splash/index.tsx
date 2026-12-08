@@ -4,6 +4,13 @@ import Svg, { Path } from 'react-native-svg';
 import { AppContainer, AppText } from '../../../components/common';
 import { resetNavigation } from '../../../navigation/navigationRef';
 import { routes } from '../../../navigation/routes';
+import { useAppDispatch, type User } from '../../../redux';
+import {
+  setAuthenticated,
+  setUnauthenticated,
+} from '../../../redux/reducer/auth';
+import { getCurrentUser, normalizeApiError } from '../../../services/api';
+import { clearAuthToken, getAuthToken } from '../../../services/storage';
 import { animationEasing, colors } from '../../../theme';
 import styles from './styles';
 
@@ -18,6 +25,7 @@ const STAGGER_DELAY_MS = 250;
 const SETTLE_HOLD_MS = 150;
 
 function SplashScreen() {
+  const dispatch = useAppDispatch();
   const brandOpacity = React.useRef(new Animated.Value(0)).current;
   const brandTranslateY = React.useRef(
     new Animated.Value(BRAND_INITIAL_OFFSET_Y),
@@ -36,18 +44,58 @@ function SplashScreen() {
     let isMounted = true;
     let preferenceChanged = false;
     let reduceMotion = false;
+    let animationDone = false;
+    let sessionDone = false;
+    let restoredSession: { user: User; accessToken: string } | null = null;
 
-    const targetRoute = routes.authentication.login;
-
-    const navigateAfterSplash = () => {
-      if (!isMounted || hasNavigatedRef.current) {
+    const completeStartup = () => {
+      if (
+        !isMounted ||
+        hasNavigatedRef.current ||
+        !animationDone ||
+        !sessionDone
+      ) {
         return;
       }
 
-      if (resetNavigation(targetRoute)) {
+      if (restoredSession) {
+        hasNavigatedRef.current = true;
+        dispatch(setAuthenticated(restoredSession));
+        return;
+      }
+
+      dispatch(setUnauthenticated());
+      if (resetNavigation(routes.authentication.login)) {
         hasNavigatedRef.current = true;
       }
     };
+
+    const restoreSession = async () => {
+      try {
+        const token = await getAuthToken();
+        if (!token) {
+          return;
+        }
+
+        const response = await getCurrentUser();
+        if (response.data) {
+          restoredSession = {
+            user: response.data,
+            accessToken: token,
+          };
+        }
+      } catch (error) {
+        const normalized = normalizeApiError(error);
+        if (normalized.statusCode === 401 || normalized.statusCode === 403) {
+          await clearAuthToken().catch(() => false);
+        }
+      } finally {
+        sessionDone = true;
+        completeStartup();
+      }
+    };
+
+    restoreSession();
 
     const showImmediately = () => {
       activeAnimation.current?.stop();
@@ -55,7 +103,8 @@ function SplashScreen() {
       brandTranslateY.setValue(0);
       subtitleOpacity.setValue(1);
       subtitleTranslateY.setValue(0);
-      navigateAfterSplash();
+      animationDone = true;
+      completeStartup();
     };
 
     const playEntranceAnimation = () => {
@@ -111,7 +160,8 @@ function SplashScreen() {
         if (!finished || !isMounted) {
           return;
         }
-        navigateAfterSplash();
+        animationDone = true;
+        completeStartup();
       });
     };
 
@@ -152,7 +202,13 @@ function SplashScreen() {
       motionSubscription.remove();
       activeAnimation.current?.stop();
     };
-  }, [brandOpacity, brandTranslateY, subtitleOpacity, subtitleTranslateY]);
+  }, [
+    brandOpacity,
+    brandTranslateY,
+    dispatch,
+    subtitleOpacity,
+    subtitleTranslateY,
+  ]);
 
   const brandAnimatedStyle = {
     opacity: brandOpacity,

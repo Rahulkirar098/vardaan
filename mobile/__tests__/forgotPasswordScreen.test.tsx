@@ -81,13 +81,11 @@ describe('ForgotPasswordScreen & Auth Navigation', () => {
   });
 
   test('4-5. validates empty email and invalid email format', async () => {
-    const onSubmitForgotPassword = jest.fn();
+    const postSpy = jest.spyOn(apiClient, 'post');
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(
-        <ForgotPasswordScreen onSubmitForgotPassword={onSubmitForgotPassword} />,
-      );
+      renderer = ReactTestRenderer.create(<ForgotPasswordScreen />);
     });
 
     const submitBtn = renderer!.root.findAll(
@@ -101,7 +99,7 @@ describe('ForgotPasswordScreen & Auth Navigation', () => {
       submitBtn.props.onPress();
     });
     expect(collectTexts(renderer!)).toContain('Email address is required');
-    expect(onSubmitForgotPassword).not.toHaveBeenCalled();
+    expect(postSpy).not.toHaveBeenCalled();
 
     // Invalid email submission
     const emailInput = renderer!.root
@@ -116,7 +114,7 @@ describe('ForgotPasswordScreen & Auth Navigation', () => {
     expect(collectTexts(renderer!)).toContain(
       'Please enter a valid email address',
     );
-    expect(onSubmitForgotPassword).not.toHaveBeenCalled();
+    expect(postSpy).not.toHaveBeenCalled();
 
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();
@@ -124,10 +122,10 @@ describe('ForgotPasswordScreen & Auth Navigation', () => {
   });
 
   test('6-8. trims email before submission, shows loading state, prevents duplicate submissions, and resets state', async () => {
-    let resolveSubmit: (() => void) | undefined;
-    const onSubmitForgotPassword = jest.fn(
+    let resolveSubmit: ((value: { data: ForgotPasswordResponse }) => void) | undefined;
+    const postSpy = jest.spyOn(apiClient, 'post').mockImplementation(
       () =>
-        new Promise<void>(resolve => {
+        new Promise<{ data: ForgotPasswordResponse }>(resolve => {
           resolveSubmit = resolve;
         }),
     );
@@ -135,11 +133,7 @@ describe('ForgotPasswordScreen & Auth Navigation', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(
-        <ForgotPasswordScreen
-          onSubmitForgotPassword={onSubmitForgotPassword}
-        />,
-      );
+      renderer = ReactTestRenderer.create(<ForgotPasswordScreen />);
     });
 
     const emailInput = renderer!.root
@@ -160,8 +154,8 @@ describe('ForgotPasswordScreen & Auth Navigation', () => {
       getSubmitBtn().props.onPress();
     });
 
-    expect(onSubmitForgotPassword).toHaveBeenCalledTimes(1);
-    expect(onSubmitForgotPassword).toHaveBeenCalledWith({
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(postSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.forgotPassword, {
       email: 'admin@vardaan.org',
     });
 
@@ -175,7 +169,14 @@ describe('ForgotPasswordScreen & Auth Navigation', () => {
     expect(renderer!.root.findAllByType(ActivityIndicator)).toHaveLength(1);
 
     await ReactTestRenderer.act(async () => {
-      resolveSubmit?.();
+      resolveSubmit?.({
+        data: {
+          success: true,
+          message:
+            'If an account exists for this email, a password reset link has been sent.',
+        },
+      });
+      await flushPromises();
     });
 
     expect(getSubmitBtn().props.disabled).toBe(false);

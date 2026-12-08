@@ -1,9 +1,10 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAppSelector } from '../redux';
+import MainDrawer from './drawer';
 import {
   authNavigation,
-  mainNavigation,
+  drawerNavigation,
   startupNavigation,
   type StackRouteConfig,
 } from './navigationConfig';
@@ -13,8 +14,19 @@ import { selectCanAccessMainRoutes } from './guards';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+const mainNavigation: readonly StackRouteConfig[] = [
+  {
+    name: routes.main.root,
+    component: MainDrawer,
+  },
+];
+
 const isAuthRoute = (routeName?: string): boolean =>
   authNavigation.some(item => item.name === routeName);
+
+const isMainRoute = (routeName?: string): boolean =>
+  routeName === routes.main.root ||
+  drawerNavigation.some(item => item.name === routeName);
 
 const renderStackScreens = (items: readonly StackRouteConfig[]) =>
   items.map(item => (
@@ -29,10 +41,19 @@ const renderStackScreens = (items: readonly StackRouteConfig[]) =>
 function RootStack() {
   const canAccessMainRoutes = useAppSelector(selectCanAccessMainRoutes);
   const authStatus = useAppSelector(state => state.auth.status);
+  const [hasCompletedStartup, setHasCompletedStartup] = React.useState(
+    () => canAccessMainRoutes,
+  );
 
   React.useEffect(() => {
     if (canAccessMainRoutes) {
-      resetNavigation(routes.main.home);
+      setHasCompletedStartup(true);
+      const currentRoute = navigationRef.isReady()
+        ? navigationRef.getCurrentRoute()?.name
+        : undefined;
+      if (!isMainRoute(currentRoute)) {
+        resetNavigation(routes.main.root);
+      }
     }
   }, [canAccessMainRoutes]);
 
@@ -52,12 +73,24 @@ function RootStack() {
 
   return (
     <Stack.Navigator
-      initialRouteName={routes.authentication.splash}
+      initialRouteName={
+        canAccessMainRoutes
+          ? routes.main.root
+          : hasCompletedStartup
+            ? routes.authentication.login
+            : routes.authentication.splash
+      }
       screenOptions={{ headerShown: false }}
     >
-      {renderStackScreens(startupNavigation)}
-      {renderStackScreens(
-        canAccessMainRoutes ? mainNavigation : authNavigation,
+      {canAccessMainRoutes ? (
+        renderStackScreens(mainNavigation)
+      ) : (
+        <>
+          {!hasCompletedStartup
+            ? renderStackScreens(startupNavigation)
+            : null}
+          {renderStackScreens(authNavigation)}
+        </>
       )}
     </Stack.Navigator>
   );

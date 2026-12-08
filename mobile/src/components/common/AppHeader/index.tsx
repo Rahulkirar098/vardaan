@@ -117,7 +117,7 @@ export function AppHeader({
   if (safeArea) {
     return (
       <SafeAreaView
-        edges={['top']}
+        edges={['top', 'left', 'right']}
         testID={testID}
         style={[styles.wrapper, { backgroundColor: resolvedBackgroundColor }]}
         {...accessibilityProps}

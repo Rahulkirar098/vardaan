@@ -1,6 +1,6 @@
 import {
   authNavigation,
-  mainNavigation,
+  drawerNavigation,
   startupNavigation,
 } from '../src/navigation/navigationConfig';
 import { routes } from '../src/navigation/routes';
@@ -10,7 +10,7 @@ describe('Navigation Config', () => {
     const allItems = [
       ...startupNavigation,
       ...authNavigation,
-      ...mainNavigation,
+      ...drawerNavigation,
     ];
 
     const names = allItems.map(item => item.name);
@@ -23,6 +23,8 @@ describe('Navigation Config', () => {
       routes.authentication.login,
       routes.authentication.forgotPassword,
     ]);
-    expect(mainNavigation.map(item => item.name)).toEqual([routes.main.home]);
+    expect(drawerNavigation.map(item => item.name)).toEqual([
+      routes.main.overview,
+    ]);
   });
 });

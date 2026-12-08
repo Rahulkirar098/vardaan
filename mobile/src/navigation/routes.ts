@@ -5,15 +5,22 @@ export const routes = {
     forgotPassword: 'forgotPassword',
   },
   main: {
-    home: 'home',
+    root: 'main',
+    overview: 'overview',
   },
 } as const;
+
+export type MainDrawerParamList = {
+  [routes.main.overview]: undefined;
+};
+
+export type MainDrawerRouteName = keyof MainDrawerParamList;
 
 export type RootStackParamList = {
   [routes.authentication.splash]: undefined;
   [routes.authentication.login]: undefined;
   [routes.authentication.forgotPassword]: undefined;
-  [routes.main.home]: undefined;
+  [routes.main.root]: undefined;
 };
 
 export type RootRouteName = keyof RootStackParamList;

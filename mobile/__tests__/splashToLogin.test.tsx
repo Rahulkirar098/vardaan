@@ -6,16 +6,27 @@ import {
   StyleSheet,
   Text,
 } from 'react-native';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { Provider } from 'react-redux';
 import ReactTestRenderer from 'react-test-renderer';
+import App from '../App';
 import RootNavigator from '../src/navigation';
 import { AppContainer, AppText } from '../src/components/common';
 import { routes } from '../src/navigation/routes';
 import * as navigationRefModule from '../src/navigation/navigationRef';
 import { store } from '../src/redux';
+import { setUnauthenticated } from '../src/redux/reducer/auth';
 import LoginScreen from '../src/screen/auth/login';
 import SplashScreen from '../src/screen/auth/splash';
+import {
+  API_ENDPOINTS,
+  apiClient,
+  resetApiAuthHandlers,
+  type GetCurrentUserResponse,
+} from '../src/services/api';
+import { getAuthToken, saveAuthToken } from '../src/services/storage';
 import { colors, fontFamily, fontWeight, typography } from '../src/theme';
+import { __resetMockKeychain } from '../__mocks__/react-native-keychain';
 
 jest.mock(
   'react-native-safe-area-context',
@@ -30,6 +41,14 @@ type GlobalWithDev = typeof globalThis & { __DEV__: boolean };
 
 const flushPromises = () =>
   new Promise<void>(resolve => setImmediate(resolve));
+
+function renderSplashScreen() {
+  return ReactTestRenderer.create(
+    <Provider store={store}>
+      <SplashScreen />
+    </Provider>,
+  );
+}
 
 describe('Splash startup navigation (DEV vs Production)', () => {
   const globalObj = globalThis as GlobalWithDev;
@@ -77,17 +96,21 @@ describe('Splash startup navigation (DEV vs Production)', () => {
 
   afterEach(() => {
     globalObj.__DEV__ = originalDev;
+    store.dispatch(setUnauthenticated());
+    resetApiAuthHandlers();
+    __resetMockKeychain();
     resetNavigationSpy.mockRestore();
     reduceMotionSpy.mockRestore();
     addEventListenerSpy.mockRestore();
     sequenceSpy.mockRestore();
+    jest.restoreAllMocks();
   });
 
   test('renders centered VARDAAN branding, subtitle, and subtle background waves with no extra elements', async () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<SplashScreen />);
+      renderer = renderSplashScreen();
       await flushPromises();
     });
 
@@ -166,7 +189,7 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<SplashScreen />);
+      renderer = renderSplashScreen();
       await flushPromises();
     });
 
@@ -191,7 +214,7 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<SplashScreen />);
+      renderer = renderSplashScreen();
       await flushPromises();
     });
 
@@ -213,7 +236,7 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<SplashScreen />);
+      renderer = renderSplashScreen();
       await flushPromises();
     });
 
@@ -237,7 +260,7 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<SplashScreen />);
+      renderer = renderSplashScreen();
       await flushPromises();
     });
 
@@ -259,7 +282,7 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<SplashScreen />);
+      renderer = renderSplashScreen();
       await flushPromises();
     });
 
@@ -352,5 +375,120 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();
     });
+  });
+
+  test('App restores saved session on startup and navigates straight to Main Overview instead of Login', async () => {
+    resetNavigationSpy.mockRestore();
+    await saveAuthToken('saved-session-jwt');
+
+    const meResponse: GetCurrentUserResponse = {
+      success: true,
+      message: 'Current user retrieved successfully',
+      data: {
+        id: 'user-7',
+        name: 'Dr. Meera',
+        email: 'meera@vardaan.org',
+        phone: null,
+        role: 'employee',
+        hospitalId: 'hosp-1',
+        hospitalName: 'Vardaan Care',
+        hospitalLocation: 'Pune',
+        employeeId: 'emp-7',
+        employeeCode: 'EMP-007',
+        dateOfJoining: '2026-01-01T00:00:00.000Z',
+        positionName: 'Senior Nurse',
+        status: 'active',
+        permissions: ['roster.view'],
+        modules: ['core', 'hrms'],
+      },
+    };
+
+    const originalAdapter = apiClient.defaults.adapter;
+    let capturedAuthHeader: unknown;
+    let capturedUrl: string | undefined;
+    apiClient.defaults.adapter = async config => {
+      capturedUrl = config.url;
+      capturedAuthHeader = config.headers?.Authorization;
+      return {
+        data: meResponse,
+        status: 200,
+        statusText: 'OK',
+        headers: new AxiosHeaders(),
+        config,
+      };
+    };
+
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    try {
+      await ReactTestRenderer.act(async () => {
+        renderer = ReactTestRenderer.create(<App />);
+        await flushPromises();
+      });
+
+      await ReactTestRenderer.act(async () => {
+        capturedCompletion?.({ finished: true });
+        await flushPromises();
+      });
+
+      expect(capturedUrl).toContain(API_ENDPOINTS.auth.me);
+      expect(capturedAuthHeader).toBe('Bearer saved-session-jwt');
+      expect(store.getState().auth).toEqual({
+        status: 'authenticated',
+        user: meResponse.data,
+        accessToken: 'saved-session-jwt',
+      });
+      expect(
+        navigationRefModule.navigationRef.getCurrentRoute()?.name,
+      ).toBe(routes.main.overview);
+      expect(navigationRefModule.navigationRef.canGoBack()).toBe(false);
+    } finally {
+      apiClient.defaults.adapter = originalAdapter;
+      await ReactTestRenderer.act(async () => {
+        renderer?.unmount();
+      });
+    }
+  });
+
+  test('App clears expired Keychain token on startup 401 and routes to LoginScreen', async () => {
+    resetNavigationSpy.mockRestore();
+    await saveAuthToken('expired-session-jwt');
+
+    const originalAdapter = apiClient.defaults.adapter;
+    apiClient.defaults.adapter = async config => {
+      const headers = new AxiosHeaders();
+      throw new AxiosError('Expired', 'ERR_BAD_REQUEST', config, undefined, {
+        status: 401,
+        statusText: 'Unauthorized',
+        headers,
+        config,
+        data: { success: false, message: 'Invalid or expired token' },
+      });
+    };
+
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    try {
+      await ReactTestRenderer.act(async () => {
+        renderer = ReactTestRenderer.create(<App />);
+        await flushPromises();
+      });
+
+      await ReactTestRenderer.act(async () => {
+        capturedCompletion?.({ finished: true });
+        await flushPromises();
+      });
+
+      expect(await getAuthToken()).toBeNull();
+      expect(store.getState().auth.status).toBe('unauthenticated');
+      expect(
+        navigationRefModule.navigationRef.getCurrentRoute()?.name,
+      ).toBe(routes.authentication.login);
+    } finally {
+      apiClient.defaults.adapter = originalAdapter;
+      await ReactTestRenderer.act(async () => {
+        renderer?.unmount();
+      });
+    }
   });
 });

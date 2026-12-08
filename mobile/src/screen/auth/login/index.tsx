@@ -22,11 +22,6 @@ export interface LoginFormValues {
   password: string;
 }
 
-export interface LoginScreenProps {
-  onSubmitLogin?: (values: LoginFormValues) => Promise<void> | void;
-  onForgotPasswordPress?: () => void;
-}
-
 const FORGOT_PASSWORD_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 
 const INITIAL_VALUES: LoginFormValues = {
@@ -42,10 +37,7 @@ const loginValidationSchema: Yup.ObjectSchema<LoginFormValues> = Yup.object({
   password: Yup.string().required('Password is required'),
 });
 
-function LoginScreen({
-  onSubmitLogin,
-  onForgotPasswordPress,
-}: LoginScreenProps) {
+function LoginScreen() {
   const dispatch = useAppDispatch();
   const [apiError, setApiError] = React.useState<string | null>(null);
   const passwordInputRef = React.useRef<
@@ -64,11 +56,6 @@ function LoginScreen({
     };
 
     try {
-      if (onSubmitLogin) {
-        await onSubmitLogin(normalizedValues);
-        return;
-      }
-
       const response = await login(normalizedValues);
       const token = response.data?.token;
       const user = response.data?.user;
@@ -93,10 +80,6 @@ function LoginScreen({
   };
 
   const handleForgotPassword = () => {
-    if (onForgotPasswordPress) {
-      onForgotPasswordPress();
-      return;
-    }
     navigate(routes.authentication.forgotPassword);
   };
 

@@ -18,13 +18,6 @@ export interface ForgotPasswordFormValues {
   email: string;
 }
 
-export interface ForgotPasswordScreenProps {
-  onSubmitForgotPassword?: (
-    values: ForgotPasswordFormValues,
-  ) => Promise<void> | void;
-  onBackToLoginPress?: () => void;
-}
-
 const BACK_TO_LOGIN_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 
 const INITIAL_VALUES: ForgotPasswordFormValues = {
@@ -39,10 +32,7 @@ const forgotPasswordValidationSchema: Yup.ObjectSchema<ForgotPasswordFormValues>
       .email('Please enter a valid email address'),
   });
 
-function ForgotPasswordScreen({
-  onSubmitForgotPassword,
-  onBackToLoginPress,
-}: ForgotPasswordScreenProps) {
+function ForgotPasswordScreen() {
   const [apiError, setApiError] = React.useState<string | null>(null);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(
     null,
@@ -60,11 +50,6 @@ function ForgotPasswordScreen({
     };
 
     try {
-      if (onSubmitForgotPassword) {
-        await onSubmitForgotPassword(normalizedValues);
-        return;
-      }
-
       const response = await forgotPassword(normalizedValues);
       const message = response.message?.trim();
       if (message) {
@@ -79,10 +64,6 @@ function ForgotPasswordScreen({
   };
 
   const handleBackToLogin = () => {
-    if (onBackToLoginPress) {
-      onBackToLoginPress();
-      return;
-    }
     navigate(routes.authentication.login);
   };
 

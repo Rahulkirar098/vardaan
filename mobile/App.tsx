@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { StatusBar, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -18,7 +18,7 @@ const styles = StyleSheet.create({
 });
 
 function App() {
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     configureApiAuthHandlers({
       getAccessToken: async () =>
         store.getState().auth.accessToken ?? (await getAuthToken()),
@@ -33,6 +33,7 @@ function App() {
     <GestureHandlerRootView style={styles.root}>
       <Provider store={store}>
         <SafeAreaProvider>
+          <StatusBar barStyle="dark-content" />
           <PersistGate loading={null} persistor={persistor}>
             <AppToastProvider>
               <RootNavigator />

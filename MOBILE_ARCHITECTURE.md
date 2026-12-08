@@ -9,7 +9,7 @@ Reference guide for developers and coding agents working in `mobile/`. All conve
 - **Framework:** React Native CLI `0.88.1` (`@react-native-community/cli` `20.2.0`)
 - **Language & React:** TypeScript `^6.0.3` (`@react-native/typescript-config`), React `19.3.0`
 - **Native Architecture:** New Architecture enabled (`newArchEnabled=true`), Hermes enabled (`hermesEnabled=true`)
-- **Navigation:** `@react-navigation/native` (`^7.5.2`), `@react-navigation/native-stack` (`^7.21.1`), `react-native-screens`, `react-native-safe-area-context`
+- **Navigation:** `@react-navigation/native` (`^7.5.3`), `@react-navigation/native-stack` (`^7.21.1`), `@react-navigation/drawer` (`^7.14.6`), `@react-navigation/elements` (`^2.9.46`), `react-native-gesture-handler` (`^3.5.1`), `react-native-reanimated` (`^4.8.1`), `react-native-worklets` (`^0.14.1` with `react-native-worklets/plugin` in `babel.config.js`), `react-native-screens` (`^4.30.1`), `react-native-safe-area-context` (`^5.5.2`)
 - **State Management:** `@reduxjs/toolkit` (`^2.16.0`), `react-redux` (`^9.3.1`), `redux-persist` (`^6.0.0`), `@react-native-async-storage/async-storage` (`^3.1.1`)
 - **Secure Storage:** `react-native-keychain` (`^11.0.0`) — installed and natively linked for Android & iOS
 - **Forms & Validation:** `formik` (`^2.4.9`), `yup` (`^1.7.1`)
@@ -24,18 +24,21 @@ Reference guide for developers and coding agents working in `mobile/`. All conve
 ## 2. Entry Point & Provider Tree
 
 1. [index.js](file:///Users/rahulkirar/Documents/project/krince/vardaan/mobile/index.js) registers the root component (`App`) with `AppRegistry`.
-2. [App.tsx](file:///Users/rahulkirar/Documents/project/krince/vardaan/mobile/App.tsx) wraps the application in this exact provider hierarchy:
+2. [App.tsx](file:///Users/rahulkirar/Documents/project/krince/vardaan/mobile/App.tsx) registers API auth handlers (`configureApiAuthHandlers`) in `useLayoutEffect` and wraps the application in this exact provider hierarchy:
 
 ```tsx
-<Provider store={store}>
-  <SafeAreaProvider>
-    <PersistGate loading={null} persistor={persistor}>
-      <AppToastProvider>
-        <RootNavigator />
-      </AppToastProvider>
-    </PersistGate>
-  </SafeAreaProvider>
-</Provider>
+<GestureHandlerRootView style={styles.root}>
+  <Provider store={store}>
+    <SafeAreaProvider>
+      <StatusBar barStyle="dark-content" />
+      <PersistGate loading={null} persistor={persistor}>
+        <AppToastProvider>
+          <RootNavigator />
+        </AppToastProvider>
+      </PersistGate>
+    </SafeAreaProvider>
+  </Provider>
+</GestureHandlerRootView>
 ```
 
 Keep global providers inside `App.tsx` so screens stay focused on UI and feature logic.
@@ -49,6 +52,7 @@ mobile/
 ├── App.tsx                       # Root providers + RootNavigator
 ├── index.js                      # AppRegistry entry point
 ├── package.json                  # Dependencies & npm scripts
+├── babel.config.js               # Metro preset + react-native-worklets/plugin
 ├── tsconfig.json                 # Extends @react-native/typescript-config
 ├── jest.config.js                # Jest preset & module mappings
 ├── .eslintrc.js                  # ESLint (@react-native)
@@ -60,7 +64,7 @@ mobile/
     ├── components/
     │   └── common/               # 43 reusable App* UI primitives + barrel index.ts
     ├── layout/                   # Shared screen layouts (e.g. AuthLayout) + barrel index.ts
-    ├── navigation/               # NavigationContainer, stack, routes, guards, navigationRef
+    ├── navigation/               # NavigationContainer, stack, drawer, config, routes, guards, navigationRef
     ├── redux/                    # Store, redux-persist, rootReducer, typed hooks, slices, types
     ├── screen/                   # Feature screens grouped by flow (auth, main)
     │   ├── auth/
@@ -68,11 +72,12 @@ mobile/
     │   │   ├── login/
     │   │   └── forgotPassword/
     │   └── main/
-    │       └── home/
+    │       └── overview/
     ├── services/
-    │   └── api/                  # Shared Axios provider + feature API service modules
-    │       ├── provider/         # axios instance, apiConfig, endpoints, interceptors, errors, base types
-    │       └── auth/             # Auth API service & backend contract types
+    │   ├── api/                  # Shared Axios provider + feature API service modules
+    │   │   ├── provider/         # axios instance, apiConfig, endpoints, interceptors, errors, base types
+    │   │   └── auth/             # Auth API service & backend contract types
+    │   └── storage/              # Keychain-backed auth token storage (authTokenStorage.ts)
     ├── theme/                    # Design tokens (colors, typography, spacing, radius, shadows, animations, icons)
     └── utils/                    # Responsive scaling helpers (scale.ts) & barrel index.ts
 ```
@@ -92,7 +97,7 @@ mobile/
 | **Redux Feature Slices** (`src/redux/reducer/<feature>/`) | `<feature>Slice.ts`, `index.ts` | Re-export reducer in `src/redux/reducer/index.ts` and register in `rootReducer.ts`. |
 
 ### 4.2 Type Placement Rules
-- Keep screen-specific interfaces/types (such as `*FormValues` and `*ScreenProps`) directly inside the screen's `index.tsx`.
+- Keep screen-specific interfaces/types (such as `*FormValues`) directly inside the screen's `index.tsx`.
 - Only place types in dedicated type modules (`src/redux/types/index.ts`, `src/services/api/provider/api.types.ts`, `src/services/api/<feature>/<feature>.types.ts`, `src/components/common/<Name>/types.ts`, `src/layout/<Name>/types.ts`) when they are shared across modules or part of a reusable component/service contract.
 
 ### 4.3 Export & Import Conventions
@@ -115,12 +120,12 @@ mobile/
 ## 5. Theme System & Responsive Scaling
 
 ### 5.1 Responsive Scaling (`src/utils/scale.ts`)
-All responsive helpers calculate against a **`414 x 736` dp** reference baseline and round via `PixelRatio.roundToNearestPixel`:
-- `horizontalScale(size)` / `scale(size)` / `responsiveScale(size)` — scales linearly by current window width vs `414`.
-- `verticalScale(size)` — scales linearly by current window height vs `736`.
-- `moderateScale(size, factor = 0.5)` — dampened scaling to prevent oversized UI on tablets.
+All responsive helpers calculate against a **`414 x 736` dp** portrait reference baseline (`shortSide = Math.min(width, height)` vs `414`, `longSide = Math.max(width, height)` vs `736`) and round via `PixelRatio.roundToNearestPixel`:
+- `horizontalScale(size)` / `scale(size)` / `responsiveScale(size)` — scales linearly by short side vs `414` (orientation-safe).
+- `verticalScale(size)` — scales linearly by long side vs `736` (orientation-safe).
+- `moderateScale(size, factor = 0.5)` — dampened scaling against short side to prevent oversized UI on tablets.
 - `clamp(value, min, max)` — bounds scaled dimensions within accessible min/max limits.
-- `width`, `height`, `platform` — module-load window dimensions and `Platform.OS`. Use React Native's `useWindowDimensions()` inside components when live rotation/resize reactivity is needed.
+- `width`, `height`, `platform` — module-load window dimensions and `Platform.OS`. Use React Native's `useWindowDimensions()` inside components when live rotation/resize reactivity is needed (for example, drawer width in `src/navigation/drawer.tsx`).
 
 ### 5.2 Theme Tokens (`src/theme/`)
 Exported from `src/theme/index.ts`:
@@ -160,7 +165,7 @@ Always compose screens using these 43 primitives (exported via `src/components/c
 
 Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/screen/auth/forgotPassword/index.tsx`:
 
-1. **Props & Form Types in `index.tsx`:** Define `*FormValues` and `*ScreenProps` locally in `index.tsx`.
+1. **Form Types in `index.tsx`:** Define screen-specific interfaces (such as `*FormValues`) locally in `index.tsx`.
 2. **Formik + Yup Validation:**
    - Trim string inputs in the Yup schema (`.trim()`) and normalize submitted values before invoking callbacks.
    - Reveal field errors only after interaction or submission:
@@ -181,12 +186,13 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 
 ## 8. Navigation & Route Guards (`src/navigation/`)
 
-- **`routes.ts`:** Single source of truth for route keys (`routes.authentication.*`, `routes.main.*`) and `RootStackParamList` / `RootRouteName`. Never hardcode route name strings in screens.
-- **`navigationConfig.ts`:** Typed route arrays (`startupNavigation`, `authNavigation`, `mainNavigation`) built from `routes` and screen barrel exports (`src/screen/auth`, `src/screen/main`).
+- **`routes.ts`:** Single source of truth for route keys (`routes.authentication.*`, `routes.main.*`), `RootStackParamList` / `RootRouteName`, and `MainDrawerParamList` / `MainDrawerRouteName`. Never hardcode route name strings in screens.
+- **`navigationConfig.ts`:** Typed route arrays (`startupNavigation`, `authNavigation`, `drawerNavigation`) built from `routes` and screen barrel exports (`src/screen/auth`, `src/screen/main`).
 - **`guards.tsx`:** Exports `selectCanAccessMainRoutes(state)` which returns `state.auth.status === 'authenticated'`.
-- **`stack.tsx`:** Uses `createNativeStackNavigator<RootStackParamList>()` with `initialRouteName={routes.authentication.splash}` and `screenOptions={{ headerShown: false }}`, mapping screens via `renderStackScreens` with `key={item.name}`.
-  - `startupNavigation` (`SplashScreen`) is always registered.
-  - Authenticated state registers `mainNavigation` (`HomeScreen`); unauthenticated/loading state registers `authNavigation` (`LoginScreen`, `ForgotPasswordScreen`).
+- **`drawer.tsx`:** Defines `MainDrawer` using `createDrawerNavigator<MainDrawerParamList>()` with `initialRouteName={routes.main.overview}`, left-side drawer (`drawerPosition: 'left'`, `drawerType: 'front'`), responsive width via `useWindowDimensions()` (`76%` portrait / `42%` landscape, clamped `240`–`320`), rounded outer right corners, and shared `AppHeader` (`edges={['top', 'left', 'right']}`) with left-side hamburger `AppIconButton` (`leftElement`, `testID="drawer-hamburger-button"`).
+  - `MainDrawerContent` applies `SafeAreaInsetsContext` padding (`insets.top`, `insets.bottom`, `insets.left`), renders a top brand header (`AppAvatar` + `hospitalName` + `VARDAAN`), a scrollable grouped section list (`DRAWER_UI_SECTIONS`: `MAIN`, `HOSPITAL`, `WORKFORCE`, `ACCESS`, `ACCOUNT`, where `Dashboard` navigates to `routes.main.overview` and remaining items are UI-only preview rows matching the web sidebar), and a fixed bottom `UserCard` (`AppAvatar`, name, position/role, and `drawer-logout-item` calling `logout()`, `clearAuthToken()`, and `dispatch(setUnauthenticated())`).
+- **`stack.tsx`:** Uses `createNativeStackNavigator<RootStackParamList>()` with `screenOptions={{ headerShown: false }}`, tracking `hasCompletedStartup` so startup (`SplashScreen`) completes once and auth/main transitions reset cleanly via `resetNavigation`.
+  - Authenticated state registers `MainDrawer` at `routes.main.root` (landing on `OverviewScreen`); unauthenticated/loading state registers `authNavigation` (`LoginScreen`, `ForgotPasswordScreen`) alongside `startupNavigation` until startup finishes.
 - **`navigationRef.ts`:** Exports `navigationRef`, `isNavigationReady()`, `navigate(routeName)`, and `resetNavigation(routeName)`. Both `navigate` and `resetNavigation` check `navigationRef.isReady()` and confirm the route is currently registered in root state before navigating.
 
 ---
@@ -196,7 +202,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 - **Store Setup (`src/redux/index.ts`):**
   - Uses `configureStore` with `redux-persist` (`AsyncStorage`).
   - **Persistence Whitelist:** `persistConfig` sets `whitelist: ['common']`.
-  - **Critical Security Rule:** **Never persist `auth` or access tokens in `AsyncStorage`.** `AsyncStorage` is unencrypted. Use `react-native-keychain` for native Keychain/Keystore token persistence when implementing session restoration.
+  - **Critical Security Rule:** **Never persist `auth` or access tokens in `AsyncStorage`.** `AsyncStorage` is unencrypted. Auth tokens are stored in native Keychain/Keystore via [authTokenStorage.ts](file:///Users/rahulkirar/Documents/project/krince/vardaan/mobile/src/services/storage/authTokenStorage.ts) (`saveAuthToken`, `getAuthToken`, `clearAuthToken`) wrapping `react-native-keychain`, used by `SplashScreen`, `LoginScreen`, `MainDrawer`, and `App.tsx`'s `onUnauthorized` handler.
 - **Slices (`src/redux/reducer/`):**
   - `auth/authSlice.ts`: Holds `status: 'loading' | 'authenticated' | 'unauthenticated'`, `user: User | null`, `accessToken: string | null`, with `setAuthenticated` and `setUnauthenticated`.
   - `common/commonSlice.ts`: Holds non-sensitive persisted app preferences.
@@ -245,6 +251,7 @@ npm run lint
 
 # Jest test suite
 npm test
+npx jest --no-cache --runInBand   # Sequential run without cache
 
 # Start Metro & run apps
 npm start

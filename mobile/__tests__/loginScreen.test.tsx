@@ -15,7 +15,7 @@ import * as navigationRefModule from '../src/navigation/navigationRef';
 import { routes } from '../src/navigation/routes';
 import { store } from '../src/redux';
 import { setUnauthenticated } from '../src/redux/reducer/auth';
-import LoginScreen, { type LoginScreenProps } from '../src/screen/auth/login';
+import LoginScreen from '../src/screen/auth/login';
 import {
   API_ENDPOINTS,
   apiClient,
@@ -33,10 +33,10 @@ jest.mock(
 const flushPromises = () =>
   new Promise<void>(resolve => setImmediate(resolve));
 
-function renderLoginScreen(props: LoginScreenProps = {}) {
+function renderLoginScreen() {
   return ReactTestRenderer.create(
     <Provider store={store}>
-      <LoginScreen {...props} />
+      <LoginScreen />
     </Provider>,
   );
 }
@@ -132,11 +132,11 @@ describe('LoginScreen', () => {
   });
 
   test('4-6. shows empty email, invalid email, and empty password validation errors', async () => {
-    const onSubmitLogin = jest.fn();
+    const postSpy = jest.spyOn(apiClient, 'post');
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = renderLoginScreen({ onSubmitLogin });
+      renderer = renderLoginScreen();
     });
 
     const submitBtn = renderer!.root.findAll(
@@ -153,7 +153,7 @@ describe('LoginScreen', () => {
     let texts = collectTexts(renderer!);
     expect(texts).toContain('Email address is required');
     expect(texts).toContain('Password is required');
-    expect(onSubmitLogin).not.toHaveBeenCalled();
+    expect(postSpy).not.toHaveBeenCalled();
 
     // Invalid email format
     const emailInput = renderer!.root
@@ -169,7 +169,7 @@ describe('LoginScreen', () => {
     texts = collectTexts(renderer!);
     expect(texts).toContain('Please enter a valid email address');
     expect(texts).toContain('Password is required');
-    expect(onSubmitLogin).not.toHaveBeenCalled();
+    expect(postSpy).not.toHaveBeenCalled();
 
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();
@@ -177,22 +177,21 @@ describe('LoginScreen', () => {
   });
 
   test('trims email, triggers submission, displays loading state, prevents duplicate submits, and resets loading state', async () => {
-    let resolvePendingSubmit: (() => void) | undefined;
-    const onSubmitLogin = jest.fn(
+    let resolvePendingSubmit: ((value: { data: LoginResponse }) => void) | undefined;
+    const postSpy = jest.spyOn(apiClient, 'post').mockImplementation(
       () =>
-        new Promise<void>(resolve => {
+        new Promise<{ data: LoginResponse }>(resolve => {
           resolvePendingSubmit = resolve;
         }),
     );
-    const onForgotPasswordPress = jest.fn();
+    const navigateSpy = jest
+      .spyOn(navigationRefModule, 'navigate')
+      .mockReturnValue(true);
 
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
     await ReactTestRenderer.act(async () => {
-      renderer = renderLoginScreen({
-        onForgotPasswordPress,
-        onSubmitLogin,
-      });
+      renderer = renderLoginScreen();
     });
 
     const emailInput = renderer!.root
@@ -216,7 +215,10 @@ describe('LoginScreen', () => {
     await ReactTestRenderer.act(async () => {
       forgotBtn.props.onPress();
     });
-    expect(onForgotPasswordPress).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).toHaveBeenCalledWith(
+      routes.authentication.forgotPassword,
+    );
 
     await ReactTestRenderer.act(async () => {
       emailInput.props.onChangeText('  nurse@vardaan.org  ');
@@ -228,8 +230,8 @@ describe('LoginScreen', () => {
       getSubmitBtn().props.onPress();
     });
 
-    expect(onSubmitLogin).toHaveBeenCalledTimes(1);
-    expect(onSubmitLogin).toHaveBeenCalledWith({
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(postSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.login, {
       email: 'nurse@vardaan.org',
       password: 'Secret@123',
     });
@@ -245,7 +247,30 @@ describe('LoginScreen', () => {
 
     // Complete async submit -> resets loading state cleanly
     await ReactTestRenderer.act(async () => {
-      resolvePendingSubmit?.();
+      resolvePendingSubmit?.({
+        data: {
+          success: true,
+          message: 'Login successful',
+          data: {
+            token: 'jwt-loading-test',
+            user: {
+              id: 'user-1',
+              name: 'Nurse User',
+              email: 'nurse@vardaan.org',
+              phone: null,
+              role: 'employee',
+              hospitalId: null,
+              hospitalName: null,
+              employeeId: null,
+              positionName: null,
+              status: 'active',
+              permissions: [],
+              modules: ['core'],
+            },
+          },
+        },
+      });
+      await flushPromises();
     });
 
     expect(getSubmitBtn().props.disabled).toBe(false);
@@ -408,7 +433,7 @@ describe('LoginScreen', () => {
     });
   });
 
-  test('App navigates from LoginScreen to HomeScreen after login and attaches Bearer token for protected requests', async () => {
+  test('App navigates from LoginScreen to Overview drawer flow after login and attaches Bearer token for protected requests', async () => {
     jest
       .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
       .mockResolvedValue(true);
@@ -503,9 +528,12 @@ describe('LoginScreen', () => {
 
       expect(
         navigationRefModule.navigationRef.getCurrentRoute()?.name,
-      ).toBe(routes.main.home);
+      ).toBe(routes.main.overview);
       expect(navigationRefModule.navigationRef.canGoBack()).toBe(false);
-      expect(collectTexts(renderer!)).toContain('Home screen placeholder');
+      expect(collectTexts(renderer!)).toContain('Welcome, Admin User');
+      expect(
+        renderer!.root.findByProps({ testID: 'drawer-hamburger-button' }),
+      ).toBeDefined();
 
       // Protected request automatically injects Bearer token and triggers 401 logout cleanup
       await ReactTestRenderer.act(async () => {

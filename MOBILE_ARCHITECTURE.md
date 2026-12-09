@@ -62,7 +62,7 @@ mobile/
 ├── __tests__/                    # Jest unit & component tests (*.test.ts / *.test.tsx)
 └── src/
     ├── components/
-    │   ├── common/               # 43 reusable App* UI primitives + barrel index.ts
+    │   ├── common/               # Reusable App* UI primitives (incl. AppCalendar) + barrel index.ts
     │   └── features/             # Shared cross-screen domain cards (attendance/, roster/, leave/, shared/)
     ├── layout/                   # Shared screen layouts (e.g. AuthLayout) + barrel index.ts
     ├── navigation/               # NavigationContainer, stack, drawer, config, routes, guards, navigationRef
@@ -158,7 +158,7 @@ Exported from `src/theme/index.ts`:
 Always compose screens using these 43 primitives (exported via `src/components/common/index.ts`):
 - **Foundation:** `AppText`, `AppIcon`, `AppButton`, `AppIconButton`, `AppContainer`, `AppCard`, `AppHeader`, `AppDivider`
 - **Form Inputs & Pickers:** `AppInput`, `AppPhoneInput`, `AppOtpInput`, `AppSearchInput`, `AppSelect`, `AppDatePicker`, `AppDateRangePicker`, `AppFilePicker`, `AppImagePicker`, `AppCheckbox`, `AppRadio`, `AppRadioGroup`, `AppSwitch`
-- **Data Display:** `AppAvatar`, `AppBadge`, `AppChip`, `AppListItem`, `AppDataTable`, `AppAccordion`, `AppTabs`, `AppStatCard`, `AppTimeline`, `AppPagination`, `AppStepper`
+- **Data Display:** `AppAvatar`, `AppBadge`, `AppCalendar`, `AppChip`, `AppListItem`, `AppDataTable`, `AppAccordion`, `AppTabs`, `AppStatCard`, `AppTimeline`, `AppPagination`, `AppStepper`
 - **Feedback & Overlays:** `AppAlert`, `AppLoader`, `AppSkeleton`, `AppEmptyState`, `AppErrorState`, `AppProgress`, `AppToast` (`AppToastProvider`, `useToast`), `AppModal`, `AppBottomSheet`, `AppActionSheet`, `AppMenu`, `AppTooltip`
 
 ### 6.2 Layouts (`src/layout/`)

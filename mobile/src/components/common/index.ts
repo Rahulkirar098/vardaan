@@ -58,6 +58,13 @@ export {
   type AppSelectProps,
 } from './AppSelect';
 export {
+  default as AppCalendar,
+  type AppCalendarEvent,
+  type AppCalendarEventStatus,
+  type AppCalendarLegendItem,
+  type AppCalendarProps,
+} from './AppCalendar';
+export {
   default as AppDatePicker,
   type AppDatePickerProps,
 } from './AppDatePicker';

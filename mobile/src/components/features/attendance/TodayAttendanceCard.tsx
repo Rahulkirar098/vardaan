@@ -11,7 +11,11 @@ import {
 } from '../../common';
 import type { AttendanceRecord } from '../../../services/api';
 import { colors } from '../../../theme';
-import { formatTime12h, formatTimerHms } from '../../../utils';
+import {
+  formatHoursMinutes,
+  formatTime12h,
+  formatTimerHms,
+} from '../../../utils';
 import { FeatureCardHeader, featureStyles } from '../shared';
 import styles from './styles';
 
@@ -83,6 +87,23 @@ export function TodayAttendanceCard({
     isCheckedOut,
     timerNowMs,
   ]);
+
+  const resolvedWorkingMinutes = React.useMemo(() => {
+    if (
+      typeof attendance?.workingMinutes === 'number' &&
+      attendance.workingMinutes > 0
+    ) {
+      return attendance.workingMinutes;
+    }
+    if (checkInVal && checkOutVal) {
+      const startMs = new Date(checkInVal).getTime();
+      const endMs = new Date(checkOutVal).getTime();
+      if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs >= startMs) {
+        return Math.floor((endMs - startMs) / 60_000);
+      }
+    }
+    return 0;
+  }, [attendance?.workingMinutes, checkInVal, checkOutVal]);
 
   const badge: { label: string; variant: AppBadgeVariant } = isCheckedOut
     ? { label: 'Present', variant: 'success' }
@@ -166,6 +187,22 @@ export function TodayAttendanceCard({
               {formatTime12h(checkOutVal)}
             </AppText>
           </View>
+
+          {isCheckedOut ? (
+            <View style={styles.timeBox}>
+              <AppText color="textSecondary" variant="caption">
+                Working Duration
+              </AppText>
+              <AppText
+                color="primaryDark"
+                testID={`${testIDPrefix}-working-duration`}
+                variant="body"
+                weight="bold"
+              >
+                {formatHoursMinutes(resolvedWorkingMinutes)}
+              </AppText>
+            </View>
+          ) : null}
         </View>
 
         {!isCheckedOut && !isAbsent && !hasUnpunchedRecord ? (

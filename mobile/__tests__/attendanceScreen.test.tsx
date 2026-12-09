@@ -73,6 +73,11 @@ describe('AttendanceScreen', () => {
   test('standard employee sees self-service Today card, KPIs, and My Attendance / Regularization tabs only', async () => {
     dispatchAttendanceUser('employee', []);
 
+    const now = new Date();
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const yearMonth = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+    const recordDateKey = `${yearMonth}-08`;
+
     const getSpy = jest
       .spyOn(apiClient, 'get')
       .mockImplementation(async url => {
@@ -102,11 +107,12 @@ describe('AttendanceScreen', () => {
               data: [
                 {
                   _id: 'my-1',
-                  dateStr: '2026-12-08',
+                  dateStr: recordDateKey,
                   status: 'PRESENT',
-                  checkIn: '2026-12-08T09:00:00.000Z',
-                  checkOut: '2026-12-08T17:30:00.000Z',
+                  checkIn: `${recordDateKey}T09:00:00.000Z`,
+                  checkOut: `${recordDateKey}T17:30:00.000Z`,
                   workingMinutes: 510,
+                  notes: 'Shift completed',
                 },
               ],
             },
@@ -161,10 +167,44 @@ describe('AttendanceScreen', () => {
     const tabsNode = activeRenderer!.root.findByProps({
       testID: 'attendance-tabs',
     });
-    expect(tabsNode.props.tabs.map((t: { value: string }) => t.value)).toEqual([
-      'my',
-      'regularization',
+    expect(
+      tabsNode.props.tabs.map((t: { label: string; value: string }) => ({
+        label: t.label,
+        value: t.value,
+      })),
+    ).toEqual([
+      { label: 'My Attendance', value: 'my' },
+      { label: 'My Regularization', value: 'regularization' },
     ]);
+
+    // Calendar and Attendance History are rendered (without Daily Log)
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'attendance-my-calendar' }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findAllByProps({
+        testID: 'attendance-my-daily-log-card',
+      }).length,
+    ).toBe(0);
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'attendance-my-history-list',
+      }),
+    ).toBeDefined();
+    expect(collectTexts(activeRenderer!)).toContain('8h 30m');
+
+    // Selecting a date updates selected calendar cell cleanly
+    const recordDayBtn = activeRenderer!.root.findByProps({
+      testID: `attendance-my-calendar-day-${recordDateKey}`,
+    });
+    await ReactTestRenderer.act(async () => {
+      recordDayBtn.props.onPress();
+    });
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: `attendance-my-calendar-day-${recordDateKey}`,
+      }).props.accessibilityState,
+    ).toEqual({ selected: true });
   });
 
   test('admin sees ONLY Regularization Requests and Workforce Attendance (no Check-In, no personal KPIs, no My Attendance)', async () => {

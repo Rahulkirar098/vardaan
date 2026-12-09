@@ -176,7 +176,7 @@ function AttendanceScreen() {
     const items: AppTabItem[] = [];
     if (canUseSelfAttendance) {
       items.push({ label: 'My Attendance', value: 'my' });
-      items.push({ label: 'Regularization', value: 'regularization' });
+      items.push({ label: 'My Regularization', value: 'regularization' });
     }
     if (canManageRegularizations) {
       items.push({
@@ -219,7 +219,7 @@ function AttendanceScreen() {
     React.useState<RegularizationRecord[]>([]);
 
   const [selectedMyDate, setSelectedMyDate] = React.useState<Date | null>(
-    null,
+    () => new Date(),
   );
   const [isLoading, setIsLoading] = React.useState(true);
   const [isRefreshing, setIsRefreshing] = React.useState(false);

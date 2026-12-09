@@ -542,6 +542,12 @@ describe('OverviewScreen', () => {
       }),
     ).toBeDefined();
 
+    expect(
+      activeRenderer!.root.findAllByProps({
+        testID: 'overview-working-duration',
+      }).length,
+    ).toBe(0);
+
     const checkOutButton = activeRenderer!.root.findByProps({
       testID: 'overview-checkout-button',
     });
@@ -560,11 +566,17 @@ describe('OverviewScreen', () => {
         .props.children,
     ).toBe(expectedTime12h(checkOutIso));
     expect(
+      activeRenderer!.root.findByProps({
+        testID: 'overview-working-duration',
+      }).props.children,
+    ).toBe('0h 02m');
+    expect(
       activeRenderer!.root.findAllByProps({
         testID: 'overview-checkout-button',
       }).length,
     ).toBe(0);
     expect(collectTexts(activeRenderer!)).toContain('TOTAL WORKING TIME');
+    expect(collectTexts(activeRenderer!)).toContain('Working Duration');
   });
 
   test('renders upcoming roster duty and empty leave state when applicable', async () => {

@@ -14,12 +14,9 @@ import {
   AddRounded,
   ArrowForwardRounded,
   BadgeRounded,
-  CheckCircleOutlineRounded,
   EventNoteRounded,
   FingerprintRounded,
   GroupRounded,
-  LoginRounded,
-  LogoutRounded,
   MoreHorizRounded,
   ScheduleRounded
 } from '@mui/icons-material';
@@ -32,7 +29,7 @@ import auth from '../../services/auth.service';
 import AppLayout from '../../wrapper/AppLayout';
 import ErrorState from '../../components/ErrorState';
 import KPIGrid from '../../wrapper/KPIGrid';
-import { MainContentLoader, PageHeader, KPICard, KPICardWithAction } from '../../components/common';
+import { MainContentLoader, PageHeader, KPICard, KPICardWithAction, TodayAttendanceCard } from '../../components/common';
 import { useSnackbar } from '../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import { formatTime12h as format12h, getTodayDateStr } from '../../utils/dateUtils';
@@ -42,36 +39,6 @@ const getGreeting = () => {
   if (hour < 12) return 'Good morning';
   if (hour < 17) return 'Good afternoon';
   return 'Good evening';
-};
-
-const calculateWorkDuration = (inTime, outTime, minutes) => {
-  if (typeof minutes === 'number' && minutes > 0) {
-    const hrs = Math.floor(minutes / 60);
-    const mins = Math.round(minutes % 60);
-    return `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`;
-  }
-  if (!inTime || !outTime) return '';
-  const inDate = new Date(inTime);
-  const outDate = new Date(outTime);
-  if (!isNaN(inDate.getTime()) && !isNaN(outDate.getTime())) {
-    const diffMs = Math.max(0, outDate.getTime() - inDate.getTime());
-    const totalMins = Math.floor(diffMs / 60000);
-    const hrs = Math.floor(totalMins / 60);
-    const mins = totalMins % 60;
-    return `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`;
-  }
-  if (typeof inTime === 'string' && typeof outTime === 'string' && inTime.includes(':') && outTime.includes(':')) {
-    const [inH, inM] = inTime.split(':').map(Number);
-    const [outH, outM] = outTime.split(':').map(Number);
-    if (!isNaN(inH) && !isNaN(outH)) {
-      let diffMins = (outH * 60 + (outM || 0)) - (inH * 60 + (inM || 0));
-      if (diffMins < 0) diffMins += 24 * 60;
-      const hrs = Math.floor(diffMins / 60);
-      const mins = diffMins % 60;
-      return `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`;
-    }
-  }
-  return '';
 };
 
 const getUserRoleFromStorage = () => {
@@ -734,38 +701,6 @@ const AdminDashboard = () => {
   const isAbsent = !checkInVal && todayAttendanceState?.status === 'ABSENT';
   const hasAttendanceRecord = Boolean(todayAttendanceState);
 
-  const [liveTimerNow, setLiveTimerNow] = useState(Date.now());
-
-  useEffect(() => {
-    if (!isCheckedIn) return;
-    const timerId = setInterval(() => {
-      setLiveTimerNow(Date.now());
-    }, 1000);
-    return () => clearInterval(timerId);
-  }, [isCheckedIn]);
-
-  const liveWorkDurationStr = useMemo(() => {
-    if (!checkInVal) return '';
-    const inMs = new Date(checkInVal).getTime();
-    if (isNaN(inMs)) return '';
-    const endMs = checkOutVal ? new Date(checkOutVal).getTime() : liveTimerNow;
-    const diffMs = Math.max(0, endMs - inMs);
-    const totalMins = Math.floor(diffMs / 60000);
-    const hrs = Math.floor(totalMins / 60);
-    const mins = totalMins % 60;
-    return `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`;
-  }, [checkInVal, checkOutVal, liveTimerNow]);
-
-  const workDurationStr = useMemo(() => {
-    if (isCheckedOut) {
-      return calculateWorkDuration(checkInVal, checkOutVal, todayAttendanceState?.workingMinutes);
-    }
-    if (isCheckedIn) {
-      return liveWorkDurationStr;
-    }
-    return '';
-  }, [isCheckedOut, isCheckedIn, checkInVal, checkOutVal, todayAttendanceState?.workingMinutes, liveWorkDurationStr]);
-
   if (userRole === 'employee') {
     return (
       <AppLayout onLogout={handleLogout}>
@@ -784,91 +719,14 @@ const AdminDashboard = () => {
               <Grid container spacing={2.5}>
                 {/* ATTENDANCE ACTION CARD */}
                 <Grid xs={12} md={6}>
-                  <Box sx={{ p: 3, height: '100%', backgroundColor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
-                    <Stack spacing={2} sx={{ height: '100%', justifyContent: 'space-between' }}>
-                      <Box>
-                        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                          <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                            Today's Attendance
-                          </Typography>
-                          <AccessTimeRounded sx={{ color: '#64748B', fontSize: 20 }} />
-                        </Stack>
-
-                        <Typography sx={{ fontSize: '1.5rem', fontWeight: 800, color: '#0F172A', mt: 1 }}>
-                          {isCheckedOut
-                            ? 'Present'
-                            : isCheckedIn
-                            ? 'Checked In'
-                            : isAbsent
-                            ? 'Absent'
-                            : hasAttendanceRecord
-                            ? 'Attendance Recorded'
-                            : 'Not Checked In Yet'}
-                        </Typography>
-
-                        <Typography sx={{ fontSize: '0.85rem', color: '#64748B', mt: 0.5 }}>
-                          {isCheckedOut
-                            ? `${format12h(checkInVal)} — ${format12h(checkOutVal)}`
-                            : isCheckedIn
-                            ? `${format12h(checkInVal)}`
-                            : isAbsent
-                            ? 'An absence record is on file for today.'
-                            : hasAttendanceRecord
-                            ? 'An attendance record is on file for today.'
-                            : 'Record your check-in time for today.'}
-                        </Typography>
-
-                        {(isCheckedIn || isCheckedOut) && workDurationStr && (
-                          <Typography sx={{ fontSize: '0.85rem', color: '#334155', fontWeight: 600, display: 'block', mt: 1 }}>
-                            Working: {workDurationStr}
-                          </Typography>
-                        )}
-
-                      </Box>
-
-                      <Box pt={1}>
-                        {!isCheckedIn && !isCheckedOut && !hasAttendanceRecord && (
-                          <Button
-                            variant="contained"
-                            startIcon={<LoginRounded />}
-                            onClick={handleCheckIn}
-                            disabled={actionLoading}
-                            sx={{ backgroundColor: '#0F172A', color: '#FFFFFF', borderRadius: '8px', textTransform: 'none', px: 3, fontWeight: 700 }}
-                          >
-                            Check In
-                          </Button>
-                        )}
-
-                        {isCheckedIn && !isCheckedOut && (
-                          <Button
-                            variant="outlined"
-                            startIcon={<LogoutRounded />}
-                            onClick={handleCheckOut}
-                            disabled={actionLoading}
-                            sx={{ borderColor: '#E5E7EB', color: '#0F172A', borderRadius: '8px', textTransform: 'none', px: 3, fontWeight: 600 }}
-                          >
-                            Check Out
-                          </Button>
-                        )}
-
-                        {isCheckedOut && (
-                          <Chip
-                            icon={<CheckCircleOutlineRounded />}
-                            label="Check-out Recorded"
-                            sx={{ fontWeight: 600, backgroundColor: '#DCFCE7', color: '#15803D', borderRadius: '6px' }}
-                          />
-                        )}
-
-                        {isAbsent && (
-                          <Chip
-                            label="Absent"
-                            sx={{ fontWeight: 600, backgroundColor: '#FEE2E2', color: '#DC2626', borderRadius: '6px' }}
-                          />
-                        )}
-
-                      </Box>
-                    </Stack>
-                  </Box>
+                  <TodayAttendanceCard
+                    attendance={todayAttendanceState}
+                    loading={loading}
+                    submitting={actionLoading}
+                    onCheckIn={handleCheckIn}
+                    onCheckOut={handleCheckOut}
+                    fullHeight
+                  />
                 </Grid>
 
                 {/* TODAY'S ROSTER DUTY CARD */}

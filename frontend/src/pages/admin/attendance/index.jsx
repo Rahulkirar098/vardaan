@@ -1,0 +1,430 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Box, Tab, Tabs } from '@mui/material';
+import { RefreshRounded } from '@mui/icons-material';
+import {
+  AppButton,
+  MainContentLoader,
+  PageHeader,
+  TodayAttendanceCard,
+} from '../../../components/common';
+import attendanceService from '../../../services/attendance.service';
+import { useSnackbar } from '../../../theme/SnackbarProvider';
+import { getTodayDateStr } from '../../../utils/dateUtils';
+import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
+import AppLayout from '../../../wrapper/AppLayout';
+import {
+  MonthlyAttendanceKpis,
+  MyAttendanceTab,
+  MyRegularizationTab,
+  RegularizationRequestsTab,
+  WorkforceAttendanceTab,
+} from './components';
+import {
+  CancelRegularizationModal,
+  RegularizationDetailsModal,
+  RejectRegularizationModal,
+  RequestRegularizationModal,
+} from './modal';
+import { attendanceStyles as sx } from './style';
+
+const AttendancePage = () => {
+  const currentRole = localStorage.getItem('role') || 'employee';
+  const canUseSelfAttendance =
+    currentRole === 'employee' && hasPermission(PERMISSIONS.ATTENDANCE_VIEW_OWN);
+
+  const canViewWorkforce =
+    currentRole === 'admin' ||
+    hasPermission(PERMISSIONS.ATTENDANCE_VIEW) ||
+    hasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
+
+  const canManageRegularization =
+    currentRole === 'admin' ||
+    hasPermission(PERMISSIONS.REGULARIZATION_VIEW) ||
+    hasPermission(PERMISSIONS.REGULARIZATION_APPROVE) ||
+    hasPermission(PERMISSIONS.REGULARIZATION_REJECT) ||
+    hasPermission(PERMISSIONS.REGULARIZATION_MANAGE) ||
+    hasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
+
+  const canApproveRegularization =
+    currentRole === 'admin' ||
+    hasPermission(PERMISSIONS.REGULARIZATION_APPROVE) ||
+    hasPermission(PERMISSIONS.REGULARIZATION_MANAGE) ||
+    hasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
+
+  const canRejectRegularization =
+    currentRole === 'admin' ||
+    hasPermission(PERMISSIONS.REGULARIZATION_REJECT) ||
+    hasPermission(PERMISSIONS.REGULARIZATION_MANAGE) ||
+    hasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
+
+  const [activeTab, setActiveTab] = useState(() =>
+    canUseSelfAttendance
+      ? 'my'
+      : canManageRegularization
+      ? 'regularization_requests'
+      : 'workforce',
+  );
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [todayAttendance, setTodayAttendance] = useState(null);
+  const [myHistory, setMyHistory] = useState([]);
+  const [workforceHistory, setWorkforceHistory] = useState([]);
+  const [workforceSearch, setWorkforceSearch] = useState('');
+  const [workforceDateFilter, setWorkforceDateFilter] = useState('');
+  const [myRegularizations, setMyRegularizations] = useState([]);
+  const [workforceRegularizations, setWorkforceRegularizations] = useState([]);
+  const [stats, setStats] = useState({
+    present: 0,
+    halfDay: 0,
+    absent: 0,
+    workingDays: 0,
+  });
+  const [selectedDateStr, setSelectedDateStr] = useState(() =>
+    getTodayDateStr(),
+  );
+
+  const { showSnackbar } = useSnackbar();
+  const setToast = useCallback(
+    (arg) => {
+      if (typeof arg === 'function') return;
+      if (arg && arg.open && arg.message) {
+        showSnackbar(arg.message, arg.severity || 'info');
+      }
+    },
+    [showSnackbar],
+  );
+
+  // Regularization modal & cancel state
+  const [isRegularizationModalOpen, setIsRegularizationModalOpen] =
+    useState(false);
+  const [cancellingRequest, setCancellingRequest] = useState(null);
+  const [cancellingLoading, setCancellingLoading] = useState(false);
+
+  // Management Regularization review / details state
+  const [viewingRequest, setViewingRequest] = useState(null);
+  const [rejectingRequest, setRejectingRequest] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [actionLoading, setActionLoading] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      if (canUseSelfAttendance) {
+        const [todayRes, myRes, statsRes, regRes] = await Promise.all([
+          attendanceService.getToday().catch(() => ({ data: null })),
+          attendanceService.getMyAttendance().catch(() => ({ data: [] })),
+          attendanceService
+            .getAttendanceStats()
+            .catch(() => ({
+              data: { present: 0, halfDay: 0, absent: 0, workingDays: 0 },
+            })),
+          attendanceService.getMyRegularizations(),
+        ]);
+
+        setTodayAttendance(todayRes?.data || null);
+        setMyHistory(Array.isArray(myRes?.data) ? myRes.data : []);
+        setStats(
+          statsRes?.data || {
+            present: 0,
+            halfDay: 0,
+            absent: 0,
+            workingDays: 0,
+          },
+        );
+        setMyRegularizations(Array.isArray(regRes) ? regRes : []);
+      }
+
+      if (canViewWorkforce) {
+        const wfRes = await attendanceService
+          .getHospitalAttendance()
+          .catch(() => ({ data: [] }));
+        setWorkforceHistory(Array.isArray(wfRes?.data) ? wfRes.data : []);
+      }
+
+      if (canManageRegularization) {
+        const wfRegRes = await attendanceService
+          .getHospitalRegularizations()
+          .catch(() => ({ data: [] }));
+        setWorkforceRegularizations(
+          Array.isArray(wfRegRes?.data) ? wfRegRes.data : [],
+        );
+      }
+    } catch {
+      setToast({
+        open: true,
+        message: 'Failed to load attendance data.',
+        severity: 'error',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [canUseSelfAttendance, canViewWorkforce, canManageRegularization, setToast]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handleCheckIn = async () => {
+    setSubmitting(true);
+    try {
+      const res = await attendanceService.checkIn();
+      if (res?.message) {
+        setToast({ open: true, message: res.message, severity: 'success' });
+      }
+      await loadData();
+    } catch (err) {
+      setToast({
+        open: true,
+        message:
+          err?.response?.data?.message ||
+          'Check-in failed. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCheckOut = async () => {
+    setSubmitting(true);
+    try {
+      const res = await attendanceService.checkOut();
+      if (res?.message) {
+        setToast({ open: true, message: res.message, severity: 'success' });
+      }
+      await loadData();
+    } catch (err) {
+      setToast({
+        open: true,
+        message:
+          err?.response?.data?.message ||
+          'Check-out failed. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelConfirm = async () => {
+    if (!cancellingRequest) return;
+    setCancellingLoading(true);
+    try {
+      const res = await attendanceService.cancelRegularization(
+        cancellingRequest._id,
+      );
+      if (res?.message) {
+        setToast({ open: true, message: res.message, severity: 'success' });
+      }
+      setCancellingRequest(null);
+      await loadData();
+    } catch (err) {
+      setToast({
+        open: true,
+        message:
+          err?.response?.data?.message ||
+          'Failed to cancel regularization request.',
+        severity: 'error',
+      });
+    } finally {
+      setCancellingLoading(false);
+    }
+  };
+
+  const handleApproveRequest = async (id) => {
+    setActionLoading(true);
+    try {
+      const res = await attendanceService.approveRegularization(id);
+      if (res?.message) {
+        setToast({ open: true, message: res.message, severity: 'success' });
+      }
+      await loadData();
+    } catch (err) {
+      setToast({
+        open: true,
+        message:
+          err?.response?.data?.message ||
+          'Failed to approve regularization request.',
+        severity: 'error',
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRejectConfirm = async () => {
+    if (!rejectingRequest) return;
+    setActionLoading(true);
+    try {
+      const res = await attendanceService.rejectRegularization(
+        rejectingRequest._id,
+        { reviewReason: rejectReason },
+      );
+      if (res?.message) {
+        setToast({ open: true, message: res.message, severity: 'success' });
+      }
+      setRejectingRequest(null);
+      setRejectReason('');
+      await loadData();
+    } catch (err) {
+      setToast({
+        open: true,
+        message:
+          err?.response?.data?.message ||
+          'Failed to reject regularization request.',
+        severity: 'error',
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <AppLayout>
+        <MainContentLoader />
+      </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout>
+      <PageHeader
+        title="Attendance"
+        description={
+          canUseSelfAttendance
+            ? 'Track your daily attendance and working history.'
+            : 'Review hospital workforce attendance logs and regularization requests.'
+        }
+        actions={
+          <AppButton
+            variant="outlined"
+            size="small"
+            startIcon={<RefreshRounded />}
+            onClick={loadData}
+            disabled={loading}
+          >
+            Refresh
+          </AppButton>
+        }
+      />
+
+      {canUseSelfAttendance && (
+        <>
+          <TodayAttendanceCard
+            attendance={todayAttendance}
+            loading={loading}
+            submitting={submitting}
+            onCheckIn={handleCheckIn}
+            onCheckOut={handleCheckOut}
+            sx={{ mb: 3 }}
+          />
+          <MonthlyAttendanceKpis stats={stats} />
+        </>
+      )}
+
+      <Box sx={sx.tabsBarWrap}>
+        <Tabs
+          value={activeTab}
+          onChange={(_e, val) => setActiveTab(val)}
+          sx={sx.tabsSx}
+        >
+          {canUseSelfAttendance && <Tab value="my" label="My Attendance" />}
+          {canUseSelfAttendance && (
+            <Tab value="regularization" label="My Regularization" />
+          )}
+          {canManageRegularization && (
+            <Tab
+              value="regularization_requests"
+              label="Regularization Requests"
+            />
+          )}
+          {canViewWorkforce && (
+            <Tab value="workforce" label="Workforce Attendance" />
+          )}
+        </Tabs>
+      </Box>
+
+      {activeTab === 'regularization_requests' && canManageRegularization ? (
+        <RegularizationRequestsTab
+          workforceRegularizations={workforceRegularizations}
+          loading={loading}
+          actionLoading={actionLoading}
+          canApprove={canApproveRegularization}
+          canReject={canRejectRegularization}
+          onInspectRequest={setViewingRequest}
+          onApproveRequest={handleApproveRequest}
+          onRejectRequest={setRejectingRequest}
+        />
+      ) : activeTab === 'regularization' && canUseSelfAttendance ? (
+        <MyRegularizationTab
+          myRegularizations={myRegularizations}
+          loading={loading}
+          onOpenRequestModal={() => setIsRegularizationModalOpen(true)}
+          onCancelRequest={setCancellingRequest}
+        />
+      ) : activeTab === 'my' && canUseSelfAttendance ? (
+        <MyAttendanceTab
+          myHistory={myHistory}
+          selectedDateStr={selectedDateStr}
+          onSelectDate={setSelectedDateStr}
+          loading={loading}
+        />
+      ) : canViewWorkforce ? (
+        <WorkforceAttendanceTab
+          workforceHistory={workforceHistory}
+          workforceSearch={workforceSearch}
+          onChangeSearch={setWorkforceSearch}
+          workforceDateFilter={workforceDateFilter}
+          onChangeDateFilter={setWorkforceDateFilter}
+          loading={loading}
+        />
+      ) : null}
+
+      {canUseSelfAttendance && (
+        <>
+          <RequestRegularizationModal
+            open={isRegularizationModalOpen}
+            onClose={() => setIsRegularizationModalOpen(false)}
+            onSuccess={(msg) => {
+              if (msg) {
+                setToast({ open: true, message: msg, severity: 'success' });
+              }
+              loadData();
+            }}
+          />
+
+          <CancelRegularizationModal
+            request={cancellingRequest}
+            submitting={cancellingLoading}
+            onConfirm={handleCancelConfirm}
+            onClose={() => setCancellingRequest(null)}
+          />
+        </>
+      )}
+
+      <RegularizationDetailsModal
+        request={viewingRequest}
+        canApprove={canApproveRegularization}
+        canReject={canRejectRegularization}
+        onClose={() => setViewingRequest(null)}
+        onApprove={handleApproveRequest}
+        onRequestReject={setRejectingRequest}
+      />
+
+      <RejectRegularizationModal
+        request={rejectingRequest}
+        rejectReason={rejectReason}
+        onChangeReason={setRejectReason}
+        submitting={actionLoading}
+        onConfirm={handleRejectConfirm}
+        onClose={() => {
+          setRejectingRequest(null);
+          setRejectReason('');
+        }}
+      />
+    </AppLayout>
+  );
+};
+
+export default AttendancePage;

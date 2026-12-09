@@ -6,12 +6,14 @@ import {
   AppListItem,
   AppText,
   type AppBadgeVariant,
-} from '../../../../components/common';
-import type { LeaveRecord } from '../../../../services/api';
-import { formatUtcShortDate } from '../../../../utils';
-import styles from '../styles';
-import OverviewCardHeader from './OverviewCardHeader';
-import OverviewStatTile from './OverviewStatTile';
+} from '../../common';
+import type { LeaveRecord } from '../../../services/api';
+import { formatUtcShortDate } from '../../../utils';
+import {
+  FeatureCardHeader,
+  FeatureStatTile,
+  featureStyles,
+} from '../shared';
 
 function getLeaveBadgeVariant(status: string): AppBadgeVariant {
   const upper = status.toUpperCase();
@@ -39,6 +41,7 @@ export interface MonthlyLeaveCardProps {
   currentMonth: number;
   currentYear: number;
   leaves: readonly LeaveRecord[];
+  testIDPrefix?: string;
 }
 
 export function MonthlyLeaveCard({
@@ -46,6 +49,7 @@ export function MonthlyLeaveCard({
   currentMonth,
   currentYear,
   leaves,
+  testIDPrefix = 'overview',
 }: MonthlyLeaveCardProps) {
   const monthlyLeaves = React.useMemo(() => {
     const monthStartMs = new Date(currentYear, currentMonth - 1, 1).getTime();
@@ -93,61 +97,64 @@ export function MonthlyLeaveCard({
     <AppCard
       padding="lg"
       radius="xl"
-      style={styles.cardSurface}
-      testID="overview-monthly-leave-card"
+      style={featureStyles.cardSurface}
+      testID={`${testIDPrefix}-monthly-leave-card`}
       variant="elevated"
     >
-      <View style={styles.sectionBody}>
-        <OverviewCardHeader
+      <View style={featureStyles.sectionBody}>
+        <FeatureCardHeader
           icon={CalendarDays}
           rightText={monthLabel}
           title="This Month Leave"
         />
 
-        <View style={styles.statsGrid}>
-          <OverviewStatTile
+        <View style={featureStyles.statsGrid}>
+          <FeatureStatTile
             label="Total Requests"
             value={leaveSummary.total}
             valueColor="primaryDark"
-            valueTestID="overview-leave-total"
+            valueTestID={`${testIDPrefix}-leave-total`}
           />
-          <OverviewStatTile
+          <FeatureStatTile
             label="Approved"
             value={leaveSummary.approved}
             valueColor="success"
-            valueTestID="overview-leave-approved"
+            valueTestID={`${testIDPrefix}-leave-approved`}
           />
-          <OverviewStatTile
+          <FeatureStatTile
             label="Pending"
             value={leaveSummary.pending}
             valueColor="warning"
-            valueTestID="overview-leave-pending"
+            valueTestID={`${testIDPrefix}-leave-pending`}
           />
-          <OverviewStatTile
+          <FeatureStatTile
             label="Rejected"
             value={leaveSummary.rejected}
             valueColor="error"
-            valueTestID="overview-leave-rejected"
+            valueTestID={`${testIDPrefix}-leave-rejected`}
           />
         </View>
 
         {visibleLeaves.length === 0 ? (
           <AppText
             color="textSecondary"
-            testID="overview-leave-empty"
+            testID={`${testIDPrefix}-leave-empty`}
             variant="bodySmall"
           >
             No leaves applied this month.
           </AppText>
         ) : (
-          <View style={styles.leaveListContainer} testID="overview-leave-list">
+          <View
+            style={featureStyles.leaveListContainer}
+            testID={`${testIDPrefix}-leave-list`}
+          >
             {visibleLeaves.map((leave, idx) => (
               <AppListItem
                 badge={{
                   label: formatLeaveStatus(leave.status),
                   variant: getLeaveBadgeVariant(leave.status),
                 }}
-                contentStyle={styles.leaveListItemContent}
+                contentStyle={featureStyles.leaveListItemContent}
                 key={leave._id ?? leave.id ?? `${leave.startDate}-${idx}`}
                 showDivider={idx < visibleLeaves.length - 1}
                 subtitle={`${formatUtcShortDate(leave.startDate)} – ${formatUtcShortDate(leave.endDate)}${leave.totalDays ? ` (${leave.totalDays}d)` : ''}`}

@@ -19,6 +19,7 @@ export {
   type AccessRule,
 } from './permissions';
 export {
+  formatDateTimeDisplay,
   formatDisplayDate,
   formatHoursMinutes,
   formatTime12h,

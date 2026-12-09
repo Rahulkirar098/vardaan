@@ -1,24 +1,24 @@
 import React from 'react';
 import { View } from 'react-native';
-import { AppText } from '../../../../components/common';
-import type { ColorToken } from '../../../../theme';
-import styles from '../styles';
+import { AppText } from '../../common';
+import type { ColorToken } from '../../../theme';
+import featureStyles from './styles';
 
-export interface OverviewStatTileProps {
+export interface FeatureStatTileProps {
   label: string;
   value: number | string;
   valueColor?: ColorToken;
   valueTestID?: string;
 }
 
-export function OverviewStatTile({
+export function FeatureStatTile({
   label,
   value,
   valueColor = 'primaryDark',
   valueTestID,
-}: OverviewStatTileProps) {
+}: FeatureStatTileProps) {
   return (
-    <View style={styles.statTile}>
+    <View style={featureStyles.statTile}>
       <AppText color="textSecondary" variant="caption">
         {label}
       </AppText>
@@ -34,4 +34,4 @@ export function OverviewStatTile({
   );
 }
 
-export default OverviewStatTile;
+export default FeatureStatTile;

@@ -62,7 +62,8 @@ mobile/
 ├── __tests__/                    # Jest unit & component tests (*.test.ts / *.test.tsx)
 └── src/
     ├── components/
-    │   └── common/               # 43 reusable App* UI primitives + barrel index.ts
+    │   ├── common/               # 43 reusable App* UI primitives + barrel index.ts
+    │   └── features/             # Shared cross-screen domain cards (attendance/, roster/, leave/, shared/)
     ├── layout/                   # Shared screen layouts (e.g. AuthLayout) + barrel index.ts
     ├── navigation/               # NavigationContainer, stack, drawer, config, routes, guards, navigationRef
     ├── redux/                    # Store, redux-persist, rootReducer, typed hooks, slices, types
@@ -72,13 +73,14 @@ mobile/
     │   │   ├── login/
     │   │   └── forgotPassword/
     │   └── main/
-    │       ├── overview/             # index.tsx, styles.ts, components/ (WelcomeCard, TodayAttendanceCard, etc.)
+    │       ├── attendance/           # index.tsx, styles.ts, modal.tsx, components/ (role/permission-gated tabs)
+    │       ├── overview/             # index.tsx, styles.ts, components/ (WelcomeCard, RosterDutyCard, etc.)
     │       └── profile/              # index.tsx, styles.ts, modal.tsx
     ├── services/
     │   ├── api/                  # Shared Axios provider + feature API service modules
     │   │   ├── provider/         # axios instance, apiConfig, endpoints, interceptors, errors, base types
     │   │   ├── auth/             # Auth API service & backend contract types
-    │   │   ├── attendance/       # HRMS attendance service & types (check-in/out, today, stats)
+    │   │   ├── attendance/       # HRMS attendance & regularization service & types
     │   │   ├── roster/           # HRMS roster duty service & types (my-roster)
     │   │   └── leave/            # HRMS leave service & types (my leaves)
     │   └── storage/              # Keychain-backed auth token storage (authTokenStorage.ts)

@@ -1,71 +1,73 @@
 import React from 'react';
 import { View } from 'react-native';
 import { CalendarCheck2 } from 'lucide-react-native';
+import { AppCard, AppDivider, AppText } from '../../common';
+import type { AttendanceStatsData } from '../../../services/api';
+import { formatHoursMinutes } from '../../../utils';
 import {
-  AppCard,
-  AppDivider,
-  AppText,
-} from '../../../../components/common';
-import type { AttendanceStatsData } from '../../../../services/api';
-import { formatHoursMinutes } from '../../../../utils';
-import styles from '../styles';
-import OverviewCardHeader from './OverviewCardHeader';
-import OverviewStatTile from './OverviewStatTile';
+  FeatureCardHeader,
+  FeatureStatTile,
+  featureStyles,
+} from '../shared';
 
 export interface MonthlyAttendanceCardProps {
   monthLabel: string;
   stats: AttendanceStatsData;
+  title?: string;
+  testIDPrefix?: string;
 }
 
 export function MonthlyAttendanceCard({
   monthLabel,
   stats,
+  title = 'This Month Attendance',
+  testIDPrefix = 'overview',
 }: MonthlyAttendanceCardProps) {
   return (
     <AppCard
       padding="lg"
       radius="xl"
-      style={styles.cardSurface}
-      testID="overview-monthly-attendance-card"
+      style={featureStyles.cardSurface}
+      testID={`${testIDPrefix}-monthly-attendance-card`}
       variant="elevated"
     >
-      <View style={styles.sectionBody}>
-        <OverviewCardHeader
+      <View style={featureStyles.sectionBody}>
+        <FeatureCardHeader
           icon={CalendarCheck2}
           rightText={monthLabel}
-          title="This Month Attendance"
+          title={title}
         />
 
-        <View style={styles.statsGrid}>
-          <OverviewStatTile
+        <View style={featureStyles.statsGrid}>
+          <FeatureStatTile
             label="Present"
             value={stats.present}
             valueColor="success"
-            valueTestID="overview-month-present"
+            valueTestID={`${testIDPrefix}-month-present`}
           />
-          <OverviewStatTile
+          <FeatureStatTile
             label="Half Day"
             value={stats.halfDay}
             valueColor="warning"
-            valueTestID="overview-month-halfday"
+            valueTestID={`${testIDPrefix}-month-halfday`}
           />
-          <OverviewStatTile
+          <FeatureStatTile
             label="Absent"
             value={stats.absent}
             valueColor="error"
-            valueTestID="overview-month-absent"
+            valueTestID={`${testIDPrefix}-month-absent`}
           />
-          <OverviewStatTile
+          <FeatureStatTile
             label="Working Days"
             value={stats.workingDays}
             valueColor="primaryDark"
-            valueTestID="overview-month-working-days"
+            valueTestID={`${testIDPrefix}-month-working-days`}
           />
         </View>
 
         <AppDivider spacing={4} />
 
-        <View style={styles.footerSummaryRow}>
+        <View style={featureStyles.footerSummaryRow}>
           <AppText color="textSecondary" variant="caption">
             {`Total Hours: ${formatHoursMinutes(stats.totalWorkingMinutes)}`}
           </AppText>

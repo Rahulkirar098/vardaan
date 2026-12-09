@@ -6,11 +6,11 @@ import {
   AppIcon,
   AppText,
   type AppBadgeVariant,
-} from '../../../../components/common';
-import { colors } from '../../../../theme';
-import styles from '../styles';
+} from '../../common';
+import { colors } from '../../../theme';
+import featureStyles from './styles';
 
-export interface OverviewCardHeaderProps {
+export interface FeatureCardHeaderProps {
   icon: LucideIcon;
   title: string;
   badgeLabel?: string;
@@ -20,7 +20,7 @@ export interface OverviewCardHeaderProps {
   rightText?: string;
 }
 
-export function OverviewCardHeader({
+export function FeatureCardHeader({
   icon,
   title,
   badgeLabel,
@@ -28,10 +28,10 @@ export function OverviewCardHeader({
   badgeShowDot = false,
   badgeTestID,
   rightText,
-}: OverviewCardHeaderProps) {
+}: FeatureCardHeaderProps) {
   return (
-    <View style={styles.cardHeaderRow}>
-      <View style={styles.cardTitleGroup}>
+    <View style={featureStyles.cardHeaderRow}>
+      <View style={featureStyles.cardTitleGroup}>
         <AppIcon color={colors.primary} icon={icon} size="md" />
         <AppText color="primaryDark" variant="h3" weight="bold">
           {title}
@@ -54,4 +54,4 @@ export function OverviewCardHeader({
   );
 }
 
-export default OverviewCardHeader;
+export default FeatureCardHeader;

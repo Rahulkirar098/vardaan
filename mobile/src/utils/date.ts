@@ -127,7 +127,7 @@ export function formatTimerHms(elapsedMs: number): string {
   return `${pad2(hours)}h ${pad2(minutes)}m ${pad2(seconds)}s`;
 }
 
-/** Formats total minutes as `Xh MMm`. */
+/** Formats a total minute count as `Xh MMm` (or `—` if empty when requested). */
 export function formatHoursMinutes(totalMinutes: number): string {
   if (!totalMinutes || totalMinutes <= 0) {
     return '0h 00m';
@@ -135,4 +135,20 @@ export function formatHoursMinutes(totalMinutes: number): string {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   return `${hours}h ${pad2(minutes)}m`;
+}
+
+/** Formats an ISO timestamp into local `DD MMM YYYY, hh:mm AM/PM`. */
+export function formatDateTimeDisplay(input?: string | null): string {
+  if (!input) {
+    return '—';
+  }
+  const date = new Date(input);
+  if (Number.isNaN(date.getTime())) {
+    return '—';
+  }
+  const rawHours = date.getHours();
+  const minutes = pad2(date.getMinutes());
+  const suffix = rawHours >= 12 ? 'PM' : 'AM';
+  const hour12 = rawHours % 12 || 12;
+  return `${formatDisplayDate(date)}, ${pad2(hour12)}:${minutes} ${suffix}`;
 }

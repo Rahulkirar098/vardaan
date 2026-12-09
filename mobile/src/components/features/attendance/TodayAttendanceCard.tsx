@@ -8,12 +8,12 @@ import {
   AppIcon,
   AppText,
   type AppBadgeVariant,
-} from '../../../../components/common';
-import type { AttendanceRecord } from '../../../../services/api';
-import { colors } from '../../../../theme';
-import { formatTime12h, formatTimerHms } from '../../../../utils';
-import styles from '../styles';
-import OverviewCardHeader from './OverviewCardHeader';
+} from '../../common';
+import type { AttendanceRecord } from '../../../services/api';
+import { colors } from '../../../theme';
+import { formatTime12h, formatTimerHms } from '../../../utils';
+import { FeatureCardHeader, featureStyles } from '../shared';
+import styles from './styles';
 
 export interface TodayAttendanceCardProps {
   attendance: AttendanceRecord | null;
@@ -21,6 +21,7 @@ export interface TodayAttendanceCardProps {
   actionFeedback: { type: 'success' | 'error'; message: string } | null;
   onCheckIn: () => void;
   onCheckOut: () => void;
+  testIDPrefix?: string;
 }
 
 export function TodayAttendanceCard({
@@ -29,6 +30,7 @@ export function TodayAttendanceCard({
   actionFeedback,
   onCheckIn,
   onCheckOut,
+  testIDPrefix = 'overview',
 }: TodayAttendanceCardProps) {
   const checkInVal = attendance?.checkIn ?? attendance?.checkInTime ?? null;
   const checkOutVal = attendance?.checkOut ?? attendance?.checkOutTime ?? null;
@@ -37,6 +39,7 @@ export function TodayAttendanceCard({
   const isCheckedOut =
     Boolean(checkInVal && checkOutVal) || statusUpper === 'CHECKED_OUT';
   const isCheckedIn = !isCheckedOut && !isAbsent && Boolean(checkInVal);
+  const hasUnpunchedRecord = Boolean(attendance) && !checkInVal && !isAbsent;
 
   const [timerNowMs, setTimerNowMs] = React.useState(() => Date.now());
 
@@ -87,21 +90,23 @@ export function TodayAttendanceCard({
       ? { label: 'Running', variant: 'info' }
       : isAbsent
         ? { label: 'Absent', variant: 'error' }
-        : { label: 'Not Checked In', variant: 'neutral' };
+        : hasUnpunchedRecord
+          ? { label: 'Recorded', variant: 'info' }
+          : { label: 'Not Checked In', variant: 'neutral' };
 
   return (
     <AppCard
       padding="lg"
       radius="xl"
-      style={styles.cardSurface}
-      testID="overview-attendance-card"
+      style={featureStyles.cardSurface}
+      testID={`${testIDPrefix}-attendance-card`}
       variant="elevated"
     >
-      <View style={styles.sectionBody}>
-        <OverviewCardHeader
+      <View style={featureStyles.sectionBody}>
+        <FeatureCardHeader
           badgeLabel={badge.label}
           badgeShowDot
-          badgeTestID="overview-attendance-status-badge"
+          badgeTestID={`${testIDPrefix}-attendance-status-badge`}
           badgeVariant={badge.variant}
           icon={Clock}
           title="Today's Attendance"
@@ -110,7 +115,7 @@ export function TodayAttendanceCard({
         {actionFeedback ? (
           <AppAlert
             message={actionFeedback.message}
-            testID={`overview-attendance-feedback-${actionFeedback.type}`}
+            testID={`${testIDPrefix}-attendance-feedback-${actionFeedback.type}`}
             variant={actionFeedback.type}
           />
         ) : null}
@@ -125,7 +130,7 @@ export function TodayAttendanceCard({
           </AppText>
           <AppText
             style={styles.timerValue}
-            testID="overview-working-timer"
+            testID={`${testIDPrefix}-working-timer`}
             variant="h2"
             weight="bold"
           >
@@ -140,7 +145,7 @@ export function TodayAttendanceCard({
             </AppText>
             <AppText
               color="primaryDark"
-              testID="overview-checkin-time"
+              testID={`${testIDPrefix}-checkin-time`}
               variant="body"
               weight="bold"
             >
@@ -154,7 +159,7 @@ export function TodayAttendanceCard({
             </AppText>
             <AppText
               color="primaryDark"
-              testID="overview-checkout-time"
+              testID={`${testIDPrefix}-checkout-time`}
               variant="body"
               weight="bold"
             >
@@ -163,7 +168,7 @@ export function TodayAttendanceCard({
           </View>
         </View>
 
-        {!isCheckedOut && !isAbsent ? (
+        {!isCheckedOut && !isAbsent && !hasUnpunchedRecord ? (
           <AppButton
             accessibilityLabel={isCheckedIn ? 'Check Out' : 'Check In'}
             disabled={isActionLoading}
@@ -180,8 +185,8 @@ export function TodayAttendanceCard({
             size="medium"
             testID={
               isCheckedIn
-                ? 'overview-checkout-button'
-                : 'overview-checkin-button'
+                ? `${testIDPrefix}-checkout-button`
+                : `${testIDPrefix}-checkin-button`
             }
             title={isCheckedIn ? 'Check Out' : 'Check In'}
             variant={isCheckedIn ? 'danger' : 'primary'}

@@ -1,27 +1,27 @@
 import React from 'react';
 import { View } from 'react-native';
 import { CalendarClock, Clock, MapPin } from 'lucide-react-native';
-import {
-  AppCard,
-  AppIcon,
-  AppText,
-} from '../../../../components/common';
-import type { MyRosterAssignment } from '../../../../services/api';
-import { colors } from '../../../../theme';
+import { AppCard, AppIcon, AppText } from '../../common';
+import type { MyRosterAssignment } from '../../../services/api';
+import { colors } from '../../../theme';
 import {
   formatDisplayDate,
   formatTime12h,
   getLocalDateKey,
-} from '../../../../utils';
-import styles from '../styles';
-import OverviewCardHeader from './OverviewCardHeader';
+} from '../../../utils';
+import { FeatureCardHeader, featureStyles } from '../shared';
 
 export interface RosterDutyCardProps {
   duties: readonly MyRosterAssignment[];
   todayDateKey: string;
+  testIDPrefix?: string;
 }
 
-export function RosterDutyCard({ duties, todayDateKey }: RosterDutyCardProps) {
+export function RosterDutyCard({
+  duties,
+  todayDateKey,
+  testIDPrefix = 'overview',
+}: RosterDutyCardProps) {
   const todayDuty = React.useMemo(
     () =>
       duties.find(duty => getLocalDateKey(duty.date) === todayDateKey) ?? null,
@@ -41,12 +41,12 @@ export function RosterDutyCard({ duties, todayDateKey }: RosterDutyCardProps) {
     <AppCard
       padding="lg"
       radius="xl"
-      style={styles.cardSurface}
-      testID="overview-roster-card"
+      style={featureStyles.cardSurface}
+      testID={`${testIDPrefix}-roster-card`}
       variant="elevated"
     >
-      <View style={styles.sectionBody}>
-        <OverviewCardHeader
+      <View style={featureStyles.sectionBody}>
+        <FeatureCardHeader
           badgeLabel={
             todayDuty ? 'Today' : upcomingDuty ? 'Upcoming' : 'Unassigned'
           }
@@ -58,26 +58,33 @@ export function RosterDutyCard({ duties, todayDateKey }: RosterDutyCardProps) {
         />
 
         {todayDuty ? (
-          <View style={styles.sectionBody} testID="overview-roster-today">
-            <AppText style={styles.rosterTitle} variant="h3" weight="bold">
+          <View
+            style={featureStyles.sectionBody}
+            testID={`${testIDPrefix}-roster-today`}
+          >
+            <AppText
+              style={featureStyles.rosterTitle}
+              variant="h3"
+              weight="bold"
+            >
               {todayDuty.dutyArea}
             </AppText>
-            <View style={styles.rosterMetaRow}>
+            <View style={featureStyles.rosterMetaRow}>
               <AppIcon color={colors.textSecondary} icon={Clock} size="sm" />
               <AppText
                 color="textSecondary"
-                style={styles.rosterMetaText}
+                style={featureStyles.rosterMetaText}
                 variant="bodySmall"
               >
                 {`${todayDuty.shiftTitle} (${formatTime12h(todayDuty.startTime)} – ${formatTime12h(todayDuty.endTime)})`}
               </AppText>
             </View>
             {todayDuty.rosterTitle ? (
-              <View style={styles.rosterMetaRow}>
+              <View style={featureStyles.rosterMetaRow}>
                 <AppIcon color={colors.textSecondary} icon={MapPin} size="sm" />
                 <AppText
                   color="textSecondary"
-                  style={styles.rosterMetaText}
+                  style={featureStyles.rosterMetaText}
                   variant="caption"
                 >
                   {todayDuty.rosterTitle}
@@ -91,7 +98,10 @@ export function RosterDutyCard({ duties, todayDateKey }: RosterDutyCardProps) {
             ) : null}
           </View>
         ) : upcomingDuty ? (
-          <View style={styles.sectionBody} testID="overview-roster-upcoming">
+          <View
+            style={featureStyles.sectionBody}
+            testID={`${testIDPrefix}-roster-upcoming`}
+          >
             <AppText color="textSecondary" variant="bodySmall">
               No duty scheduled for today.
             </AppText>
@@ -105,7 +115,7 @@ export function RosterDutyCard({ duties, todayDateKey }: RosterDutyCardProps) {
         ) : (
           <AppText
             color="textSecondary"
-            testID="overview-roster-empty"
+            testID={`${testIDPrefix}-roster-empty`}
             variant="bodySmall"
           >
             No roster duty assigned for today.

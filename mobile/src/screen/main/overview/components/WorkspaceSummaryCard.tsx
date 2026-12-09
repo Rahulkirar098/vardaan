@@ -2,10 +2,10 @@ import React from 'react';
 import { View } from 'react-native';
 import { ShieldCheck } from 'lucide-react-native';
 import { AppCard, AppText } from '../../../../components/common';
+import { FeatureCardHeader } from '../../../../components/features';
 import type { AuthUserRole } from '../../../../services/api';
 import { getRoleDisplayName } from '../../../../utils';
 import styles from '../styles';
-import OverviewCardHeader from './OverviewCardHeader';
 
 export interface WorkspaceSummaryCardProps {
   role?: AuthUserRole;
@@ -28,7 +28,7 @@ export function WorkspaceSummaryCard({
       variant="elevated"
     >
       <View style={styles.sectionBody}>
-        <OverviewCardHeader
+        <FeatureCardHeader
           badgeLabel={roleLabel}
           badgeVariant="info"
           icon={ShieldCheck}

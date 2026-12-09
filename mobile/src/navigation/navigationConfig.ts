@@ -3,6 +3,7 @@ import type { DrawerNavigationOptions } from '@react-navigation/drawer';
 import type { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import {
   CircleUserRound,
+  Clock,
   LayoutGrid,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -11,7 +12,11 @@ import {
   LoginScreen,
   SplashScreen,
 } from '../screen/auth';
-import { OverviewScreen, ProfileScreen } from '../screen/main';
+import {
+  AttendanceScreen,
+  OverviewScreen,
+  ProfileScreen,
+} from '../screen/main';
 import {
   routes,
   type MainDrawerRouteName,
@@ -61,6 +66,12 @@ export const drawerNavigation: readonly DrawerRouteConfig[] = [
     title: 'Overview',
     icon: LayoutGrid,
     component: OverviewScreen,
+  },
+  {
+    name: routes.main.attendance,
+    title: 'Attendance',
+    icon: Clock,
+    component: AttendanceScreen,
   },
   {
     name: routes.main.profile,

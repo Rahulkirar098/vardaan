@@ -1,0 +1,469 @@
+import React from 'react';
+import { Text } from 'react-native';
+import { Provider } from 'react-redux';
+import ReactTestRenderer from 'react-test-renderer';
+import AttendanceScreen from '../src/screen/main/attendance';
+import { store } from '../src/redux';
+import { setAuthenticated, setUnauthenticated } from '../src/redux/reducer/auth';
+import {
+  apiClient,
+  API_ENDPOINTS,
+  type AuthUserRole,
+} from '../src/services/api';
+import { PERMISSIONS } from '../src/utils';
+
+jest.mock(
+  'react-native-safe-area-context',
+  () => require('react-native-safe-area-context/jest/mock').default,
+);
+
+const flushPromises = () =>
+  new Promise<void>(resolve => setImmediate(resolve));
+
+function collectTexts(renderer: ReactTestRenderer.ReactTestRenderer): string[] {
+  return renderer.root
+    .findAllByType(Text)
+    .map(node => node.props?.children)
+    .flat()
+    .filter(
+      (item): item is string =>
+        typeof item === 'string' && item.trim().length > 0,
+    );
+}
+
+function dispatchAttendanceUser(
+  role: AuthUserRole,
+  permissions: readonly string[] = [],
+  modules: readonly string[] = ['core', 'hrms'],
+  name = 'Priya Sharma',
+) {
+  store.dispatch(
+    setAuthenticated({
+      user: {
+        id: 'u-att-1',
+        name,
+        email: 'priya@vardaan.org',
+        role,
+        hospitalName: 'Vardaan Care',
+        positionName: role === 'employee' ? 'Senior Nurse' : 'Hospital Admin',
+        modules: [...modules],
+        permissions: [...permissions],
+      },
+      accessToken: 'att-jwt-token',
+    }),
+  );
+}
+
+describe('AttendanceScreen', () => {
+  let activeRenderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+  afterEach(async () => {
+    if (activeRenderer) {
+      const toUnmount = activeRenderer;
+      activeRenderer = undefined;
+      await ReactTestRenderer.act(async () => {
+        toUnmount.unmount();
+        await flushPromises();
+      });
+    }
+    jest.restoreAllMocks();
+    store.dispatch(setUnauthenticated());
+  });
+
+  test('standard employee sees self-service Today card, KPIs, and My Attendance / Regularization tabs only', async () => {
+    dispatchAttendanceUser('employee', []);
+
+    const getSpy = jest
+      .spyOn(apiClient, 'get')
+      .mockImplementation(async url => {
+        if (url === API_ENDPOINTS.hrms.attendance.today) {
+          return { data: { success: true, data: null } };
+        }
+        if (url === API_ENDPOINTS.hrms.attendance.stats) {
+          return {
+            data: {
+              success: true,
+              data: {
+                present: 14,
+                halfDay: 1,
+                absent: 0,
+                workingDays: 15,
+                totalRecords: 15,
+                totalWorkingMinutes: 7200,
+                averageWorkingHoursPerDay: '8.0',
+              },
+            },
+          };
+        }
+        if (url === API_ENDPOINTS.hrms.attendance.my) {
+          return {
+            data: {
+              success: true,
+              data: [
+                {
+                  _id: 'my-1',
+                  dateStr: '2026-12-08',
+                  status: 'PRESENT',
+                  checkIn: '2026-12-08T09:00:00.000Z',
+                  checkOut: '2026-12-08T17:30:00.000Z',
+                  workingMinutes: 510,
+                },
+              ],
+            },
+          };
+        }
+        if (url === API_ENDPOINTS.hrms.attendance.myRegularizations) {
+          return { data: { success: true, data: [] } };
+        }
+        throw new Error(`Unexpected GET ${url}`);
+      });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <AttendanceScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.attendance.today, {
+      params: expect.objectContaining({ dateStr: expect.any(String) }),
+    });
+    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.attendance.my, undefined);
+    expect(getSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.attendance.myRegularizations,
+      undefined,
+    );
+    expect(getSpy).not.toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.attendance.base,
+      undefined,
+    );
+    expect(getSpy).not.toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.attendance.regularization,
+      undefined,
+    );
+
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'attendance-attendance-card' }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'attendance-monthly-attendance-card',
+      }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'attendance-tab-panel-my',
+      }),
+    ).toBeDefined();
+
+    const tabsNode = activeRenderer!.root.findByProps({
+      testID: 'attendance-tabs',
+    });
+    expect(tabsNode.props.tabs.map((t: { value: string }) => t.value)).toEqual([
+      'my',
+      'regularization',
+    ]);
+  });
+
+  test('admin sees ONLY Regularization Requests and Workforce Attendance (no Check-In, no personal KPIs, no My Attendance)', async () => {
+    dispatchAttendanceUser('admin', [], ['core', 'hrms'], 'Admin User');
+
+    const getSpy = jest
+      .spyOn(apiClient, 'get')
+      .mockImplementation(async url => {
+        if (url === API_ENDPOINTS.hrms.attendance.base) {
+          return {
+            data: {
+              success: true,
+              data: [
+                {
+                  _id: 'wf-att-1',
+                  dateStr: '2026-12-09',
+                  status: 'PRESENT',
+                  checkIn: '2026-12-09T09:05:00.000Z',
+                  checkOut: null,
+                  employeeId: {
+                    _id: 'emp-1',
+                    firstName: 'Neha',
+                    lastName: 'Verma',
+                    employeeId: 'EMP-021',
+                    positionId: { name: 'Nurse' },
+                  },
+                },
+              ],
+            },
+          };
+        }
+        if (url === API_ENDPOINTS.hrms.attendance.regularization) {
+          return {
+            data: {
+              success: true,
+              data: [
+                {
+                  _id: 'reg-wf-1',
+                  dateStr: '2026-12-08',
+                  requestedStatus: 'PRESENT',
+                  status: 'PENDING',
+                  reason: 'Biometric offline',
+                  employeeId: {
+                    _id: 'emp-2',
+                    firstName: 'Ravi',
+                    lastName: 'Kulkarni',
+                    employeeId: 'EMP-014',
+                    positionId: { name: 'Pharmacist' },
+                  },
+                },
+              ],
+            },
+          };
+        }
+        throw new Error(`Unexpected GET ${url}`);
+      });
+
+    const patchSpy = jest
+      .spyOn(apiClient, 'patch')
+      .mockImplementation(async url => {
+        if (url === API_ENDPOINTS.hrms.attendance.approveRegularization('reg-wf-1')) {
+          return {
+            data: {
+              success: true,
+              message: 'Regularization request approved successfully.',
+              data: { _id: 'reg-wf-1', status: 'APPROVED', requestedStatus: 'PRESENT' },
+            },
+          };
+        }
+        throw new Error(`Unexpected PATCH ${url}`);
+      });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <AttendanceScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    // Must not call employee self endpoints
+    expect(getSpy).not.toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.attendance.today,
+      expect.anything(),
+    );
+    expect(getSpy).not.toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.attendance.my,
+      undefined,
+    );
+    expect(getSpy).not.toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.attendance.myRegularizations,
+      undefined,
+    );
+
+    expect(
+      activeRenderer!.root.findAllByProps({
+        testID: 'attendance-attendance-card',
+      }).length,
+    ).toBe(0);
+    expect(
+      activeRenderer!.root.findAllByProps({
+        testID: 'attendance-monthly-attendance-card',
+      }).length,
+    ).toBe(0);
+
+    const tabsNode = activeRenderer!.root.findByProps({
+      testID: 'attendance-tabs',
+    });
+    expect(tabsNode.props.tabs.map((t: { value: string }) => t.value)).toEqual([
+      'regularization_requests',
+      'workforce',
+    ]);
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'attendance-tab-panel-regularization-requests',
+      }),
+    ).toBeDefined();
+
+    // Admin approves regularization request and receives backend message
+    const approveBtn = activeRenderer!.root.findByProps({
+      testID: 'attendance-reg-approve-reg-wf-1',
+    });
+    await ReactTestRenderer.act(async () => {
+      approveBtn.props.onPress();
+      await flushPromises();
+    });
+
+    expect(patchSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.attendance.approveRegularization('reg-wf-1'),
+    );
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'attendance-action-feedback-success',
+      }),
+    ).toBeDefined();
+    expect(collectTexts(activeRenderer!)).toContain(
+      'Regularization request approved successfully.',
+    );
+
+    // Switch to Workforce Attendance tab
+    await ReactTestRenderer.act(async () => {
+      tabsNode.props.onChange('workforce');
+      await flushPromises();
+    });
+
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'attendance-tab-panel-workforce',
+      }),
+    ).toBeDefined();
+    expect(collectTexts(activeRenderer!)).toContain('Neha Verma');
+  });
+
+  test('employee Priya with ATTENDANCE_MANAGE gets self-service AND both governance tabs', async () => {
+    dispatchAttendanceUser(
+      'employee',
+      [PERMISSIONS.ATTENDANCE_MANAGE],
+      ['core', 'hrms'],
+      'Priya Sharma',
+    );
+
+    jest.spyOn(apiClient, 'get').mockImplementation(async url => {
+      if (url === API_ENDPOINTS.hrms.attendance.today) {
+        return { data: { success: true, data: null } };
+      }
+      if (url === API_ENDPOINTS.hrms.attendance.stats) {
+        return { data: { success: true, data: null } };
+      }
+      if (url === API_ENDPOINTS.hrms.attendance.my) {
+        return { data: { success: true, data: [] } };
+      }
+      if (url === API_ENDPOINTS.hrms.attendance.myRegularizations) {
+        return {
+          data: {
+            success: true,
+            data: [
+              {
+                _id: 'my-reg-1',
+                dateStr: '2026-12-07',
+                requestedStatus: 'PRESENT',
+                status: 'PENDING',
+                reason: 'Forgot badge',
+              },
+            ],
+          },
+        };
+      }
+      if (url === API_ENDPOINTS.hrms.attendance.base) {
+        return { data: { success: true, data: [] } };
+      }
+      if (url === API_ENDPOINTS.hrms.attendance.regularization) {
+        return { data: { success: true, data: [] } };
+      }
+      throw new Error(`Unexpected GET ${url}`);
+    });
+
+    const postSpy = jest
+      .spyOn(apiClient, 'post')
+      .mockImplementation(async url => {
+        if (url === API_ENDPOINTS.hrms.attendance.regularization) {
+          return {
+            data: {
+              success: true,
+              message: 'Regularization request submitted successfully.',
+              data: {
+                _id: 'my-reg-new',
+                dateStr: '2026-12-08',
+                requestedStatus: 'PRESENT',
+                status: 'PENDING',
+              },
+            },
+          };
+        }
+        throw new Error(`Unexpected POST ${url}`);
+      });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <AttendanceScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'attendance-attendance-card' }),
+    ).toBeDefined();
+
+    const tabsNode = activeRenderer!.root.findByProps({
+      testID: 'attendance-tabs',
+    });
+    expect(tabsNode.props.tabs.map((t: { value: string }) => t.value)).toEqual([
+      'my',
+      'regularization',
+      'regularization_requests',
+      'workforce',
+    ]);
+
+    // Switch to Regularization tab & submit a request via RequestRegularizationModal
+    await ReactTestRenderer.act(async () => {
+      tabsNode.props.onChange('regularization');
+      await flushPromises();
+    });
+
+    const openModalBtn = activeRenderer!.root.findByProps({
+      testID: 'attendance-request-regularization-button',
+    });
+    await ReactTestRenderer.act(async () => {
+      openModalBtn.props.onPress();
+    });
+
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'request-regularization-modal',
+      }).props.visible,
+    ).toBe(true);
+
+    const checkInInput = activeRenderer!.root.findByProps({
+      testID: 'reg-modal-checkin-input',
+    });
+    const checkOutInput = activeRenderer!.root.findByProps({
+      testID: 'reg-modal-checkout-input',
+    });
+    const reasonInput = activeRenderer!.root.findByProps({
+      testID: 'reg-modal-reason-input',
+    });
+
+    await ReactTestRenderer.act(async () => {
+      checkInInput.props.onChangeText('09:00');
+      checkOutInput.props.onChangeText('17:30');
+      reasonInput.props.onChangeText('Network error during morning check-in');
+    });
+
+    const submitBtn = activeRenderer!.root.findByProps({
+      testID: 'reg-modal-submit-button',
+    });
+    await ReactTestRenderer.act(async () => {
+      submitBtn.props.onPress();
+      await flushPromises();
+    });
+
+    expect(postSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.attendance.regularization,
+      expect.objectContaining({
+        requestedStatus: 'PRESENT',
+        requestedCheckIn: expect.stringMatching(/T09:00:00$/),
+        requestedCheckOut: expect.stringMatching(/T17:30:00$/),
+        reason: 'Network error during morning check-in',
+      }),
+    );
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'request-regularization-modal',
+      }).props.visible,
+    ).toBe(false);
+    expect(collectTexts(activeRenderer!)).toContain(
+      'Regularization request submitted successfully.',
+    );
+  });
+});

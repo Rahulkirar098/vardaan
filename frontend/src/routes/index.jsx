@@ -8,7 +8,7 @@ import AcceptInvitation from '../pages/auth/AcceptInvitation';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import SuperAdminDashboard from '../pages/super-admin/SuperAdminDashboard';
 import Hospital from '../pages/admin/Hospital';
-import Profile from '../pages/shared/Profile';
+import Profile from '../pages/shared/profile';
 import StructurePage from '../pages/admin/StructurePage';
 import FloorDetails from '../pages/admin/FloorDetails';
 import EmployeesPage from '../pages/admin/EmployeesPage';

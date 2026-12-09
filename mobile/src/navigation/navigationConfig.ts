@@ -1,0 +1,71 @@
+import type { ComponentType } from 'react';
+import type { DrawerNavigationOptions } from '@react-navigation/drawer';
+import type { NativeStackNavigationOptions } from '@react-navigation/native-stack';
+import {
+  CircleUserRound,
+  LayoutGrid,
+  type LucideIcon,
+} from 'lucide-react-native';
+import {
+  ForgotPasswordScreen,
+  LoginScreen,
+  SplashScreen,
+} from '../screen/auth';
+import { OverviewScreen, ProfileScreen } from '../screen/main';
+import {
+  routes,
+  type MainDrawerRouteName,
+  type RootRouteName,
+} from './routes';
+
+export interface StackRouteConfig<TName extends RootRouteName = RootRouteName> {
+  name: TName;
+  component: ComponentType;
+  options?: NativeStackNavigationOptions;
+}
+
+export interface DrawerRouteConfig<
+  TName extends MainDrawerRouteName = MainDrawerRouteName,
+> {
+  name: TName;
+  title: string;
+  icon: LucideIcon;
+  component: ComponentType;
+  options?: DrawerNavigationOptions;
+}
+
+/** Startup route mounted regardless of authentication state. */
+export const startupNavigation: readonly StackRouteConfig[] = [
+  {
+    name: routes.authentication.splash,
+    component: SplashScreen,
+  },
+];
+
+/** Unauthenticated routes mounted while the user is signed out. */
+export const authNavigation: readonly StackRouteConfig[] = [
+  {
+    name: routes.authentication.login,
+    component: LoginScreen,
+  },
+  {
+    name: routes.authentication.forgotPassword,
+    component: ForgotPasswordScreen,
+  },
+];
+
+/** Authenticated drawer screens rendered inside `MainDrawer`. */
+export const drawerNavigation: readonly DrawerRouteConfig[] = [
+  {
+    name: routes.main.overview,
+    title: 'Overview',
+    icon: LayoutGrid,
+    component: OverviewScreen,
+  },
+  {
+    name: routes.main.profile,
+    title: 'My Profile',
+    icon: CircleUserRound,
+    component: ProfileScreen,
+  },
+];

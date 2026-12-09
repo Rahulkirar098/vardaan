@@ -1,0 +1,178 @@
+import React from 'react';
+import { StyleSheet, Text } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Provider } from 'react-redux';
+import ReactTestRenderer from 'react-test-renderer';
+import MainDrawer from '../src/navigation/drawer';
+import { navigationRef } from '../src/navigation/navigationRef';
+import { routes } from '../src/navigation/routes';
+import { store } from '../src/redux';
+import { setAuthenticated, setUnauthenticated } from '../src/redux/reducer/auth';
+import { apiClient, API_ENDPOINTS } from '../src/services/api';
+import { getAuthToken, saveAuthToken } from '../src/services/storage';
+import { spacing } from '../src/theme';
+import { __resetMockKeychain } from '../__mocks__/react-native-keychain';
+
+jest.mock(
+  'react-native-safe-area-context',
+  () => require('react-native-safe-area-context/jest/mock').default,
+);
+
+const flushPromises = () =>
+  new Promise<void>(resolve => setImmediate(resolve));
+
+function collectTexts(renderer: ReactTestRenderer.ReactTestRenderer): string[] {
+  return renderer.root
+    .findAllByType(Text)
+    .map(node => node.props?.children)
+    .flat()
+    .filter(
+      (item): item is string =>
+        typeof item === 'string' && item.trim().length > 0,
+    );
+}
+
+describe('MainDrawer Navigation', () => {
+  afterEach(() => {
+    store.dispatch(setUnauthenticated());
+    __resetMockKeychain();
+    jest.restoreAllMocks();
+  });
+
+  test('renders Overview initially with left-side hamburger menu that opens the drawer and supports Sign Out', async () => {
+    await saveAuthToken('drawer-jwt-token');
+    store.dispatch(
+      setAuthenticated({
+        user: {
+          id: 'u-10',
+          name: 'Dr. Asha Patel',
+          email: 'asha@vardaan.org',
+          hospitalName: 'Vardaan Care',
+          positionName: 'Medical Officer',
+        },
+        accessToken: 'drawer-jwt-token',
+      }),
+    );
+
+    const postSpy = jest
+      .spyOn(apiClient, 'post')
+      .mockResolvedValueOnce({ data: { success: true, message: 'Logout successful' } });
+
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <NavigationContainer ref={navigationRef}>
+            <MainDrawer />
+          </NavigationContainer>
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    expect(navigationRef.getCurrentRoute()?.name).toBe(routes.main.overview);
+
+    const texts = collectTexts(renderer!);
+    expect(texts).toContain('Overview');
+    expect(texts).toContain('Welcome, Dr. Asha Patel');
+    expect(texts).toContain('Vardaan Care • Medical Officer');
+
+    // Hamburger button on left side opens the drawer
+    const header = renderer!.root.findByProps({
+      testID: `drawer-header-${routes.main.overview}`,
+    });
+    expect(header.props.leftElement).toBeDefined();
+
+    const hamburgerBtn = renderer!.root.findAll(
+      node =>
+        node.props?.accessibilityRole === 'button' &&
+        node.props?.testID === 'drawer-hamburger-button',
+    )[0];
+    expect(hamburgerBtn).toBeDefined();
+
+    await ReactTestRenderer.act(async () => {
+      hamburgerBtn.props.onPress();
+      await flushPromises();
+    });
+
+    const drawerTexts = collectTexts(renderer!);
+    expect(drawerTexts).toContain('VARDAAN');
+    expect(drawerTexts).toContain('Vardaan Care');
+    expect(drawerTexts).toContain('MAIN');
+    expect(drawerTexts).toContain('HOSPITAL');
+    expect(drawerTexts).toContain('WORKFORCE');
+    expect(drawerTexts).toContain('ACCESS');
+    expect(drawerTexts).toContain('ACCOUNT');
+    expect(drawerTexts).toContain('Dashboard');
+    expect(drawerTexts).toContain('Dr. Asha Patel');
+    expect(drawerTexts).toContain('Medical Officer');
+    expect(
+      renderer!.root.findByProps({
+        testID: `drawer-item-${routes.main.overview}`,
+      }),
+    ).toBeDefined();
+
+    const logoutItem = renderer!.root.findByProps({
+      testID: 'drawer-logout-item',
+    });
+    await ReactTestRenderer.act(async () => {
+      logoutItem.props.onPress();
+      await flushPromises();
+    });
+
+    expect(postSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.logout);
+    expect(await getAuthToken()).toBeNull();
+    expect(store.getState().auth.status).toBe('unauthenticated');
+
+    await ReactTestRenderer.act(async () => {
+      renderer?.unmount();
+    });
+  });
+
+  test('applies safe area insets to drawer scroll content across notched devices', async () => {
+    store.dispatch(
+      setAuthenticated({
+        user: {
+          id: 'u-11',
+          name: 'Dr. Ravi Kumar',
+          email: 'ravi@vardaan.org',
+        },
+        accessToken: 'drawer-jwt-token',
+      }),
+    );
+
+    const metrics = {
+      frame: { x: 0, y: 0, width: 402, height: 874 },
+      insets: { top: 59, bottom: 34, left: 0, right: 0 },
+    };
+
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <Provider store={store}>
+            <NavigationContainer ref={navigationRef}>
+              <MainDrawer />
+            </NavigationContainer>
+          </Provider>
+        </SafeAreaProvider>,
+      );
+      await flushPromises();
+    });
+
+    const drawerContainer = renderer!.root.findByProps({
+      testID: 'drawer-content-container',
+    });
+    const flattened = StyleSheet.flatten(drawerContainer.props.style);
+    expect(flattened.paddingTop).toBe(59 + spacing.md);
+    expect(flattened.paddingBottom).toBe(34 + spacing.md);
+    expect(flattened.paddingLeft).toBe(0);
+
+    await ReactTestRenderer.act(async () => {
+      renderer?.unmount();
+    });
+  });
+});

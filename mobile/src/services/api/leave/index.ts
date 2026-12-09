@@ -1,8 +1,32 @@
-export { getMyLeaves, leaveService } from './leave.service';
+export {
+  applyLeave,
+  approveLeave,
+  cancelLeave,
+  getHospitalLeaves,
+  getLeaveById,
+  getLeaveCalendar,
+  getLeaveStats,
+  getMyLeaves,
+  leaveService,
+  rejectLeave,
+} from './leave.service';
 export type {
+  ApplyLeavePayload,
+  HalfDaySession,
+  HospitalLeavesResponse,
+  LeaveActionResponse,
+  LeaveActorSummary,
+  LeaveEmployeeSummary,
+  LeavePagination,
+  LeaveQueryParams,
   LeaveRecord,
+  LeavesListData,
+  LeaveStatsData,
+  LeaveStatsResponse,
   LeaveStatus,
+  LeaveType,
   MyLeavesData,
   MyLeavesQueryParams,
   MyLeavesResponse,
+  RejectLeavePayload,
 } from './leave.types';

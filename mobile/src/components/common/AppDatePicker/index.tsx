@@ -2,41 +2,12 @@ import React from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { colors } from '../../../theme';
+import { formatDisplayDate, MONTHS_LONG } from '../../../utils';
 import { AppButton } from '../AppButton';
 import { AppIcon } from '../AppIcon';
 import { AppText } from '../AppText';
 import { styles } from './styles';
 import type { AppDatePickerProps } from './types';
-
-const MONTH_NAMES = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-] as const;
-
-const FULL_MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const;
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
 
@@ -45,13 +16,6 @@ const toLocalDayNumber = (date: Date): number =>
 
 const toLocalMidnight = (date: Date): Date =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate());
-
-const formatDisplayDate = (date: Date): string => {
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = MONTH_NAMES[date.getMonth()];
-  const year = date.getFullYear();
-  return `${day} ${month} ${year}`;
-};
 
 const isDateInRange = (
   date: Date,
@@ -295,7 +259,7 @@ export function AppDatePicker({
               </Pressable>
 
               <AppText variant="h3" weight="semibold">
-                {`${FULL_MONTH_NAMES[visibleMonth.month]} ${visibleMonth.year}`}
+                {`${MONTHS_LONG[visibleMonth.month]} ${visibleMonth.year}`}
               </AppText>
 
               <Pressable

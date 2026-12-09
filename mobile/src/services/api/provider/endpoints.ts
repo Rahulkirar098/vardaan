@@ -14,6 +14,12 @@ export const API_ENDPOINTS = {
     changePassword: '/auth/change-password',
     profile: '/auth/profile',
   },
+  hospital: {
+    base: '/hospitals',
+    me: '/hospitals/me',
+    overview: '/hospitals/overview',
+    byId: (id: string) => `/hospitals/${id}`,
+  },
   hrms: {
     attendance: {
       base: '/hrms/attendance',
@@ -35,7 +41,14 @@ export const API_ENDPOINTS = {
       myRoster: '/hrms/rosters/my-roster',
     },
     leaves: {
+      base: '/hrms/leaves',
       my: '/hrms/leaves/my',
+      calendar: '/hrms/leaves/calendar',
+      stats: '/hrms/leaves/stats',
+      byId: (id: string) => `/hrms/leaves/${id}`,
+      approve: (id: string) => `/hrms/leaves/${id}/approve`,
+      reject: (id: string) => `/hrms/leaves/${id}/reject`,
+      cancel: (id: string) => `/hrms/leaves/${id}/cancel`,
     },
   },
 } as const;

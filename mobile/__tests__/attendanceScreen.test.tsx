@@ -164,14 +164,26 @@ describe('AttendanceScreen', () => {
       }),
     ).toBeDefined();
 
-    const tabsNode = activeRenderer!.root.findByProps({
-      testID: 'attendance-tabs',
+    const sectionTabsNode = activeRenderer!.root.findByProps({
+      testID: 'attendance-section-tabs',
     });
     expect(
-      tabsNode.props.tabs.map((t: { label: string; value: string }) => ({
+      sectionTabsNode.props.tabs.map((t: { label: string; value: string }) => ({
         label: t.label,
         value: t.value,
       })),
+    ).toEqual([{ label: 'Attendance', value: 'overview' }]);
+
+    const overviewTabsNode = activeRenderer!.root.findByProps({
+      testID: 'attendance-overview-tabs',
+    });
+    expect(
+      overviewTabsNode.props.tabs.map(
+        (t: { label: string; value: string }) => ({
+          label: t.label,
+          value: t.value,
+        }),
+      ),
     ).toEqual([
       { label: 'My Attendance', value: 'my' },
       { label: 'My Regularization', value: 'regularization' },
@@ -311,18 +323,28 @@ describe('AttendanceScreen', () => {
       }).length,
     ).toBe(0);
 
-    const tabsNode = activeRenderer!.root.findByProps({
-      testID: 'attendance-tabs',
+    const sectionTabsNode = activeRenderer!.root.findByProps({
+      testID: 'attendance-section-tabs',
     });
-    expect(tabsNode.props.tabs.map((t: { value: string }) => t.value)).toEqual([
-      'regularization_requests',
-      'workforce',
+    expect(
+      sectionTabsNode.props.tabs.map((t: { label: string; value: string }) => ({
+        label: t.label,
+        value: t.value,
+      })),
+    ).toEqual([
+      { label: 'Attendance', value: 'overview' },
+      { label: 'Action', value: 'action' },
     ]);
     expect(
       activeRenderer!.root.findByProps({
         testID: 'attendance-tab-panel-regularization-requests',
       }),
     ).toBeDefined();
+    expect(
+      activeRenderer!.root
+        .findByProps({ testID: 'attendance-workforce-reg-filter' })
+        .props.tabs.map((t: { label: string; value: string }) => t.label),
+    ).toEqual(['All', 'Pending (1)', 'Approved', 'Rejected']);
 
     // Admin approves regularization request and receives backend message
     const approveBtn = activeRenderer!.root.findByProps({
@@ -345,9 +367,9 @@ describe('AttendanceScreen', () => {
       'Regularization request approved successfully.',
     );
 
-    // Switch to Workforce Attendance tab
+    // Switch to Attendance section -> Workforce Attendance
     await ReactTestRenderer.act(async () => {
-      tabsNode.props.onChange('workforce');
+      sectionTabsNode.props.onChange('overview');
       await flushPromises();
     });
 
@@ -435,19 +457,23 @@ describe('AttendanceScreen', () => {
       activeRenderer!.root.findByProps({ testID: 'attendance-attendance-card' }),
     ).toBeDefined();
 
-    const tabsNode = activeRenderer!.root.findByProps({
-      testID: 'attendance-tabs',
+    const sectionTabsNode = activeRenderer!.root.findByProps({
+      testID: 'attendance-section-tabs',
     });
-    expect(tabsNode.props.tabs.map((t: { value: string }) => t.value)).toEqual([
-      'my',
-      'regularization',
-      'regularization_requests',
-      'workforce',
-    ]);
+    expect(
+      sectionTabsNode.props.tabs.map((t: { value: string }) => t.value),
+    ).toEqual(['overview', 'action']);
 
-    // Switch to Regularization tab & submit a request via RequestRegularizationModal
+    const overviewTabsNode = activeRenderer!.root.findByProps({
+      testID: 'attendance-overview-tabs',
+    });
+    expect(
+      overviewTabsNode.props.tabs.map((t: { value: string }) => t.value),
+    ).toEqual(['my', 'regularization', 'workforce']);
+
+    // Switch to Regularization sub-tab & submit a request via RequestRegularizationModal
     await ReactTestRenderer.act(async () => {
-      tabsNode.props.onChange('regularization');
+      overviewTabsNode.props.onChange('regularization');
       await flushPromises();
     });
 
@@ -464,19 +490,43 @@ describe('AttendanceScreen', () => {
       }).props.visible,
     ).toBe(true);
 
-    const checkInInput = activeRenderer!.root.findByProps({
-      testID: 'reg-modal-checkin-input',
+    const pressByTestId = (testID: string) => {
+      const target = activeRenderer!.root
+        .findAllByProps({ testID })
+        .find(node => typeof node.props?.onPress === 'function');
+      expect(target).toBeDefined();
+      target!.props.onPress();
+    };
+
+    await ReactTestRenderer.act(async () => {
+      pressByTestId('reg-modal-checkin-picker');
     });
-    const checkOutInput = activeRenderer!.root.findByProps({
-      testID: 'reg-modal-checkout-input',
+    await ReactTestRenderer.act(async () => {
+      pressByTestId('reg-modal-checkin-picker-hour-09');
+      pressByTestId('reg-modal-checkin-picker-minute-00');
+      pressByTestId('reg-modal-checkin-picker-period-AM');
     });
+    await ReactTestRenderer.act(async () => {
+      pressByTestId('reg-modal-checkin-picker-confirm');
+    });
+
+    await ReactTestRenderer.act(async () => {
+      pressByTestId('reg-modal-checkout-picker');
+    });
+    await ReactTestRenderer.act(async () => {
+      pressByTestId('reg-modal-checkout-picker-hour-05');
+      pressByTestId('reg-modal-checkout-picker-minute-30');
+      pressByTestId('reg-modal-checkout-picker-period-PM');
+    });
+    await ReactTestRenderer.act(async () => {
+      pressByTestId('reg-modal-checkout-picker-confirm');
+    });
+
     const reasonInput = activeRenderer!.root.findByProps({
       testID: 'reg-modal-reason-input',
     });
 
     await ReactTestRenderer.act(async () => {
-      checkInInput.props.onChangeText('09:00');
-      checkOutInput.props.onChangeText('17:30');
       reasonInput.props.onChangeText('Network error during morning check-in');
     });
 

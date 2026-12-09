@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Box, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import { CheckRounded, CloseRounded, VisibilityRounded } from '@mui/icons-material';
+import { AppButton } from '../../../../components/common';
 import DataTable from '../../../../components/DataTable';
 import InitialsAvatar from '../../../../components/InitialsAvatar';
 import StatusBadge from '../../../../components/StatusBadge';
@@ -22,6 +23,25 @@ export function RegularizationRequestsTab({
   onApproveRequest,
   onRejectRequest,
 }) {
+  const [statusFilter, setStatusFilter] = useState('ALL');
+
+  const pendingCount = useMemo(
+    () =>
+      workforceRegularizations.filter(
+        (item) => String(item.status || '').toUpperCase() === 'PENDING',
+      ).length,
+    [workforceRegularizations],
+  );
+
+  const filteredRequests = useMemo(() => {
+    if (statusFilter === 'ALL') {
+      return workforceRegularizations;
+    }
+    return workforceRegularizations.filter(
+      (item) => String(item.status || '').toUpperCase() === statusFilter,
+    );
+  }, [workforceRegularizations, statusFilter]);
+
   const columns = useMemo(
     () => [
       {
@@ -173,9 +193,29 @@ export function RegularizationRequestsTab({
           hospital workforce.
         </Typography>
       </Box>
+
+      <Box sx={sx.subTabsWrap}>
+        {[
+          { value: 'ALL', label: 'All' },
+          { value: 'PENDING', label: `Pending (${pendingCount})` },
+          { value: 'APPROVED', label: 'Approved' },
+          { value: 'REJECTED', label: 'Rejected' },
+        ].map((item) => (
+          <AppButton
+            key={item.value}
+            variant={statusFilter === item.value ? 'primary' : 'text'}
+            size="small"
+            sx={sx.subTabBtn(statusFilter === item.value)}
+            onClick={() => setStatusFilter(item.value)}
+          >
+            {item.label}
+          </AppButton>
+        ))}
+      </Box>
+
       <DataTable
         columns={columns}
-        rows={workforceRegularizations}
+        rows={filteredRequests}
         getRowKey={(row) => row._id}
         renderCell={(row, column) =>
           typeof column.render === 'function'

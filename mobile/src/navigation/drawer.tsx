@@ -97,10 +97,11 @@ const DRAWER_MENU_ITEMS: readonly DrawerSectionItem[] = [
     allowedRoles: ['admin', 'employee'],
   },
   {
-    key: 'hospital',
+    key: routes.main.hospital,
     label: 'Hospital',
     section: 'HOSPITAL',
     icon: Building,
+    routeName: routes.main.hospital,
     allowedRoles: ['admin', 'employee'],
     requiredPermission: PERMISSIONS.HOSPITAL_VIEW,
   },
@@ -148,6 +149,7 @@ const DRAWER_MENU_ITEMS: readonly DrawerSectionItem[] = [
     label: 'Leave Management',
     section: 'WORKFORCE',
     icon: CalendarDays,
+    routeName: routes.main.leave,
     allowedRoles: ['admin', 'employee'],
     requiredModule: 'hrms',
     requiredAnyPermission: [

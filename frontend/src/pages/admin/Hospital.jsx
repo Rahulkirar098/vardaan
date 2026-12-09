@@ -270,6 +270,8 @@ const EditHospitalModal = ({ open, onClose, onSuccess, hospital, resetKey = 0 })
 
 const Hospital = () => {
   const navigate = useNavigate();
+  const isAdmin = localStorage.getItem('role') === 'admin';
+  const canEditHospital = isAdmin && hasPermission(PERMISSIONS.HOSPITAL_UPDATE);
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [hospital, setHospital] = useState(null);
@@ -280,14 +282,16 @@ const Hospital = () => {
   const fetchHospital = async () => {
     try {
       setLoading(true);
-      const overviewResponse = await hospitalService.getOverview().catch((err) => err?.response || null);
-      const overviewData = overviewResponse?.data?.data;
+      if (isAdmin) {
+        const overviewResponse = await hospitalService.getOverview().catch((err) => err?.response || null);
+        const overviewData = overviewResponse?.data?.data;
 
-      if (overviewData?.hospital) {
-        setHospital(overviewData.hospital);
-        setStats(overviewData.stats || { hrCount: 0 });
-        setError('');
-        return;
+        if (overviewData?.hospital) {
+          setHospital(overviewData.hospital);
+          setStats(overviewData.stats || { hrCount: 0 });
+          setError('');
+          return;
+        }
       }
 
       const hospitalResponse = await hospitalService.getMyHospital().catch(() => ({ data: { data: null } }));
@@ -337,9 +341,13 @@ const Hospital = () => {
         <>
           <PageHeader
             title="Hospital"
-            description="Manage your hospital profile and information."
+            description={
+              canEditHospital
+                ? 'Manage your hospital profile and information.'
+                : 'View your hospital profile and information.'
+            }
             actions={
-              hospital && hasPermission(PERMISSIONS.HOSPITAL_UPDATE) ? (
+              hospital && canEditHospital ? (
                 <AppButton variant="secondary" startIcon={<EditRounded />} onClick={() => setEditOpen(true)}>
                   Edit Hospital
                 </AppButton>
@@ -353,28 +361,34 @@ const Hospital = () => {
             <GlassCard sx={{ p: { xs: 3, md: 4 } }}>
               <EmptyState
                 icon={LocalHospitalRounded}
-                title="Set up your hospital"
-                description="Create your hospital profile to start managing your facility."
-                actionLabel="Create Hospital"
-                onAction={() => setCreateOpen(true)}
+                title={isAdmin ? 'Set up your hospital' : 'No hospital assigned'}
+                description={
+                  isAdmin
+                    ? 'Create your hospital profile to start managing your facility.'
+                    : 'Your account is not linked to a hospital yet.'
+                }
+                actionLabel={isAdmin ? 'Create Hospital' : undefined}
+                onAction={isAdmin ? () => setCreateOpen(true) : undefined}
               />
             </GlassCard>
           ) : (
             <>
-              <KPIGrid>
-                <KPICard
-                  title="Workforce"
-                  value={stats.employeeCount ?? stats.hrCount ?? 0}
-                  footer="All employees"
-                  icon={GroupRounded}
-                />
-                <KPICard
-                  title="Status"
-                  value={formatStatus(hospital.status)}
-                  footer="Currently operational"
-                  icon={CheckCircleOutlineRounded}
-                />
-              </KPIGrid>
+              {isAdmin && (
+                <KPIGrid>
+                  <KPICard
+                    title="Workforce"
+                    value={stats.employeeCount ?? stats.hrCount ?? 0}
+                    footer="All employees"
+                    icon={GroupRounded}
+                  />
+                  <KPICard
+                    title="Status"
+                    value={formatStatus(hospital.status)}
+                    footer="Currently operational"
+                    icon={CheckCircleOutlineRounded}
+                  />
+                </KPIGrid>
+              )}
 
               <SectionCard
                 title="Hospital Information"

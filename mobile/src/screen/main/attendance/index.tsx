@@ -35,6 +35,7 @@ import {
   getLocalDateKey,
   MONTHS_LONG,
   PERMISSIONS,
+  useFocusRefetch,
 } from '../../../utils';
 import {
   MyAttendanceTab,
@@ -172,36 +173,52 @@ function AttendanceScreen() {
     [user?.role, user?.permissions, user?.modules],
   );
 
-  const availableTabs = React.useMemo<AppTabItem[]>(() => {
+  const sectionTabs = React.useMemo<AppTabItem[]>(() => {
+    const items: AppTabItem[] = [];
+    if (canUseSelfAttendance || canViewWorkforce) {
+      items.push({ label: 'Attendance', value: 'overview' });
+    }
+    if (canManageRegularizations) {
+      items.push({ label: 'Action', value: 'action' });
+    }
+    return items;
+  }, [canUseSelfAttendance, canViewWorkforce, canManageRegularizations]);
+
+  const overviewSubTabs = React.useMemo<AppTabItem[]>(() => {
     const items: AppTabItem[] = [];
     if (canUseSelfAttendance) {
       items.push({ label: 'My Attendance', value: 'my' });
       items.push({ label: 'My Regularization', value: 'regularization' });
     }
-    if (canManageRegularizations) {
-      items.push({
-        label: 'Regularization Requests',
-        value: 'regularization_requests',
-      });
-    }
     if (canViewWorkforce) {
       items.push({ label: 'Workforce Attendance', value: 'workforce' });
     }
     return items;
-  }, [canUseSelfAttendance, canManageRegularizations, canViewWorkforce]);
+  }, [canUseSelfAttendance, canViewWorkforce]);
 
-  const defaultTab = (availableTabs[0]?.value ?? 'my') as AttendanceTabKey;
-  const [activeTab, setActiveTab] =
-    React.useState<AttendanceTabKey>(defaultTab);
+  const defaultSection: 'overview' | 'action' =
+    !canUseSelfAttendance && canManageRegularizations ? 'action' : 'overview';
+  const [activeSection, setActiveSection] = React.useState<'overview' | 'action'>(
+    defaultSection,
+  );
+  const [overviewTab, setOverviewTab] = React.useState<AttendanceTabKey>(
+    (overviewSubTabs[0]?.value ?? 'my') as AttendanceTabKey,
+  );
 
   React.useEffect(() => {
     if (
-      availableTabs.length > 0 &&
-      !availableTabs.some(tab => tab.value === activeTab)
+      sectionTabs.length > 0 &&
+      !sectionTabs.some(tab => tab.value === activeSection)
     ) {
-      setActiveTab(availableTabs[0].value as AttendanceTabKey);
+      setActiveSection(sectionTabs[0].value as 'overview' | 'action');
     }
-  }, [availableTabs, activeTab]);
+    if (
+      overviewSubTabs.length > 0 &&
+      !overviewSubTabs.some(tab => tab.value === overviewTab)
+    ) {
+      setOverviewTab(overviewSubTabs[0].value as AttendanceTabKey);
+    }
+  }, [sectionTabs, activeSection, overviewSubTabs, overviewTab]);
 
   const [todayAttendance, setTodayAttendance] =
     React.useState<AttendanceRecord | null>(null);
@@ -370,9 +387,11 @@ function AttendanceScreen() {
     ],
   );
 
-  React.useEffect(() => {
+  const refetchAttendanceData = React.useCallback(() => {
     fetchAttendanceData(false);
   }, [fetchAttendanceData]);
+
+  useFocusRefetch(refetchAttendanceData);
 
   const handleAttendanceAction = React.useCallback(
     async (action: 'in' | 'out') => {
@@ -521,19 +540,35 @@ function AttendanceScreen() {
               </>
             ) : null}
 
-            {availableTabs.length > 0 ? (
+            {sectionTabs.length > 0 ? (
               <View style={styles.tabsContainer}>
                 <AppTabs
-                  onChange={val => setActiveTab(val as AttendanceTabKey)}
-                  tabs={availableTabs}
-                  testID="attendance-tabs"
-                  value={activeTab}
+                  onChange={val =>
+                    setActiveSection(val as 'overview' | 'action')
+                  }
+                  tabs={sectionTabs}
+                  testID="attendance-section-tabs"
+                  value={activeSection}
                   variant="underline"
                 />
               </View>
             ) : null}
 
-            {activeTab === 'my' && canUseSelfAttendance ? (
+            {activeSection === 'overview' && overviewSubTabs.length > 0 ? (
+              <View style={styles.subTabsContainer}>
+                <AppTabs
+                  onChange={val => setOverviewTab(val as AttendanceTabKey)}
+                  tabs={overviewSubTabs}
+                  testID="attendance-overview-tabs"
+                  value={overviewTab}
+                  variant="pill"
+                />
+              </View>
+            ) : null}
+
+            {activeSection === 'overview' &&
+            overviewTab === 'my' &&
+            canUseSelfAttendance ? (
               <MyAttendanceTab
                 onSelectDate={setSelectedMyDate}
                 records={myHistory}
@@ -541,7 +576,9 @@ function AttendanceScreen() {
               />
             ) : null}
 
-            {activeTab === 'regularization' && canUseSelfAttendance ? (
+            {activeSection === 'overview' &&
+            overviewTab === 'regularization' &&
+            canUseSelfAttendance ? (
               <MyRegularizationTab
                 onCancelRequest={setCancellingRequest}
                 onOpenRequestModal={() => setIsRequestModalOpen(true)}
@@ -549,8 +586,7 @@ function AttendanceScreen() {
               />
             ) : null}
 
-            {activeTab === 'regularization_requests' &&
-            canManageRegularizations ? (
+            {activeSection === 'action' && canManageRegularizations ? (
               <RegularizationRequestsTab
                 actionLoading={isActionLoading}
                 canApprove={canApproveRegularizations}
@@ -562,7 +598,9 @@ function AttendanceScreen() {
               />
             ) : null}
 
-            {activeTab === 'workforce' && canViewWorkforce ? (
+            {activeSection === 'overview' &&
+            overviewTab === 'workforce' &&
+            canViewWorkforce ? (
               <WorkforceAttendanceTab records={workforceHistory} />
             ) : null}
           </>

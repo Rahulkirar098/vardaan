@@ -74,18 +74,21 @@ mobile/
     │   │   └── forgotPassword/
     │   └── main/
     │       ├── attendance/           # index.tsx, styles.ts, modal.tsx, components/ (role/permission-gated tabs)
+    │       ├── hospital/             # index.tsx, styles.ts, modal.tsx (admin overview + edit/create, read-only view for employees)
+    │       ├── leave/                # index.tsx, styles.ts, modal.tsx, components/ (KPIs, My/Workforce Requests, month-filtered Who's On Leave Calendar)
     │       ├── overview/             # index.tsx, styles.ts, components/ (WelcomeCard, RosterDutyCard, etc.)
     │       └── profile/              # index.tsx, styles.ts, modal.tsx
     ├── services/
     │   ├── api/                  # Shared Axios provider + feature API service modules
     │   │   ├── provider/         # axios instance, apiConfig, endpoints, interceptors, errors, base types
     │   │   ├── auth/             # Auth API service & backend contract types
+    │   │   ├── hospital/         # Hospital profile, overview KPIs, create & update service & types
     │   │   ├── attendance/       # HRMS attendance & regularization service & types
     │   │   ├── roster/           # HRMS roster duty service & types (my-roster)
-    │   │   └── leave/            # HRMS leave service & types (my leaves)
+    │   │   └── leave/            # HRMS leave service & types (`{ leaves, pagination }` envelopes: apply, my, calendar, workforce list/stats, approve/reject/cancel)
     │   └── storage/              # Keychain-backed auth token storage (authTokenStorage.ts)
     ├── theme/                    # Design tokens (colors, typography, spacing, radius, shadows, animations, icons)
-    └── utils/                    # Responsive scaling (scale.ts), date helpers (date.ts), access/permissions (permissions.ts), barrel index.ts
+    └── utils/                    # Responsive scaling (scale.ts), date helpers (date.ts), access/permissions (permissions.ts), useFocusRefetch.ts, barrel index.ts
 ```
 
 ---
@@ -139,7 +142,7 @@ Exported from `src/theme/index.ts`:
   - Primary navy brand palette: `primary: '#20263D'`, `primaryLight: '#E8EAF0'`, `primaryBright: '#343B56'`, `primaryDark: '#171C30'`
   - Surfaces & backgrounds: `background: '#F4F5F9'`, `surface: '#FFFFFF'`, `gradientTop: '#F8F9FC'`, `gradientBottom: '#E9EBF2'`
   - Text & borders: `textPrimary: '#151925'`, `textSecondary: '#555D70'`, `textDisabled: '#A0A5B2'`, `border: '#C7CCDA'`
-  - Status tokens: `success: '#16845B'`, `warning: '#D99027'`, `error: '#D64545'`, `info: '#426B9B'`
+  - Status tokens: `success: '#16845B'`, `successLight: '#E8F5E9'`, `warning: '#D99027'`, `warningLight: '#FFF3E0'`, `error: '#D64545'`, `errorLight: '#FFEBEE'`, `info: '#426B9B'`, `infoLight: '#E3F2FD'`
 - **`typography.ts`:** Uses `fontFamily.primary: 'Inter'` with clamped `scaleFont` (`moderateScale(size, 0.25)`). Variants: `display`, `h1`, `h2`, `h3`, `body`, `bodySmall`, `caption`.
 - **`spacing.ts`:**
   - `spacing`: fixed `xs: 4`, `sm: 8`, plus clamped scaled `md`, `lg`, `xl`, `'2xl'`, `'3xl'`.
@@ -157,7 +160,7 @@ Exported from `src/theme/index.ts`:
 ### 6.1 Common Component Library (`src/components/common/`)
 Always compose screens using these 43 primitives (exported via `src/components/common/index.ts`):
 - **Foundation:** `AppText`, `AppIcon`, `AppButton`, `AppIconButton`, `AppContainer`, `AppCard`, `AppHeader`, `AppDivider`
-- **Form Inputs & Pickers:** `AppInput`, `AppPhoneInput`, `AppOtpInput`, `AppSearchInput`, `AppSelect`, `AppDatePicker`, `AppDateRangePicker`, `AppFilePicker`, `AppImagePicker`, `AppCheckbox`, `AppRadio`, `AppRadioGroup`, `AppSwitch`
+- **Form Inputs & Pickers:** `AppInput`, `AppPhoneInput`, `AppOtpInput`, `AppSearchInput`, `AppSelect`, `AppDatePicker`, `AppDateRangePicker`, `AppTimePicker`, `AppFilePicker`, `AppImagePicker`, `AppCheckbox`, `AppRadio`, `AppRadioGroup`, `AppSwitch`
 - **Data Display:** `AppAvatar`, `AppBadge`, `AppCalendar`, `AppChip`, `AppListItem`, `AppDataTable`, `AppAccordion`, `AppTabs`, `AppStatCard`, `AppTimeline`, `AppPagination`, `AppStepper`
 - **Feedback & Overlays:** `AppAlert`, `AppLoader`, `AppSkeleton`, `AppEmptyState`, `AppErrorState`, `AppProgress`, `AppToast` (`AppToastProvider`, `useToast`), `AppModal`, `AppBottomSheet`, `AppActionSheet`, `AppMenu`, `AppTooltip`
 
@@ -196,7 +199,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 - **`navigationConfig.ts`:** Route-only configuration (`startupNavigation`, `authNavigation`, `drawerNavigation`) built from `routes` and screen barrel exports (`src/screen/auth`, `src/screen/main`). Keep drawer section definitions and filtering logic in `drawer.tsx`, not in `navigationConfig.ts`.
 - **`guards.tsx`:** Exports `selectCanAccessMainRoutes(state)` which returns `state.auth.status === 'authenticated'`.
 - **`drawer.tsx`:** Defines `MainDrawer`, drawer section/menu definitions (`SECTION_ORDER`, `DRAWER_MENU_ITEMS`, `SUPER_ADMIN_DRAWER_ITEMS`), and `getDrawerSectionsForRole` (filtering via `canAccessRule` from `src/utils/permissions.ts`), using `createDrawerNavigator<MainDrawerParamList>()` with `initialRouteName={routes.main.overview}`, left-side drawer (`drawerPosition: 'left'`, `drawerType: 'front'`), responsive width via `useWindowDimensions()` (`76%` portrait / `42%` landscape, clamped `240`–`320`), rounded outer right corners, and shared `AppHeader` (`edges={['top', 'left', 'right']}`) with left-side hamburger `AppIconButton` (`leftElement`, `testID="drawer-hamburger-button"`).
-  - `MainDrawerContent` applies `SafeAreaInsetsContext` padding (`insets.top`, `insets.bottom`, `insets.left`), renders a top brand header (`AppAvatar` + `hospitalName` / `Super Admin` / `Hospital Workspace` + `VARDAAN`), a scrollable grouped section list computed via `getDrawerSectionsForRole(user?.role, user?.permissions, user?.modules)` (`MAIN`, `HOSPITAL`, `WORKFORCE`, `ACCESS`, `ACCOUNT`, where `Dashboard` navigates to `routes.main.overview`, `My Profile` navigates to `routes.main.profile`, and remaining items are UI-only preview rows matching the web sidebar), and a fixed bottom `UserCard` (`AppAvatar`, name, position/role, and `drawer-logout-item` calling `logout()`, `clearAuthToken()`, and `dispatch(setUnauthenticated())`).
+  - `MainDrawerContent` applies `SafeAreaInsetsContext` padding (`insets.top`, `insets.bottom`, `insets.left`), renders a top brand header (`AppAvatar` + `hospitalName` / `Super Admin` / `Hospital Workspace` + `VARDAAN`), a scrollable grouped section list computed via `getDrawerSectionsForRole(user?.role, user?.permissions, user?.modules)` (`MAIN`, `HOSPITAL`, `WORKFORCE`, `ACCESS`, `ACCOUNT`, where `Dashboard`, `Hospital`, `Attendance`, `Leave Management`, and `My Profile` navigate to `routes.main.overview`, `routes.main.hospital`, `routes.main.attendance`, `routes.main.leave`, and `routes.main.profile`, while remaining items are UI-only preview rows matching the web sidebar), and a fixed bottom `UserCard` (`AppAvatar`, name, position/role, and `drawer-logout-item` calling `logout()`, `clearAuthToken()`, and `dispatch(setUnauthenticated())`).
 - **`stack.tsx`:** Uses `createNativeStackNavigator<RootStackParamList>()` with `screenOptions={{ headerShown: false }}`, tracking `hasCompletedStartup` so startup (`SplashScreen`) completes once and auth/main transitions reset cleanly via `resetNavigation`.
   - Authenticated state registers `MainDrawer` at `routes.main.root` (landing on `OverviewScreen`); unauthenticated/loading state registers `authNavigation` (`LoginScreen`, `ForgotPasswordScreen`) alongside `startupNavigation` until startup finishes.
 - **`navigationRef.ts`:** Exports `navigationRef`, `isNavigationReady()`, `navigate(routeName)`, and `resetNavigation(routeName)`. Both `navigate` and `resetNavigation` check `navigationRef.isReady()` and confirm the route is currently registered in root state before navigating.
@@ -233,10 +236,10 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
   - Automatically attaches `Authorization: Bearer <token>` if not already set and `getAccessToken()` returns a token.
   - On `401` responses for authenticated non-public requests, triggers `onUnauthorized` (coalesced so concurrent `401`s invoke it once) and rejects with a `NormalizedApiError`.
 - **`apiError.ts`:** `normalizeApiError` converts Axios/unknown failures into `NormalizedApiError` (`kind`: `'HTTP_ERROR' | 'NETWORK_ERROR' | 'TIMEOUT_ERROR' | 'CANCELLED' | 'UNKNOWN_ERROR'`, plus `statusCode`, `code`, `isNetworkError`, `isUnauthorized`, `message`).
-- **`api.types.ts`:** Shared response contracts matching the backend `{ success, message, data }` envelope (`ApiResponse`, `ApiSuccessResponse`, `ApiMessageResponse`, `ApiPaginatedResponse`, `ApiPaginationMeta`).
+- **`api.types.ts`:** Shared response contracts matching the backend `{ success, message, data }` envelope (`ApiResponse`, `ApiSuccessResponse`, `ApiMessageResponse`, `ApiPaginatedResponse`, `ApiPaginationMeta`). Leave list endpoints return clean `{ leaves, pagination }` objects inside `data`.
 
 ### 10.2 Feature Services (`src/services/api/<feature>/`)
-Examples (`auth/`, `attendance/`, `roster/`, `leave/`):
+Examples (`auth/`, `hospital/`, `attendance/`, `roster/`, `leave/`):
 - `<feature>.types.ts` defines exact request/response DTOs matching backend controllers.
 - `<feature>.service.ts` calls `apiClient` with `API_ENDPOINTS.*`, returns `response.data`, and catches errors with `throw normalizeApiError(error);`.
 - Services stay pure transport functions — token storage, Redux dispatch, toast display, and navigation happen in the caller/state layer.

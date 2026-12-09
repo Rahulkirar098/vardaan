@@ -11,7 +11,7 @@ import EditCalendarRounded from '@mui/icons-material/EditCalendarRounded';
 import Modal from '../../../components/Modal';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import StatusBadge from '../../../components/StatusBadge';
-import { AppButton, AppInput, AppSelect } from '../../../components/common';
+import { AppButton, AppInput, AppSelect, AppTimePicker } from '../../../components/common';
 import attendanceService from '../../../services/attendance.service';
 import {
   formatDate,
@@ -155,26 +155,22 @@ export function RequestRegularizationModal({
 
         <Grid container spacing={2}>
           <Grid xs={12} sm={6}>
-            <AppInput
-              label="Check In"
-              type="time"
-              fullWidth
-              InputLabelProps={{ shrink: true }}
+            <AppTimePicker
+              label="Check In (Start Time)"
+              placeholder="Select start time"
               value={checkIn}
-              onChange={(e) => setCheckIn(e.target.value)}
-              helperText="Optional check-in timestamp"
+              onChange={(nextTime) => setCheckIn(nextTime)}
+              helperText="Optional check-in time"
             />
           </Grid>
 
           <Grid xs={12} sm={6}>
-            <AppInput
-              label="Check Out"
-              type="time"
-              fullWidth
-              InputLabelProps={{ shrink: true }}
+            <AppTimePicker
+              label="Check Out (End Time)"
+              placeholder="Select end time"
               value={checkOut}
-              onChange={(e) => setCheckOut(e.target.value)}
-              helperText="Optional check-out timestamp"
+              onChange={(nextTime) => setCheckOut(nextTime)}
+              helperText="Optional check-out time"
             />
           </Grid>
         </Grid>

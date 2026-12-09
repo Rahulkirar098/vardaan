@@ -6,9 +6,9 @@ const { PERMISSIONS } = require("../config/permissions");
 const {
     applyLeave,
     getMyLeaves,
+    getLeaveCalendar,
     getHospitalLeaves,
     getLeaveStats,
-    getLeaveBalance,
     getLeaveById,
     approveLeave,
     rejectLeave,
@@ -35,11 +35,10 @@ leaveRoute.get(
     getMyLeaves
 );
 
-// Leave Balance
+// Calendar / Who's On Leave (accessible to all authenticated hospital HRMS users)
 leaveRoute.get(
-    "/balance",
-    authorizeAnyPermission(PERMISSIONS.LEAVE_VIEW_OWN, PERMISSIONS.LEAVE_VIEW, PERMISSIONS.LEAVE_VIEW_WORKFORCE, PERMISSIONS.LEAVE_MANAGE),
-    getLeaveBalance
+    "/calendar",
+    getLeaveCalendar
 );
 
 // Stats

@@ -24,9 +24,13 @@ export const colors = {
 
   // Status colors — independent of brand
   success: '#16845B',
+  successLight: '#E8F5E9',
   warning: '#D99027',
+  warningLight: '#FFF3E0',
   error: '#D64545',
+  errorLight: '#FFEBEE',
   info: '#426B9B',
+  infoLight: '#E3F2FD',
 
   white: '#FFFFFF',
   black: '#000000',

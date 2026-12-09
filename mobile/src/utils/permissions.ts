@@ -65,6 +65,7 @@ export const ROLE_PERMISSIONS: Record<AuthUserRole, readonly string[]> = {
   ],
   admin: Object.values(PERMISSIONS),
   employee: [
+    PERMISSIONS.HOSPITAL_VIEW,
     PERMISSIONS.LEAVE_APPLY,
     PERMISSIONS.LEAVE_VIEW_OWN,
     PERMISSIONS.LEAVE_CANCEL_OWN,

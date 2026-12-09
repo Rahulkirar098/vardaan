@@ -25,6 +25,9 @@ export interface AppCalendarProps {
   events?: readonly AppCalendarEvent[];
   selectedDate?: string;
   onDateSelect?: (dateStr: string, dateObj: Date) => void;
+  month?: number;
+  year?: number;
+  onMonthChange?: (year: number, month: number) => void;
   initialDate?: Date;
   showTodayButton?: boolean;
   legend?: readonly AppCalendarLegendItem[];

@@ -11,7 +11,10 @@ A full-stack hospital management SaaS platform built with Node.js, Express, Mong
   <img src="https://img.shields.io/badge/MUI-9.x-007FFF?logo=mui&logoColor=white" alt="MUI" />
 </p>
 
----
+### Mobile (`mobile/`)
+- **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
+- **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
+- **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
 
 ## 🏛️ System Architecture
 
@@ -35,12 +38,15 @@ VARDAAN SaaS
     └── HRMS
         ├── Employees (Workforce staff record reciprocal to User, LWD boundary enforcement, cross-tenant email uniqueness checks)
         ├── Invitations (Centralized invitation flow with SHA-256 token hashing, 48h expiration, resend & cancel actions)
-        ├── Leave Management (Apply, My Leave, Approval, Balance, Stats, Workforce Leave, Approved Leave Roster & Attendance Blocking)
+        ├── Leave Management (Apply with Full/Half-Day server calculation, My Leave, Who's On Leave Calendar, Approval, Rejection, Cancellation, Stats, Workforce Leave)
         ├── Attendance & Regularization (Clock-In/Out, Regularization Requests & Atomic Approvals, Date-Wise Grouping, Search & Filtering, Dual-Model Expectations & Hospital Timezone-Aware Background Scheduler)
-        └── Roster Module (Simplified Direct Architecture, Multiple Active Rosters with Roster Switcher, Shift Columns, Duty Areas, Draft/Current/History Lifecycle, Delete Draft, Immutability, Leave Warnings, Populated Staff Contact Info & Phone Display, Single-Page PDF Summary Export)
+        └── Roster Module (Simplified Direct Architecture, Multiple Active Rosters with Roster Switcher, Shift Columns, Duty Areas, Draft/Current/History Lifecycle, Delete Draft, Immutability, Populated Staff Contact Info & Phone Display, Single-Page PDF Summary Export)
 ```
 
----
+### Mobile (`mobile/`)
+- **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
+- **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
+- **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
 
 ## ✨ Features
 
@@ -81,10 +87,10 @@ VARDAAN SaaS
 - Self-protection and privilege rules preventing unauthorized status changes or self-deactivation.
 
 ### 5. Leave Management
-- Self-service leave applications (`leave.apply`, `leave.view_own`, `leave.cancel_own`).
-- Workforce Leave access control (`leave.view_workforce`, `leave.approve`, `leave.manage`).
-- Real-time leave balance tracking and strict approved leave roster assignment blocking (HTTP 409 Conflict).
-- Approved leaves suppress automatic absence marking across both rostered and normal employment employees.
+- Self-service leave applications (`leave.apply`, `leave.view_own`, `leave.cancel_own`) with Full-Day and Half-Day (`FIRST_HALF`, `SECOND_HALF`) support and server-side day calculation.
+- Workforce Leave governance (`leave.view_workforce`, `leave.view`, `leave.approve`, `leave.reject`, `leave.manage`) with self-approval/self-rejection protection (`403 Forbidden`).
+- Hospital-isolated **Who's On Leave** calendar (`Approved` leaves for everyone with coworker privacy protection; `Approved + Pending` for Admins and permitted workforce viewers) with month/year & date-range filtering.
+- Employment eligibility (DOJ–LWD window), past/invalid calendar date rejection, and hospital timezone validation (`Hospital.timezone`).
 
 ### 6. Attendance & Background Automatic Absence
 - Employee check-in/out tracking with working duration computation.
@@ -102,7 +108,7 @@ VARDAAN SaaS
 - **Multi-Shift Nurse Assignments (Phase 1 & Phase 2):**
   - **Single-Date Multi-Shift:** Allows the same nurse/employee to be assigned to multiple non-overlapping shifts on the same date (e.g., Morning 07:00–13:00, Evening 14:00–20:00, Night 21:00–07:00).
   - **Bulk Multi-Shift Range Assignment:** HR can assign an employee to multiple shifts across a custom date range or the entire roster period in one action.
-  - **Conflict & Overlap Prevention:** Strictly blocks overlapping shifts (HTTP 409 `SHIFT_OVERLAP`) including overnight shift boundaries across adjacent dates, duplicate assignments (`DUPLICATE_ASSIGNMENT`), and approved leave conflicts (`LEAVE_CONFLICT`) with all-or-nothing transactional guarantees.
+  - **Conflict & Overlap Prevention:** Strictly blocks overlapping shifts (HTTP 409 `SHIFT_OVERLAP`) including overnight shift boundaries across adjacent dates and duplicate assignments (`DUPLICATE_ASSIGNMENT`) with all-or-nothing transactional guarantees.
   - **Independent Shift Deletion:** Deleting one shift keeps all other shifts on that date intact.
   - **Automatic Index Migration:** Drops legacy unique index `{ hospitalId: 1, employeeId: 1, date: 1 }` on startup to support multi-shift data.
 - **Roster Templates:** Full template actions (Edit, Copy/Duplicate, Activate/Deactivate, Delete). Deactivated templates remain visible with `Status: INACTIVE` and an `Activate` action.
@@ -111,7 +117,6 @@ VARDAAN SaaS
 - **Roster Lifecycle:** `DRAFT` → `PUBLISHED`. Authorized managers (`roster.manage`) can delete draft rosters via modal confirmation dialogs.
 - **Roster History & Immutability:** Published rosters past their end date move to **Roster History**. Historical rosters are read-only (API rejects updates, deletion, or re-publishing with HTTP `409 Conflict`).
 - **Single-Page PDF Summary Export:** Clean single-page PDF export for any roster date range, deduplicating employee names per shift cell and omitting empty text placeholders.
-- **Approved Leave Blocking:** Roster creation, editing, and bulk assignments automatically block assignment creation on dates covered by an employee's approved leave.
 
 ### 8. Access Management
 - Unified Access Management screen for administrators to manage permissions and module access for workforce accounts (`employee` role).
@@ -127,7 +132,10 @@ VARDAAN SaaS
   - Controlled server-side pagination mode for high-volume datasets.
   - Pinned bottom `<StyledPagination>` bar anchored within an outer `<TableWrapper>` card.
 
----
+### Mobile (`mobile/`)
+- **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
+- **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
+- **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
 
 ## 🛠️ Tech Stack
 
@@ -149,7 +157,10 @@ VARDAAN SaaS
   - Custom UI primitives (`AppInput`, `AppSelect`, `AppButton`, `AppCheckbox`, `KPICard`, `KPICardWithAction`, `MainContentLoader`, `PageHeader`, `InitialsAvatar`).
   - Global toast notification system (`SnackbarProvider`).
 
----
+### Mobile (`mobile/`)
+- **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
+- **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
+- **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
 
 ## ⚙️ Setup & Running Locally
 
@@ -191,11 +202,16 @@ npm run dev
 
 ### 3. Running Automated Tests
 ```bash
+# Backend integration tests
 cd backend
 npm test
+
+# Mobile static checks & Jest suite
+cd mobile
+npx tsc --noEmit && npm run lint && npm test
 ```
 
-The comprehensive backend test suite includes:
+The backend test suite includes:
 - `pagination.test.js`: Unit tests for backend query parsing, parameter sanitization, limit clamping, and pagination metadata generation.
 - `schema.test.js`: MongoDB schema definition and constraint validation.
 - `auth-foundation.test.js`: JWT lifecycle, password hashing, and token revocation.
@@ -206,17 +222,20 @@ The comprehensive backend test suite includes:
 - `employee-lwd.test.js`: Last Working Day (LWD) inclusive boundary rules, post-LWD auth/JWT blocking, roster assignment blocking, leave suppression, and automatic absence suppression.
 - `datetime-policy.test.js`: IANA timezone parsing, UTC conversion, shift timing cutoffs, and timezone policy checks.
 - `access-management.test.js`: Access management, tenant isolation, and privilege protection.
-- `leave-management.test.js`: Leave applications, balances, self-service cancellations, and workforce manager approvals.
+- `leave-management.test.js`: Leave lifecycle, Who's On Leave rules, coworker privacy, hospital timezone validation, self-service cancellations, and workforce manager approvals (40 scenarios).
 - `attendance.test.js`: Clock-in/out, workforce logs, and tenant isolation.
 - `attendance-regularization.test.js`: Atomic regularization approval transactions and rollback guarantees.
-- `attendance-leave-integration.test.js`: Integration verification between approved leaves and attendance absence suppression.
+- `attendance-leave-integration.test.js`: Leave pagination envelope, tenant isolation, date-range boundaries, and status filtering (`TC-ATT-LEAVE-001`–`008`).
 - `attendance-normal-schedule.test.js`: Normal employment per-day work schedule timing persistence and automatic absence evaluation.
 - `roster.test.js` & `roster-r2.test.js`: Roster builder, draft updates, review comments, double-booking prevention, delete draft roster, roster history immutability, approved leave conflict blocking, and contact details display.
 - `roster-multishift.test.js`: Phase 1 multi-shift tests (same nurse assigned to multiple non-overlapping shifts on one date, overlap rejection, duplicate prevention, independent shift deletion, and concurrent safety).
 - `roster-bulk-multishift.test.js`: Phase 2 bulk multi-shift tests (date range and whole roster assignment, all-or-nothing conflict checking, overnight shift boundary detection, leave conflicts, and concurrent requests).
 - `full-qa-audit.test.js`: Comprehensive permission matrix verification across all modules.
 
----
+### Mobile (`mobile/`)
+- **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
+- **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
+- **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
 
 ## 📄 License
 

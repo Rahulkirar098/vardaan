@@ -73,9 +73,15 @@ const MonthView = ({
           const dayEvents = eventsByDate[day.dateStr] || [];
 
           // Status indicators if present in events
-          const hasApproved = dayEvents.some((e) => e.status === 'approved');
-          const hasPending = dayEvents.some((e) => e.status === 'pending');
-          const hasRejected = dayEvents.some((e) => e.status === 'rejected');
+          const hasApproved = dayEvents.some(
+            (e) => String(e.status || '').toLowerCase() === 'approved',
+          );
+          const hasPending = dayEvents.some(
+            (e) => String(e.status || '').toLowerCase() === 'pending',
+          );
+          const hasRejected = dayEvents.some(
+            (e) => String(e.status || '').toLowerCase() === 'rejected',
+          );
 
           let cellBg = day.isCurrentMonth ? '#FFFFFF' : '#FAFAFA';
           let cellBorder = '#F1F5F9';

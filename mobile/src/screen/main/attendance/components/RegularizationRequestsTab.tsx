@@ -33,13 +33,6 @@ export interface RegularizationRequestsTabProps {
   onRejectRequest: (request: RegularizationRecord) => void;
 }
 
-const STATUS_FILTERS = [
-  { label: 'All', value: 'ALL' },
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'Approved', value: 'APPROVED' },
-  { label: 'Rejected', value: 'REJECTED' },
-];
-
 export function RegularizationRequestsTab({
   requests,
   canApprove,
@@ -50,6 +43,24 @@ export function RegularizationRequestsTab({
   onRejectRequest,
 }: RegularizationRequestsTabProps) {
   const [statusFilter, setStatusFilter] = React.useState('ALL');
+
+  const pendingCount = React.useMemo(
+    () =>
+      requests.filter(
+        item => String(item.status).toUpperCase() === 'PENDING',
+      ).length,
+    [requests],
+  );
+
+  const statusTabs = React.useMemo(
+    () => [
+      { label: 'All', value: 'ALL' },
+      { label: `Pending (${pendingCount})`, value: 'PENDING' },
+      { label: 'Approved', value: 'APPROVED' },
+      { label: 'Rejected', value: 'REJECTED' },
+    ],
+    [pendingCount],
+  );
 
   const filteredRequests = React.useMemo(() => {
     if (statusFilter === 'ALL') {
@@ -84,7 +95,7 @@ export function RegularizationRequestsTab({
 
           <AppTabs
             onChange={setStatusFilter}
-            tabs={STATUS_FILTERS}
+            tabs={statusTabs}
             testID="attendance-workforce-reg-filter"
             value={statusFilter}
             variant="pill"

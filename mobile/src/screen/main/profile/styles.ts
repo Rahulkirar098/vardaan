@@ -14,12 +14,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: spacing.lg,
   },
-  loaderWrapper: {
-    flex: 1,
-    minHeight: 240,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   topActionRow: {
     flexDirection: 'row',
     alignItems: 'center',

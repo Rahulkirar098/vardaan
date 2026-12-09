@@ -31,3 +31,4 @@ export {
   MONTHS_SHORT,
   pad2,
 } from './date';
+export { useFocusRefetch } from './useFocusRefetch';

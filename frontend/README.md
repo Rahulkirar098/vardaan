@@ -64,14 +64,14 @@ frontend/src/
 │   ├── client.js              # Central Axios instance with baseUrl
 │   └── interceptors.js        # Auth token injection & 401 redirect interceptor
 ├── components/
-│   ├── attendance/            # Attendance modal & regularization controls
-│   ├── calendar/              # UnifiedCalendar for monthly attendance/leaves
+│   ├── calendar/              # UnifiedCalendar for monthly attendance/leaves (with onMonthChange)
 │   ├── common/                # Shared custom primitives:
 │   │   ├── AppButton.jsx      # Branded action button
 │   │   ├── AppCheckbox.jsx    # Custom checkbox
 │   │   ├── AppInput.jsx       # Custom styled text field & floating labels
 │   │   ├── AppSelect.jsx      # Custom select dropdown
 │   │   ├── AppSnackbar.jsx    # Toast notification component
+│   │   ├── AppTimePicker.jsx  # Time picker input control
 │   │   ├── KPICard.jsx        # High-density metric card
 │   │   ├── KPICardWithAction.jsx # Metric card with contextual quick-action
 │   │   ├── MainContentLoader.jsx # Page loading spinner & skeleton
@@ -81,9 +81,14 @@ frontend/src/
 │   ├── DataTable.jsx          # Responsive data table with card collapse on mobile
 │   ├── EmptyState.jsx         # Visual empty state illustration & action
 │   ├── ErrorState.jsx         # Graceful error fallback
+│   ├── GlassCard.jsx          # Frosted/elevated surface card wrapper
+│   ├── InfoRow.jsx            # Label/value row display
 │   ├── InitialsAvatar.jsx     # Staff name initials avatar generator
+│   ├── Loading.jsx            # Loading indicator
 │   ├── Modal.jsx              # Reusable modal shell with actions prop support
 │   ├── Navbar.jsx             # Top bar with hospital info, role badge, user menu
+│   ├── RosterEmployeeDropdown.jsx # Eligible employee selector for rosters
+│   ├── SectionCard.jsx        # Grouped section container
 │   ├── Sidebar.jsx            # Dynamic collapsible sidebar driven by sidebar.config.js
 │   ├── StatusBadge.jsx        # Standardized status pill badge (active, draft, absent, etc.)
 │   └── sidebar.config.js      # Navigation menu definition by role & module
@@ -91,14 +96,14 @@ frontend/src/
 │   ├── admin/                 # Hospital admin & HR manager views:
 │   │   ├── AccessManagementPage.jsx # Granular workforce permission matrix
 │   │   ├── AdminDashboard.jsx       # Admin analytics & metric overview
-│   │   ├── AttendancePage.jsx       # Clock-in/out, date-grouped workforce attendance, regularization
 │   │   ├── EmployeesPage.jsx        # Workforce staff list, invitations, resend/cancel, status toggle
 │   │   ├── FloorDetails.jsx         # Hospital floor room structure & management
 │   │   ├── Hospital.jsx             # Hospital configuration, IANA timezone selector
-│   │   ├── LeaveManagementPage.jsx  # Leave applications, approvals, balance tracking
 │   │   ├── PositionsPage.jsx        # Positions master, rosterEligible toggle, work schedule timings
 │   │   ├── RosterManagementPage.jsx # Multi-shift roster builder (single-date & bulk range), templates, PDF export, staff phone display
-│   │   └── StructurePage.jsx        # Hospital floor & room hierarchy overview
+│   │   ├── StructurePage.jsx        # Hospital floor & room hierarchy overview
+│   │   ├── attendance/              # Attendance feature folder (index.jsx, style.js, modal.jsx, components/)
+│   │   └── leave/                   # Leave feature folder (index.jsx, style.js, modal.jsx, components/)
 │   ├── auth/                  # Authentication flows:
 │   │   ├── AcceptInvitation.jsx     # Staff onboarding & invitation acceptance
 │   │   ├── ForgotPassword.jsx       # Password recovery request
@@ -108,7 +113,7 @@ frontend/src/
 │   │   └── ResetPassword.jsx        # Token-based password reset
 │   ├── shared/                # Shared views:
 │   │   ├── NotFoundPage.jsx         # 404 fallback page
-│   │   └── Profile.jsx              # User profile update & password change
+│   │   └── profile/                 # Profile feature folder (index.jsx, style.js, modal.jsx)
 │   └── super-admin/           # Platform super-admin views:
 │       ├── SuperAdminDashboard.jsx
 │       ├── SuperAdminHospitalDetails.jsx
@@ -163,4 +168,4 @@ VITE_API_URL=http://localhost:3000/api
 
 Defaults to `http://localhost:3000/api` if unspecified. The value is the API base through `/api`; service paths add `/v1/...` (for example, `/v1/auth/login` becomes `/api/v1/auth/login`). Do not include `/v1` in `VITE_API_URL`.
 
-Frontend services use canonical `/api/v1/` endpoints. All HRMS services use `/api/v1/hrms/`. The backend exposes only the canonical mounts listed in `API_VERSIONING_MIGRATION_REPORT.md`; legacy and alternate prefixes are not mounted.
+Frontend services use canonical `/api/v1/` endpoints. All HRMS services use `/api/v1/hrms/`. See [`../PROJECT_CONTEXT.md`](../PROJECT_CONTEXT.md) for the canonical backend route table.

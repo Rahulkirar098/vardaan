@@ -28,7 +28,7 @@ const getMyHospital = async (req, res) => {
                 err.code = "NOT_FOUND";
                 throw err;
             }
-            hospital = await Hospital.findById(hospitalId).populate("createdBy", "name email phone role status");
+            hospital = await Hospital.findById(hospitalId).populate("createdBy", "name email role");
             if (!hospital) {
                 const err = new Error("Hospital not found");
                 err.code = "NOT_FOUND";

@@ -206,10 +206,12 @@ const runTests = async () => {
             assert.strictEqual(res.body.success, true);
             assert.strictEqual(typeof res.body.data, "object");
             assert.ok(Array.isArray(res.body.data.leaves), "data.leaves should be an array");
-            assert.ok("total" in res.body.data, "data should contain total");
-            assert.ok("page" in res.body.data, "page should exist");
-            assert.ok("limit" in res.body.data, "limit should exist");
-            assert.ok("totalPages" in res.body.data, "totalPages should exist");
+            assert.strictEqual(res.body.data.data, undefined, "data.data duplicate should not exist");
+            assert.ok(res.body.data.pagination && typeof res.body.data.pagination === "object", "data should contain pagination");
+            assert.ok("total" in res.body.data.pagination, "pagination should contain total");
+            assert.ok("page" in res.body.data.pagination, "pagination should contain page");
+            assert.ok("limit" in res.body.data.pagination, "pagination should contain limit");
+            assert.ok("totalPages" in res.body.data.pagination, "pagination should contain totalPages");
             console.log("  ✓ TC-ATT-LEAVE-001 Passed: API returns paginated envelope with data.leaves array.");
         }
 
@@ -220,7 +222,7 @@ const runTests = async () => {
             });
             assert.strictEqual(res.status, 200);
             assert.deepStrictEqual(res.body.data.leaves, []);
-            assert.strictEqual(res.body.data.total, 0);
+            assert.strictEqual(res.body.data.pagination.total, 0);
             console.log("  ✓ TC-ATT-LEAVE-002 Passed: Empty leave response returns empty array in envelope.");
         }
 
@@ -347,17 +349,6 @@ const runTests = async () => {
             assert.strictEqual(res.status, 401);
             assert.strictEqual(res.body.success, false);
             console.log("  ✓ TC-ATT-LEAVE-008 Passed: Unauthorized access returns 401 error.");
-        }
-
-        console.log("--- TC-ATT-LEAVE-009: Regression ---");
-        {
-            const res = await request("/api/v1/hrms/leaves/balance", {
-                headers: { Authorization: `Bearer ${hrToken}` },
-            });
-            assert.strictEqual(res.status, 200);
-            assert.strictEqual(res.body.success, true);
-            assert.ok(Array.isArray(res.body.data.balances));
-            console.log("  ✓ TC-ATT-LEAVE-009 Passed: Leave balance endpoint works without regression.");
         }
 
         console.log("\nAll HR Attendance & Leave Integration tests passed successfully!\n");

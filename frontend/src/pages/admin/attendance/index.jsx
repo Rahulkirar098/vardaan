@@ -57,12 +57,11 @@ const AttendancePage = () => {
     hasPermission(PERMISSIONS.REGULARIZATION_MANAGE) ||
     hasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
 
-  const [activeTab, setActiveTab] = useState(() =>
-    canUseSelfAttendance
-      ? 'my'
-      : canManageRegularization
-      ? 'regularization_requests'
-      : 'workforce',
+  const [activeSection, setActiveSection] = useState(() =>
+    !canUseSelfAttendance && canManageRegularization ? 'action' : 'overview',
+  );
+  const [overviewTab, setOverviewTab] = useState(() =>
+    canUseSelfAttendance ? 'my' : 'workforce',
   );
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -325,27 +324,54 @@ const AttendancePage = () => {
 
       <Box sx={sx.tabsBarWrap}>
         <Tabs
-          value={activeTab}
-          onChange={(_e, val) => setActiveTab(val)}
+          value={activeSection}
+          onChange={(_e, val) => setActiveSection(val)}
           sx={sx.tabsSx}
         >
-          {canUseSelfAttendance && <Tab value="my" label="My Attendance" />}
-          {canUseSelfAttendance && (
-            <Tab value="regularization" label="My Regularization" />
+          {(canUseSelfAttendance || canViewWorkforce) && (
+            <Tab value="overview" label="Attendance" />
           )}
-          {canManageRegularization && (
-            <Tab
-              value="regularization_requests"
-              label="Regularization Requests"
-            />
-          )}
-          {canViewWorkforce && (
-            <Tab value="workforce" label="Workforce Attendance" />
-          )}
+          {canManageRegularization && <Tab value="action" label="Action" />}
         </Tabs>
       </Box>
 
-      {activeTab === 'regularization_requests' && canManageRegularization ? (
+      {activeSection === 'overview' &&
+        (canUseSelfAttendance || canViewWorkforce) && (
+          <Box sx={sx.subTabsWrap}>
+            {canUseSelfAttendance && (
+              <AppButton
+                variant={overviewTab === 'my' ? 'primary' : 'text'}
+                size="small"
+                sx={sx.subTabBtn(overviewTab === 'my')}
+                onClick={() => setOverviewTab('my')}
+              >
+                My Attendance
+              </AppButton>
+            )}
+            {canUseSelfAttendance && (
+              <AppButton
+                variant={overviewTab === 'regularization' ? 'primary' : 'text'}
+                size="small"
+                sx={sx.subTabBtn(overviewTab === 'regularization')}
+                onClick={() => setOverviewTab('regularization')}
+              >
+                My Regularization
+              </AppButton>
+            )}
+            {canViewWorkforce && (
+              <AppButton
+                variant={overviewTab === 'workforce' ? 'primary' : 'text'}
+                size="small"
+                sx={sx.subTabBtn(overviewTab === 'workforce')}
+                onClick={() => setOverviewTab('workforce')}
+              >
+                Workforce Attendance
+              </AppButton>
+            )}
+          </Box>
+        )}
+
+      {activeSection === 'action' && canManageRegularization ? (
         <RegularizationRequestsTab
           workforceRegularizations={workforceRegularizations}
           loading={loading}
@@ -356,14 +382,14 @@ const AttendancePage = () => {
           onApproveRequest={handleApproveRequest}
           onRejectRequest={setRejectingRequest}
         />
-      ) : activeTab === 'regularization' && canUseSelfAttendance ? (
+      ) : overviewTab === 'regularization' && canUseSelfAttendance ? (
         <MyRegularizationTab
           myRegularizations={myRegularizations}
           loading={loading}
           onOpenRequestModal={() => setIsRegularizationModalOpen(true)}
           onCancelRequest={setCancellingRequest}
         />
-      ) : activeTab === 'my' && canUseSelfAttendance ? (
+      ) : overviewTab === 'my' && canUseSelfAttendance ? (
         <MyAttendanceTab
           myHistory={myHistory}
           selectedDateStr={selectedDateStr}

@@ -13,7 +13,7 @@ export const parseLocalDateStr = (dateStr) => {
   if (typeof dateStr === 'string') {
     const trimmed = dateStr.trim();
     const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (match) {
+    if (match && !trimmed.includes('T')) {
       const year = parseInt(match[1], 10);
       const month = parseInt(match[2], 10) - 1;
       const day = parseInt(match[3], 10);

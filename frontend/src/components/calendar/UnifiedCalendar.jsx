@@ -1,6 +1,6 @@
 import { Box, Button, ButtonBase, IconButton, Paper, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { ChevronLeftRounded, ChevronRightRounded, TodayRounded } from '@mui/icons-material';
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import MonthView from './MonthView';
 import WeekView from './WeekView';
 import DayView from './DayView';
@@ -11,6 +11,7 @@ import {
   getTodayString,
   toDateString,
 } from './calendar.utils';
+import { parseLocalDateStr } from '../../utils/dateUtils';
 
 /**
  * UnifiedCalendar Component
@@ -24,6 +25,7 @@ const UnifiedCalendar = ({
   onDateSelect: controlledOnDateSelect,
   view: controlledView,
   onViewChange: controlledOnViewChange,
+  onMonthChange,
   renderCellContent,
   renderEventItem,
   showTodayButton = true,
@@ -43,6 +45,31 @@ const UnifiedCalendar = ({
 
   const currentDate = internalDate;
   const selectedDateStr = controlledSelectedDate ? toDateString(controlledSelectedDate) : internalSelectedDateStr;
+  const lastReportedMonthRef = useRef({
+    year: currentDate.getFullYear(),
+    month: currentDate.getMonth() + 1,
+  });
+
+  useEffect(() => {
+    const nextYear = currentDate.getFullYear();
+    const nextMonth = currentDate.getMonth() + 1;
+    if (
+      lastReportedMonthRef.current.year !== nextYear ||
+      lastReportedMonthRef.current.month !== nextMonth
+    ) {
+      lastReportedMonthRef.current = { year: nextYear, month: nextMonth };
+      onMonthChange?.(nextYear, nextMonth);
+    }
+  }, [currentDate, onMonthChange]);
+
+  useEffect(() => {
+    if (controlledSelectedDate) {
+      const parsed = parseLocalDateStr(controlledSelectedDate);
+      if (parsed && !isNaN(parsed.getTime())) {
+        setInternalDate(parsed);
+      }
+    }
+  }, [controlledSelectedDate]);
 
   // Map events to date strings (YYYY-MM-DD)
   const eventsByDate = useMemo(() => {
@@ -50,7 +77,7 @@ const UnifiedCalendar = ({
     if (!Array.isArray(events)) return map;
 
     events.forEach((item) => {
-      if (item.status === 'cancelled') return;
+      if (String(item.status || '').toLowerCase() === 'cancelled') return;
 
       const start = item.startDate ? new Date(item.startDate) : item.date ? new Date(item.date) : null;
       const end = item.endDate ? new Date(item.endDate) : start;

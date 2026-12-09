@@ -277,6 +277,12 @@ const runTests = async () => {
 
         console.log("Setup completed successfully. Running Leave test scenarios...\n");
 
+        const futureDate = (daysOffset = 0) => {
+            const d = new Date();
+            d.setUTCDate(d.getUTCDate() + daysOffset);
+            return d.toISOString().split("T")[0];
+        };
+
         let leave1Id = null;
         let hrLeaveId = null;
 
@@ -290,8 +296,8 @@ const runTests = async () => {
                 headers: { Authorization: `Bearer ${staffToken}` },
                 body: {
                     leaveType: "CASUAL",
-                    startDate: "2026-10-10",
-                    endDate: "2026-10-12",
+                    startDate: futureDate(10),
+                    endDate: futureDate(12),
                     reason: "Family gathering",
                 },
             });
@@ -315,8 +321,8 @@ const runTests = async () => {
                 body: {
                     employeeId: hrEmployee._id.toString(),
                     leaveType: "SICK",
-                    startDate: "2026-11-01",
-                    endDate: "2026-11-02",
+                    startDate: futureDate(20),
+                    endDate: futureDate(21),
                     reason: "Unauthorized attempt",
                 },
             });
@@ -332,8 +338,8 @@ const runTests = async () => {
                 headers: { Authorization: `Bearer ${staffToken}` },
                 body: {
                     leaveType: "SICK",
-                    startDate: "2026-10-11", // overlaps with 2026-10-10 to 2026-10-12
-                    endDate: "2026-10-14",
+                    startDate: futureDate(11), // overlaps with +10 to +12
+                    endDate: futureDate(14),
                     reason: "Overlapping sick leave",
                 },
             });
@@ -349,8 +355,8 @@ const runTests = async () => {
                 headers: { Authorization: `Bearer ${staffToken}` },
                 body: {
                     leaveType: "ANNUAL",
-                    startDate: "2026-12-10",
-                    endDate: "2026-12-05",
+                    startDate: futureDate(30),
+                    endDate: futureDate(25),
                     reason: "Invalid dates",
                 },
             });
@@ -366,8 +372,8 @@ const runTests = async () => {
                 headers: { Authorization: `Bearer ${inactiveToken}` },
                 body: {
                     leaveType: "CASUAL",
-                    startDate: "2026-12-01",
-                    endDate: "2026-12-02",
+                    startDate: futureDate(15),
+                    endDate: futureDate(16),
                     reason: "Inactive application",
                 },
             });
@@ -406,22 +412,6 @@ const runTests = async () => {
             console.log("  ✓ 7. Authorized HR / Admin can view hospital leave list and stats");
         }
 
-        // Test 7b: Employee & Admin can view Leave Balance (Allocated, Used, Available)
-        {
-            const balRes = await request("/api/v1/hrms/leaves/balance", {
-                headers: { Authorization: `Bearer ${staffToken}` },
-            });
-            assert.strictEqual(balRes.status, 200);
-            assert.strictEqual(balRes.body.success, true);
-            assert(Array.isArray(balRes.body.data.balances));
-            const casualBal = balRes.body.data.balances.find((b) => b.leaveType === "CASUAL");
-            assert(casualBal);
-            assert.strictEqual(casualBal.allocated, 12);
-            assert.strictEqual(casualBal.used, 0); // Not approved yet
-            assert.strictEqual(casualBal.available, 12);
-            console.log("  ✓ 7b. Employee can view Leave Balance (Allocated = 12, Used = 0, Available = 12)");
-        }
-
         // ─── 3. APPROVAL & SELF-PROTECTION RULES ──────────────────────────────
         console.log("\n--- 3. APPROVAL & SELF-PROTECTION RULES ---");
 
@@ -432,8 +422,8 @@ const runTests = async () => {
                 headers: { Authorization: `Bearer ${hrToken}` },
                 body: {
                     leaveType: "ANNUAL",
-                    startDate: "2026-11-15",
-                    endDate: "2026-11-18",
+                    startDate: futureDate(35),
+                    endDate: futureDate(38),
                     reason: "HR Vacation",
                 },
             });
@@ -510,8 +500,8 @@ const runTests = async () => {
                 headers: { Authorization: `Bearer ${staffToken}` },
                 body: {
                     leaveType: "EMERGENCY",
-                    startDate: "2026-12-20",
-                    endDate: "2026-12-21",
+                    startDate: futureDate(24),
+                    endDate: futureDate(25),
                     reason: "Emergency repair",
                 },
             });
@@ -554,8 +544,8 @@ const runTests = async () => {
                 headers: { Authorization: `Bearer ${staffToken}` },
                 body: {
                     leaveType: "UNPAID",
-                    startDate: "2026-12-28",
-                    endDate: "2026-12-29",
+                    startDate: futureDate(28),
+                    endDate: futureDate(29),
                     reason: "Personal travel",
                 },
             });
@@ -705,7 +695,7 @@ const runTests = async () => {
             const applyRes = await request("/api/v1/hrms/leaves", {
                 method: "POST",
                 headers: { Authorization: `Bearer ${zeroPermsToken}` },
-                body: { leaveType: "CASUAL", startDate: "2026-12-01", endDate: "2026-12-02", reason: "Self-service test" },
+                body: { leaveType: "CASUAL", startDate: futureDate(40), endDate: futureDate(41), reason: "Self-service test" },
             });
             assert.strictEqual(applyRes.status, 201, `Expected 201 on POST /leaves for fresh employee, got ${applyRes.status}`);
             const freshLeaveId = applyRes.body.data.leave._id;
@@ -734,7 +724,7 @@ const runTests = async () => {
             const hrApplyRes = await request("/api/v1/hrms/leaves", {
                 method: "POST",
                 headers: { Authorization: `Bearer ${zeroHRToken}` },
-                body: { leaveType: "CASUAL", startDate: "2026-12-03", endDate: "2026-12-04", reason: "HR self apply" },
+                body: { leaveType: "CASUAL", startDate: futureDate(45), endDate: futureDate(46), reason: "HR self apply" },
             });
             assert.strictEqual(hrApplyRes.status, 201, "HR Manager can apply for own leave");
 
@@ -816,7 +806,7 @@ const runTests = async () => {
             const staffNewLeaveRes = await request("/api/v1/hrms/leaves", {
                 method: "POST",
                 headers: { Authorization: `Bearer ${staffToken}` },
-                body: { leaveType: "CASUAL", startDate: "2026-12-18", endDate: "2026-12-19", reason: "Approval grant verification" },
+                body: { leaveType: "CASUAL", startDate: futureDate(48), endDate: futureDate(49), reason: "Approval grant verification" },
             });
             assert.strictEqual(staffNewLeaveRes.status, 201);
             const staffPendingLeaveId = staffNewLeaveRes.body.data.leave._id;
@@ -869,7 +859,7 @@ const runTests = async () => {
             const appRes = await request("/api/v1/hrms/leaves", {
                 method: "POST",
                 headers: { Authorization: `Bearer ${manageToken}` },
-                body: { leaveType: "CASUAL", startDate: "2026-12-25", endDate: "2026-12-26", reason: "Manage apply" },
+                body: { leaveType: "CASUAL", startDate: futureDate(52), endDate: futureDate(53), reason: "Manage apply" },
             });
             assert.strictEqual(appRes.status, 201);
 
@@ -889,7 +879,7 @@ const runTests = async () => {
             const staffNewLeave = await request("/api/v1/hrms/leaves", {
                 method: "POST",
                 headers: { Authorization: `Bearer ${staffToken}` },
-                body: { leaveType: "SICK", startDate: "2026-12-28", endDate: "2026-12-29", reason: "Sick" },
+                body: { leaveType: "SICK", startDate: futureDate(55), endDate: futureDate(56), reason: "Sick" },
             });
             const staffLeaveId = staffNewLeave.body.data.leave._id;
 
@@ -1048,8 +1038,308 @@ const runTests = async () => {
             console.log("  ✓ 33. Admin can revoke leave.view_workforce and employee loses workforce leave access");
         }
 
+        // Test 34: Who's On Leave calendar rules (Approved only for everyone; Approved + Pending for Admin & workforce-permitted employees)
+        {
+            const peerApproved = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: hrEmployee._id,
+                leaveType: "ANNUAL",
+                startDate: new Date("2026-12-15T00:00:00.000Z"),
+                endDate: new Date("2026-12-15T23:59:59.999Z"),
+                totalDays: 1,
+                reason: "HR confidential reason",
+                status: "approved",
+                appliedBy: hrEmployee.userId || adminA._id,
+            });
+
+            const peerPending = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: hrEmployee._id,
+                leaveType: "SICK",
+                startDate: new Date("2026-12-16T00:00:00.000Z"),
+                endDate: new Date("2026-12-16T23:59:59.999Z"),
+                totalDays: 1,
+                reason: "HR pending secret",
+                status: "pending",
+                appliedBy: hrEmployee.userId || adminA._id,
+            });
+
+            const peerRejected = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: hrEmployee._id,
+                leaveType: "CASUAL",
+                startDate: new Date("2026-12-18T00:00:00.000Z"),
+                endDate: new Date("2026-12-18T23:59:59.999Z"),
+                totalDays: 1,
+                reason: "HR rejected leave",
+                status: "rejected",
+                rejectionReason: "Staff shortage",
+                appliedBy: hrEmployee.userId || adminA._id,
+            });
+
+            const ownApproved = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: staffEmployee._id,
+                leaveType: "ANNUAL",
+                startDate: new Date("2026-12-19T00:00:00.000Z"),
+                endDate: new Date("2026-12-19T23:59:59.999Z"),
+                totalDays: 1,
+                reason: "My own approved leave",
+                status: "approved",
+                appliedBy: staffUser._id,
+            });
+
+            const ownPending = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: staffEmployee._id,
+                leaveType: "CASUAL",
+                startDate: new Date("2026-12-17T00:00:00.000Z"),
+                endDate: new Date("2026-12-17T23:59:59.999Z"),
+                totalDays: 1,
+                reason: "My own pending leave",
+                status: "pending",
+                appliedBy: staffUser._id,
+            });
+
+            // Scenario A: Normal employee without workforce permission sees Approved leaves only
+            const normalStaffToken = generateToken({
+                id: staffUserId,
+                role: "employee",
+                hospitalId: hospitalA._id,
+                permissions: [],
+            });
+
+            const calRes = await request("/api/v1/hrms/leaves/calendar?limit=100", {
+                headers: { Authorization: `Bearer ${normalStaffToken}` },
+            });
+            assert.strictEqual(calRes.status, 200, `Expected 200 OK for calendar, got ${calRes.status}: ${JSON.stringify(calRes.body)}`);
+            assert.strictEqual(calRes.body.data.data, undefined, "Calendar response should not duplicate data.data");
+            assert.ok(calRes.body.data.pagination && typeof calRes.body.data.pagination === "object", "Calendar response should include pagination");
+            const calLeaves = calRes.body.data.leaves;
+            const ids = calLeaves.map((l) => String(l._id));
+
+            assert.ok(ids.includes(String(peerApproved._id)), "Calendar must include colleague approved leave");
+            assert.ok(ids.includes(String(ownApproved._id)), "Calendar must include employee own approved leave");
+            assert.ok(!ids.includes(String(peerPending._id)), "Calendar must NOT include colleague pending leave for normal employee");
+            assert.ok(!ids.includes(String(ownPending._id)), "Calendar must NOT include pending leave for normal employee");
+            assert.ok(!ids.includes(String(peerRejected._id)), "Calendar must NOT include rejected leave");
+
+            const returnedPeer = calLeaves.find((l) => String(l._id) === String(peerApproved._id));
+            assert.strictEqual(returnedPeer.reason, undefined, "Colleague private leave reason must be stripped");
+
+            const returnedOwn = calLeaves.find((l) => String(l._id) === String(ownApproved._id));
+            assert.strictEqual(returnedOwn.reason, "My own approved leave", "Own approved leave keeps full details");
+
+            const hospitalBLeaves = calLeaves.filter((l) => String(l.hospitalId) === String(hospitalB._id));
+            assert.strictEqual(hospitalBLeaves.length, 0);
+
+            // Scenario B: Admin & permitted employee see Approved + Pending leaves (and never rejected)
+            const grantCalPermRes = await request(`/api/v1/access-management/${staffUserId}`, {
+                method: "PATCH",
+                headers: { Authorization: `Bearer ${adminAToken}` },
+                body: {
+                    permissions: [PERMISSIONS.LEAVE_VIEW_WORKFORCE],
+                    modules: ["hrms"],
+                },
+            });
+            assert.strictEqual(grantCalPermRes.status, 200);
+
+            for (const token of [adminAToken, staffToken, hrToken]) {
+                const mgrCalRes = await request("/api/v1/hrms/leaves/calendar?limit=100", {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                assert.strictEqual(mgrCalRes.status, 200);
+                const mgrIds = mgrCalRes.body.data.leaves.map((l) => String(l._id));
+                assert.ok(mgrIds.includes(String(peerApproved._id)), "Admin/permitted calendar includes approved leaves");
+                assert.ok(mgrIds.includes(String(peerPending._id)), "Admin/permitted calendar includes colleague pending leaves");
+                assert.ok(mgrIds.includes(String(ownPending._id)), "Admin/permitted calendar includes own pending leaves");
+                assert.ok(!mgrIds.includes(String(peerRejected._id)), "Admin/permitted calendar must NOT include rejected leaves");
+            }
+
+            console.log("  ✓ 34. Who's On Leave enforces Approved-only for everyone and Approved+Pending for Admin/permitted users (never rejected)");
+        }
+
+        // Test 35: Who's On Leave visibility consistency for employees with only apply/approve permissions
+        {
+            const applyOnlyUser = await User.create({
+                name: `Apply Only ${testTimestamp}`,
+                email: `applyonly_${testTimestamp}@hospital.com`,
+                password: passwordHash,
+                role: "employee",
+                hospitalId: hospitalA._id,
+                status: "active",
+                modules: ["core", "hrms"],
+                permissions: [PERMISSIONS.LEAVE_APPLY],
+            });
+            const applyOnlyToken = generateToken({ id: applyOnlyUser._id.toString(), role: "employee", hospitalId: hospitalA._id });
+
+            const calRes = await request("/api/v1/hrms/leaves/calendar?limit=50", {
+                headers: { Authorization: `Bearer ${applyOnlyToken}` },
+            });
+            assert.strictEqual(calRes.status, 200, "Every authenticated hospital HRMS user can access Who's On Leave");
+            console.log("  ✓ 35. Who's On Leave accessible to any authenticated hospital HRMS user");
+        }
+
+        // Test 36: Calendar month/year & date-range filtering + invalid range rejection
+        {
+            const decLeave = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: hrEmployee._id,
+                leaveType: "ANNUAL",
+                startDate: new Date("2027-03-10T00:00:00.000Z"),
+                endDate: new Date("2027-03-12T23:59:59.999Z"),
+                totalDays: 3,
+                reason: "March leave",
+                status: "approved",
+                appliedBy: hrEmployee.userId || adminA._id,
+            });
+            const aprLeave = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: hrEmployee._id,
+                leaveType: "CASUAL",
+                startDate: new Date("2027-04-05T00:00:00.000Z"),
+                endDate: new Date("2027-04-05T23:59:59.999Z"),
+                totalDays: 1,
+                reason: "April leave",
+                status: "approved",
+                appliedBy: hrEmployee.userId || adminA._id,
+            });
+
+            const marRes = await request("/api/v1/hrms/leaves/calendar?month=3&year=2027", {
+                headers: { Authorization: `Bearer ${adminAToken}` },
+            });
+            assert.strictEqual(marRes.status, 200);
+            const marIds = marRes.body.data.leaves.map((l) => String(l._id));
+            assert.ok(marIds.includes(String(decLeave._id)), "March filter includes March leave");
+            assert.ok(!marIds.includes(String(aprLeave._id)), "March filter excludes April leave");
+
+            const badMonthRes = await request("/api/v1/hrms/leaves/calendar?month=13&year=2027", {
+                headers: { Authorization: `Bearer ${adminAToken}` },
+            });
+            assert.strictEqual(badMonthRes.status, 400);
+
+            const badRangeRes = await request("/api/v1/hrms/leaves/calendar?startDate=2027-04-10&endDate=2027-04-01", {
+                headers: { Authorization: `Bearer ${adminAToken}` },
+            });
+            assert.strictEqual(badRangeRes.status, 400);
+            console.log("  ✓ 36. Calendar month/year and date-range filtering enforces boundaries and validates params");
+        }
+
+        // Test 37: Server-authoritative leave-day calculation ignores spoofed client totalDays & stray halfDaySession
+        {
+            const spoofRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${staffToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: futureDate(60),
+                    endDate: futureDate(62),
+                    isHalfDay: false,
+                    halfDaySession: "SECOND_HALF",
+                    totalDays: 0.5, // Client spoof attempt on a 3-day full-day request
+                    reason: "Server calculation check",
+                },
+            });
+            assert.strictEqual(spoofRes.status, 201);
+            assert.strictEqual(spoofRes.body.data.leave.totalDays, 3, "Server must calculate 3 days, ignoring client totalDays");
+            assert.strictEqual(spoofRes.body.data.leave.halfDaySession, null, "halfDaySession must be null when isHalfDay=false");
+            console.log("  ✓ 37. Server-side leave-day calculation overrides tampered client totalDays");
+        }
+
+        // Test 38: Coworker data privacy strips email, userId, reason, and appliedBy on Who's On Leave
+        {
+            await request(`/api/v1/access-management/${staffUserId}`, {
+                method: "PATCH",
+                headers: { Authorization: `Bearer ${adminAToken}` },
+                body: { permissions: [], modules: ["hrms"] },
+            });
+
+            const privacyRes = await request("/api/v1/hrms/leaves/calendar?month=3&year=2027", {
+                headers: { Authorization: `Bearer ${staffToken}` },
+            });
+            assert.strictEqual(privacyRes.status, 200);
+            const peerItem = privacyRes.body.data.leaves.find(
+                (l) => String(l.employeeId?._id || l.employeeId) === String(hrEmployee._id)
+            );
+            assert.ok(peerItem, "Expected coworker approved leave in March 2027");
+            assert.strictEqual(peerItem.reason, undefined);
+            assert.strictEqual(peerItem.appliedBy, undefined);
+            assert.strictEqual(peerItem.employeeId.email, undefined, "Coworker email must be stripped on Who's On Leave");
+            assert.strictEqual(peerItem.employeeId.userId, undefined, "Coworker userId must be stripped on Who's On Leave");
+            assert.ok(peerItem.employeeId.firstName, "Safe display name fields remain");
+            console.log("  ✓ 38. Coworker email, userId, reason, and appliedBy are stripped on Who's On Leave");
+        }
+
+        // Test 39: Backend date validation, past start date rejection, and hospital timezone handling
+        {
+            // Past start date rejected
+            const pastRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${staffToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: futureDate(-2),
+                    endDate: futureDate(-1),
+                    reason: "Backdated leave attempt",
+                },
+            });
+            assert.strictEqual(pastRes.status, 400, "Past startDate must be rejected with 400");
+
+            // Impossible calendar date rejected (Feb 30)
+            const invalidDateRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${staffToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: "2027-02-30",
+                    endDate: "2027-02-30",
+                    reason: "Invalid calendar date",
+                },
+            });
+            assert.strictEqual(invalidDateRes.status, 400, "Impossible calendar date 2027-02-30 must return 400");
+
+            // Invalid halfDaySession rejected
+            const badSessionRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${staffToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: futureDate(70),
+                    endDate: futureDate(70),
+                    isHalfDay: true,
+                    halfDaySession: "NIGHT_SHIFT",
+                    reason: "Invalid session",
+                },
+            });
+            assert.strictEqual(badSessionRes.status, 400, "Invalid halfDaySession must return 400");
+
+            // Timestamp resolved in Asia/Kolkata hospital timezone (2030-06-15T20:30:00.000Z == 2030-06-16 02:00 IST)
+            const tzRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${staffToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: "2030-06-15T20:30:00.000Z",
+                    endDate: "2030-06-15T20:30:00.000Z",
+                    reason: "Hospital timezone date check",
+                },
+            });
+            assert.strictEqual(tzRes.status, 201);
+            assert.strictEqual(new Date(tzRes.body.data.leave.startDate).toISOString().split("T")[0], "2030-06-16");
+            console.log("  ✓ 39. Backend rejects past/impossible dates, bad sessions, and resolves hospital timezone");
+        }
+
+        // Test 40: Leave balance endpoint is completely removed
+        {
+            const removedRes = await request("/api/v1/hrms/leaves/balance", {
+                headers: { Authorization: `Bearer ${staffToken}` },
+            });
+            assert.strictEqual(removedRes.status, 400, "Removed /balance route falls through to /:id ObjectId validation (400)");
+            console.log("  ✓ 40. Leave balance route (/leaves/balance) is completely removed");
+        }
+
         console.log("\n=======================================================");
-        console.log("=== ALL 33 LEAVE MANAGEMENT TESTS PASSED 100% ===");
+        console.log("=== ALL 40 LEAVE MANAGEMENT TESTS PASSED 100% ===");
         console.log("=======================================================\n");
 
         if (server) server.close();

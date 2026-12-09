@@ -4,7 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import ReactTestRenderer from 'react-test-renderer';
-import MainDrawer from '../src/navigation/drawer';
+import MainDrawer, { getDrawerSectionsForRole } from '../src/navigation/drawer';
 import { navigationRef } from '../src/navigation/navigationRef';
 import { routes } from '../src/navigation/routes';
 import { store } from '../src/redux';
@@ -12,6 +12,7 @@ import { setAuthenticated, setUnauthenticated } from '../src/redux/reducer/auth'
 import { apiClient, API_ENDPOINTS } from '../src/services/api';
 import { getAuthToken, saveAuthToken } from '../src/services/storage';
 import { spacing } from '../src/theme';
+import { PERMISSIONS } from '../src/utils';
 import { __resetMockKeychain } from '../__mocks__/react-native-keychain';
 
 jest.mock(
@@ -48,6 +49,7 @@ describe('MainDrawer Navigation', () => {
           id: 'u-10',
           name: 'Dr. Asha Patel',
           email: 'asha@vardaan.org',
+          role: 'admin',
           hospitalName: 'Vardaan Care',
           positionName: 'Medical Officer',
         },
@@ -174,5 +176,65 @@ describe('MainDrawer Navigation', () => {
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();
     });
+  });
+
+  test('filters drawer sections by role, assigned modules, and permissions like web sidebar', () => {
+    const superAdminSections = getDrawerSectionsForRole('super_admin');
+    expect(superAdminSections.map(s => s.title)).toEqual([
+      'MAIN',
+      'HOSPITAL',
+      'ACCOUNT',
+    ]);
+    expect(superAdminSections[1].items.map(i => i.label)).toEqual([
+      'Hospitals',
+    ]);
+
+    const coreOnlyEmployeeSections = getDrawerSectionsForRole(
+      'employee',
+      [],
+      ['core'],
+    );
+    expect(coreOnlyEmployeeSections.map(s => s.title)).toEqual([
+      'MAIN',
+      'ACCOUNT',
+    ]);
+
+    const hrmsEmployeeSections = getDrawerSectionsForRole(
+      'employee',
+      [PERMISSIONS.EMPLOYEE_VIEW],
+      ['core', 'hrms'],
+    );
+    expect(hrmsEmployeeSections.map(s => s.title)).toEqual([
+      'MAIN',
+      'WORKFORCE',
+      'ACCOUNT',
+    ]);
+    expect(
+      hrmsEmployeeSections
+        .find(s => s.title === 'WORKFORCE')
+        ?.items.map(i => i.label),
+    ).toEqual([
+      'Employees',
+      'Attendance',
+      'Leave Management',
+      'Roster',
+    ]);
+
+    const restrictedEmployeeSections = getDrawerSectionsForRole(
+      'employee',
+      [PERMISSIONS.HOSPITAL_VIEW, PERMISSIONS.ACCESS_VIEW],
+      ['core'],
+    );
+    expect(restrictedEmployeeSections.map(s => s.title)).toEqual([
+      'MAIN',
+      'HOSPITAL',
+      'ACCESS',
+      'ACCOUNT',
+    ]);
+    expect(
+      restrictedEmployeeSections
+        .find(s => s.title === 'HOSPITAL')
+        ?.items.map(i => i.label),
+    ).toEqual(['Hospital']);
   });
 });

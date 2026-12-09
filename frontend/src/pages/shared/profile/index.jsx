@@ -18,7 +18,7 @@ import {
   PageHeader,
 } from '../../../components/common';
 import InitialsAvatar from '../../../components/InitialsAvatar';
-import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
+import { getAccessibleModules } from '../../../utils/permissions';
 import { EditProfileModal } from './modal';
 import { profileStyles as sx } from './style';
 
@@ -38,97 +38,6 @@ const formatJoinedDate = (dateStr) => {
   } catch {
     return '—';
   }
-};
-
-/**
- * Returns dynamic list of accessible modules based on user's actual permissions and modules
- */
-const getAccessibleModules = (role, userPermissions = [], userModules = []) => {
-  if (role === 'super_admin') {
-    return ['Dashboard', 'Hospitals'];
-  }
-
-  if (role === 'admin') {
-    return [
-      'Dashboard',
-      'Hospital',
-      'Structure',
-      'Positions',
-      'Employees',
-      'Attendance',
-      'Leave Management',
-      'Roster',
-      'Access Management',
-    ];
-  }
-
-  const modules = [];
-
-  if (Array.isArray(userModules) && userModules.includes('core')) {
-    modules.push('Dashboard');
-  }
-
-  if (hasPermission(PERMISSIONS.HOSPITAL_VIEW, role, userPermissions)) {
-    modules.push('Hospital');
-  }
-
-  if (hasPermission(PERMISSIONS.STRUCTURE_VIEW, role, userPermissions)) {
-    modules.push('Structure');
-  }
-
-  if (hasPermission(PERMISSIONS.POSITION_VIEW, role, userPermissions)) {
-    modules.push('Positions');
-  }
-
-  const effectiveModules = Array.isArray(userModules) ? userModules : [];
-  if (effectiveModules.includes('hrms')) {
-    if (hasPermission(PERMISSIONS.EMPLOYEE_VIEW, role, userPermissions)) {
-      modules.push('Employees');
-    }
-
-    const hasAttendance = [
-      PERMISSIONS.ATTENDANCE_VIEW_OWN,
-      PERMISSIONS.ATTENDANCE_VIEW,
-      PERMISSIONS.ATTENDANCE_MANAGE,
-    ].some((p) => hasPermission(p, role, userPermissions));
-
-    if (hasAttendance) {
-      modules.push('Attendance');
-    }
-
-    const hasLeave = [
-      PERMISSIONS.LEAVE_APPLY,
-      PERMISSIONS.LEAVE_VIEW_OWN,
-      PERMISSIONS.LEAVE_VIEW_WORKFORCE,
-      PERMISSIONS.LEAVE_VIEW,
-      PERMISSIONS.LEAVE_APPROVE,
-      PERMISSIONS.LEAVE_MANAGE,
-    ].some((p) => hasPermission(p, role, userPermissions));
-
-    if (hasLeave) {
-      modules.push('Leave Management');
-    }
-
-    const hasRoster = [
-      PERMISSIONS.ROSTER_VIEW_OWN,
-      PERMISSIONS.ROSTER_VIEW,
-      PERMISSIONS.ROSTER_MANAGE,
-    ].some((p) => hasPermission(p, role, userPermissions));
-
-    if (hasRoster) {
-      modules.push('Roster');
-    }
-  }
-
-  if (hasPermission(PERMISSIONS.ACCESS_VIEW, role, userPermissions)) {
-    modules.push('Access Management');
-  }
-
-  if (modules.length === 0) {
-    modules.push('Dashboard');
-  }
-
-  return Array.from(new Set(modules));
 };
 
 const Profile = () => {

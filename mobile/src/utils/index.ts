@@ -9,3 +9,12 @@ export {
   width,
   platform,
 } from './scale';
+export {
+  canAccessRule,
+  getAccessibleModules,
+  getRoleDisplayName,
+  hasPermission,
+  PERMISSIONS,
+  ROLE_PERMISSIONS,
+  type AccessRule,
+} from './permissions';

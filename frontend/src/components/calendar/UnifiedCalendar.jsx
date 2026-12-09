@@ -1,6 +1,6 @@
 import { Box, Button, ButtonBase, IconButton, Paper, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { ChevronLeftRounded, ChevronRightRounded, TodayRounded } from '@mui/icons-material';
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import MonthView from './MonthView';
 import WeekView from './WeekView';
 import DayView from './DayView';
@@ -11,6 +11,7 @@ import {
   getTodayString,
   toDateString,
 } from './calendar.utils';
+import { parseLocalDateStr } from '../../utils/dateUtils';
 
 /**
  * UnifiedCalendar Component
@@ -44,13 +45,22 @@ const UnifiedCalendar = ({
   const currentDate = internalDate;
   const selectedDateStr = controlledSelectedDate ? toDateString(controlledSelectedDate) : internalSelectedDateStr;
 
+  useEffect(() => {
+    if (controlledSelectedDate) {
+      const parsed = parseLocalDateStr(controlledSelectedDate);
+      if (parsed && !isNaN(parsed.getTime())) {
+        setInternalDate(parsed);
+      }
+    }
+  }, [controlledSelectedDate]);
+
   // Map events to date strings (YYYY-MM-DD)
   const eventsByDate = useMemo(() => {
     const map = {};
     if (!Array.isArray(events)) return map;
 
     events.forEach((item) => {
-      if (item.status === 'cancelled') return;
+      if (String(item.status || '').toLowerCase() === 'cancelled') return;
 
       const start = item.startDate ? new Date(item.startDate) : item.date ? new Date(item.date) : null;
       const end = item.endDate ? new Date(item.endDate) : start;

@@ -1048,8 +1048,75 @@ const runTests = async () => {
             console.log("  ✓ 33. Admin can revoke leave.view_workforce and employee loses workforce leave access");
         }
 
+        // Test 34: Normal employee can view Who's On Leave calendar (colleague approved leaves + own non-cancelled leaves) with privacy protection
+        {
+            const peerApproved = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: hrEmployee._id,
+                leaveType: "ANNUAL",
+                startDate: new Date("2026-12-15T00:00:00.000Z"),
+                endDate: new Date("2026-12-15T23:59:59.999Z"),
+                totalDays: 1,
+                reason: "HR confidential reason",
+                status: "approved",
+                appliedBy: hrEmployee.userId || adminA._id,
+            });
+
+            const peerPending = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: hrEmployee._id,
+                leaveType: "SICK",
+                startDate: new Date("2026-12-16T00:00:00.000Z"),
+                endDate: new Date("2026-12-16T23:59:59.999Z"),
+                totalDays: 1,
+                reason: "HR pending secret",
+                status: "pending",
+                appliedBy: hrEmployee.userId || adminA._id,
+            });
+
+            const ownPending = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: staffEmployee._id,
+                leaveType: "CASUAL",
+                startDate: new Date("2026-12-17T00:00:00.000Z"),
+                endDate: new Date("2026-12-17T23:59:59.999Z"),
+                totalDays: 1,
+                reason: "My own pending leave",
+                status: "pending",
+                appliedBy: staffUser._id,
+            });
+
+            const normalStaffToken = generateToken({
+                id: staffUserId,
+                role: "employee",
+                hospitalId: hospitalA._id,
+                permissions: [],
+            });
+
+            const calRes = await request("/api/v1/hrms/leaves/calendar?limit=100", {
+                headers: { Authorization: `Bearer ${normalStaffToken}` },
+            });
+            assert.strictEqual(calRes.status, 200, `Expected 200 OK for calendar, got ${calRes.status}: ${JSON.stringify(calRes.body)}`);
+            const calLeaves = calRes.body.data.leaves;
+            const ids = calLeaves.map((l) => String(l._id));
+
+            assert.ok(ids.includes(String(peerApproved._id)), "Calendar must include colleague approved leave");
+            assert.ok(!ids.includes(String(peerPending._id)), "Calendar must NOT include colleague pending leave");
+            assert.ok(ids.includes(String(ownPending._id)), "Calendar must include employee own pending leave");
+
+            const returnedPeer = calLeaves.find((l) => String(l._id) === String(peerApproved._id));
+            assert.strictEqual(returnedPeer.reason, undefined, "Colleague private leave reason must be stripped");
+
+            const returnedOwn = calLeaves.find((l) => String(l._id) === String(ownPending._id));
+            assert.strictEqual(returnedOwn.reason, "My own pending leave", "Own leave keeps full details");
+
+            const hospitalBLeaves = calLeaves.filter((l) => String(l.hospitalId) === String(hospitalB._id));
+            assert.strictEqual(hospitalBLeaves.length, 0);
+            console.log("  ✓ 34. Normal employee sees hospital approved leaves + own leaves on Who's On Leave calendar without leaking private reasons");
+        }
+
         console.log("\n=======================================================");
-        console.log("=== ALL 33 LEAVE MANAGEMENT TESTS PASSED 100% ===");
+        console.log("=== ALL 34 LEAVE MANAGEMENT TESTS PASSED 100% ===");
         console.log("=======================================================\n");
 
         if (server) server.close();

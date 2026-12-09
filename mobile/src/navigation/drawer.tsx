@@ -148,6 +148,7 @@ const DRAWER_MENU_ITEMS: readonly DrawerSectionItem[] = [
     label: 'Leave Management',
     section: 'WORKFORCE',
     icon: CalendarDays,
+    routeName: routes.main.leave,
     allowedRoles: ['admin', 'employee'],
     requiredModule: 'hrms',
     requiredAnyPermission: [

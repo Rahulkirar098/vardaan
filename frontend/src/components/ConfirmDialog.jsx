@@ -26,6 +26,7 @@ const ConfirmDialog = ({
   danger = false,
   destructive = false,
   confirmColor,
+  children,
 }) => {
   const effectiveMessage = message || description;
   const effectiveConfirmLabel = confirmLabel || confirmText;
@@ -94,6 +95,7 @@ const ConfirmDialog = ({
             {effectiveMessage}
           </Typography>
         )}
+        {children}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, pt: 1 }}>
         <AppButton

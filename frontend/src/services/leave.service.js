@@ -18,6 +18,14 @@ export const leaveService = {
   },
 
   /**
+   * Get leave calendar data for Who's On Leave view
+   */
+  getLeaveCalendar: async (params) => {
+    const response = await client.get('/v1/hrms/leaves/calendar', { params });
+    return response.data;
+  },
+
+  /**
    * Get all hospital leaves (for management)
    */
   getHospitalLeaves: async (params) => {

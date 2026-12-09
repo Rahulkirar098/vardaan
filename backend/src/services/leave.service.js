@@ -249,6 +249,97 @@ const getMyLeaves = async ({ user, query = {} }) => {
 };
 
 /**
+ * Get leave calendar data for Who's On Leave view.
+ * - Workforce managers/admins see all non-cancelled hospital leaves.
+ * - Regular employees see all approved hospital leaves (privacy-filtered) plus their own non-cancelled leaves.
+ */
+const getLeaveCalendar = async ({ user, query = {} }) => {
+    const hospitalId = user.hospitalId;
+    const canViewWorkforce =
+        user.role === "admin" ||
+        user.role === "super_admin" ||
+        hasPermission(user, PERMISSIONS.LEAVE_VIEW_WORKFORCE) ||
+        hasPermission(user, PERMISSIONS.LEAVE_VIEW) ||
+        hasPermission(user, PERMISSIONS.LEAVE_MANAGE);
+
+    const employeeRecord = await getEmployeeForUser(user.id || user._id, hospitalId);
+    const { page, limit, skip } = parsePagination(query, { defaultLimit: 100, maxLimit: 200 });
+
+    const filter = canViewWorkforce
+        ? {
+              hospitalId,
+              status: { $ne: LEAVE_STATUSES.CANCELLED },
+          }
+        : {
+              hospitalId,
+              $or: [
+                  { status: LEAVE_STATUSES.APPROVED },
+                  ...(employeeRecord
+                      ? [
+                            {
+                                employeeId: employeeRecord._id,
+                                status: { $ne: LEAVE_STATUSES.CANCELLED },
+                            },
+                        ]
+                      : []),
+              ],
+          };
+
+    const [rawLeaves, total] = await Promise.all([
+        Leave.find(filter)
+            .populate({
+                path: "employeeId",
+                select: "firstName lastName email employeeId positionId",
+                populate: { path: "positionId", select: "name" },
+            })
+            .populate("appliedBy", "name email role")
+            .sort({ startDate: 1, createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean(),
+        Leave.countDocuments(filter),
+    ]);
+
+    const leaves = canViewWorkforce
+        ? rawLeaves
+        : rawLeaves.map((leave) => {
+              const isOwn =
+                  (employeeRecord &&
+                      String(leave.employeeId?._id || leave.employeeId) ===
+                          String(employeeRecord._id)) ||
+                  String(leave.appliedBy?._id || leave.appliedBy) ===
+                      String(user.id || user._id);
+
+              if (isOwn) {
+                  return leave;
+              }
+
+              return {
+                  _id: leave._id,
+                  hospitalId: leave.hospitalId,
+                  employeeId: leave.employeeId,
+                  leaveType: leave.leaveType,
+                  startDate: leave.startDate,
+                  endDate: leave.endDate,
+                  totalDays: leave.totalDays,
+                  isHalfDay: leave.isHalfDay,
+                  halfDaySession: leave.halfDaySession,
+                  status: leave.status,
+                  createdAt: leave.createdAt,
+              };
+          });
+
+    const meta = buildPaginationMeta(total, page, limit);
+
+    return {
+        leaves,
+        data: leaves,
+        ...meta,
+        pagination: meta,
+    };
+};
+
+/**
  * Get hospital-wide leave requests (for Admins / Authorized HR)
  */
 const getHospitalLeaves = async ({ user, query = {} }) => {
@@ -593,6 +684,7 @@ const getLeaveBalance = async ({ user, employeeId: targetEmpId }) => {
 module.exports = {
     applyLeave,
     getMyLeaves,
+    getLeaveCalendar,
     getHospitalLeaves,
     getLeaveStats,
     getLeaveBalance,

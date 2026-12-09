@@ -71,7 +71,7 @@ export const attendanceStyles = {
   },
   tabsBarWrap: {
     borderBottom: `1px solid ${colors.border}`,
-    mb: 3,
+    mb: 2,
   },
   tabsSx: {
     '& .MuiTab-root': {
@@ -84,6 +84,27 @@ export const attendanceStyles = {
     },
     '& .MuiTabs-indicator': { backgroundColor: colors.primary, height: 3 },
   },
+  subTabsWrap: {
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 1,
+    mb: 3,
+  },
+  subTabBtn: (active) => ({
+    textTransform: 'none',
+    fontWeight: 600,
+    fontSize: '0.84rem',
+    borderRadius: '8px',
+    px: 2,
+    py: 0.75,
+    minWidth: 0,
+    backgroundColor: active ? colors.primary : colors.lightGrayBg,
+    color: active ? colors.primaryForeground : colors.secondaryText,
+    '&:hover': {
+      backgroundColor: active ? colors.primaryHover : colors.border,
+    },
+  }),
   sectionWrap: {
     mb: 4,
   },

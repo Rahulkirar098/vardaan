@@ -35,7 +35,15 @@ export const API_ENDPOINTS = {
       myRoster: '/hrms/rosters/my-roster',
     },
     leaves: {
+      base: '/hrms/leaves',
       my: '/hrms/leaves/my',
+      calendar: '/hrms/leaves/calendar',
+      stats: '/hrms/leaves/stats',
+      balance: '/hrms/leaves/balance',
+      byId: (id: string) => `/hrms/leaves/${id}`,
+      approve: (id: string) => `/hrms/leaves/${id}/approve`,
+      reject: (id: string) => `/hrms/leaves/${id}/reject`,
+      cancel: (id: string) => `/hrms/leaves/${id}/cancel`,
     },
   },
 } as const;

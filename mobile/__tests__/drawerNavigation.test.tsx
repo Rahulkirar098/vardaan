@@ -324,6 +324,33 @@ describe('MainDrawer Navigation', () => {
       });
 
       expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.me);
+
+      getSpy.mockClear();
+
+      await ReactTestRenderer.act(async () => {
+        navigationRef.navigate(routes.main.leave as never);
+        await flushPromises();
+      });
+
+      const firstLeaveCalls = [...getSpy.mock.calls];
+      expect(firstLeaveCalls.length).toBeGreaterThan(0);
+
+      getSpy.mockClear();
+
+      await ReactTestRenderer.act(async () => {
+        navigationRef.navigate(routes.main.overview as never);
+        await flushPromises();
+      });
+
+      getSpy.mockClear();
+
+      // Navigating back to already-mounted Leave screen must refetch from server
+      await ReactTestRenderer.act(async () => {
+        navigationRef.navigate(routes.main.leave as never);
+        await flushPromises();
+      });
+
+      expect(getSpy.mock.calls).toEqual(firstLeaveCalls);
     } finally {
       getSpy.mockRestore();
 

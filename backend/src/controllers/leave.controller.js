@@ -77,6 +77,27 @@ const getMyLeaves = async (req, res) => {
 };
 
 /**
+ * GET /api/v1/hrms/leaves/calendar
+ * Get calendar leaves for Who's On Leave view
+ */
+const getLeaveCalendar = async (req, res) => {
+    try {
+        const result = await leaveService.getLeaveCalendar({
+            user: req.user,
+            query: req.query,
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Leave calendar retrieved successfully",
+            data: result,
+        });
+    } catch (error) {
+        return handleServiceError(res, error, "Failed to retrieve leave calendar");
+    }
+};
+
+/**
  * GET /api/v1/hrms/leaves
  * List all hospital leave requests
  */
@@ -266,6 +287,7 @@ const getLeaveBalance = async (req, res) => {
 module.exports = {
     applyLeave,
     getMyLeaves,
+    getLeaveCalendar,
     getHospitalLeaves,
     getLeaveStats,
     getLeaveBalance,

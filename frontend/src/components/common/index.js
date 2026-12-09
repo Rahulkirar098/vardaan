@@ -8,3 +8,4 @@ export * from './KPICard';
 export * from './KPICardWithAction';
 export * from './MainContentLoader';
 export * from './AppSnackbar';
+export * from './TodayAttendanceCard';

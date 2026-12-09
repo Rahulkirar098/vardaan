@@ -14,6 +14,30 @@ export const API_ENDPOINTS = {
     changePassword: '/auth/change-password',
     profile: '/auth/profile',
   },
+  hrms: {
+    attendance: {
+      base: '/hrms/attendance',
+      checkIn: '/hrms/attendance/check-in',
+      checkOut: '/hrms/attendance/check-out',
+      today: '/hrms/attendance/today',
+      my: '/hrms/attendance/my',
+      stats: '/hrms/attendance/stats',
+      regularization: '/hrms/attendance/regularization',
+      myRegularizations: '/hrms/attendance/regularization/my',
+      cancelRegularization: (id: string) =>
+        `/hrms/attendance/regularization/${id}/cancel`,
+      approveRegularization: (id: string) =>
+        `/hrms/attendance/regularization/${id}/approve`,
+      rejectRegularization: (id: string) =>
+        `/hrms/attendance/regularization/${id}/reject`,
+    },
+    roster: {
+      myRoster: '/hrms/rosters/my-roster',
+    },
+    leaves: {
+      my: '/hrms/leaves/my',
+    },
+  },
 } as const;
 
 export const PUBLIC_AUTH_ENDPOINTS: readonly string[] = [

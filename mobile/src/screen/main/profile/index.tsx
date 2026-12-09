@@ -22,37 +22,9 @@ import {
   type AuthUserRole,
 } from '../../../services/api';
 import { colors } from '../../../theme';
+import { formatUtcDisplayDate, getAccessibleModules } from '../../../utils';
 import { EditProfileModal, type ProfileModalTab } from './modal';
 import styles from './styles';
-
-const MONTHS_SHORT = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-] as const;
-
-const formatJoinedDate = (dateStr?: string | null): string => {
-  if (!dateStr) {
-    return '—';
-  }
-  const date = new Date(dateStr);
-  if (Number.isNaN(date.getTime())) {
-    return '—';
-  }
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  const month = MONTHS_SHORT[date.getUTCMonth()];
-  const year = date.getUTCFullYear();
-  return `${day} ${month} ${year}`;
-};
 
 const formatRoleTitle = (role?: AuthUserRole): string => {
   switch (role) {
@@ -75,84 +47,6 @@ const formatEmployeeCode = (profile: User | null): string => {
     return profile.employeeId.trim().slice(-6).toUpperCase();
   }
   return '—';
-};
-
-const getAccessibleModules = (
-  role?: AuthUserRole,
-  userPermissions: string[] = [],
-  userModules: string[] = [],
-): string[] => {
-  if (role === 'super_admin') {
-    return ['Dashboard', 'Hospitals'];
-  }
-
-  if (role === 'admin') {
-    return [
-      'Dashboard',
-      'Hospital',
-      'Structure',
-      'Positions',
-      'Employees',
-      'Attendance',
-      'Leave Management',
-      'Roster',
-      'Access Management',
-    ];
-  }
-
-  const modules: string[] = [];
-  const effectiveModules = Array.isArray(userModules) ? userModules : [];
-  const permissions = Array.isArray(userPermissions) ? userPermissions : [];
-  const hasPerm = (perm: string) => permissions.includes(perm);
-
-  if (effectiveModules.includes('core')) {
-    modules.push('Dashboard');
-  }
-  if (hasPerm('hospital.view')) {
-    modules.push('Hospital');
-  }
-  if (hasPerm('structure.view')) {
-    modules.push('Structure');
-  }
-  if (hasPerm('position.view')) {
-    modules.push('Positions');
-  }
-  if (effectiveModules.includes('hrms')) {
-    if (hasPerm('employee.view')) {
-      modules.push('Employees');
-    }
-    if (
-      ['attendance.view_own', 'attendance.view', 'attendance.manage'].some(
-        hasPerm,
-      )
-    ) {
-      modules.push('Attendance');
-    }
-    if (
-      [
-        'leave.apply',
-        'leave.view_own',
-        'leave.view_workforce',
-        'leave.view',
-        'leave.approve',
-        'leave.manage',
-      ].some(hasPerm)
-    ) {
-      modules.push('Leave Management');
-    }
-    if (['roster.view_own', 'roster.view', 'roster.manage'].some(hasPerm)) {
-      modules.push('Roster');
-    }
-  }
-  if (hasPerm('access.view')) {
-    modules.push('Access Management');
-  }
-
-  if (modules.length === 0) {
-    modules.push('Dashboard');
-  }
-
-  return Array.from(new Set(modules));
 };
 
 function ProfileScreen() {
@@ -402,7 +296,7 @@ function ProfileScreen() {
                 variant="bodySmall"
                 weight="bold"
               >
-                {formatJoinedDate(profile?.dateOfJoining)}
+                {formatUtcDisplayDate(profile?.dateOfJoining)}
               </AppText>
             </View>
           </View>

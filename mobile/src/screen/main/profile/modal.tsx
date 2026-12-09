@@ -131,9 +131,10 @@ export function EditProfileModal({
 
       onProfileUpdated(updatedFields);
 
-      const successMessage =
-        response.message || 'Profile details updated successfully.';
-      showToast({ type: 'success', message: successMessage });
+      const successMessage = response.message?.trim();
+      if (successMessage) {
+        showToast({ type: 'success', message: successMessage });
+      }
       onClose();
     } catch (error) {
       const normalized = normalizeApiError(error);
@@ -157,10 +158,11 @@ export function EditProfileModal({
         newPassword: values.newPassword,
       });
 
-      const successMessage =
-        response.message || 'Password changed successfully.';
+      const successMessage = response.message?.trim();
       helpers.resetForm();
-      showToast({ type: 'success', message: successMessage });
+      if (successMessage) {
+        showToast({ type: 'success', message: successMessage });
+      }
       onClose();
     } catch (error) {
       const normalized = normalizeApiError(error);

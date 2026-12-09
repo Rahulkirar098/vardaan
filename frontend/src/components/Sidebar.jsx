@@ -111,7 +111,6 @@ const NavItem = ({ item, currentPath, onClick }) => {
         borderRadius: '10px',
         backgroundColor: active ? '#E0F2FE' : 'transparent',
         color: active ? '#252525' : '#6B7280',
-        borderLeft: active ? '3px solid #0284C7' : '3px solid transparent',
         transition: 'all 120ms ease',
         '&:hover': {
           backgroundColor: active ? '#E0F2FE' : '#F3F4F6',

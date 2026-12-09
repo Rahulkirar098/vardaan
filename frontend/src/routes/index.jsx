@@ -17,7 +17,7 @@ import HospitalDetails from '../pages/super-admin/SuperAdminHospitalDetails';
 import PositionsPage from '../pages/admin/PositionsPage';
 import AccessManagementPage from '../pages/admin/AccessManagementPage';
 import LeaveManagementPage from '../pages/admin/LeaveManagementPage';
-import AttendancePage from '../pages/admin/AttendancePage';
+import AttendancePage from '../pages/admin/attendance';
 import RosterManagementPage from '../pages/admin/RosterManagementPage';
 import NotFoundPage from '../pages/shared/NotFoundPage';
 import { hasPermission, PERMISSIONS } from '../utils/permissions';

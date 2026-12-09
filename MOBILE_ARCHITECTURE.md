@@ -62,7 +62,8 @@ mobile/
 ├── __tests__/                    # Jest unit & component tests (*.test.ts / *.test.tsx)
 └── src/
     ├── components/
-    │   └── common/               # 43 reusable App* UI primitives + barrel index.ts
+    │   ├── common/               # Reusable App* UI primitives (incl. AppCalendar) + barrel index.ts
+    │   └── features/             # Shared cross-screen domain cards (attendance/, roster/, leave/, shared/)
     ├── layout/                   # Shared screen layouts (e.g. AuthLayout) + barrel index.ts
     ├── navigation/               # NavigationContainer, stack, drawer, config, routes, guards, navigationRef
     ├── redux/                    # Store, redux-persist, rootReducer, typed hooks, slices, types
@@ -72,15 +73,19 @@ mobile/
     │   │   ├── login/
     │   │   └── forgotPassword/
     │   └── main/
-    │       ├── overview/
-    │       └── profile/
+    │       ├── attendance/           # index.tsx, styles.ts, modal.tsx, components/ (role/permission-gated tabs)
+    │       ├── overview/             # index.tsx, styles.ts, components/ (WelcomeCard, RosterDutyCard, etc.)
+    │       └── profile/              # index.tsx, styles.ts, modal.tsx
     ├── services/
     │   ├── api/                  # Shared Axios provider + feature API service modules
     │   │   ├── provider/         # axios instance, apiConfig, endpoints, interceptors, errors, base types
-    │   │   └── auth/             # Auth API service & backend contract types
+    │   │   ├── auth/             # Auth API service & backend contract types
+    │   │   ├── attendance/       # HRMS attendance & regularization service & types
+    │   │   ├── roster/           # HRMS roster duty service & types (my-roster)
+    │   │   └── leave/            # HRMS leave service & types (my leaves)
     │   └── storage/              # Keychain-backed auth token storage (authTokenStorage.ts)
     ├── theme/                    # Design tokens (colors, typography, spacing, radius, shadows, animations, icons)
-    └── utils/                    # Responsive scaling helpers (scale.ts) & barrel index.ts
+    └── utils/                    # Responsive scaling (scale.ts), date helpers (date.ts), access/permissions (permissions.ts), barrel index.ts
 ```
 
 ---
@@ -93,7 +98,7 @@ mobile/
 | --- | --- | --- |
 | **Common Components** (`src/components/common/App*/`) | `index.tsx`, `styles.ts`, `types.ts` | Always export component & public types from `src/components/common/index.ts`. |
 | **Layouts** (`src/layout/<LayoutName>/`) | `index.tsx`, `styles.ts`, `types.ts` | Export from `src/layout/index.ts`. |
-| **Screens** (`src/screen/<group>/<name>/`) | `index.tsx`, `styles.ts`, optional `modal.tsx` | **Do NOT create a `types.ts` file inside screen folders.** If a screen uses one or more modals, keep **all** modal components and modal logic for that screen inside a single `modal.tsx` file (do not create multiple modal files per screen). |
+| **Screens** (`src/screen/<group>/<name>/`) | `index.tsx`, `styles.ts`, optional `modal.tsx` & `components/` | **Do NOT create a `types.ts` file inside screen folders.** Split complex multi-section screens into co-located sub-components inside `components/` (with `index.ts`). If a screen uses modals, keep **all** modal components and logic inside a single `modal.tsx` file. |
 | **API Feature Modules** (`src/services/api/<feature>/`) | `<feature>.service.ts`, `<feature>.types.ts`, `index.ts` | Re-export from `src/services/api/index.ts`. |
 | **Redux Feature Slices** (`src/redux/reducer/<feature>/`) | `<feature>Slice.ts`, `index.ts` | Re-export reducer in `src/redux/reducer/index.ts` and register in `rootReducer.ts`. |
 
@@ -153,7 +158,7 @@ Exported from `src/theme/index.ts`:
 Always compose screens using these 43 primitives (exported via `src/components/common/index.ts`):
 - **Foundation:** `AppText`, `AppIcon`, `AppButton`, `AppIconButton`, `AppContainer`, `AppCard`, `AppHeader`, `AppDivider`
 - **Form Inputs & Pickers:** `AppInput`, `AppPhoneInput`, `AppOtpInput`, `AppSearchInput`, `AppSelect`, `AppDatePicker`, `AppDateRangePicker`, `AppFilePicker`, `AppImagePicker`, `AppCheckbox`, `AppRadio`, `AppRadioGroup`, `AppSwitch`
-- **Data Display:** `AppAvatar`, `AppBadge`, `AppChip`, `AppListItem`, `AppDataTable`, `AppAccordion`, `AppTabs`, `AppStatCard`, `AppTimeline`, `AppPagination`, `AppStepper`
+- **Data Display:** `AppAvatar`, `AppBadge`, `AppCalendar`, `AppChip`, `AppListItem`, `AppDataTable`, `AppAccordion`, `AppTabs`, `AppStatCard`, `AppTimeline`, `AppPagination`, `AppStepper`
 - **Feedback & Overlays:** `AppAlert`, `AppLoader`, `AppSkeleton`, `AppEmptyState`, `AppErrorState`, `AppProgress`, `AppToast` (`AppToastProvider`, `useToast`), `AppModal`, `AppBottomSheet`, `AppActionSheet`, `AppMenu`, `AppTooltip`
 
 ### 6.2 Layouts (`src/layout/`)
@@ -188,10 +193,10 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 ## 8. Navigation & Route Guards (`src/navigation/`)
 
 - **`routes.ts`:** Single source of truth for route keys (`routes.authentication.*`, `routes.main.*`), `RootStackParamList` / `RootRouteName`, and `MainDrawerParamList` / `MainDrawerRouteName`. Never hardcode route name strings in screens.
-- **`navigationConfig.ts`:** Typed route arrays (`startupNavigation`, `authNavigation`, `drawerNavigation`) built from `routes` and screen barrel exports (`src/screen/auth`, `src/screen/main`).
+- **`navigationConfig.ts`:** Route-only configuration (`startupNavigation`, `authNavigation`, `drawerNavigation`) built from `routes` and screen barrel exports (`src/screen/auth`, `src/screen/main`). Keep drawer section definitions and filtering logic in `drawer.tsx`, not in `navigationConfig.ts`.
 - **`guards.tsx`:** Exports `selectCanAccessMainRoutes(state)` which returns `state.auth.status === 'authenticated'`.
-- **`drawer.tsx`:** Defines `MainDrawer` using `createDrawerNavigator<MainDrawerParamList>()` with `initialRouteName={routes.main.overview}`, left-side drawer (`drawerPosition: 'left'`, `drawerType: 'front'`), responsive width via `useWindowDimensions()` (`76%` portrait / `42%` landscape, clamped `240`–`320`), rounded outer right corners, and shared `AppHeader` (`edges={['top', 'left', 'right']}`) with left-side hamburger `AppIconButton` (`leftElement`, `testID="drawer-hamburger-button"`).
-  - `MainDrawerContent` applies `SafeAreaInsetsContext` padding (`insets.top`, `insets.bottom`, `insets.left`), renders a top brand header (`AppAvatar` + `hospitalName` + `VARDAAN`), a scrollable grouped section list (`DRAWER_UI_SECTIONS`: `MAIN`, `HOSPITAL`, `WORKFORCE`, `ACCESS`, `ACCOUNT`, where `Dashboard` navigates to `routes.main.overview`, `My Profile` navigates to `routes.main.profile`, and remaining items are UI-only preview rows matching the web sidebar), and a fixed bottom `UserCard` (`AppAvatar`, name, position/role, and `drawer-logout-item` calling `logout()`, `clearAuthToken()`, and `dispatch(setUnauthenticated())`).
+- **`drawer.tsx`:** Defines `MainDrawer`, drawer section/menu definitions (`SECTION_ORDER`, `DRAWER_MENU_ITEMS`, `SUPER_ADMIN_DRAWER_ITEMS`), and `getDrawerSectionsForRole` (filtering via `canAccessRule` from `src/utils/permissions.ts`), using `createDrawerNavigator<MainDrawerParamList>()` with `initialRouteName={routes.main.overview}`, left-side drawer (`drawerPosition: 'left'`, `drawerType: 'front'`), responsive width via `useWindowDimensions()` (`76%` portrait / `42%` landscape, clamped `240`–`320`), rounded outer right corners, and shared `AppHeader` (`edges={['top', 'left', 'right']}`) with left-side hamburger `AppIconButton` (`leftElement`, `testID="drawer-hamburger-button"`).
+  - `MainDrawerContent` applies `SafeAreaInsetsContext` padding (`insets.top`, `insets.bottom`, `insets.left`), renders a top brand header (`AppAvatar` + `hospitalName` / `Super Admin` / `Hospital Workspace` + `VARDAAN`), a scrollable grouped section list computed via `getDrawerSectionsForRole(user?.role, user?.permissions, user?.modules)` (`MAIN`, `HOSPITAL`, `WORKFORCE`, `ACCESS`, `ACCOUNT`, where `Dashboard` navigates to `routes.main.overview`, `My Profile` navigates to `routes.main.profile`, and remaining items are UI-only preview rows matching the web sidebar), and a fixed bottom `UserCard` (`AppAvatar`, name, position/role, and `drawer-logout-item` calling `logout()`, `clearAuthToken()`, and `dispatch(setUnauthenticated())`).
 - **`stack.tsx`:** Uses `createNativeStackNavigator<RootStackParamList>()` with `screenOptions={{ headerShown: false }}`, tracking `hasCompletedStartup` so startup (`SplashScreen`) completes once and auth/main transitions reset cleanly via `resetNavigation`.
   - Authenticated state registers `MainDrawer` at `routes.main.root` (landing on `OverviewScreen`); unauthenticated/loading state registers `authNavigation` (`LoginScreen`, `ForgotPasswordScreen`) alongside `startupNavigation` until startup finishes.
 - **`navigationRef.ts`:** Exports `navigationRef`, `isNavigationReady()`, `navigate(routeName)`, and `resetNavigation(routeName)`. Both `navigate` and `resetNavigation` check `navigationRef.isReady()` and confirm the route is currently registered in root state before navigating.
@@ -221,7 +226,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
   - `__DEV__` defaults: `http://10.0.2.2:3000/api/v1` (Android emulator) and `http://localhost:3000/api/v1` (iOS simulator).
   - Non-dev builds use `PRODUCTION_API_BASE_URL_PLACEHOLDER` unless overridden via `setApiBaseUrl(...)`.
   - Default request timeout: `15_000` ms (`DEFAULT_API_TIMEOUT_MS`).
-- **`endpoints.ts`:** Centralized path constants relative to `/api/v1` (`API_ENDPOINTS.auth.*`) and `PUBLIC_AUTH_ENDPOINTS`. Always add new endpoints here rather than inline strings inside services.
+- **`endpoints.ts`:** Centralized path constants relative to `/api/v1` (`API_ENDPOINTS.auth.*`, `API_ENDPOINTS.hrms.*`) and `PUBLIC_AUTH_ENDPOINTS`. Always add new endpoints here rather than inline strings inside services.
 - **`axios.ts`:** Exports the single shared `apiClient` instance with interceptors registered. **Do not create additional Axios instances or use raw `fetch`.**
 - **`apiInterceptor.ts`:**
   - Uses `configureApiAuthHandlers({ getAccessToken, onUnauthorized })` so the HTTP provider remains decoupled from Redux, navigation, and Keychain.
@@ -231,9 +236,9 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 - **`api.types.ts`:** Shared response contracts matching the backend `{ success, message, data }` envelope (`ApiResponse`, `ApiSuccessResponse`, `ApiMessageResponse`, `ApiPaginatedResponse`, `ApiPaginationMeta`).
 
 ### 10.2 Feature Services (`src/services/api/<feature>/`)
-Example (`src/services/api/auth/`):
-- `auth.types.ts` defines exact request/response DTOs matching backend controllers.
-- `auth.service.ts` calls `apiClient` with `API_ENDPOINTS.auth.*`, returns `response.data`, and catches errors with `throw normalizeApiError(error);`.
+Examples (`auth/`, `attendance/`, `roster/`, `leave/`):
+- `<feature>.types.ts` defines exact request/response DTOs matching backend controllers.
+- `<feature>.service.ts` calls `apiClient` with `API_ENDPOINTS.*`, returns `response.data`, and catches errors with `throw normalizeApiError(error);`.
 - Services stay pure transport functions — token storage, Redux dispatch, toast display, and navigation happen in the caller/state layer.
 
 ---

@@ -36,15 +36,21 @@ import {
 } from '../components/common';
 import { useAppDispatch, useAppSelector } from '../redux';
 import { setUnauthenticated } from '../redux/reducer/auth';
-import { logout } from '../services/api';
+import { logout, type AuthUserRole } from '../services/api';
 import { clearAuthToken } from '../services/storage';
 import { colors, radius, sizing, spacing } from '../theme';
-import { clamp } from '../utils/scale';
 import {
-  drawerNavigation,
-  type DrawerRouteConfig,
-} from './navigationConfig';
-import { routes, type MainDrawerParamList, type MainDrawerRouteName } from './routes';
+  canAccessRule,
+  clamp,
+  getRoleDisplayName,
+  PERMISSIONS,
+} from '../utils';
+import { drawerNavigation, type DrawerRouteConfig } from './navigationConfig';
+import {
+  routes,
+  type MainDrawerParamList,
+  type MainDrawerRouteName,
+} from './routes';
 
 const Drawer = createDrawerNavigator<MainDrawerParamList>();
 
@@ -54,83 +60,207 @@ const DRAWER_MAX_WIDTH = 320;
 const DRAWER_PORTRAIT_RATIO = 0.76;
 const DRAWER_LANDSCAPE_RATIO = 0.42;
 
-const ACTIVE_ROW_BG = '#E0F2FE';
-const ACTIVE_ACCENT = '#0284C7';
-const SECTION_LABEL_COLOR = '#94A3B8';
-const USER_CARD_BG = '#FAFAFA';
-const DIVIDER_SUBTLE = '#F1F5F9';
+export const SECTION_ORDER = [
+  'MAIN',
+  'HOSPITAL',
+  'WORKFORCE',
+  'ACCESS',
+  'ACCOUNT',
+] as const;
 
-interface DrawerUiItem {
+export type DrawerSectionTitle = (typeof SECTION_ORDER)[number];
+
+export interface DrawerSectionItem {
   key: string;
   label: string;
+  section: DrawerSectionTitle;
   icon: LucideIcon;
+  allowedRoles: readonly AuthUserRole[];
   routeName?: MainDrawerRouteName;
+  requiredModule?: string;
+  requiredPermission?: string;
+  requiredAnyPermission?: readonly string[];
 }
 
-interface DrawerUiSection {
-  title: string;
-  items: readonly DrawerUiItem[];
+export interface DrawerSection {
+  title: DrawerSectionTitle;
+  items: readonly DrawerSectionItem[];
 }
 
-const DRAWER_UI_SECTIONS: readonly DrawerUiSection[] = [
+const DRAWER_MENU_ITEMS: readonly DrawerSectionItem[] = [
   {
-    title: 'MAIN',
-    items: [
-      {
-        key: routes.main.overview,
-        label: 'Dashboard',
-        icon: LayoutGrid,
-        routeName: routes.main.overview,
-      },
+    key: routes.main.overview,
+    label: 'Dashboard',
+    section: 'MAIN',
+    icon: LayoutGrid,
+    routeName: routes.main.overview,
+    allowedRoles: ['admin', 'employee'],
+  },
+  {
+    key: 'hospital',
+    label: 'Hospital',
+    section: 'HOSPITAL',
+    icon: Building,
+    allowedRoles: ['admin', 'employee'],
+    requiredPermission: PERMISSIONS.HOSPITAL_VIEW,
+  },
+  {
+    key: 'structure',
+    label: 'Hospital Structure',
+    section: 'HOSPITAL',
+    icon: Layers,
+    allowedRoles: ['admin', 'employee'],
+    requiredPermission: PERMISSIONS.STRUCTURE_VIEW,
+  },
+  {
+    key: 'positions',
+    label: 'Positions',
+    section: 'HOSPITAL',
+    icon: Briefcase,
+    allowedRoles: ['admin', 'employee'],
+    requiredPermission: PERMISSIONS.POSITION_VIEW,
+  },
+  {
+    key: 'employees',
+    label: 'Employees',
+    section: 'WORKFORCE',
+    icon: Users,
+    allowedRoles: ['admin', 'employee'],
+    requiredModule: 'hrms',
+    requiredPermission: PERMISSIONS.EMPLOYEE_VIEW,
+  },
+  {
+    key: routes.main.attendance,
+    label: 'Attendance',
+    section: 'WORKFORCE',
+    icon: Clock,
+    routeName: routes.main.attendance,
+    allowedRoles: ['admin', 'employee'],
+    requiredModule: 'hrms',
+    requiredAnyPermission: [
+      PERMISSIONS.ATTENDANCE_VIEW_OWN,
+      PERMISSIONS.ATTENDANCE_VIEW,
+      PERMISSIONS.ATTENDANCE_MANAGE,
     ],
   },
   {
-    title: 'HOSPITAL',
-    items: [
-      { key: 'hospital', label: 'Hospital', icon: Building },
-      { key: 'structure', label: 'Hospital Structure', icon: Layers },
-      { key: 'positions', label: 'Positions', icon: Briefcase },
+    key: 'leaves',
+    label: 'Leave Management',
+    section: 'WORKFORCE',
+    icon: CalendarDays,
+    allowedRoles: ['admin', 'employee'],
+    requiredModule: 'hrms',
+    requiredAnyPermission: [
+      PERMISSIONS.LEAVE_APPLY,
+      PERMISSIONS.LEAVE_VIEW_OWN,
+      PERMISSIONS.LEAVE_VIEW_WORKFORCE,
+      PERMISSIONS.LEAVE_VIEW,
+      PERMISSIONS.LEAVE_APPROVE,
+      PERMISSIONS.LEAVE_MANAGE,
     ],
   },
   {
-    title: 'WORKFORCE',
-    items: [
-      { key: 'employees', label: 'Employees', icon: Users },
-      { key: 'attendance', label: 'Attendance', icon: Clock },
-      { key: 'leaves', label: 'Leave Management', icon: CalendarDays },
-      { key: 'roster', label: 'Roster', icon: CalendarRange },
+    key: 'roster',
+    label: 'Roster',
+    section: 'WORKFORCE',
+    icon: CalendarRange,
+    allowedRoles: ['admin', 'employee'],
+    requiredModule: 'hrms',
+    requiredAnyPermission: [
+      PERMISSIONS.ROSTER_VIEW_OWN,
+      PERMISSIONS.ROSTER_VIEW,
+      PERMISSIONS.ROSTER_MANAGE,
     ],
   },
   {
-    title: 'ACCESS',
-    items: [
-      { key: 'access-management', label: 'Access Management', icon: KeyRound },
-    ],
+    key: 'access-management',
+    label: 'Access Management',
+    section: 'ACCESS',
+    icon: KeyRound,
+    allowedRoles: ['admin', 'employee'],
+    requiredPermission: PERMISSIONS.ACCESS_VIEW,
   },
   {
-    title: 'ACCOUNT',
-    items: [
-      {
-        key: routes.main.profile,
-        label: 'My Profile',
-        icon: CircleUserRound,
-        routeName: routes.main.profile,
-      },
-    ],
+    key: routes.main.profile,
+    label: 'My Profile',
+    section: 'ACCOUNT',
+    icon: CircleUserRound,
+    routeName: routes.main.profile,
+    allowedRoles: ['admin', 'super_admin', 'employee'],
   },
 ];
 
-const getRoleLabel = (role?: string): string => {
-  switch (role) {
-    case 'super_admin':
-      return 'Super Administrator';
-    case 'admin':
-      return 'Administrator';
-    case 'employee':
-      return 'Employee';
-    default:
-      return 'User';
+const SUPER_ADMIN_DRAWER_ITEMS: readonly DrawerSectionItem[] = [
+  {
+    key: routes.main.overview,
+    label: 'Dashboard',
+    section: 'MAIN',
+    icon: LayoutGrid,
+    routeName: routes.main.overview,
+    allowedRoles: ['super_admin'],
+  },
+  {
+    key: 'super-admin-hospitals',
+    label: 'Hospitals',
+    section: 'HOSPITAL',
+    icon: Building,
+    allowedRoles: ['super_admin'],
+  },
+  {
+    key: routes.main.profile,
+    label: 'My Profile',
+    section: 'ACCOUNT',
+    icon: CircleUserRound,
+    routeName: routes.main.profile,
+    allowedRoles: ['super_admin'],
+  },
+];
+
+const groupItemsIntoSections = (
+  items: readonly DrawerSectionItem[],
+): DrawerSection[] => {
+  const grouped = new Map<DrawerSectionTitle, DrawerSectionItem[]>();
+
+  items.forEach(item => {
+    const existing = grouped.get(item.section);
+    if (existing) {
+      existing.push(item);
+    } else {
+      grouped.set(item.section, [item]);
+    }
+  });
+
+  const sections: DrawerSection[] = [];
+  SECTION_ORDER.forEach(sectionTitle => {
+    const sectionItems = grouped.get(sectionTitle);
+    if (sectionItems && sectionItems.length > 0) {
+      sections.push({ title: sectionTitle, items: sectionItems });
+    }
+  });
+
+  return sections;
+};
+
+/**
+ * Filters and groups drawer menu config by user role, assigned modules, and permissions.
+ */
+export const getDrawerSectionsForRole = (
+  role?: AuthUserRole,
+  userPermissions?: readonly string[],
+  userModules?: readonly string[],
+): DrawerSection[] => {
+  if (role === 'super_admin') {
+    return groupItemsIntoSections(SUPER_ADMIN_DRAWER_ITEMS);
   }
+
+  if (role === 'admin' || role === 'employee') {
+    const items = DRAWER_MENU_ITEMS.filter(item =>
+      canAccessRule(item, role, userPermissions, userModules),
+    );
+    return groupItemsIntoSections(items);
+  }
+
+  return [];
 };
 
 const renderDrawerHeader = ({
@@ -165,12 +295,24 @@ function MainDrawerContent({
   const [selectedUiKey, setSelectedUiKey] = React.useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
 
+  const sections = React.useMemo(
+    () =>
+      getDrawerSectionsForRole(
+        user?.role,
+        user?.permissions,
+        user?.modules,
+      ),
+    [user?.role, user?.permissions, user?.modules],
+  );
+
   const activeRouteName = state.routes[state.index]?.name;
   const activeKey = selectedUiKey ?? activeRouteName ?? routes.main.overview;
-  const hospitalTitle = user?.hospitalName?.trim() || 'Hospital Workspace';
+  const hospitalTitle =
+    user?.hospitalName?.trim() ||
+    (user?.role === 'super_admin' ? 'Super Admin' : 'Hospital Workspace');
   const displayName = user?.name?.trim() || 'User';
   const userSubtitle =
-    user?.positionName?.trim() || getRoleLabel(user?.role);
+    user?.positionName?.trim() || getRoleDisplayName(user?.role);
 
   const handleLogout = async () => {
     if (isLoggingOut) {
@@ -231,7 +373,7 @@ function MainDrawerContent({
         contentContainerStyle={styles.drawerScrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {DRAWER_UI_SECTIONS.map((section, sectionIndex) => (
+        {sections.map((section, sectionIndex) => (
           <View key={section.title} style={styles.sectionBlock}>
             <AppText
               style={[
@@ -274,7 +416,7 @@ function MainDrawerContent({
                   testID={`drawer-item-${item.key}`}
                 >
                   <AppIcon
-                    color={isSelected ? ACTIVE_ACCENT : colors.textSecondary}
+                    color={isSelected ? colors.primary : colors.textSecondary}
                     icon={item.icon}
                     size="md"
                   />
@@ -418,7 +560,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
     paddingBottom: spacing.xs,
-    color: SECTION_LABEL_COLOR,
+    color: colors.textDisabled,
     letterSpacing: 1,
   },
   firstSectionTitle: {
@@ -433,12 +575,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     marginBottom: spacing.xs,
     borderRadius: radius.md,
-    borderLeftWidth: 3,
-    borderLeftColor: 'transparent',
   },
   menuRowActive: {
-    backgroundColor: ACTIVE_ROW_BG,
-    borderLeftColor: ACTIVE_ACCENT,
+    backgroundColor: colors.primaryLight,
   },
   menuRowPressed: {
     backgroundColor: colors.background,
@@ -451,7 +590,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     borderTopWidth: 1,
-    borderTopColor: DIVIDER_SUBTLE,
+    borderTopColor: colors.primaryLight,
   },
   userCard: {
     flexDirection: 'row',
@@ -461,7 +600,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: USER_CARD_BG,
+    backgroundColor: colors.background,
   },
   userMeta: {
     flex: 1,

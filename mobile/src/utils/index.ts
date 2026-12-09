@@ -9,3 +9,25 @@ export {
   width,
   platform,
 } from './scale';
+export {
+  canAccessRule,
+  getAccessibleModules,
+  getRoleDisplayName,
+  hasPermission,
+  PERMISSIONS,
+  ROLE_PERMISSIONS,
+  type AccessRule,
+} from './permissions';
+export {
+  formatDateTimeDisplay,
+  formatDisplayDate,
+  formatHoursMinutes,
+  formatTime12h,
+  formatTimerHms,
+  formatUtcDisplayDate,
+  formatUtcShortDate,
+  getLocalDateKey,
+  MONTHS_LONG,
+  MONTHS_SHORT,
+  pad2,
+} from './date';

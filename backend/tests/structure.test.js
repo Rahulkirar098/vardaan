@@ -696,6 +696,29 @@ const runTests = async () => {
             const body = await res.json();
             assert.strictEqual(body.success, false);
         });
+
+        // TEST 22: Normal employee with default permissions can view own hospital details (read-only) but cannot edit
+        await test("TEST 22: Normal employee can read /hospitals/me (200) but cannot update /hospitals/:id (403)", async () => {
+            const viewRes = await fetch(`${baseUrl}/api/v1/hospitals/me`, {
+                headers: { Authorization: `Bearer ${tokenEmpNoPerm}` },
+            });
+            assert.strictEqual(viewRes.status, 200);
+            const viewBody = await viewRes.json();
+            assert.strictEqual(viewBody.success, true);
+            assert.strictEqual(viewBody.data._id.toString(), hospitalA._id.toString());
+
+            const updateRes = await fetch(`${baseUrl}/api/v1/hospitals/${hospitalA._id}`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${tokenEmpNoPerm}`,
+                },
+                body: JSON.stringify({ name: "Unauthorized Rename" }),
+            });
+            assert.strictEqual(updateRes.status, 403);
+            const updateBody = await updateRes.json();
+            assert.strictEqual(updateBody.success, false);
+        });
     } finally {
         await cleanupTestEnvironment();
     }

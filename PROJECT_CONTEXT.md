@@ -145,6 +145,7 @@ VARDAAN SaaS
 
 - **Canonical Roles:** `super_admin`, `admin`, `employee`.
 - **Default Employee Self-Service Permissions:**
+  - `hospital.view` (Read-only view of own hospital details)
   - `leave.apply`, `leave.view_own`, `leave.cancel_own`
   - `attendance.view_own`
   - `roster.view` (View active workforce hospital duty roster matrix, My Roster, and roster history)

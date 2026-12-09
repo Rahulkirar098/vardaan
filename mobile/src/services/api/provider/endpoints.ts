@@ -14,6 +14,12 @@ export const API_ENDPOINTS = {
     changePassword: '/auth/change-password',
     profile: '/auth/profile',
   },
+  hospital: {
+    base: '/hospitals',
+    me: '/hospitals/me',
+    overview: '/hospitals/overview',
+    byId: (id: string) => `/hospitals/${id}`,
+  },
   hrms: {
     attendance: {
       base: '/hrms/attendance',

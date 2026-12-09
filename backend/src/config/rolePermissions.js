@@ -11,6 +11,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     admin: Object.freeze(Object.values(PERMISSIONS)),
 
     employee: Object.freeze([
+        PERMISSIONS.HOSPITAL_VIEW,
         PERMISSIONS.LEAVE_APPLY,
         PERMISSIONS.LEAVE_VIEW_OWN,
         PERMISSIONS.LEAVE_CANCEL_OWN,

@@ -97,10 +97,11 @@ const DRAWER_MENU_ITEMS: readonly DrawerSectionItem[] = [
     allowedRoles: ['admin', 'employee'],
   },
   {
-    key: 'hospital',
+    key: routes.main.hospital,
     label: 'Hospital',
     section: 'HOSPITAL',
     icon: Building,
+    routeName: routes.main.hospital,
     allowedRoles: ['admin', 'employee'],
     requiredPermission: PERMISSIONS.HOSPITAL_VIEW,
   },

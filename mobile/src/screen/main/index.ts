@@ -1,4 +1,5 @@
 export { default as AttendanceScreen } from './attendance';
+export { default as HospitalScreen } from './hospital';
 export { default as LeaveScreen } from './leave';
 export { default as OverviewScreen } from './overview';
 export { default as ProfileScreen } from './profile';

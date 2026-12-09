@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { DrawerNavigationOptions } from '@react-navigation/drawer';
 import type { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import {
+  Building,
   CalendarDays,
   CircleUserRound,
   Clock,
@@ -15,6 +16,7 @@ import {
 } from '../screen/auth';
 import {
   AttendanceScreen,
+  HospitalScreen,
   LeaveScreen,
   OverviewScreen,
   ProfileScreen,
@@ -68,6 +70,12 @@ export const drawerNavigation: readonly DrawerRouteConfig[] = [
     title: 'Overview',
     icon: LayoutGrid,
     component: OverviewScreen,
+  },
+  {
+    name: routes.main.hospital,
+    title: 'Hospital',
+    icon: Building,
+    component: HospitalScreen,
   },
   {
     name: routes.main.attendance,

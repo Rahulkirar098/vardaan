@@ -203,8 +203,14 @@ describe('MainDrawer Navigation', () => {
     );
     expect(coreOnlyEmployeeSections.map(s => s.title)).toEqual([
       'MAIN',
+      'HOSPITAL',
       'ACCOUNT',
     ]);
+    expect(
+      coreOnlyEmployeeSections
+        .find(s => s.title === 'HOSPITAL')
+        ?.items.map(i => i.label),
+    ).toEqual(['Hospital']);
 
     const hrmsEmployeeSections = getDrawerSectionsForRole(
       'employee',
@@ -213,6 +219,7 @@ describe('MainDrawer Navigation', () => {
     );
     expect(hrmsEmployeeSections.map(s => s.title)).toEqual([
       'MAIN',
+      'HOSPITAL',
       'WORKFORCE',
       'ACCOUNT',
     ]);

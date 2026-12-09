@@ -1,13 +1,17 @@
 export {
   authService,
+  changePassword,
   forgotPassword,
   getCurrentUser,
   login,
   logout,
+  updateProfile,
 } from './auth.service';
 export type {
   AuthUserRole,
   AuthUserStatus,
+  ChangePasswordRequest,
+  ChangePasswordResponse,
   CurrentUserData,
   ForgotPasswordRequest,
   ForgotPasswordResponse,
@@ -17,4 +21,7 @@ export type {
   LoginResponseData,
   LoginUserData,
   LogoutResponse,
+  UpdateProfileRequest,
+  UpdateProfileResponse,
+  UpdateProfileResponseData,
 } from './auth.types';

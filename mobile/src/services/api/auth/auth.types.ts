@@ -58,3 +58,28 @@ export interface ForgotPasswordRequest {
 }
 
 export type ForgotPasswordResponse = ApiMessageResponse;
+
+export interface UpdateProfileRequest {
+  name: string;
+  phone?: string;
+}
+
+export interface UpdateProfileResponseData {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: AuthUserRole;
+  status: AuthUserStatus;
+  hospitalId: string | null;
+  permissions: string[];
+}
+
+export type UpdateProfileResponse = ApiSuccessResponse<UpdateProfileResponseData>;
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export type ChangePasswordResponse = ApiMessageResponse;

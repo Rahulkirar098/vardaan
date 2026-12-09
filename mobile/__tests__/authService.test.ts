@@ -3,14 +3,18 @@ import {
   API_ENDPOINTS,
   apiClient,
   authService,
+  changePassword,
   forgotPassword,
   getCurrentUser,
   login,
   logout,
+  updateProfile,
+  type ChangePasswordResponse,
   type ForgotPasswordResponse,
   type GetCurrentUserResponse,
   type LoginResponse,
   type LogoutResponse,
+  type UpdateProfileResponse,
 } from '../src/services/api';
 
 describe('Authentication API Service', () => {
@@ -203,5 +207,58 @@ describe('Authentication API Service', () => {
       isUnauthorized: true,
       message: 'Authorization header is required',
     });
+  });
+
+  test('updateProfile patches /auth/profile and changePassword posts to /auth/change-password', async () => {
+    const mockProfileResponse: UpdateProfileResponse = {
+      success: true,
+      message: 'Profile updated successfully',
+      data: {
+        id: 'user-1',
+        name: 'Dr. Asha Patel',
+        email: 'asha@vardaan.org',
+        phone: '+91 98260 11223',
+        role: 'admin',
+        status: 'active',
+        hospitalId: 'hosp-1',
+        permissions: [],
+      },
+    };
+
+    const patchSpy = jest
+      .spyOn(apiClient, 'patch')
+      .mockResolvedValueOnce({ data: mockProfileResponse });
+
+    const profileRes = await updateProfile({
+      name: 'Dr. Asha Patel',
+      phone: '+91 98260 11223',
+    });
+
+    expect(patchSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.profile, {
+      name: 'Dr. Asha Patel',
+      phone: '+91 98260 11223',
+    });
+    expect(profileRes).toEqual(mockProfileResponse);
+    expect(authService.updateProfile).toBe(updateProfile);
+
+    const mockPasswordResponse: ChangePasswordResponse = {
+      success: true,
+      message: 'Password changed successfully',
+    };
+    const postSpy = jest
+      .spyOn(apiClient, 'post')
+      .mockResolvedValueOnce({ data: mockPasswordResponse });
+
+    const passwordRes = await changePassword({
+      currentPassword: 'OldPassword1',
+      newPassword: 'NewPassword2',
+    });
+
+    expect(postSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.changePassword, {
+      currentPassword: 'OldPassword1',
+      newPassword: 'NewPassword2',
+    });
+    expect(passwordRes).toEqual(mockPasswordResponse);
+    expect(authService.changePassword).toBe(changePassword);
   });
 });

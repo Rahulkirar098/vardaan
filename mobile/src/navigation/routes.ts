@@ -7,11 +7,13 @@ export const routes = {
   main: {
     root: 'main',
     overview: 'overview',
+    profile: 'profile',
   },
 } as const;
 
 export type MainDrawerParamList = {
   [routes.main.overview]: undefined;
+  [routes.main.profile]: undefined;
 };
 
 export type MainDrawerRouteName = keyof MainDrawerParamList;

@@ -72,7 +72,8 @@ mobile/
     │   │   ├── login/
     │   │   └── forgotPassword/
     │   └── main/
-    │       └── overview/
+    │       ├── overview/
+    │       └── profile/
     ├── services/
     │   ├── api/                  # Shared Axios provider + feature API service modules
     │   │   ├── provider/         # axios instance, apiConfig, endpoints, interceptors, errors, base types
@@ -92,12 +93,12 @@ mobile/
 | --- | --- | --- |
 | **Common Components** (`src/components/common/App*/`) | `index.tsx`, `styles.ts`, `types.ts` | Always export component & public types from `src/components/common/index.ts`. |
 | **Layouts** (`src/layout/<LayoutName>/`) | `index.tsx`, `styles.ts`, `types.ts` | Export from `src/layout/index.ts`. |
-| **Screens** (`src/screen/<group>/<name>/`) | `index.tsx`, `styles.ts` | **Do NOT create a `types.ts` file inside screen folders.** |
+| **Screens** (`src/screen/<group>/<name>/`) | `index.tsx`, `styles.ts`, optional `modal.tsx` | **Do NOT create a `types.ts` file inside screen folders.** If a screen uses one or more modals, keep **all** modal components and modal logic for that screen inside a single `modal.tsx` file (do not create multiple modal files per screen). |
 | **API Feature Modules** (`src/services/api/<feature>/`) | `<feature>.service.ts`, `<feature>.types.ts`, `index.ts` | Re-export from `src/services/api/index.ts`. |
 | **Redux Feature Slices** (`src/redux/reducer/<feature>/`) | `<feature>Slice.ts`, `index.ts` | Re-export reducer in `src/redux/reducer/index.ts` and register in `rootReducer.ts`. |
 
 ### 4.2 Type Placement Rules
-- Keep screen-specific interfaces/types (such as `*FormValues`) directly inside the screen's `index.tsx`.
+- Keep screen-specific interfaces/types (such as `*FormValues`) directly inside the screen's `index.tsx` or `modal.tsx`.
 - Only place types in dedicated type modules (`src/redux/types/index.ts`, `src/services/api/provider/api.types.ts`, `src/services/api/<feature>/<feature>.types.ts`, `src/components/common/<Name>/types.ts`, `src/layout/<Name>/types.ts`) when they are shared across modules or part of a reusable component/service contract.
 
 ### 4.3 Export & Import Conventions
@@ -190,7 +191,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 - **`navigationConfig.ts`:** Typed route arrays (`startupNavigation`, `authNavigation`, `drawerNavigation`) built from `routes` and screen barrel exports (`src/screen/auth`, `src/screen/main`).
 - **`guards.tsx`:** Exports `selectCanAccessMainRoutes(state)` which returns `state.auth.status === 'authenticated'`.
 - **`drawer.tsx`:** Defines `MainDrawer` using `createDrawerNavigator<MainDrawerParamList>()` with `initialRouteName={routes.main.overview}`, left-side drawer (`drawerPosition: 'left'`, `drawerType: 'front'`), responsive width via `useWindowDimensions()` (`76%` portrait / `42%` landscape, clamped `240`–`320`), rounded outer right corners, and shared `AppHeader` (`edges={['top', 'left', 'right']}`) with left-side hamburger `AppIconButton` (`leftElement`, `testID="drawer-hamburger-button"`).
-  - `MainDrawerContent` applies `SafeAreaInsetsContext` padding (`insets.top`, `insets.bottom`, `insets.left`), renders a top brand header (`AppAvatar` + `hospitalName` + `VARDAAN`), a scrollable grouped section list (`DRAWER_UI_SECTIONS`: `MAIN`, `HOSPITAL`, `WORKFORCE`, `ACCESS`, `ACCOUNT`, where `Dashboard` navigates to `routes.main.overview` and remaining items are UI-only preview rows matching the web sidebar), and a fixed bottom `UserCard` (`AppAvatar`, name, position/role, and `drawer-logout-item` calling `logout()`, `clearAuthToken()`, and `dispatch(setUnauthenticated())`).
+  - `MainDrawerContent` applies `SafeAreaInsetsContext` padding (`insets.top`, `insets.bottom`, `insets.left`), renders a top brand header (`AppAvatar` + `hospitalName` + `VARDAAN`), a scrollable grouped section list (`DRAWER_UI_SECTIONS`: `MAIN`, `HOSPITAL`, `WORKFORCE`, `ACCESS`, `ACCOUNT`, where `Dashboard` navigates to `routes.main.overview`, `My Profile` navigates to `routes.main.profile`, and remaining items are UI-only preview rows matching the web sidebar), and a fixed bottom `UserCard` (`AppAvatar`, name, position/role, and `drawer-logout-item` calling `logout()`, `clearAuthToken()`, and `dispatch(setUnauthenticated())`).
 - **`stack.tsx`:** Uses `createNativeStackNavigator<RootStackParamList>()` with `screenOptions={{ headerShown: false }}`, tracking `hasCompletedStartup` so startup (`SplashScreen`) completes once and auth/main transitions reset cleanly via `resetNavigation`.
   - Authenticated state registers `MainDrawer` at `routes.main.root` (landing on `OverviewScreen`); unauthenticated/loading state registers `authNavigation` (`LoginScreen`, `ForgotPasswordScreen`) alongside `startupNavigation` until startup finishes.
 - **`navigationRef.ts`:** Exports `navigationRef`, `isNavigationReady()`, `navigate(routeName)`, and `resetNavigation(routeName)`. Both `navigate` and `resetNavigation` check `navigationRef.isReady()` and confirm the route is currently registered in root state before navigating.

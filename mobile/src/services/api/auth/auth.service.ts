@@ -4,12 +4,16 @@ import {
   normalizeApiError,
 } from '../provider';
 import type {
+  ChangePasswordRequest,
+  ChangePasswordResponse,
   ForgotPasswordRequest,
   ForgotPasswordResponse,
   GetCurrentUserResponse,
   LoginRequest,
   LoginResponse,
   LogoutResponse,
+  UpdateProfileRequest,
+  UpdateProfileResponse,
 } from './auth.types';
 
 export async function login(payload: LoginRequest): Promise<LoginResponse> {
@@ -60,9 +64,39 @@ export async function forgotPassword(
   }
 }
 
+export async function updateProfile(
+  payload: UpdateProfileRequest,
+): Promise<UpdateProfileResponse> {
+  try {
+    const response = await apiClient.patch<UpdateProfileResponse>(
+      API_ENDPOINTS.auth.profile,
+      payload,
+    );
+    return response.data;
+  } catch (error) {
+    throw normalizeApiError(error);
+  }
+}
+
+export async function changePassword(
+  payload: ChangePasswordRequest,
+): Promise<ChangePasswordResponse> {
+  try {
+    const response = await apiClient.post<ChangePasswordResponse>(
+      API_ENDPOINTS.auth.changePassword,
+      payload,
+    );
+    return response.data;
+  } catch (error) {
+    throw normalizeApiError(error);
+  }
+}
+
 export const authService = {
   login,
   logout,
   getCurrentUser,
   forgotPassword,
+  updateProfile,
+  changePassword,
 } as const;

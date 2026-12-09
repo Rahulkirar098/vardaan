@@ -110,7 +110,12 @@ const DRAWER_UI_SECTIONS: readonly DrawerUiSection[] = [
   {
     title: 'ACCOUNT',
     items: [
-      { key: 'profile', label: 'My Profile', icon: CircleUserRound },
+      {
+        key: routes.main.profile,
+        label: 'My Profile',
+        icon: CircleUserRound,
+        routeName: routes.main.profile,
+      },
     ],
   },
 ];

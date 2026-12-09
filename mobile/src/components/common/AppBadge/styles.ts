@@ -24,7 +24,7 @@ export const variantContainerStyles = StyleSheet.create<
   Record<AppBadgeVariant, { backgroundColor: string; borderColor: string }>
 >({
   success: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.surface,
     borderColor: colors.success,
   },
   error: {
@@ -46,7 +46,7 @@ export const variantContainerStyles = StyleSheet.create<
 });
 
 export const variantTextColors: Record<AppBadgeVariant, ColorToken> = {
-  success: 'primaryDark',
+  success: 'success',
   error: 'error',
   warning: 'warning',
   info: 'info',

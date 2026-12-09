@@ -1,13 +1,17 @@
 import type { ComponentType } from 'react';
 import type { DrawerNavigationOptions } from '@react-navigation/drawer';
 import type { NativeStackNavigationOptions } from '@react-navigation/native-stack';
-import { LayoutGrid, type LucideIcon } from 'lucide-react-native';
+import {
+  CircleUserRound,
+  LayoutGrid,
+  type LucideIcon,
+} from 'lucide-react-native';
 import {
   ForgotPasswordScreen,
   LoginScreen,
   SplashScreen,
 } from '../screen/auth';
-import { OverviewScreen } from '../screen/main';
+import { OverviewScreen, ProfileScreen } from '../screen/main';
 import {
   routes,
   type MainDrawerRouteName,
@@ -57,5 +61,11 @@ export const drawerNavigation: readonly DrawerRouteConfig[] = [
     title: 'Overview',
     icon: LayoutGrid,
     component: OverviewScreen,
+  },
+  {
+    name: routes.main.profile,
+    title: 'My Profile',
+    icon: CircleUserRound,
+    component: ProfileScreen,
   },
 ];

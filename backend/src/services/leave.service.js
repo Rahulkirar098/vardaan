@@ -7,6 +7,8 @@ const { PERMISSIONS } = require("../config/permissions");
 const { hasPermission } = require("../config/rolePermissions");
 const { isEmployeeEmployedOnDate } = require("../utils/employment.utils");
 const { parsePagination, buildPaginationMeta } = require("../utils/pagination.util");
+const { getHospitalTodayDateStr, isValidTimezone } = require("../utils/timezone.utils");
+const { parseDate } = require("../validators/leave.validator");
 
 const WORKFORCE_CALENDAR_PERMISSIONS = [
     PERMISSIONS.LEAVE_VIEW_WORKFORCE,
@@ -35,14 +37,64 @@ const hasAnyLeavePermission = (user, permissions = []) => {
 };
 
 /**
- * Calculates total calendar days inclusively between two dates
+ * Resolves a hospital's effective IANA timezone (defaults to Asia/Kolkata).
+ */
+const getHospitalTimezone = async (hospitalId) => {
+    if (!hospitalId) return "Asia/Kolkata";
+    const hospitalObj = await Hospital.findById(hospitalId).select("timezone").lean();
+    return isValidTimezone(hospitalObj?.timezone) ? hospitalObj.timezone : "Asia/Kolkata";
+};
+
+/**
+ * Resolves a date input into a canonical hospital calendar date string (`YYYY-MM-DD`).
+ * Date-only `YYYY-MM-DD` strings preserve their calendar date; timestamps convert in `timezone`.
+ */
+const resolveDateStrInTimezone = (dateVal, timezone = "Asia/Kolkata") => {
+    if (!dateVal) return null;
+    if (typeof dateVal === "string") {
+        const trimmed = dateVal.trim();
+        const ymdMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})$/);
+        if (ymdMatch) {
+            return parseDate(trimmed) ? ymdMatch[1] : null;
+        }
+    }
+    const parsed = parseDate(dateVal);
+    if (!parsed) return null;
+    return getHospitalTodayDateStr(parsed, timezone);
+};
+
+/**
+ * Converts a canonical `YYYY-MM-DD` date string (or date input) into start/end UTC day boundaries.
+ */
+const normalizeToMidnight = (dateVal, isEndOfDay = false, timezone = "Asia/Kolkata") => {
+    const dateStr = resolveDateStrInTimezone(dateVal, timezone);
+    if (!dateStr) {
+        return new Date(NaN);
+    }
+    return new Date(`${dateStr}T${isEndOfDay ? "23:59:59.999" : "00:00:00.000"}Z`);
+};
+
+/**
+ * Calculates total calendar days inclusively between two dates using UTC calendar days.
  */
 const calculateTotalDays = (startDate, endDate, options = {}) => {
-    const start = new Date(startDate);
-    const end = new Date(endDate);
+    const startStr = resolveDateStrInTimezone(startDate);
+    const endStr = resolveDateStrInTimezone(endDate);
 
-    const startUTC = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
-    const endUTC = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+    let startUTC;
+    let endUTC;
+
+    if (startStr && endStr) {
+        const [sy, sm, sd] = startStr.split("-").map(Number);
+        const [ey, em, ed] = endStr.split("-").map(Number);
+        startUTC = Date.UTC(sy, sm - 1, sd);
+        endUTC = Date.UTC(ey, em - 1, ed);
+    } else {
+        const start = new Date(startDate);
+        const end = new Date(endDate);
+        startUTC = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
+        endUTC = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
+    }
 
     const diffDays = Math.floor((endUTC - startUTC) / (1000 * 60 * 60 * 24)) + 1;
     if (diffDays <= 0) return 0.5;
@@ -56,17 +108,6 @@ const calculateTotalDays = (startDate, endDate, options = {}) => {
     }
 
     return diffDays > 0 ? diffDays : 1;
-};
-
-/**
- * Normalizes a date to start or end of day for range matching
- */
-const normalizeToMidnight = (dateVal, isEndOfDay = false) => {
-    const d = new Date(dateVal);
-    if (isEndOfDay) {
-        return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
-    }
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
 };
 
 /**
@@ -130,17 +171,18 @@ const applyLeavePopulates = (
     mongoQuery,
     {
         includeEmployeeUserId = false,
+        includeEmployeeEmail = true,
         includeAppliedBy = true,
         includeDecisionUsers = true,
     } = {}
 ) => {
-    const employeeSelect = includeEmployeeUserId
-        ? "firstName lastName email employeeId positionId userId"
-        : "firstName lastName email employeeId positionId";
+    const fields = ["firstName", "lastName", "employeeId", "positionId"];
+    if (includeEmployeeEmail) fields.push("email");
+    if (includeEmployeeUserId) fields.push("userId");
 
     let populatedQuery = mongoQuery.populate({
         path: "employeeId",
-        select: employeeSelect,
+        select: fields.join(" "),
         populate: { path: "positionId", select: "name" },
     });
 
@@ -216,12 +258,23 @@ const assertNotOwnLeaveAction = async ({ leave, user, hospitalId, action }) => {
 };
 
 /**
- * Strips private fields from coworker leaves shown in Who's On Leave calendar
+ * Strips private coworker fields (email, userId, reason, actors) on Who's On Leave calendar
  */
+const sanitizePublicEmployee = (emp) => {
+    if (!emp || typeof emp !== "object") return emp || null;
+    return {
+        _id: emp._id,
+        firstName: emp.firstName,
+        lastName: emp.lastName,
+        employeeId: emp.employeeId,
+        positionId: emp.positionId || null,
+    };
+};
+
 const toPublicCalendarLeave = (leave) => ({
     _id: leave._id,
     hospitalId: leave.hospitalId,
-    employeeId: leave.employeeId,
+    employeeId: sanitizePublicEmployee(leave.employeeId),
     leaveType: leave.leaveType,
     startDate: leave.startDate,
     endDate: leave.endDate,
@@ -270,25 +323,36 @@ const applyLeave = async ({ user, leaveData }) => {
         }
     }
 
-    const start = normalizeToMidnight(leaveData.startDate, false);
-    const end = normalizeToMidnight(leaveData.endDate, true);
-    const isHalfDay = Boolean(leaveData.isHalfDay);
-    const halfDaySession = leaveData.halfDaySession || (isHalfDay ? "FIRST_HALF" : null);
+    const tz = await getHospitalTimezone(hospitalId);
+    const startDateStr = resolveDateStrInTimezone(leaveData.startDate, tz);
+    const endDateStr = resolveDateStrInTimezone(leaveData.endDate, tz);
 
-    const hospitalObj = await Hospital.findById(hospitalId).select("timezone").lean();
-    const tz = hospitalObj?.timezone || "Asia/Kolkata";
+    if (!startDateStr || !endDateStr) {
+        throw createServiceError("Valid start and end dates are required", "BAD_REQUEST");
+    }
+    if (endDateStr < startDateStr) {
+        throw createServiceError("End date cannot be before start date", "BAD_REQUEST");
+    }
 
-    if (!isEmployeeEmployedOnDate(employeeRecord, start, tz) || !isEmployeeEmployedOnDate(employeeRecord, end, tz)) {
+    if (!isEmployeeEmployedOnDate(employeeRecord, startDateStr, tz) || !isEmployeeEmployedOnDate(employeeRecord, endDateStr, tz)) {
         throw createServiceError(
             "Cannot apply for leave for dates outside your employment period / after last working day.",
             "EMPLOYMENT_ENDED"
         );
     }
 
-    let totalDays = calculateTotalDays(start, end, { isHalfDay });
-    if (leaveData.totalDays && !isNaN(Number(leaveData.totalDays)) && Number(leaveData.totalDays) >= 0.5) {
-        totalDays = Number(leaveData.totalDays);
+    const hospitalTodayStr = getHospitalTodayDateStr(new Date(), tz);
+    if (startDateStr < hospitalTodayStr) {
+        throw createServiceError("Start date cannot be in the past", "BAD_REQUEST");
     }
+
+    const start = new Date(`${startDateStr}T00:00:00.000Z`);
+    const end = new Date(`${endDateStr}T23:59:59.999Z`);
+    const isHalfDay = Boolean(leaveData.isHalfDay);
+    const halfDaySession = isHalfDay ? (leaveData.halfDaySession || "FIRST_HALF") : null;
+
+    // Server-authoritative duration calculation (never trust client-submitted totalDays)
+    const totalDays = calculateTotalDays(startDateStr, endDateStr, { isHalfDay });
 
     const overlappingLeave = await Leave.findOne({
         hospitalId,
@@ -345,6 +409,11 @@ const getMyLeaves = async ({ user, query = {} }) => {
         filter.leaveType = query.leaveType;
     }
 
+    if (query.search && String(query.search).trim()) {
+        const escaped = String(query.search).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        filter.reason = new RegExp(escaped, "i");
+    }
+
     return await fetchPaginatedLeaves({
         filter,
         query,
@@ -355,32 +424,47 @@ const getMyLeaves = async ({ user, query = {} }) => {
 };
 
 /**
- * Resolves optional date overlap filters (`startDate`/`endDate` or `month`/`year`) for calendar queries.
+ * Resolves validated date overlap filters (`startDate`/`endDate` or `month`/`year`) for calendar queries.
  */
-const resolveCalendarRangeFilter = (query = {}) => {
+const resolveCalendarRangeFilter = (query = {}, timezone = "Asia/Kolkata") => {
     let rangeStart = null;
     let rangeEnd = null;
 
     if (query.startDate || query.endDate) {
         if (query.startDate) {
-            const parsedStart = new Date(query.startDate);
-            if (!isNaN(parsedStart.getTime())) {
-                rangeStart = normalizeToMidnight(parsedStart, false);
+            const startStr = resolveDateStrInTimezone(query.startDate, timezone);
+            if (!startStr) {
+                throw createServiceError("Invalid startDate parameter", "BAD_REQUEST");
             }
+            rangeStart = new Date(`${startStr}T00:00:00.000Z`);
         }
         if (query.endDate) {
-            const parsedEnd = new Date(query.endDate);
-            if (!isNaN(parsedEnd.getTime())) {
-                rangeEnd = normalizeToMidnight(parsedEnd, true);
+            const endStr = resolveDateStrInTimezone(query.endDate, timezone);
+            if (!endStr) {
+                throw createServiceError("Invalid endDate parameter", "BAD_REQUEST");
             }
+            rangeEnd = new Date(`${endStr}T23:59:59.999Z`);
         }
-    } else if (query.month && query.year) {
+        if (rangeStart && rangeEnd && rangeEnd < rangeStart) {
+            throw createServiceError("endDate cannot be before startDate", "BAD_REQUEST");
+        }
+    } else if (query.month !== undefined || query.year !== undefined) {
         const monthNum = Number(query.month);
         const yearNum = Number(query.year);
-        if (Number.isInteger(monthNum) && monthNum >= 1 && monthNum <= 12 && Number.isInteger(yearNum) && yearNum >= 1970) {
-            rangeStart = new Date(yearNum, monthNum - 1, 1, 0, 0, 0, 0);
-            rangeEnd = new Date(yearNum, monthNum, 0, 23, 59, 59, 999);
+        if (
+            !Number.isInteger(monthNum) ||
+            monthNum < 1 ||
+            monthNum > 12 ||
+            !Number.isInteger(yearNum) ||
+            yearNum < 1970 ||
+            yearNum > 2100
+        ) {
+            throw createServiceError("Valid month (1-12) and year parameters are required", "BAD_REQUEST");
         }
+        const mm = String(monthNum).padStart(2, "0");
+        const lastDay = String(new Date(Date.UTC(yearNum, monthNum, 0)).getUTCDate()).padStart(2, "0");
+        rangeStart = new Date(`${yearNum}-${mm}-01T00:00:00.000Z`);
+        rangeEnd = new Date(`${yearNum}-${mm}-${lastDay}T23:59:59.999Z`);
     }
 
     const rangeFilter = {};
@@ -395,12 +479,18 @@ const resolveCalendarRangeFilter = (query = {}) => {
 
 /**
  * Get leave calendar data for Who's On Leave view.
- * - Approved leaves are visible to everyone in the hospital (coworker private fields stripped unless owner/workforce).
- * - Approved + Pending leaves are visible to Admins, Super Admins, and employees with workforce leave permissions.
+ * - Approved leaves are visible to every authenticated hospital user (coworker private fields stripped).
+ * - Approved + Pending leaves are visible to Admins and employees with workforce leave permissions.
  * - Rejected and Cancelled leaves are never included on Who's On Leave.
  */
 const getLeaveCalendar = async ({ user, query = {} }) => {
     const hospitalId = user.hospitalId;
+    if (!hospitalId) {
+        throw createServiceError("Hospital context is required", "BAD_REQUEST");
+    }
+
+    const tz = await getHospitalTimezone(hospitalId);
+    const rangeFilter = resolveCalendarRangeFilter(query, tz);
     const canViewWorkforce = hasAnyLeavePermission(user, WORKFORCE_CALENDAR_PERMISSIONS);
     const employeeRecord = canViewWorkforce
         ? null
@@ -411,7 +501,7 @@ const getLeaveCalendar = async ({ user, query = {} }) => {
         status: canViewWorkforce
             ? { $in: [LEAVE_STATUSES.APPROVED, LEAVE_STATUSES.PENDING] }
             : LEAVE_STATUSES.APPROVED,
-        ...resolveCalendarRangeFilter(query),
+        ...rangeFilter,
     };
 
     const transform = canViewWorkforce
@@ -421,8 +511,8 @@ const getLeaveCalendar = async ({ user, query = {} }) => {
     return await fetchPaginatedLeaves({
         filter,
         query,
-        defaultLimit: 100,
-        maxLimit: 200,
+        defaultLimit: 200,
+        maxLimit: 500,
         sort: { startDate: 1, createdAt: -1 },
         populateOptions: { includeEmployeeUserId: true, includeDecisionUsers: false },
         transform,
@@ -449,7 +539,8 @@ const getHospitalLeaves = async ({ user, query = {} }) => {
     }
 
     if (query.search && String(query.search).trim()) {
-        const searchRegex = new RegExp(String(query.search).trim(), "i");
+        const escaped = String(query.search).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const searchRegex = new RegExp(escaped, "i");
         const matchingEmployees = await Employee.find({
             hospitalId,
             $or: [
@@ -472,13 +563,14 @@ const getHospitalLeaves = async ({ user, query = {} }) => {
 };
 
 /**
- * Get leave statistics for the hospital dashboard & metrics cards
+ * Get leave statistics for the hospital dashboard & metrics cards (using hospital timezone)
  */
 const getLeaveStats = async ({ user }) => {
     const hospitalId = user.hospitalId;
-    const now = new Date();
-    const todayStart = normalizeToMidnight(now, false);
-    const todayEnd = normalizeToMidnight(now, true);
+    const tz = await getHospitalTimezone(hospitalId);
+    const todayStr = getHospitalTodayDateStr(new Date(), tz);
+    const todayStart = new Date(`${todayStr}T00:00:00.000Z`);
+    const todayEnd = new Date(`${todayStr}T23:59:59.999Z`);
 
     const [pending, approved, rejected, currentlyOnLeave, total] = await Promise.all([
         Leave.countDocuments({ hospitalId, status: LEAVE_STATUSES.PENDING }),

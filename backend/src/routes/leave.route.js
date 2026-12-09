@@ -35,10 +35,9 @@ leaveRoute.get(
     getMyLeaves
 );
 
-// Calendar / Who's On Leave
+// Calendar / Who's On Leave (accessible to all authenticated hospital HRMS users)
 leaveRoute.get(
     "/calendar",
-    authorizeAnyPermission(PERMISSIONS.LEAVE_VIEW_OWN, PERMISSIONS.LEAVE_VIEW, PERMISSIONS.LEAVE_VIEW_WORKFORCE, PERMISSIONS.LEAVE_MANAGE),
     getLeaveCalendar
 );
 

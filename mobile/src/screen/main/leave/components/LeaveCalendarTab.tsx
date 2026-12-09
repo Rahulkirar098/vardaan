@@ -27,6 +27,9 @@ import {
 export interface LeaveCalendarTabProps {
   leaves: readonly LeaveRecord[];
   canViewPending?: boolean;
+  month?: number;
+  year?: number;
+  onMonthChange?: (year: number, month: number) => void;
 }
 
 function mapLeaveStatusToCalendarStatus(status?: string): AppCalendarEventStatus {
@@ -39,6 +42,9 @@ function mapLeaveStatusToCalendarStatus(status?: string): AppCalendarEventStatus
 export function LeaveCalendarTab({
   leaves,
   canViewPending = false,
+  month,
+  year,
+  onMonthChange,
 }: LeaveCalendarTabProps) {
   const [selectedDateKey, setSelectedDateKey] = React.useState<string>(() =>
     getLocalDateKey(new Date()),
@@ -191,9 +197,12 @@ export function LeaveCalendarTab({
       <AppCalendar
         events={calendarEvents}
         legend={calendarLegend}
+        month={month}
         onDateSelect={dateStr => setSelectedDateKey(dateStr)}
+        onMonthChange={onMonthChange}
         selectedDate={selectedDateKey}
         testID="leave-calendar"
+        year={year}
       />
 
       <AppCard

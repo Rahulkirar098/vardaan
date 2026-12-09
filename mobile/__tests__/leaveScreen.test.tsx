@@ -595,9 +595,17 @@ describe('LeaveScreen', () => {
       await flushPromises();
     });
 
+    const now = new Date();
     expect(getSpy).toHaveBeenCalledWith(
       API_ENDPOINTS.hrms.leaves.calendar,
-      { params: { page: 1, limit: 100 } },
+      {
+        params: {
+          page: 1,
+          limit: 200,
+          month: now.getMonth() + 1,
+          year: now.getFullYear(),
+        },
+      },
     );
 
     const calTexts = collectTexts(activeRenderer!);
@@ -618,5 +626,55 @@ describe('LeaveScreen', () => {
         testID: 'leave-whos-on-leave-list',
       }),
     ).toBeDefined();
+  });
+
+  test("Who's On Leave refetches with next month/year when user steps calendar month", async () => {
+    dispatchLeaveUser('employee', [], ['core', 'hrms'], 'u-emp-month');
+    const now = new Date();
+    const nextMonthDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+    const getSpy = jest.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        success: true,
+        data: { leaves: [], total: 0 },
+      },
+    });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <LeaveScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    const overviewTabs = activeRenderer!.root.findByProps({
+      testID: 'leave-overview-tabs',
+    });
+    await ReactTestRenderer.act(async () => {
+      overviewTabs.props.onChange('calendar');
+      await flushPromises();
+    });
+
+    const nextMonthBtn = activeRenderer!.root.findByProps({
+      testID: 'leave-calendar-next-month',
+    });
+    await ReactTestRenderer.act(async () => {
+      nextMonthBtn.props.onPress();
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.leaves.calendar,
+      {
+        params: {
+          page: 1,
+          limit: 200,
+          month: nextMonthDate.getMonth() + 1,
+          year: nextMonthDate.getFullYear(),
+        },
+      },
+    );
   });
 });

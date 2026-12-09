@@ -34,7 +34,7 @@ function getLeaveStatusColors(status) {
   return colors.status.neutral;
 }
 
-export function LeaveCalendarTab({ leaves, canViewPending = false }) {
+export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange }) {
   const [selectedDateStr, setSelectedDateStr] = useState(() =>
     getTodayDateStr(),
   );
@@ -235,6 +235,7 @@ export function LeaveCalendarTab({ leaves, canViewPending = false }) {
           events={activeLeaves}
           selectedDate={selectedDateStr}
           onDateSelect={(dateStr) => setSelectedDateStr(dateStr)}
+          onMonthChange={onMonthChange}
           renderCellContent={renderMonthCellContent}
           renderEventItem={renderCalendarEventItem}
           legend={

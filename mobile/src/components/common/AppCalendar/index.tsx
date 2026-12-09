@@ -60,6 +60,9 @@ export function AppCalendar({
   events = [],
   selectedDate: controlledSelectedDate,
   onDateSelect,
+  month,
+  year,
+  onMonthChange,
   initialDate,
   showTodayButton = true,
   legend,
@@ -73,8 +76,22 @@ export function AppCalendar({
     month: number;
   }>(() => {
     const base = initialDate ?? new Date();
-    return { year: base.getFullYear(), month: base.getMonth() };
+    return {
+      year: year ?? base.getFullYear(),
+      month: month !== undefined ? month - 1 : base.getMonth(),
+    };
   });
+
+  React.useEffect(() => {
+    if (year !== undefined && month !== undefined) {
+      const targetMonth = month - 1;
+      setVisibleMonth(prev =>
+        prev.year === year && prev.month === targetMonth
+          ? prev
+          : { year, month: targetMonth },
+      );
+    }
+  }, [year, month]);
 
   const [internalSelectedDate, setInternalSelectedDate] =
     React.useState<string>(todayStr);
@@ -118,14 +135,22 @@ export function AppCalendar({
     [visibleMonth.year, visibleMonth.month],
   );
 
+  const updateVisibleMonth = (nextYear: number, nextMonth0: number) => {
+    if (nextYear === visibleMonth.year && nextMonth0 === visibleMonth.month) {
+      return;
+    }
+    setVisibleMonth({ year: nextYear, month: nextMonth0 });
+    onMonthChange?.(nextYear, nextMonth0 + 1);
+  };
+
   const handleMonthStep = (delta: -1 | 1) => {
     const next = new Date(visibleMonth.year, visibleMonth.month + delta, 1);
-    setVisibleMonth({ year: next.getFullYear(), month: next.getMonth() });
+    updateVisibleMonth(next.getFullYear(), next.getMonth());
   };
 
   const handleTodayPress = () => {
     const now = new Date();
-    setVisibleMonth({ year: now.getFullYear(), month: now.getMonth() });
+    updateVisibleMonth(now.getFullYear(), now.getMonth());
     const nowKey = getLocalDateKey(now);
     setInternalSelectedDate(nowKey);
     onDateSelect?.(nowKey, now);
@@ -134,10 +159,7 @@ export function AppCalendar({
   const handleDayPress = (cell: CalendarDayCell) => {
     setInternalSelectedDate(cell.dateStr);
     if (!cell.isCurrentMonth) {
-      setVisibleMonth({
-        year: cell.date.getFullYear(),
-        month: cell.date.getMonth(),
-      });
+      updateVisibleMonth(cell.date.getFullYear(), cell.date.getMonth());
     }
     onDateSelect?.(cell.dateStr, cell.date);
   };

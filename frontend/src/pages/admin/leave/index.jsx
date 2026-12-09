@@ -93,6 +93,10 @@ const LeaveManagementPage = () => {
 
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
+  const [calendarPeriod, setCalendarPeriod] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() + 1 };
+  });
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [totalLeaves, setTotalLeaves] = useState(0);
@@ -137,7 +141,12 @@ const LeaveManagementPage = () => {
       if (activeTab === 'rejected') statusParam = 'rejected';
 
       const params = isCalendarTab
-        ? { page: 1, limit: 100 }
+        ? {
+            page: 1,
+            limit: 200,
+            month: calendarPeriod.month,
+            year: calendarPeriod.year,
+          }
         : {
             page,
             limit,
@@ -147,16 +156,7 @@ const LeaveManagementPage = () => {
           };
 
       if (isCalendarTab) {
-        if (!canViewOwn && !canViewManagement) {
-          setLeaves([]);
-          setTotalLeaves(0);
-          return;
-        }
-
-        const calRes = await leaveService.getLeaveCalendar({
-          page: 1,
-          limit: 100,
-        });
+        const calRes = await leaveService.getLeaveCalendar(params);
         const calLeaves = calRes?.data?.leaves || calRes?.data?.data || [];
         setLeaves(calLeaves);
         setTotalLeaves(calLeaves.length);
@@ -207,6 +207,8 @@ const LeaveManagementPage = () => {
     activeTab,
     typeFilter,
     search,
+    calendarPeriod.month,
+    calendarPeriod.year,
     canViewManagement,
     canViewOwn,
   ]);
@@ -362,7 +364,13 @@ const LeaveManagementPage = () => {
 
         {activeTab === 'calendar' ? (
           <Box sx={{ p: 3 }}>
-            <LeaveCalendarTab canViewPending={canViewManagement} leaves={leaves} />
+            <LeaveCalendarTab
+              canViewPending={canViewManagement}
+              leaves={leaves}
+              onMonthChange={(nextYear, nextMonth) =>
+                setCalendarPeriod({ year: nextYear, month: nextMonth })
+              }
+            />
           </Box>
         ) : (
           <LeaveRequestsTab

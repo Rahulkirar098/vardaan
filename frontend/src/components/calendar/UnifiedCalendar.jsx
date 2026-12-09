@@ -1,6 +1,6 @@
 import { Box, Button, ButtonBase, IconButton, Paper, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { ChevronLeftRounded, ChevronRightRounded, TodayRounded } from '@mui/icons-material';
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import MonthView from './MonthView';
 import WeekView from './WeekView';
 import DayView from './DayView';
@@ -25,6 +25,7 @@ const UnifiedCalendar = ({
   onDateSelect: controlledOnDateSelect,
   view: controlledView,
   onViewChange: controlledOnViewChange,
+  onMonthChange,
   renderCellContent,
   renderEventItem,
   showTodayButton = true,
@@ -44,6 +45,22 @@ const UnifiedCalendar = ({
 
   const currentDate = internalDate;
   const selectedDateStr = controlledSelectedDate ? toDateString(controlledSelectedDate) : internalSelectedDateStr;
+  const lastReportedMonthRef = useRef({
+    year: currentDate.getFullYear(),
+    month: currentDate.getMonth() + 1,
+  });
+
+  useEffect(() => {
+    const nextYear = currentDate.getFullYear();
+    const nextMonth = currentDate.getMonth() + 1;
+    if (
+      lastReportedMonthRef.current.year !== nextYear ||
+      lastReportedMonthRef.current.month !== nextMonth
+    ) {
+      lastReportedMonthRef.current = { year: nextYear, month: nextMonth };
+      onMonthChange?.(nextYear, nextMonth);
+    }
+  }, [currentDate, onMonthChange]);
 
   useEffect(() => {
     if (controlledSelectedDate) {

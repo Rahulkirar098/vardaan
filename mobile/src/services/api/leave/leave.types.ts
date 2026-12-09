@@ -72,6 +72,10 @@ export interface LeaveQueryParams {
   leaveType?: string;
   search?: string;
   employeeId?: string;
+  month?: number;
+  year?: number;
+  startDate?: string;
+  endDate?: string;
 }
 
 export type MyLeavesQueryParams = LeaveQueryParams;

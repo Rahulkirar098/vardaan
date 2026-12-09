@@ -174,6 +174,13 @@ function LeaveScreen() {
   const [totalPages, setTotalPages] = React.useState(1);
   const [search, setSearch] = React.useState('');
   const [typeFilter, setTypeFilter] = React.useState('');
+  const [calendarPeriod, setCalendarPeriod] = React.useState<{
+    year: number;
+    month: number;
+  }>(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() + 1 };
+  });
 
   const sectionTabs = React.useMemo<AppTabItem[]>(() => {
     const items: AppTabItem[] = [
@@ -263,25 +270,24 @@ function LeaveScreen() {
         if (activeTab === 'rejected') statusParam = 'rejected';
 
         const queryParams: LeaveQueryParams = isCalendarTab
-          ? { page: 1, limit: 100 }
+          ? {
+              page: 1,
+              limit: 200,
+              month: calendarPeriod.month,
+              year: calendarPeriod.year,
+            }
           : {
-            page,
-            limit: PAGE_LIMIT,
-            status: statusParam,
-            leaveType: typeFilter || undefined,
-            search: search.trim() || undefined,
-          };
+              page,
+              limit: PAGE_LIMIT,
+              status: statusParam,
+              leaveType: typeFilter || undefined,
+              search: search.trim() || undefined,
+            };
 
         if (isCalendarTab) {
-          if (!canViewOwn && !canViewManagement) {
-            setLeaves([]);
-            setTotalPages(1);
-            return;
-          }
-
           const [statsOutcome, calendarOutcome] = await Promise.allSettled([
             canViewManagement ? getLeaveStats() : Promise.resolve(null),
-            getLeaveCalendar({ page: 1, limit: 100 }),
+            getLeaveCalendar(queryParams),
           ]);
 
           if (!isMountedRef.current) {
@@ -350,6 +356,8 @@ function LeaveScreen() {
     },
     [
       activeTab,
+      calendarPeriod.month,
+      calendarPeriod.year,
       canViewManagement,
       canViewOwn,
       page,
@@ -497,7 +505,15 @@ function LeaveScreen() {
             </View>
 
             {activeTab === 'calendar' ? (
-              <LeaveCalendarTab canViewPending={canViewManagement} leaves={leaves} />
+              <LeaveCalendarTab
+                canViewPending={canViewManagement}
+                leaves={leaves}
+                month={calendarPeriod.month}
+                onMonthChange={(nextYear, nextMonth) =>
+                  setCalendarPeriod({ year: nextYear, month: nextMonth })
+                }
+                year={calendarPeriod.year}
+              />
             ) : (
               <LeaveRequestsTab
                 actionLoading={

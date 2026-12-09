@@ -1,8 +1,8 @@
 # Vardaan — Project Context
 
 Status: Standardized Target Architecture  
-Updated: 2026-11-28  
-Purpose: Single source of truth for developers and coding agents.
+Updated: 2026-12-10  
+Purpose: Single source of truth for developers and coding agents (`backend/`, `frontend/`, and `mobile/`).
 
 ---
 
@@ -28,9 +28,9 @@ VARDAAN SaaS
     └── HRMS
         ├── Employees (Workforce staff records reciprocal to User, LWD boundary enforcement, cross-tenant email uniqueness checks)
         ├── Invitations (Centralized invitation flow with SHA-256 token hashing, 48h expiration, resend & cancel actions)
-        ├── Leave Management (Apply, My Leave, Workforce Leave, Approval, Cancellation, Balance, Stats, Approved Leave Roster & Attendance Blocking)
+        ├── Leave Management (Apply with Full/Half-Day server calculation, My Leave, Who's On Leave Calendar, Workforce Leave, Approval, Rejection, Cancellation, Stats)
         ├── Attendance & Regularization (Check-in/out, My Attendance, Workforce Attendance with date-wise grouping, search & filtering, Hospital Timezone Aware Background Automatic Absence Scheduler, Dual-Model Expectations, Regularizations & Atomic Approval Transactions)
-        └── Roster Module (Roster Templates with Active/Inactive lifecycle, Multiple Active Rosters with Roster Switcher, Direct Architecture, Shifts, Duty Areas, Draft/Published/History Lifecycle, Delete Draft Roster, Populated Staff Contact Info & Phone Display, Single-Page PDF Summary Exporter, Approved Leave Blocking, UnifiedCalendar)
+        └── Roster Module (Roster Templates with Active/Inactive lifecycle, Multiple Active Rosters with Roster Switcher, Direct Architecture, Shifts, Duty Areas, Draft/Published/History Lifecycle, Delete Draft Roster, Populated Staff Contact Info & Phone Display, Single-Page PDF Summary Exporter, UnifiedCalendar)
 ```
 
 ---
@@ -108,15 +108,24 @@ VARDAAN SaaS
 - **RosterAssignment:** Staff duty record (`rosterId`, `hospitalId`, `employeeId`, `date`, `columnId`, `shiftTitle`, `startTime`, `endTime`, `dutyArea`, `notes`). Identity links to `Employee` via `employeeId` without duplicating personal info.
 - **Duty Area:** Dynamic operational duty area rows (e.g. "General Ward Female + Male + Day Care", "NICU 2nd Floor", "PICU", "ICU 3rd Floor", "OT"). Does NOT depend on Floor/Room structure.
 
-### Leave (`models/leave.model.js`) & Leave ↔ Roster / Attendance Integration
-- **Purpose:** Employee leave request management with strict roster assignment blocking and attendance absence suppression for approved leaves.
-- **Approved Leave Blocking Rule:** An **APPROVED** leave (`status: { $in: ["APPROVED", "approved"] }`) strictly **BLOCKS** roster assignment creation or modification for all dates within the leave period (`startDate` to `endDate`).
-  - Single-date assignment and update endpoints throw HTTP `409 Conflict` (`code: "LEAVE_CONFLICT"`).
-  - Bulk range assignment skips dates with approved leaves (and returns `approvedLeaveConflicts`); if all dates in range are blocked, throws HTTP `409 Conflict`.
-  - Zero `RosterAssignment` documents are generated for blocked dates.
-  - Pending leaves emit non-blocking `leaveWarnings`. Rejected and Cancelled leaves are ignored.
-- **Leave ↔ Automatic Absence Rule:** Approved leave entries prevent automatic absence marking for both rostered and normal employment scheduled employees.
-- **Permissions:** `leave.apply`, `leave.view_own`, `leave.cancel_own` (default self-service), `leave.view_workforce`, `leave.approve`, `leave.manage` (workforce management).
+### Leave (`models/leave.model.js`)
+- **Purpose:** Employee leave request lifecycle scoped strictly per hospital (`hospitalId`) and evaluated in hospital timezone (`Hospital.timezone`, default `"Asia/Kolkata"`). Leave operations remain decoupled from Attendance and Roster assignments.
+- **Fields & Enums:**
+  - `leaveType`: `CASUAL`, `SICK`, `ANNUAL`, `EMERGENCY`, `UNPAID`
+  - `status`: `pending`, `approved`, `rejected`, `cancelled` (`pending` transitions only; terminal states reject subsequent transitions)
+  - `isHalfDay` (`Boolean`) + `halfDaySession` (`FIRST_HALF`, `SECOND_HALF`, or `null` when `isHalfDay = false`)
+- **Validation & Business Rules (`validators/leave.validator.js`, `services/leave.service.js`):**
+  - Strict calendar parsing (rejects impossible dates like Feb 30), `endDate >= startDate`, past `startDate < hospitalToday` blocked (`400`), inactive employees blocked (`403`), and DOJ–LWD employment window checked (`400 EMPLOYMENT_ENDED`).
+  - `totalDays` is computed strictly server-side from canonical calendar dates and `isHalfDay` (`0.5` single half-day, `N - 0.5` multi-day partial). Any client `totalDays` override is ignored.
+  - Overlapping active (`pending` / `approved`) leaves for the same employee return `409 Conflict`.
+  - **Self-Protection:** Users cannot approve or reject their own leave (`403 FORBIDDEN`). Rejections require a non-empty `rejectionReason`.
+- **Who's On Leave Calendar (`GET /api/v1/hrms/leaves/calendar`):**
+  - Accessible to every authenticated hospital user with `hrms` module access (`hospitalId`-isolated).
+  - **Regular employees:** See hospital **approved** leaves only (with coworker `email`, `userId`, `reason`, `rejectionReason`, and actor fields stripped).
+  - **Admins & workforce-permitted users (`leave.view_workforce`, `leave.view`, `leave.manage`):** See hospital **approved + pending** leaves (`rejected` and `cancelled` are excluded).
+  - Supports `month`/`year` and `startDate`/`endDate` overlap filtering (`maxLimit: 500`, `defaultLimit: 200`).
+- **Permissions:** `leave.apply`, `leave.view_own`, `leave.cancel_own` (default self-service), plus `leave.view_workforce`, `leave.view`, `leave.approve`, `leave.reject`, `leave.manage` (workforce management).
+- **Deferred (Phase 7B):** Leave balance / allocation quotas, Paid vs Unpaid policies, Reporting Manager hierarchy (`reportingManagerId`), and configurable Hospital Leave Settings.
 
 ### Attendance & Background Automatic Absence (`models/attendance.model.js`, `models/attendanceRegularization.model.js`)
 - **Purpose:** Real-time clock-in/out tracking, atomic regularization approval transactions, date-wise workforce attendance table, and automated background absence scheduler.
@@ -142,7 +151,7 @@ VARDAAN SaaS
 - **Workforce Management Permissions:**
   - `roster.view`: View workforce published hospital duty rosters & roster history
   - `roster.manage`: Create draft rosters, edit draft layout, share drafts for review, assign staff, delete draft rosters, publish rosters, edit active published rosters, manage roster templates
-  - `leave.view_workforce`, `leave.approve`, `leave.manage`
+  - `leave.view_workforce`, `leave.view`, `leave.approve`, `leave.reject`, `leave.manage`
   - `attendance.view`, `attendance.regularization.view`, `attendance.regularization.approve`, `attendance.regularization.reject`, `attendance.regularization.manage`, `attendance.manage`
 - **Generic Access Management:** Admin manages permissions and module access for workforce users from `/access-management`.
 - **Authorization Pipeline:**
@@ -181,12 +190,14 @@ VARDAAN SaaS
   - `PATCH /api/v1/hrms/employees/:id` (Update profile details)
   - `PATCH /api/v1/hrms/employees/:id/status` (Activate/Deactivate employee)
 - **Leave Management:**
-  - `POST /api/v1/hrms/leaves` (Submit leave application)
-  - `GET /api/v1/hrms/leaves/my` (Self-service leave history)
-  - `PATCH /api/v1/hrms/leaves/:id/cancel` (Cancel pending leave)
-  - `GET /api/v1/hrms/leaves` (Workforce leave applications)
+  - `POST /api/v1/hrms/leaves` (Submit leave application with server-side duration calculation)
+  - `GET /api/v1/hrms/leaves/my` (Self-service leave history with status, type & reason search)
+  - `GET /api/v1/hrms/leaves/calendar` (Who's On Leave calendar with month/year & date-range overlap filtering)
+  - `GET /api/v1/hrms/leaves/stats` (Workforce leave KPI metrics in hospital timezone)
+  - `GET /api/v1/hrms/leaves` (Workforce leave applications with status, type, employee & search filters)
+  - `GET /api/v1/hrms/leaves/:id` (Single leave detail with ownership/workforce auth)
   - `PATCH /api/v1/hrms/leaves/:id/approve` & `PATCH /api/v1/hrms/leaves/:id/reject`
-  - `GET /api/v1/hrms/leaves/balance` & `GET /api/v1/hrms/leaves/stats`
+  - `PATCH /api/v1/hrms/leaves/:id/cancel` (Cancel pending leave)
 - **Attendance & Regularization:**
   - `POST /api/v1/hrms/attendance/check-in` & `POST /api/v1/hrms/attendance/check-out`
   - `GET /api/v1/hrms/attendance/today` & `GET /api/v1/hrms/attendance/my`
@@ -203,8 +214,8 @@ VARDAAN SaaS
   - `/api/v1/modules/*` (Module Catalog & Access)
   - `/api/v1/super-admin/*` (Super admin platform administration, hospitals with optional pagination)
 - **Centralized Pagination & Filtering Contract (`utils/pagination.util.js`):**
-  - Standardized request parameter parsing and clamping: `page` (default `1`), `limit` (default `10`–`20`, max `100`), and `skip`.
-  - Consistent response envelope metadata: `pagination: { total, page, limit, totalPages, hasNextPage, hasPrevPage }` across Employee, Leave, Attendance, and Super Admin listing endpoints with full backward compatibility.
+  - Standardized request parameter parsing and clamping: `page` (default `1`), `limit` (default `10`–`20`, max `100`; Leave Calendar supports up to `500`), and `skip`.
+  - Consistent pagination metadata object: `pagination: { total, page, limit, totalPages, hasNextPage, hasPrevPage }`. Leave list endpoints return `{ leaves, pagination }` cleanly without duplicate `data` or flat meta fields; Employee, Attendance, and Super Admin endpoints retain `{ <resource>, data, ...meta, pagination }` for backwards compatibility.
 
 ---
 
@@ -236,12 +247,12 @@ VARDAAN SaaS
   - `Modal.jsx` & `ConfirmDialog.jsx`: Standardized modal shells with responsive action bars.
   - `UnifiedCalendar.jsx`: Calendar matrix for leave and attendance visualization.
   - `StatusBadge.jsx`: Color-coded pill badge for status display.
-- **Pages & Zero-Unused-Imports Architecture:**
+- **Pages & Feature Folders (`frontend/src/pages/`):**
   - `pages/auth/` (Landing, Login, Register, ForgotPassword, ResetPassword, AcceptInvitation)
-  - `pages/admin/` (AdminDashboard, Hospital, StructurePage, FloorDetails, EmployeesPage, PositionsPage, AccessManagementPage, LeaveManagementPage, AttendancePage, RosterManagementPage)
-  - `pages/shared/` (Profile, NotFoundPage)
+  - `pages/admin/` (AccessManagementPage, AdminDashboard, EmployeesPage, FloorDetails, Hospital, PositionsPage, RosterManagementPage, StructurePage, `attendance/`, `leave/`)
+  - `pages/shared/` (NotFoundPage, `profile/`)
   - `pages/super-admin/` (SuperAdminDashboard, SuperAdminHospitals, SuperAdminHospitalDetails)
-  - All page modules strictly maintain 0 unused imports with linter verification.
+  - **Mobile App (`mobile/`):** React Native TypeScript client documented in [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md).
 
 ---
 
@@ -258,10 +269,10 @@ The test suite in `backend/tests/` covers complete end-to-end functionality, sec
 - `employee-lwd.test.js` (Employee Last Working Day [LWD] inclusive boundaries, post-LWD auth/JWT blocking, roster assignment blocking, leave suppression, automatic absence suppression, and multi-hospital timezone isolation)
 - `datetime-policy.test.js` (Hospital IANA timezone validation, UTC instant resolution, shift timing boundary cutoffs, and timezone policy enforcement)
 - `access-management.test.js` (Workforce access management, tenant isolation, and privilege escalation protection)
-- `leave-management.test.js` (Leave lifecycle, balance calculation, self-service applications, and workforce manager approvals)
+- `leave-management.test.js` (40 scenarios: leave lifecycle, server-side day calculation, self-service applications, Who's On Leave visibility & coworker privacy, hospital TZ & date validation, and workforce manager approvals)
 - `attendance.test.js` (Clock-in/out, workforce logs, tenant isolation)
 - `attendance-regularization.test.js` (Atomic regularization approval transactions & rollbacks)
-- `attendance-leave-integration.test.js` (Comprehensive integration between leave approvals and attendance absence suppression)
+- `attendance-leave-integration.test.js` (7 regression cases verifying leave pagination envelope, hospital isolation, date ranges, and status filtering)
 - `attendance-normal-schedule.test.js` (Normal employment working-day scheduling, per-day shift timing persistence, position `workSchedule` regression checks, and automatic absence evaluation)
 - `roster.test.js` & `roster-r2.test.js` (Roster creation, draft updates, review comments, shift assignments, single-assignment date rules, delete draft roster scenarios, roster history & read-only immutability, roster templates lifecycle, bulk-range assignment, dedicated Leave ↔ Roster assignment blocking)
 - `roster-multishift.test.js` (Phase 1 Multi-Shift: same nurse multiple non-overlapping shifts on one date, shift overlap detection, duplicate prevention, independent shift deletion, attendance protection, and concurrent assignment safety)

@@ -74,7 +74,7 @@ mobile/
     │   │   └── forgotPassword/
     │   └── main/
     │       ├── attendance/           # index.tsx, styles.ts, modal.tsx, components/ (role/permission-gated tabs)
-    │       ├── leave/                # index.tsx, styles.ts, modal.tsx, components/ (KPIs, My/Team Requests, Calendar)
+    │       ├── leave/                # index.tsx, styles.ts, modal.tsx, components/ (KPIs, My/Workforce Requests, month-filtered Who's On Leave Calendar)
     │       ├── overview/             # index.tsx, styles.ts, components/ (WelcomeCard, RosterDutyCard, etc.)
     │       └── profile/              # index.tsx, styles.ts, modal.tsx
     ├── services/
@@ -83,7 +83,7 @@ mobile/
     │   │   ├── auth/             # Auth API service & backend contract types
     │   │   ├── attendance/       # HRMS attendance & regularization service & types
     │   │   ├── roster/           # HRMS roster duty service & types (my-roster)
-    │   │   └── leave/            # HRMS leave service & types (my leaves, team/calendar, apply, cancel, approve/reject)
+    │   │   └── leave/            # HRMS leave service & types (`{ leaves, pagination }` envelopes: apply, my, calendar, workforce list/stats, approve/reject/cancel)
     │   └── storage/              # Keychain-backed auth token storage (authTokenStorage.ts)
     ├── theme/                    # Design tokens (colors, typography, spacing, radius, shadows, animations, icons)
     └── utils/                    # Responsive scaling (scale.ts), date helpers (date.ts), access/permissions (permissions.ts), useFocusRefetch.ts, barrel index.ts
@@ -234,7 +234,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
   - Automatically attaches `Authorization: Bearer <token>` if not already set and `getAccessToken()` returns a token.
   - On `401` responses for authenticated non-public requests, triggers `onUnauthorized` (coalesced so concurrent `401`s invoke it once) and rejects with a `NormalizedApiError`.
 - **`apiError.ts`:** `normalizeApiError` converts Axios/unknown failures into `NormalizedApiError` (`kind`: `'HTTP_ERROR' | 'NETWORK_ERROR' | 'TIMEOUT_ERROR' | 'CANCELLED' | 'UNKNOWN_ERROR'`, plus `statusCode`, `code`, `isNetworkError`, `isUnauthorized`, `message`).
-- **`api.types.ts`:** Shared response contracts matching the backend `{ success, message, data }` envelope (`ApiResponse`, `ApiSuccessResponse`, `ApiMessageResponse`, `ApiPaginatedResponse`, `ApiPaginationMeta`).
+- **`api.types.ts`:** Shared response contracts matching the backend `{ success, message, data }` envelope (`ApiResponse`, `ApiSuccessResponse`, `ApiMessageResponse`, `ApiPaginatedResponse`, `ApiPaginationMeta`). Leave list endpoints return clean `{ leaves, pagination }` objects inside `data`.
 
 ### 10.2 Feature Services (`src/services/api/<feature>/`)
 Examples (`auth/`, `attendance/`, `roster/`, `leave/`):

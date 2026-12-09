@@ -1,4 +1,10 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Vardaan Mobile
+
+React Native CLI (`0.88.1`, TypeScript) mobile client for the Vardaan Hospital Workforce Management platform.
+
+> **Architecture & Verification:** See [`../MOBILE_ARCHITECTURE.md`](../MOBILE_ARCHITECTURE.md) for folder structure, UI primitives, theme tokens, navigation guards, Redux rules, API endpoints, and Jest/lint/typecheck commands (`npx tsc --noEmit`, `npm run lint`, `npm test`).
+
+This is a [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
 
 # Getting Started
 

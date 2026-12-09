@@ -22,38 +22,9 @@ import {
   type AuthUserRole,
 } from '../../../services/api';
 import { colors } from '../../../theme';
-import { getAccessibleModules } from '../../../utils';
+import { formatUtcDisplayDate, getAccessibleModules } from '../../../utils';
 import { EditProfileModal, type ProfileModalTab } from './modal';
 import styles from './styles';
-
-const MONTHS_SHORT = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-] as const;
-
-const formatJoinedDate = (dateStr?: string | null): string => {
-  if (!dateStr) {
-    return '—';
-  }
-  const date = new Date(dateStr);
-  if (Number.isNaN(date.getTime())) {
-    return '—';
-  }
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  const month = MONTHS_SHORT[date.getUTCMonth()];
-  const year = date.getUTCFullYear();
-  return `${day} ${month} ${year}`;
-};
 
 const formatRoleTitle = (role?: AuthUserRole): string => {
   switch (role) {
@@ -325,7 +296,7 @@ function ProfileScreen() {
                 variant="bodySmall"
                 weight="bold"
               >
-                {formatJoinedDate(profile?.dateOfJoining)}
+                {formatUtcDisplayDate(profile?.dateOfJoining)}
               </AppText>
             </View>
           </View>

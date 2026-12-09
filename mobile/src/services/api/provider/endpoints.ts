@@ -14,6 +14,20 @@ export const API_ENDPOINTS = {
     changePassword: '/auth/change-password',
     profile: '/auth/profile',
   },
+  hrms: {
+    attendance: {
+      checkIn: '/hrms/attendance/check-in',
+      checkOut: '/hrms/attendance/check-out',
+      today: '/hrms/attendance/today',
+      stats: '/hrms/attendance/stats',
+    },
+    roster: {
+      myRoster: '/hrms/rosters/my-roster',
+    },
+    leaves: {
+      my: '/hrms/leaves/my',
+    },
+  },
 } as const;
 
 export const PUBLIC_AUTH_ENDPOINTS: readonly string[] = [

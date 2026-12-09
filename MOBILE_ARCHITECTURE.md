@@ -72,15 +72,18 @@ mobile/
     │   │   ├── login/
     │   │   └── forgotPassword/
     │   └── main/
-    │       ├── overview/
+    │       ├── overview/             # index.tsx, styles.ts, components/ (WelcomeCard, TodayAttendanceCard, etc.)
     │       └── profile/              # index.tsx, styles.ts, modal.tsx
     ├── services/
     │   ├── api/                  # Shared Axios provider + feature API service modules
     │   │   ├── provider/         # axios instance, apiConfig, endpoints, interceptors, errors, base types
-    │   │   └── auth/             # Auth API service & backend contract types
+    │   │   ├── auth/             # Auth API service & backend contract types
+    │   │   ├── attendance/       # HRMS attendance service & types (check-in/out, today, stats)
+    │   │   ├── roster/           # HRMS roster duty service & types (my-roster)
+    │   │   └── leave/            # HRMS leave service & types (my leaves)
     │   └── storage/              # Keychain-backed auth token storage (authTokenStorage.ts)
     ├── theme/                    # Design tokens (colors, typography, spacing, radius, shadows, animations, icons)
-    └── utils/                    # Responsive scaling (scale.ts), access/permissions (permissions.ts), barrel index.ts
+    └── utils/                    # Responsive scaling (scale.ts), date helpers (date.ts), access/permissions (permissions.ts), barrel index.ts
 ```
 
 ---
@@ -93,7 +96,7 @@ mobile/
 | --- | --- | --- |
 | **Common Components** (`src/components/common/App*/`) | `index.tsx`, `styles.ts`, `types.ts` | Always export component & public types from `src/components/common/index.ts`. |
 | **Layouts** (`src/layout/<LayoutName>/`) | `index.tsx`, `styles.ts`, `types.ts` | Export from `src/layout/index.ts`. |
-| **Screens** (`src/screen/<group>/<name>/`) | `index.tsx`, `styles.ts`, optional `modal.tsx` | **Do NOT create a `types.ts` file inside screen folders.** If a screen uses one or more modals, keep **all** modal components and modal logic for that screen inside a single `modal.tsx` file (do not create multiple modal files per screen). |
+| **Screens** (`src/screen/<group>/<name>/`) | `index.tsx`, `styles.ts`, optional `modal.tsx` & `components/` | **Do NOT create a `types.ts` file inside screen folders.** Split complex multi-section screens into co-located sub-components inside `components/` (with `index.ts`). If a screen uses modals, keep **all** modal components and logic inside a single `modal.tsx` file. |
 | **API Feature Modules** (`src/services/api/<feature>/`) | `<feature>.service.ts`, `<feature>.types.ts`, `index.ts` | Re-export from `src/services/api/index.ts`. |
 | **Redux Feature Slices** (`src/redux/reducer/<feature>/`) | `<feature>Slice.ts`, `index.ts` | Re-export reducer in `src/redux/reducer/index.ts` and register in `rootReducer.ts`. |
 
@@ -221,7 +224,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
   - `__DEV__` defaults: `http://10.0.2.2:3000/api/v1` (Android emulator) and `http://localhost:3000/api/v1` (iOS simulator).
   - Non-dev builds use `PRODUCTION_API_BASE_URL_PLACEHOLDER` unless overridden via `setApiBaseUrl(...)`.
   - Default request timeout: `15_000` ms (`DEFAULT_API_TIMEOUT_MS`).
-- **`endpoints.ts`:** Centralized path constants relative to `/api/v1` (`API_ENDPOINTS.auth.*`) and `PUBLIC_AUTH_ENDPOINTS`. Always add new endpoints here rather than inline strings inside services.
+- **`endpoints.ts`:** Centralized path constants relative to `/api/v1` (`API_ENDPOINTS.auth.*`, `API_ENDPOINTS.hrms.*`) and `PUBLIC_AUTH_ENDPOINTS`. Always add new endpoints here rather than inline strings inside services.
 - **`axios.ts`:** Exports the single shared `apiClient` instance with interceptors registered. **Do not create additional Axios instances or use raw `fetch`.**
 - **`apiInterceptor.ts`:**
   - Uses `configureApiAuthHandlers({ getAccessToken, onUnauthorized })` so the HTTP provider remains decoupled from Redux, navigation, and Keychain.
@@ -231,9 +234,9 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 - **`api.types.ts`:** Shared response contracts matching the backend `{ success, message, data }` envelope (`ApiResponse`, `ApiSuccessResponse`, `ApiMessageResponse`, `ApiPaginatedResponse`, `ApiPaginationMeta`).
 
 ### 10.2 Feature Services (`src/services/api/<feature>/`)
-Example (`src/services/api/auth/`):
-- `auth.types.ts` defines exact request/response DTOs matching backend controllers.
-- `auth.service.ts` calls `apiClient` with `API_ENDPOINTS.auth.*`, returns `response.data`, and catches errors with `throw normalizeApiError(error);`.
+Examples (`auth/`, `attendance/`, `roster/`, `leave/`):
+- `<feature>.types.ts` defines exact request/response DTOs matching backend controllers.
+- `<feature>.service.ts` calls `apiClient` with `API_ENDPOINTS.*`, returns `response.data`, and catches errors with `throw normalizeApiError(error);`.
 - Services stay pure transport functions — token storage, Redux dispatch, toast display, and navigation happen in the caller/state layer.
 
 ---

@@ -404,11 +404,23 @@ describe('Splash startup navigation (DEV vs Production)', () => {
     };
 
     const originalAdapter = apiClient.defaults.adapter;
-    let capturedAuthHeader: unknown;
-    let capturedUrl: string | undefined;
+    const capturedRequests: Array<{ url?: string; authHeader: unknown }> = [];
     apiClient.defaults.adapter = async config => {
-      capturedUrl = config.url;
-      capturedAuthHeader = config.headers?.Authorization;
+      capturedRequests.push({
+        url: config.url,
+        authHeader: config.headers?.Authorization,
+      });
+
+      if (config.url?.includes('/hrms/')) {
+        return {
+          data: { success: true, data: null },
+          status: 200,
+          statusText: 'OK',
+          headers: new AxiosHeaders(),
+          config,
+        };
+      }
+
       return {
         data: meResponse,
         status: 200,
@@ -431,8 +443,11 @@ describe('Splash startup navigation (DEV vs Production)', () => {
         await flushPromises();
       });
 
-      expect(capturedUrl).toContain(API_ENDPOINTS.auth.me);
-      expect(capturedAuthHeader).toBe('Bearer saved-session-jwt');
+      const meRequest = capturedRequests.find(req =>
+        req.url?.includes(API_ENDPOINTS.auth.me),
+      );
+      expect(meRequest).toBeDefined();
+      expect(meRequest?.authHeader).toBe('Bearer saved-session-jwt');
       expect(store.getState().auth).toEqual({
         status: 'authenticated',
         user: meResponse.data,

@@ -481,6 +481,16 @@ describe('LoginScreen', () => {
         };
       }
 
+      if (config.url?.includes('/hrms/')) {
+        return {
+          data: { success: true, data: null },
+          status: 200,
+          statusText: 'OK',
+          headers: new AxiosHeaders(),
+          config,
+        };
+      }
+
       capturedAuthHeader = config.headers?.Authorization;
       const headers = new AxiosHeaders();
       throw new AxiosError('Expired', 'ERR_BAD_REQUEST', config, undefined, {

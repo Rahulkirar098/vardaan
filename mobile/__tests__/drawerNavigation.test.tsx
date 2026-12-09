@@ -57,6 +57,9 @@ describe('MainDrawer Navigation', () => {
       }),
     );
 
+    const getSpy = jest
+      .spyOn(apiClient, 'get')
+      .mockResolvedValue({ data: { success: true, data: null } });
     const postSpy = jest
       .spyOn(apiClient, 'post')
       .mockResolvedValueOnce({ data: { success: true, message: 'Logout successful' } });
@@ -127,6 +130,9 @@ describe('MainDrawer Navigation', () => {
     expect(postSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.logout);
     expect(await getAuthToken()).toBeNull();
     expect(store.getState().auth.status).toBe('unauthenticated');
+
+    getSpy.mockRestore();
+    postSpy.mockRestore();
 
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();

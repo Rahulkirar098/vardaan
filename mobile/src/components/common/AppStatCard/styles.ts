@@ -11,12 +11,12 @@ export const TREND_META: Record<
   up: {
     icon: TrendingUp,
     colorToken: 'success',
-    background: '#E8F5E9',
+    background: colors.successLight,
   },
   down: {
     icon: TrendingDown,
     colorToken: 'error',
-    background: '#FFEBEE',
+    background: colors.errorLight,
   },
   neutral: {
     icon: Minus,

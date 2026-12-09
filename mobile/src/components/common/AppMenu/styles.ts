@@ -36,7 +36,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   menuItemDestructivePressed: {
-    backgroundColor: '#FFEBEE',
+    backgroundColor: colors.errorLight,
   },
   menuItemDisabled: {
     opacity: 0.45,

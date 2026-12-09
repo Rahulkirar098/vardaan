@@ -377,7 +377,15 @@ function LeaveScreen() {
 
   if (isLoading && !isRefreshing && leaves.length === 0 && !loadError) {
     return (
-      <AppContainer padding="md" scrollable>
+      <AppContainer
+        backgroundColor="background"
+        contentContainerStyle={styles.scrollContent}
+        edges={['left', 'right', 'bottom']}
+        paddingHorizontal="lg"
+        scrollable
+        showsVerticalScrollIndicator={false}
+        testID="leave-screen"
+      >
         <View style={styles.content} testID="leave-loading-skeleton">
           <AppSkeleton borderRadius="xl" height={110} />
           <AppSkeleton borderRadius="xl" height={96} />

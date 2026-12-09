@@ -19,7 +19,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   actionRowDestructivePressed: {
-    backgroundColor: '#FFEBEE',
+    backgroundColor: colors.errorLight,
   },
   actionRowDisabled: {
     opacity: 0.45,

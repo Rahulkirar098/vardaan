@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   auditBoxSuccess: {
-    backgroundColor: colors.surfaceGreen,
+    backgroundColor: colors.successLight,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.success,
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs / 2,
   },
   durationBannerValid: {
-    backgroundColor: colors.surfaceGreen,
+    backgroundColor: colors.successLight,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.success,

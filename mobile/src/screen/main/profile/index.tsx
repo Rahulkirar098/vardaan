@@ -2,16 +2,16 @@ import React from 'react';
 import { RefreshControl, View } from 'react-native';
 import { Pencil } from 'lucide-react-native';
 import {
-  AppAlert,
   AppAvatar,
   AppBadge,
   AppButton,
   AppCard,
   AppContainer,
   AppDivider,
+  AppErrorState,
   AppIcon,
   AppInput,
-  AppLoader,
+  AppSkeleton,
   AppText,
 } from '../../../components/common';
 import { useAppDispatch, useAppSelector, type User } from '../../../redux';
@@ -147,12 +147,16 @@ function ProfileScreen() {
     return (
       <AppContainer
         backgroundColor="background"
+        contentContainerStyle={styles.scrollContent}
         edges={['left', 'right', 'bottom']}
         paddingHorizontal="lg"
+        scrollable
+        showsVerticalScrollIndicator={false}
         testID="profile-screen"
       >
-        <View style={styles.loaderWrapper}>
-          <AppLoader message="Loading profile..." size="large" />
+        <View style={styles.content} testID="profile-loading">
+          <AppSkeleton borderRadius="xl" height={240} />
+          <AppSkeleton borderRadius="xl" height={280} />
         </View>
       </AppContainer>
     );
@@ -197,20 +201,23 @@ function ProfileScreen() {
         </View>
 
         {loadError && !profile ? (
-          <AppAlert
+          <AppErrorState
             message={loadError}
+            onRetry={() => fetchProfile(true)}
+            retrying={isRefreshing}
+            retryLabel="Try Again"
             testID="profile-load-error"
-            variant="error"
+            title="Unable to load profile"
           />
-        ) : null}
-
-        <AppCard
-          padding="lg"
-          radius="xl"
-          style={styles.identityCard}
-          testID="profile-identity-card"
-          variant="elevated"
-        >
+        ) : (
+          <>
+            <AppCard
+              padding="lg"
+              radius="xl"
+              style={styles.identityCard}
+              testID="profile-identity-card"
+              variant="elevated"
+            >
           <View style={styles.identityHeader}>
             <AppAvatar
               backgroundColor="primaryDark"
@@ -375,6 +382,8 @@ function ProfileScreen() {
             </View>
           </View>
         </AppCard>
+          </>
+        )}
       </View>
 
       <EditProfileModal

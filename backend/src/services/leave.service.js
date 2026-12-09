@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const Leave = require("../models/leave.model");
 const Employee = require("../models/employee.model");
 const Hospital = require("../models/hospital.model");
-const { LEAVE_STATUSES, VALID_LEAVE_TYPES } = require("../constants/leave.constants");
+const { LEAVE_STATUSES } = require("../constants/leave.constants");
 const { PERMISSIONS } = require("../config/permissions");
 const { hasPermission } = require("../config/rolePermissions");
 const { isEmployeeEmployedOnDate } = require("../utils/employment.utils");
@@ -592,71 +592,12 @@ const cancelLeave = async ({ user, leaveId }) => {
     return await getLeaveById({ user, leaveId });
 };
 
-const DEFAULT_LEAVE_ALLOCATIONS = Object.freeze({
-    CASUAL: 12,
-    SICK: 10,
-    ANNUAL: 15,
-    EMERGENCY: 5,
-    UNPAID: 0,
-});
-
-/**
- * Get leave balance for an employee (Allocated, Used, Available)
- */
-const getLeaveBalance = async ({ user, employeeId: targetEmpId }) => {
-    const hospitalId = user.hospitalId;
-    const employeeRecord = targetEmpId && mongoose.Types.ObjectId.isValid(targetEmpId)
-        ? await Employee.findOne({ _id: targetEmpId, hospitalId }).lean()
-        : await getEmployeeForUser(getUserId(user), hospitalId);
-
-    if (!employeeRecord) {
-        return { balances: [] };
-    }
-
-    const currentYear = new Date().getFullYear();
-    const yearStart = new Date(currentYear, 0, 1, 0, 0, 0, 0);
-    const yearEnd = new Date(currentYear, 11, 31, 23, 59, 59, 999);
-
-    const approvedLeaves = await Leave.find({
-        hospitalId,
-        employeeId: employeeRecord._id,
-        status: LEAVE_STATUSES.APPROVED,
-        startDate: { $lte: yearEnd },
-        endDate: { $gte: yearStart },
-    }).lean();
-
-    const usedMap = {};
-    approvedLeaves.forEach((l) => {
-        usedMap[l.leaveType] = (usedMap[l.leaveType] || 0) + (l.totalDays || 0);
-    });
-
-    const balances = VALID_LEAVE_TYPES.map((type) => {
-        const allocated = DEFAULT_LEAVE_ALLOCATIONS[type] || 0;
-        const used = usedMap[type] || 0;
-        const available = type === "UNPAID" ? 999 : Math.max(0, allocated - used);
-        return {
-            leaveType: type,
-            allocated,
-            used,
-            available,
-        };
-    });
-
-    return {
-        employeeId: employeeRecord._id,
-        employeeName: `${employeeRecord.firstName} ${employeeRecord.lastName}`.trim(),
-        year: currentYear,
-        balances,
-    };
-};
-
 module.exports = {
     applyLeave,
     getMyLeaves,
     getLeaveCalendar,
     getHospitalLeaves,
     getLeaveStats,
-    getLeaveBalance,
     getLeaveById,
     approveLeave,
     rejectLeave,

@@ -349,17 +349,6 @@ const runTests = async () => {
             console.log("  ✓ TC-ATT-LEAVE-008 Passed: Unauthorized access returns 401 error.");
         }
 
-        console.log("--- TC-ATT-LEAVE-009: Regression ---");
-        {
-            const res = await request("/api/v1/hrms/leaves/balance", {
-                headers: { Authorization: `Bearer ${hrToken}` },
-            });
-            assert.strictEqual(res.status, 200);
-            assert.strictEqual(res.body.success, true);
-            assert.ok(Array.isArray(res.body.data.balances));
-            console.log("  ✓ TC-ATT-LEAVE-009 Passed: Leave balance endpoint works without regression.");
-        }
-
         console.log("\nAll HR Attendance & Leave Integration tests passed successfully!\n");
     } finally {
         if (server) {

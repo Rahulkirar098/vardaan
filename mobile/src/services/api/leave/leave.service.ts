@@ -3,7 +3,6 @@ import type {
   ApplyLeavePayload,
   HospitalLeavesResponse,
   LeaveActionResponse,
-  LeaveBalanceResponse,
   LeaveQueryParams,
   LeaveStatsResponse,
   MyLeavesQueryParams,
@@ -78,20 +77,6 @@ export async function getLeaveStats(): Promise<LeaveStatsResponse> {
   }
 }
 
-export async function getLeaveBalance(
-  params?: { employeeId?: string },
-): Promise<LeaveBalanceResponse> {
-  try {
-    const response = await apiClient.get<LeaveBalanceResponse>(
-      API_ENDPOINTS.hrms.leaves.balance,
-      params ? { params } : undefined,
-    );
-    return response.data;
-  } catch (error) {
-    throw normalizeApiError(error);
-  }
-}
-
 export async function getLeaveById(id: string): Promise<LeaveActionResponse> {
   try {
     const response = await apiClient.get<LeaveActionResponse>(
@@ -146,7 +131,6 @@ export const leaveService = {
   getLeaveCalendar,
   getHospitalLeaves,
   getLeaveStats,
-  getLeaveBalance,
   getLeaveById,
   approveLeave,
   rejectLeave,

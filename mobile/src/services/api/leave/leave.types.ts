@@ -100,22 +100,6 @@ export type LeaveStatsResponse = ApiSuccessResponse<{
   stats: LeaveStatsData;
 }>;
 
-export interface LeaveBalanceItem {
-  leaveType: LeaveType;
-  allocated: number;
-  used: number;
-  available: number;
-}
-
-export interface LeaveBalanceData {
-  employeeId?: string;
-  employeeName?: string;
-  year?: number;
-  balances: LeaveBalanceItem[];
-}
-
-export type LeaveBalanceResponse = ApiSuccessResponse<LeaveBalanceData>;
-
 export interface ApplyLeavePayload {
   leaveType: LeaveType;
   startDate: string;

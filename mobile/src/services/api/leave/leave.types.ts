@@ -82,7 +82,7 @@ export type MyLeavesQueryParams = LeaveQueryParams;
 
 export type LeavePagination = ApiPaginationMeta;
 
-export interface LeavesListData extends ApiPaginationMeta {
+export interface LeavesListData extends Partial<ApiPaginationMeta> {
   leaves: LeaveRecord[];
   data?: LeaveRecord[];
   pagination?: LeavePagination;

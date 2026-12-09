@@ -1113,6 +1113,8 @@ const runTests = async () => {
                 headers: { Authorization: `Bearer ${normalStaffToken}` },
             });
             assert.strictEqual(calRes.status, 200, `Expected 200 OK for calendar, got ${calRes.status}: ${JSON.stringify(calRes.body)}`);
+            assert.strictEqual(calRes.body.data.data, undefined, "Calendar response should not duplicate data.data");
+            assert.ok(calRes.body.data.pagination && typeof calRes.body.data.pagination === "object", "Calendar response should include pagination");
             const calLeaves = calRes.body.data.leaves;
             const ids = calLeaves.map((l) => String(l._id));
 

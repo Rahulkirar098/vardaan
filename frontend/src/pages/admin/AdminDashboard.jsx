@@ -553,7 +553,8 @@ const AdminDashboard = () => {
         }
 
         if (leaveRes.status === 'fulfilled') {
-          const lData = leaveRes.value?.data || leaveRes.value || [];
+          const lData =
+            leaveRes.value?.data?.leaves || leaveRes.value?.data || [];
           setMyLeaves(Array.isArray(lData) ? lData : []);
         }
 

@@ -223,13 +223,11 @@ const fetchPaginatedLeaves = async ({
     ]);
 
     const leaves = typeof transform === "function" ? rawLeaves.map(transform) : rawLeaves;
-    const meta = buildPaginationMeta(total, page, limit);
+    const pagination = buildPaginationMeta(total, page, limit);
 
     return {
         leaves,
-        data: leaves,
-        ...meta,
-        pagination: meta,
+        pagination,
     };
 };
 
@@ -393,7 +391,10 @@ const getMyLeaves = async ({ user, query = {} }) => {
     const employeeRecord = await getEmployeeForUser(getUserId(user), hospitalId);
 
     if (!employeeRecord) {
-        return { leaves: [], data: [], total: 0, page: 1, limit: 20 };
+        return {
+            leaves: [],
+            pagination: buildPaginationMeta(0, 1, 20),
+        };
     }
 
     const filter = {

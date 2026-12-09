@@ -34,7 +34,7 @@ function getLeaveStatusColors(status) {
   return colors.status.neutral;
 }
 
-export function LeaveCalendarTab({ leaves }) {
+export function LeaveCalendarTab({ leaves, canViewPending = false }) {
   const [selectedDateStr, setSelectedDateStr] = useState(() =>
     getTodayDateStr(),
   );
@@ -42,13 +42,17 @@ export function LeaveCalendarTab({ leaves }) {
   const activeLeaves = useMemo(
     () =>
       [...leaves]
-        .filter((leave) => String(leave.status || '').toLowerCase() !== 'cancelled')
+        .filter((leave) => {
+          const status = String(leave.status || '').toLowerCase();
+          if (status === 'approved') return true;
+          return canViewPending && status === 'pending';
+        })
         .sort(
           (a, b) =>
             (parseLocalDateStr(a.startDate)?.getTime() || 0) -
             (parseLocalDateStr(b.startDate)?.getTime() || 0),
         ),
-    [leaves],
+    [leaves, canViewPending],
   );
 
   const leavesByDate = useMemo(() => {
@@ -252,32 +256,21 @@ export function LeaveCalendarTab({ leaves }) {
                   Approved Leave
                 </Typography>
               </Stack>
-              <Stack direction="row" spacing={0.75} alignItems="center">
-                <Box
-                  sx={{
-                    width: 7.5,
-                    height: 7.5,
-                    borderRadius: '50%',
-                    backgroundColor: colors.status.warning.main,
-                  }}
-                />
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                  Pending Leave
-                </Typography>
-              </Stack>
-              <Stack direction="row" spacing={0.75} alignItems="center">
-                <Box
-                  sx={{
-                    width: 7.5,
-                    height: 7.5,
-                    borderRadius: '50%',
-                    backgroundColor: colors.status.danger.main,
-                  }}
-                />
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                  Rejected Leave
-                </Typography>
-              </Stack>
+              {canViewPending ? (
+                <Stack direction="row" spacing={0.75} alignItems="center">
+                  <Box
+                    sx={{
+                      width: 7.5,
+                      height: 7.5,
+                      borderRadius: '50%',
+                      backgroundColor: colors.status.warning.main,
+                    }}
+                  />
+                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                    Pending Leave
+                  </Typography>
+                </Stack>
+              ) : null}
               <Stack direction="row" spacing={0.75} alignItems="center">
                 <Box
                   sx={{

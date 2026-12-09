@@ -25,6 +25,18 @@ const handleServiceError = (res, error, defaultMsg = "Internal Server Error") =>
     return res.status(500).json({ success: false, message: defaultMsg });
 };
 
+const getValidatedLeaveId = (req, res) => {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+        res.status(400).json({
+            success: false,
+            message: "Invalid leave ID format",
+        });
+        return null;
+    }
+    return id;
+};
+
 /**
  * POST /api/v1/hrms/leaves
  * Apply for a leave
@@ -144,13 +156,8 @@ const getLeaveStats = async (req, res) => {
  */
 const getLeaveById = async (req, res) => {
     try {
-        const { id } = req.params;
-        if (!isValidObjectId(id)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid leave ID format",
-            });
-        }
+        const id = getValidatedLeaveId(req, res);
+        if (!id) return;
 
         const leave = await leaveService.getLeaveById({
             user: req.user,
@@ -173,13 +180,8 @@ const getLeaveById = async (req, res) => {
  */
 const approveLeave = async (req, res) => {
     try {
-        const { id } = req.params;
-        if (!isValidObjectId(id)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid leave ID format",
-            });
-        }
+        const id = getValidatedLeaveId(req, res);
+        if (!id) return;
 
         const leave = await leaveService.approveLeave({
             user: req.user,
@@ -202,13 +204,8 @@ const approveLeave = async (req, res) => {
  */
 const rejectLeave = async (req, res) => {
     try {
-        const { id } = req.params;
-        if (!isValidObjectId(id)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid leave ID format",
-            });
-        }
+        const id = getValidatedLeaveId(req, res);
+        if (!id) return;
 
         const validation = validateRejectLeave(req.body);
         if (!validation.isValid) {
@@ -240,13 +237,8 @@ const rejectLeave = async (req, res) => {
  */
 const cancelLeave = async (req, res) => {
     try {
-        const { id } = req.params;
-        if (!isValidObjectId(id)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid leave ID format",
-            });
-        }
+        const id = getValidatedLeaveId(req, res);
+        if (!id) return;
 
         const leave = await leaveService.cancelLeave({
             user: req.user,

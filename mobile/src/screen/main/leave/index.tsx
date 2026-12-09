@@ -255,8 +255,7 @@ function LeaveScreen() {
 
       try {
         const isCalendarTab = activeTab === 'calendar';
-        const isMyLeaveTab =
-          activeTab === 'my' || (!canViewManagement && isCalendarTab);
+        const isMyLeaveTab = activeTab === 'my';
 
         let statusParam: string | undefined;
         if (activeTab === 'pending') statusParam = 'pending';
@@ -498,7 +497,7 @@ function LeaveScreen() {
             </View>
 
             {activeTab === 'calendar' ? (
-              <LeaveCalendarTab leaves={leaves} />
+              <LeaveCalendarTab canViewPending={canViewManagement} leaves={leaves} />
             ) : (
               <LeaveRequestsTab
                 actionLoading={

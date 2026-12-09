@@ -129,8 +129,7 @@ const LeaveManagementPage = () => {
     setError('');
     try {
       const isCalendarTab = activeTab === 'calendar';
-      const isMyLeaveTab =
-        activeTab === 'my' || (!canViewManagement && isCalendarTab);
+      const isMyLeaveTab = activeTab === 'my';
 
       let statusParam;
       if (activeTab === 'pending') statusParam = 'pending';
@@ -363,7 +362,7 @@ const LeaveManagementPage = () => {
 
         {activeTab === 'calendar' ? (
           <Box sx={{ p: 3 }}>
-            <LeaveCalendarTab leaves={leaves} />
+            <LeaveCalendarTab canViewPending={canViewManagement} leaves={leaves} />
           </Box>
         ) : (
           <LeaveRequestsTab

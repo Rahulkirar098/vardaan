@@ -26,46 +26,60 @@ import {
 
 export interface LeaveCalendarTabProps {
   leaves: readonly LeaveRecord[];
+  canViewPending?: boolean;
 }
-
-const CALENDAR_LEGEND: readonly AppCalendarLegendItem[] = [
-  { label: 'Approved Leave', color: 'success' },
-  { label: 'Pending Leave', color: 'warning' },
-  { label: 'Rejected Leave', color: 'error' },
-  { label: 'Today / Selected Date', color: 'info' },
-];
 
 function mapLeaveStatusToCalendarStatus(status?: string): AppCalendarEventStatus {
   const lower = String(status || '').toLowerCase();
   if (lower === 'approved') return 'approved';
   if (lower === 'pending') return 'pending';
-  if (lower === 'rejected') return 'rejected';
   return 'neutral';
 }
 
-export function LeaveCalendarTab({ leaves }: LeaveCalendarTabProps) {
+export function LeaveCalendarTab({
+  leaves,
+  canViewPending = false,
+}: LeaveCalendarTabProps) {
   const [selectedDateKey, setSelectedDateKey] = React.useState<string>(() =>
     getLocalDateKey(new Date()),
   );
 
+  const visibleLeaves = React.useMemo(
+    () =>
+      leaves.filter(item => {
+        const status = String(item.status || '').toLowerCase();
+        if (status === 'approved') return true;
+        return canViewPending && status === 'pending';
+      }),
+    [leaves, canViewPending],
+  );
+
+  const calendarLegend = React.useMemo<readonly AppCalendarLegendItem[]>(() => {
+    const items: AppCalendarLegendItem[] = [
+      { label: 'Approved Leave', color: 'success' },
+    ];
+    if (canViewPending) {
+      items.push({ label: 'Pending Leave', color: 'warning' });
+    }
+    items.push({ label: 'Today / Selected Date', color: 'info' });
+    return items;
+  }, [canViewPending]);
+
   const calendarEvents = React.useMemo<AppCalendarEvent[]>(
     () =>
-      leaves
-        .filter(item => String(item.status || '').toLowerCase() !== 'cancelled')
-        .map(item => ({
-          id: getLeaveRecordId(item),
-          startDate: item.startDate,
-          endDate: item.endDate || item.startDate,
-          status: mapLeaveStatusToCalendarStatus(item.status),
-        })),
-    [leaves],
+      visibleLeaves.map(item => ({
+        id: getLeaveRecordId(item),
+        startDate: item.startDate,
+        endDate: item.endDate || item.startDate,
+        status: mapLeaveStatusToCalendarStatus(item.status),
+      })),
+    [visibleLeaves],
   );
 
   const leavesByDate = React.useMemo(() => {
     const map = new Map<string, LeaveRecord[]>();
 
-    leaves.forEach(item => {
-      if (String(item.status || '').toLowerCase() === 'cancelled') return;
+    visibleLeaves.forEach(item => {
       const startKey = getLocalDateKey(item.startDate);
       const endKey = getLocalDateKey(item.endDate || item.startDate);
       if (!startKey || !endKey) return;
@@ -89,18 +103,16 @@ export function LeaveCalendarTab({ leaves }: LeaveCalendarTabProps) {
     });
 
     return map;
-  }, [leaves]);
+  }, [visibleLeaves]);
 
   const activeLeaves = React.useMemo(
     () =>
-      leaves
-        .filter(item => String(item.status || '').toLowerCase() !== 'cancelled')
-        .sort((a, b) => {
-          const timeA = new Date(a.startDate).getTime() || 0;
-          const timeB = new Date(b.startDate).getTime() || 0;
-          return timeA - timeB;
-        }),
-    [leaves],
+      [...visibleLeaves].sort((a, b) => {
+        const timeA = new Date(a.startDate).getTime() || 0;
+        const timeB = new Date(b.startDate).getTime() || 0;
+        return timeA - timeB;
+      }),
+    [visibleLeaves],
   );
 
   const selectedDateLeaves = leavesByDate.get(selectedDateKey) ?? [];
@@ -178,7 +190,7 @@ export function LeaveCalendarTab({ leaves }: LeaveCalendarTabProps) {
     <View style={styles.sectionBody} testID="leave-tab-panel-calendar">
       <AppCalendar
         events={calendarEvents}
-        legend={CALENDAR_LEGEND}
+        legend={calendarLegend}
         onDateSelect={dateStr => setSelectedDateKey(dateStr)}
         selectedDate={selectedDateKey}
         testID="leave-calendar"

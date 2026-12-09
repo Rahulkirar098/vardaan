@@ -1048,7 +1048,7 @@ const runTests = async () => {
             console.log("  ✓ 33. Admin can revoke leave.view_workforce and employee loses workforce leave access");
         }
 
-        // Test 34: Normal employee can view Who's On Leave calendar (colleague approved leaves + own non-cancelled leaves) with privacy protection
+        // Test 34: Who's On Leave calendar rules (Approved only for everyone; Approved + Pending for Admin & workforce-permitted employees)
         {
             const peerApproved = await Leave.create({
                 hospitalId: hospitalA._id,
@@ -1074,6 +1074,31 @@ const runTests = async () => {
                 appliedBy: hrEmployee.userId || adminA._id,
             });
 
+            const peerRejected = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: hrEmployee._id,
+                leaveType: "CASUAL",
+                startDate: new Date("2026-12-18T00:00:00.000Z"),
+                endDate: new Date("2026-12-18T23:59:59.999Z"),
+                totalDays: 1,
+                reason: "HR rejected leave",
+                status: "rejected",
+                rejectionReason: "Staff shortage",
+                appliedBy: hrEmployee.userId || adminA._id,
+            });
+
+            const ownApproved = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: staffEmployee._id,
+                leaveType: "ANNUAL",
+                startDate: new Date("2026-12-19T00:00:00.000Z"),
+                endDate: new Date("2026-12-19T23:59:59.999Z"),
+                totalDays: 1,
+                reason: "My own approved leave",
+                status: "approved",
+                appliedBy: staffUser._id,
+            });
+
             const ownPending = await Leave.create({
                 hospitalId: hospitalA._id,
                 employeeId: staffEmployee._id,
@@ -1086,6 +1111,7 @@ const runTests = async () => {
                 appliedBy: staffUser._id,
             });
 
+            // Scenario A: Normal employee without workforce permission sees Approved leaves only
             const normalStaffToken = generateToken({
                 id: staffUserId,
                 role: "employee",
@@ -1101,18 +1127,44 @@ const runTests = async () => {
             const ids = calLeaves.map((l) => String(l._id));
 
             assert.ok(ids.includes(String(peerApproved._id)), "Calendar must include colleague approved leave");
-            assert.ok(!ids.includes(String(peerPending._id)), "Calendar must NOT include colleague pending leave");
-            assert.ok(ids.includes(String(ownPending._id)), "Calendar must include employee own pending leave");
+            assert.ok(ids.includes(String(ownApproved._id)), "Calendar must include employee own approved leave");
+            assert.ok(!ids.includes(String(peerPending._id)), "Calendar must NOT include colleague pending leave for normal employee");
+            assert.ok(!ids.includes(String(ownPending._id)), "Calendar must NOT include pending leave for normal employee");
+            assert.ok(!ids.includes(String(peerRejected._id)), "Calendar must NOT include rejected leave");
 
             const returnedPeer = calLeaves.find((l) => String(l._id) === String(peerApproved._id));
             assert.strictEqual(returnedPeer.reason, undefined, "Colleague private leave reason must be stripped");
 
-            const returnedOwn = calLeaves.find((l) => String(l._id) === String(ownPending._id));
-            assert.strictEqual(returnedOwn.reason, "My own pending leave", "Own leave keeps full details");
+            const returnedOwn = calLeaves.find((l) => String(l._id) === String(ownApproved._id));
+            assert.strictEqual(returnedOwn.reason, "My own approved leave", "Own approved leave keeps full details");
 
             const hospitalBLeaves = calLeaves.filter((l) => String(l.hospitalId) === String(hospitalB._id));
             assert.strictEqual(hospitalBLeaves.length, 0);
-            console.log("  ✓ 34. Normal employee sees hospital approved leaves + own leaves on Who's On Leave calendar without leaking private reasons");
+
+            // Scenario B: Admin & permitted employee see Approved + Pending leaves (and never rejected)
+            const grantCalPermRes = await request(`/api/v1/access-management/${staffUserId}`, {
+                method: "PATCH",
+                headers: { Authorization: `Bearer ${adminAToken}` },
+                body: {
+                    permissions: [PERMISSIONS.LEAVE_VIEW_WORKFORCE],
+                    modules: ["hrms"],
+                },
+            });
+            assert.strictEqual(grantCalPermRes.status, 200);
+
+            for (const token of [adminAToken, staffToken, hrToken]) {
+                const mgrCalRes = await request("/api/v1/hrms/leaves/calendar?limit=100", {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                assert.strictEqual(mgrCalRes.status, 200);
+                const mgrIds = mgrCalRes.body.data.leaves.map((l) => String(l._id));
+                assert.ok(mgrIds.includes(String(peerApproved._id)), "Admin/permitted calendar includes approved leaves");
+                assert.ok(mgrIds.includes(String(peerPending._id)), "Admin/permitted calendar includes colleague pending leaves");
+                assert.ok(mgrIds.includes(String(ownPending._id)), "Admin/permitted calendar includes own pending leaves");
+                assert.ok(!mgrIds.includes(String(peerRejected._id)), "Admin/permitted calendar must NOT include rejected leaves");
+            }
+
+            console.log("  ✓ 34. Who's On Leave enforces Approved-only for everyone and Approved+Pending for Admin/permitted users (never rejected)");
         }
 
         console.log("\n=======================================================");

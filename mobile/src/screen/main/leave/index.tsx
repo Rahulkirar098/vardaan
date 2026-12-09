@@ -266,12 +266,12 @@ function LeaveScreen() {
         const queryParams: LeaveQueryParams = isCalendarTab
           ? { page: 1, limit: 100 }
           : {
-              page,
-              limit: PAGE_LIMIT,
-              status: statusParam,
-              leaveType: typeFilter || undefined,
-              search: search.trim() || undefined,
-            };
+            page,
+            limit: PAGE_LIMIT,
+            status: statusParam,
+            leaveType: typeFilter || undefined,
+            search: search.trim() || undefined,
+          };
 
         if (isCalendarTab) {
           if (!canViewOwn && !canViewManagement) {
@@ -389,8 +389,10 @@ function LeaveScreen() {
 
   return (
     <AppContainer
+      backgroundColor="background"
       contentContainerStyle={styles.scrollContent}
-      padding="md"
+      edges={['left', 'right', 'bottom']}
+      paddingHorizontal="lg"
       refreshControl={
         <RefreshControl
           colors={[colors.primary]}
@@ -400,6 +402,7 @@ function LeaveScreen() {
         />
       }
       scrollable
+      showsVerticalScrollIndicator={false}
     >
       <View style={styles.content} testID="leave-screen">
         <AppCard

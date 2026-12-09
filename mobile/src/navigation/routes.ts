@@ -8,6 +8,7 @@ export const routes = {
     root: 'main',
     overview: 'overview',
     hospital: 'hospital',
+    employees: 'employees',
     attendance: 'attendance',
     leave: 'leave',
     profile: 'profile',
@@ -17,6 +18,7 @@ export const routes = {
 export type MainDrawerParamList = {
   [routes.main.overview]: undefined;
   [routes.main.hospital]: undefined;
+  [routes.main.employees]: undefined;
   [routes.main.attendance]: undefined;
   [routes.main.leave]: undefined;
   [routes.main.profile]: undefined;

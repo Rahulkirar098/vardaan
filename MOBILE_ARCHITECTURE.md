@@ -74,6 +74,7 @@ mobile/
     │   │   └── forgotPassword/
     │   └── main/
     │       ├── attendance/           # index.tsx, styles.ts, modal.tsx, components/ (role/permission-gated tabs)
+    │       ├── employees/            # index.tsx, styles.ts, modal.tsx, components/ (KPIs, Employees list/search/filter, Invitations tab)
     │       ├── hospital/             # index.tsx, styles.ts, modal.tsx (admin overview + edit/create, read-only view for employees)
     │       ├── leave/                # index.tsx, styles.ts, modal.tsx, components/ (KPIs, My/Workforce Requests, month-filtered Who's On Leave Calendar)
     │       ├── overview/             # index.tsx, styles.ts, components/ (WelcomeCard, RosterDutyCard, etc.)
@@ -83,6 +84,8 @@ mobile/
     │   │   ├── provider/         # axios instance, apiConfig, endpoints, interceptors, errors, base types
     │   │   ├── auth/             # Auth API service & backend contract types
     │   │   ├── hospital/         # Hospital profile, overview KPIs, create & update service & types
+    │   │   ├── position/         # Positions list API service & types
+    │   │   ├── employee/         # HRMS employee & invitation service & types
     │   │   ├── attendance/       # HRMS attendance & regularization service & types
     │   │   ├── roster/           # HRMS roster duty service & types (my-roster)
     │   │   └── leave/            # HRMS leave service & types (`{ leaves, pagination }` envelopes: apply, my, calendar, workforce list/stats, approve/reject/cancel)
@@ -199,7 +202,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 - **`navigationConfig.ts`:** Route-only configuration (`startupNavigation`, `authNavigation`, `drawerNavigation`) built from `routes` and screen barrel exports (`src/screen/auth`, `src/screen/main`). Keep drawer section definitions and filtering logic in `drawer.tsx`, not in `navigationConfig.ts`.
 - **`guards.tsx`:** Exports `selectCanAccessMainRoutes(state)` which returns `state.auth.status === 'authenticated'`.
 - **`drawer.tsx`:** Defines `MainDrawer`, drawer section/menu definitions (`SECTION_ORDER`, `DRAWER_MENU_ITEMS`, `SUPER_ADMIN_DRAWER_ITEMS`), and `getDrawerSectionsForRole` (filtering via `canAccessRule` from `src/utils/permissions.ts`), using `createDrawerNavigator<MainDrawerParamList>()` with `initialRouteName={routes.main.overview}`, left-side drawer (`drawerPosition: 'left'`, `drawerType: 'front'`), responsive width via `useWindowDimensions()` (`76%` portrait / `42%` landscape, clamped `240`–`320`), rounded outer right corners, and shared `AppHeader` (`edges={['top', 'left', 'right']}`) with left-side hamburger `AppIconButton` (`leftElement`, `testID="drawer-hamburger-button"`).
-  - `MainDrawerContent` applies `SafeAreaInsetsContext` padding (`insets.top`, `insets.bottom`, `insets.left`), renders a top brand header (`AppAvatar` + `hospitalName` / `Super Admin` / `Hospital Workspace` + `VARDAAN`), a scrollable grouped section list computed via `getDrawerSectionsForRole(user?.role, user?.permissions, user?.modules)` (`MAIN`, `HOSPITAL`, `WORKFORCE`, `ACCESS`, `ACCOUNT`, where `Dashboard`, `Hospital`, `Attendance`, `Leave Management`, and `My Profile` navigate to `routes.main.overview`, `routes.main.hospital`, `routes.main.attendance`, `routes.main.leave`, and `routes.main.profile`, while remaining items are UI-only preview rows matching the web sidebar), and a fixed bottom `UserCard` (`AppAvatar`, name, position/role, and `drawer-logout-item` calling `logout()`, `clearAuthToken()`, and `dispatch(setUnauthenticated())`).
+  - `MainDrawerContent` applies `SafeAreaInsetsContext` padding (`insets.top`, `insets.bottom`, `insets.left`), renders a top brand header (`AppAvatar` + `hospitalName` / `Super Admin` / `Hospital Workspace` + `VARDAAN`), a scrollable grouped section list computed via `getDrawerSectionsForRole(user?.role, user?.permissions, user?.modules)` (`MAIN`, `HOSPITAL`, `WORKFORCE`, `ACCESS`, `ACCOUNT`, where `Dashboard`, `Hospital`, `Employees`, `Attendance`, `Leave Management`, and `My Profile` navigate to `routes.main.overview`, `routes.main.hospital`, `routes.main.employees`, `routes.main.attendance`, `routes.main.leave`, and `routes.main.profile`, while remaining items are UI-only preview rows matching the web sidebar), and a fixed bottom `UserCard` (`AppAvatar`, name, position/role, and `drawer-logout-item` calling `logout()`, `clearAuthToken()`, and `dispatch(setUnauthenticated())`).
 - **`stack.tsx`:** Uses `createNativeStackNavigator<RootStackParamList>()` with `screenOptions={{ headerShown: false }}`, tracking `hasCompletedStartup` so startup (`SplashScreen`) completes once and auth/main transitions reset cleanly via `resetNavigation`.
   - Authenticated state registers `MainDrawer` at `routes.main.root` (landing on `OverviewScreen`); unauthenticated/loading state registers `authNavigation` (`LoginScreen`, `ForgotPasswordScreen`) alongside `startupNavigation` until startup finishes.
 - **`navigationRef.ts`:** Exports `navigationRef`, `isNavigationReady()`, `navigate(routeName)`, and `resetNavigation(routeName)`. Both `navigate` and `resetNavigation` check `navigationRef.isReady()` and confirm the route is currently registered in root state before navigating.
@@ -239,7 +242,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 - **`api.types.ts`:** Shared response contracts matching the backend `{ success, message, data }` envelope (`ApiResponse`, `ApiSuccessResponse`, `ApiMessageResponse`, `ApiPaginatedResponse`, `ApiPaginationMeta`). Leave list endpoints return clean `{ leaves, pagination }` objects inside `data`.
 
 ### 10.2 Feature Services (`src/services/api/<feature>/`)
-Examples (`auth/`, `hospital/`, `attendance/`, `roster/`, `leave/`):
+Examples (`auth/`, `hospital/`, `position/`, `employee/`, `attendance/`, `roster/`, `leave/`):
 - `<feature>.types.ts` defines exact request/response DTOs matching backend controllers.
 - `<feature>.service.ts` calls `apiClient` with `API_ENDPOINTS.*`, returns `response.data`, and catches errors with `throw normalizeApiError(error);`.
 - Services stay pure transport functions — token storage, Redux dispatch, toast display, and navigation happen in the caller/state layer.

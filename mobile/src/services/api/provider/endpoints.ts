@@ -20,6 +20,11 @@ export const API_ENDPOINTS = {
     overview: '/hospitals/overview',
     byId: (id: string) => `/hospitals/${id}`,
   },
+  positions: {
+    base: '/positions',
+    byId: (id: string) => `/positions/${id}`,
+    status: (id: string) => `/positions/${id}/status`,
+  },
   hrms: {
     attendance: {
       base: '/hrms/attendance',
@@ -49,6 +54,18 @@ export const API_ENDPOINTS = {
       approve: (id: string) => `/hrms/leaves/${id}/approve`,
       reject: (id: string) => `/hrms/leaves/${id}/reject`,
       cancel: (id: string) => `/hrms/leaves/${id}/cancel`,
+    },
+    employees: {
+      base: '/hrms/employees',
+      byId: (id: string) => `/hrms/employees/${id}`,
+      status: (id: string) => `/hrms/employees/${id}/status`,
+      stats: '/hrms/employees/stats',
+      invite: '/hrms/employees/invite',
+      invitations: '/hrms/employees/invitations',
+      resendInvitation: (id: string) =>
+        `/hrms/employees/invitations/${id}/resend`,
+      cancelInvitation: (id: string) =>
+        `/hrms/employees/invitations/${id}/cancel`,
     },
   },
 } as const;

@@ -11,7 +11,7 @@ import Hospital from '../pages/admin/Hospital';
 import Profile from '../pages/shared/profile';
 import StructurePage from '../pages/admin/StructurePage';
 import FloorDetails from '../pages/admin/FloorDetails';
-import EmployeesPage from '../pages/admin/EmployeesPage';
+import EmployeesPage from '../pages/admin/employees';
 import Hospitals from '../pages/super-admin/SuperAdminHospitals';
 import HospitalDetails from '../pages/super-admin/SuperAdminHospitalDetails';
 import PositionsPage from '../pages/admin/PositionsPage';

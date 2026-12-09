@@ -122,10 +122,11 @@ const DRAWER_MENU_ITEMS: readonly DrawerSectionItem[] = [
     requiredPermission: PERMISSIONS.POSITION_VIEW,
   },
   {
-    key: 'employees',
+    key: routes.main.employees,
     label: 'Employees',
     section: 'WORKFORCE',
     icon: Users,
+    routeName: routes.main.employees,
     allowedRoles: ['admin', 'employee'],
     requiredModule: 'hrms',
     requiredPermission: PERMISSIONS.EMPLOYEE_VIEW,

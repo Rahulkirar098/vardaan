@@ -26,6 +26,7 @@ describe('Navigation Config', () => {
     expect(drawerNavigation.map(item => item.name)).toEqual([
       routes.main.overview,
       routes.main.hospital,
+      routes.main.employees,
       routes.main.attendance,
       routes.main.leave,
       routes.main.profile,

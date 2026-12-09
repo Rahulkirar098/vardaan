@@ -7,6 +7,7 @@ import {
   CircleUserRound,
   Clock,
   LayoutGrid,
+  Users,
   type LucideIcon,
 } from 'lucide-react-native';
 import {
@@ -16,6 +17,7 @@ import {
 } from '../screen/auth';
 import {
   AttendanceScreen,
+  EmployeesScreen,
   HospitalScreen,
   LeaveScreen,
   OverviewScreen,
@@ -76,6 +78,12 @@ export const drawerNavigation: readonly DrawerRouteConfig[] = [
     title: 'Hospital',
     icon: Building,
     component: HospitalScreen,
+  },
+  {
+    name: routes.main.employees,
+    title: 'Employees',
+    icon: Users,
+    component: EmployeesScreen,
   },
   {
     name: routes.main.attendance,

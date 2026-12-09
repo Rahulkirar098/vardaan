@@ -69,6 +69,10 @@ export {
   type AppDatePickerProps,
 } from './AppDatePicker';
 export {
+  default as AppTimePicker,
+  type AppTimePickerProps,
+} from './AppTimePicker';
+export {
   default as AppSearchInput,
   type AppSearchInputProps,
 } from './AppSearchInput';

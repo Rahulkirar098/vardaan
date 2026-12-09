@@ -10,6 +10,7 @@ import {
   AppModal,
   AppSelect,
   AppText,
+  AppTimePicker,
 } from '../../../components/common';
 import {
   cancelRegularization,
@@ -259,32 +260,34 @@ export function RequestRegularizationModal({
 
               <View style={styles.pairGrid}>
                 <View style={styles.filterPickerWrap}>
-                  <AppInput
+                  <AppTimePicker
                     disabled={isSubmitting}
                     error={checkInError}
-                    helperText="Optional (HH:MM)"
-                    label="Check In Time"
-                    maxLength={5}
-                    onBlur={() => setFieldTouched('checkIn', true)}
-                    onChangeText={text => setFieldValue('checkIn', text)}
-                    placeholder="09:00"
-                    testID="reg-modal-checkin-input"
-                    value={values.checkIn}
+                    helperText="Optional check-in time"
+                    label="Check In (Start Time)"
+                    onChange={nextTime => {
+                      setFieldValue('checkIn', nextTime ?? '');
+                      setFieldTouched('checkIn', true, false);
+                    }}
+                    placeholder="Select start time"
+                    testID="reg-modal-checkin-picker"
+                    value={values.checkIn || null}
                   />
                 </View>
 
                 <View style={styles.filterPickerWrap}>
-                  <AppInput
+                  <AppTimePicker
                     disabled={isSubmitting}
                     error={checkOutError}
-                    helperText="Optional (HH:MM)"
-                    label="Check Out Time"
-                    maxLength={5}
-                    onBlur={() => setFieldTouched('checkOut', true)}
-                    onChangeText={text => setFieldValue('checkOut', text)}
-                    placeholder="17:30"
-                    testID="reg-modal-checkout-input"
-                    value={values.checkOut}
+                    helperText="Optional check-out time"
+                    label="Check Out (End Time)"
+                    onChange={nextTime => {
+                      setFieldValue('checkOut', nextTime ?? '');
+                      setFieldTouched('checkOut', true, false);
+                    }}
+                    placeholder="Select end time"
+                    testID="reg-modal-checkout-picker"
+                    value={values.checkOut || null}
                   />
                 </View>
               </View>

@@ -22,6 +22,7 @@ import {
   getRoleDisplayName,
   MONTHS_LONG,
   PERMISSIONS,
+  useFocusRefetch,
 } from '../../../utils';
 import {
   MonthlyAttendanceCard,
@@ -218,9 +219,11 @@ function OverviewScreen() {
     ],
   );
 
-  React.useEffect(() => {
+  const refetchOverviewData = React.useCallback(() => {
     fetchOverviewData(false);
   }, [fetchOverviewData]);
+
+  useFocusRefetch(refetchOverviewData);
 
   const handleAttendanceAction = React.useCallback(
     async (action: 'in' | 'out') => {

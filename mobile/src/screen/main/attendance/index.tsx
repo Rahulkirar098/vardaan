@@ -35,6 +35,7 @@ import {
   getLocalDateKey,
   MONTHS_LONG,
   PERMISSIONS,
+  useFocusRefetch,
 } from '../../../utils';
 import {
   MyAttendanceTab,
@@ -370,9 +371,11 @@ function AttendanceScreen() {
     ],
   );
 
-  React.useEffect(() => {
+  const refetchAttendanceData = React.useCallback(() => {
     fetchAttendanceData(false);
   }, [fetchAttendanceData]);
+
+  useFocusRefetch(refetchAttendanceData);
 
   const handleAttendanceAction = React.useCallback(
     async (action: 'in' | 'out') => {

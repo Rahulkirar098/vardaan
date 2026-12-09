@@ -22,7 +22,11 @@ import {
   type AuthUserRole,
 } from '../../../services/api';
 import { colors } from '../../../theme';
-import { formatUtcDisplayDate, getAccessibleModules } from '../../../utils';
+import {
+  formatUtcDisplayDate,
+  getAccessibleModules,
+  useFocusRefetch,
+} from '../../../utils';
 import { EditProfileModal, type ProfileModalTab } from './modal';
 import styles from './styles';
 
@@ -53,6 +57,9 @@ function ProfileScreen() {
   const dispatch = useAppDispatch();
   const reduxUser = useAppSelector(state => state.auth.user);
 
+  const reduxUserRef = React.useRef(reduxUser);
+  reduxUserRef.current = reduxUser;
+
   const [profile, setProfile] = React.useState<User | null>(reduxUser);
   const [isLoading, setIsLoading] = React.useState(!reduxUser);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
@@ -75,7 +82,7 @@ function ProfileScreen() {
     async (refresh = false) => {
       if (refresh) {
         setIsRefreshing(true);
-      } else if (!reduxUser) {
+      } else if (!reduxUserRef.current) {
         setIsLoading(true);
       }
 
@@ -94,14 +101,14 @@ function ProfileScreen() {
         setIsRefreshing(false);
       }
     },
-    [dispatch, reduxUser],
+    [dispatch],
   );
 
-  React.useEffect(() => {
+  const refetchProfile = React.useCallback(() => {
     fetchProfile(false);
-    // Fetch fresh profile once on mount; manual refresh uses fetchProfile(true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fetchProfile]);
+
+  useFocusRefetch(refetchProfile);
 
   const handleOpenEditModal = (initialTab: ProfileModalTab = 'details') => {
     setModalInitialTab(initialTab);

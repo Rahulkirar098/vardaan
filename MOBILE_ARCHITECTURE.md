@@ -157,7 +157,7 @@ Exported from `src/theme/index.ts`:
 ### 6.1 Common Component Library (`src/components/common/`)
 Always compose screens using these 43 primitives (exported via `src/components/common/index.ts`):
 - **Foundation:** `AppText`, `AppIcon`, `AppButton`, `AppIconButton`, `AppContainer`, `AppCard`, `AppHeader`, `AppDivider`
-- **Form Inputs & Pickers:** `AppInput`, `AppPhoneInput`, `AppOtpInput`, `AppSearchInput`, `AppSelect`, `AppDatePicker`, `AppDateRangePicker`, `AppFilePicker`, `AppImagePicker`, `AppCheckbox`, `AppRadio`, `AppRadioGroup`, `AppSwitch`
+- **Form Inputs & Pickers:** `AppInput`, `AppPhoneInput`, `AppOtpInput`, `AppSearchInput`, `AppSelect`, `AppDatePicker`, `AppDateRangePicker`, `AppTimePicker`, `AppFilePicker`, `AppImagePicker`, `AppCheckbox`, `AppRadio`, `AppRadioGroup`, `AppSwitch`
 - **Data Display:** `AppAvatar`, `AppBadge`, `AppCalendar`, `AppChip`, `AppListItem`, `AppDataTable`, `AppAccordion`, `AppTabs`, `AppStatCard`, `AppTimeline`, `AppPagination`, `AppStepper`
 - **Feedback & Overlays:** `AppAlert`, `AppLoader`, `AppSkeleton`, `AppEmptyState`, `AppErrorState`, `AppProgress`, `AppToast` (`AppToastProvider`, `useToast`), `AppModal`, `AppBottomSheet`, `AppActionSheet`, `AppMenu`, `AppTooltip`
 

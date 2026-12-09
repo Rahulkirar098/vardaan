@@ -4,6 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import ReactTestRenderer from 'react-test-renderer';
+import { AppToastProvider } from '../src/components/common';
 import MainDrawer, { getDrawerSectionsForRole } from '../src/navigation/drawer';
 import { navigationRef } from '../src/navigation/navigationRef';
 import { routes } from '../src/navigation/routes';
@@ -242,5 +243,93 @@ describe('MainDrawer Navigation', () => {
         .find(s => s.title === 'HOSPITAL')
         ?.items.map(i => i.label),
     ).toEqual(['Hospital']);
+  });
+
+  test('refetches screen data when navigating back to an already-mounted drawer screen', async () => {
+    await saveAuthToken('drawer-jwt-token');
+    store.dispatch(
+      setAuthenticated({
+        user: {
+          id: 'u-20',
+          name: 'Priya Sharma',
+          email: 'priya@vardaan.org',
+          role: 'employee',
+          hospitalName: 'Vardaan Care',
+          positionName: 'Nurse',
+          modules: ['core', 'hrms'],
+        },
+        accessToken: 'drawer-jwt-token',
+      }),
+    );
+
+    const getSpy = jest
+      .spyOn(apiClient, 'get')
+      .mockResolvedValue({ data: { success: true, data: null } });
+
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    try {
+      await ReactTestRenderer.act(async () => {
+        renderer = ReactTestRenderer.create(
+          <Provider store={store}>
+            <AppToastProvider>
+              <NavigationContainer ref={navigationRef}>
+                <MainDrawer />
+              </NavigationContainer>
+            </AppToastProvider>
+          </Provider>,
+        );
+        await flushPromises();
+      });
+
+      const initialOverviewCalls = getSpy.mock.calls.length;
+      expect(initialOverviewCalls).toBeGreaterThan(0);
+
+      getSpy.mockClear();
+
+      await ReactTestRenderer.act(async () => {
+        navigationRef.navigate(routes.main.attendance as never);
+        await flushPromises();
+      });
+
+      const firstAttendanceCalls = [...getSpy.mock.calls];
+      expect(firstAttendanceCalls.length).toBeGreaterThan(0);
+
+      getSpy.mockClear();
+
+      await ReactTestRenderer.act(async () => {
+        navigationRef.navigate(routes.main.profile as never);
+        await flushPromises();
+      });
+
+      expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.me);
+
+      getSpy.mockClear();
+
+      // Navigating back to already-mounted Attendance screen must refetch from server
+      await ReactTestRenderer.act(async () => {
+        navigationRef.navigate(routes.main.attendance as never);
+        await flushPromises();
+      });
+
+      const revisitAttendanceCalls = [...getSpy.mock.calls];
+      expect(revisitAttendanceCalls).toEqual(firstAttendanceCalls);
+
+      getSpy.mockClear();
+
+      // Navigating back to already-mounted Profile screen must also refetch from server
+      await ReactTestRenderer.act(async () => {
+        navigationRef.navigate(routes.main.profile as never);
+        await flushPromises();
+      });
+
+      expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.me);
+    } finally {
+      getSpy.mockRestore();
+
+      await ReactTestRenderer.act(async () => {
+        renderer?.unmount();
+      });
+    }
   });
 });

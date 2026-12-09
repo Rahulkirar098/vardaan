@@ -464,19 +464,43 @@ describe('AttendanceScreen', () => {
       }).props.visible,
     ).toBe(true);
 
-    const checkInInput = activeRenderer!.root.findByProps({
-      testID: 'reg-modal-checkin-input',
+    const pressByTestId = (testID: string) => {
+      const target = activeRenderer!.root
+        .findAllByProps({ testID })
+        .find(node => typeof node.props?.onPress === 'function');
+      expect(target).toBeDefined();
+      target!.props.onPress();
+    };
+
+    await ReactTestRenderer.act(async () => {
+      pressByTestId('reg-modal-checkin-picker');
     });
-    const checkOutInput = activeRenderer!.root.findByProps({
-      testID: 'reg-modal-checkout-input',
+    await ReactTestRenderer.act(async () => {
+      pressByTestId('reg-modal-checkin-picker-hour-09');
+      pressByTestId('reg-modal-checkin-picker-minute-00');
+      pressByTestId('reg-modal-checkin-picker-period-AM');
     });
+    await ReactTestRenderer.act(async () => {
+      pressByTestId('reg-modal-checkin-picker-confirm');
+    });
+
+    await ReactTestRenderer.act(async () => {
+      pressByTestId('reg-modal-checkout-picker');
+    });
+    await ReactTestRenderer.act(async () => {
+      pressByTestId('reg-modal-checkout-picker-hour-05');
+      pressByTestId('reg-modal-checkout-picker-minute-30');
+      pressByTestId('reg-modal-checkout-picker-period-PM');
+    });
+    await ReactTestRenderer.act(async () => {
+      pressByTestId('reg-modal-checkout-picker-confirm');
+    });
+
     const reasonInput = activeRenderer!.root.findByProps({
       testID: 'reg-modal-reason-input',
     });
 
     await ReactTestRenderer.act(async () => {
-      checkInInput.props.onChangeText('09:00');
-      checkOutInput.props.onChangeText('17:30');
       reasonInput.props.onChangeText('Network error during morning check-in');
     });
 

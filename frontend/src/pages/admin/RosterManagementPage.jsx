@@ -5,6 +5,7 @@ import {
   Button,
   Checkbox,
   Chip,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -33,7 +34,6 @@ import {
   TableRow,
   Tabs,
   Typography,
-  useTheme,
 } from "@mui/material";
 import {
   AddRounded,
@@ -48,6 +48,7 @@ import {
   EventNoteRounded,
   PhoneOutlined,
   PublishRounded,
+  RefreshRounded,
   ScheduleRounded,
   SearchRounded,
   ShareOutlined,
@@ -84,6 +85,15 @@ import {
 const createRosterItemId = (prefix) =>
   `${prefix}-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
 
+const getRosterDateKey = (date) => {
+  if (!date) return "";
+  if (typeof date === "string") {
+    const match = date.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (match) return match[1];
+  }
+  return getTodayDateStr(new Date(date));
+};
+
 const rosterTabsSx = {
   "& .MuiTab-root": {
     textTransform: "none",
@@ -96,10 +106,57 @@ const rosterTabsSx = {
   "& .MuiTabs-indicator": { backgroundColor: colors.primary, height: 3 },
 };
 
+const rosterMainTabsSx = {
+  minHeight: 46,
+  p: 0.5,
+  "& .MuiTabs-indicator": { display: "none" },
+  "& .MuiTab-root": {
+    minHeight: 40,
+    borderRadius: 2,
+    textTransform: "none",
+    fontWeight: 600,
+    fontSize: "0.875rem",
+    color: colors.secondaryText,
+    "&.Mui-selected": {
+      color: colors.foreground,
+      bgcolor: colors.card,
+      boxShadow: "0 1px 3px rgba(15,23,42,0.08)",
+    },
+  },
+};
+
+const rosterPageSx = {
+  "& .MuiTypography-root": { letterSpacing: "normal" },
+  "& .MuiTypography-h4": { fontSize: { xs: "1.6rem", sm: "1.85rem" }, fontWeight: 700 },
+  "& .MuiTypography-h5": { fontWeight: 700 },
+  "& .MuiTypography-h6": { fontWeight: 700 },
+  "& .MuiTypography-subtitle1": { fontWeight: 600 },
+  "& .MuiDialogTitle-root": { fontWeight: 700, fontSize: "1.1rem" },
+  "& .MuiTypography-overline": { textTransform: "none", letterSpacing: 0.2 },
+  "& .MuiButton-root": {
+    minHeight: 38,
+    borderRadius: "10px",
+    textTransform: "none",
+    fontWeight: 600,
+    boxShadow: "none",
+    "&:hover": { boxShadow: "none" },
+  },
+  "& .MuiChip-root": { borderRadius: "8px", fontWeight: 600 },
+  "& .MuiPaper-root": { borderRadius: "14px" },
+};
+
+const rosterCardSx = {
+  p: 3,
+  height: "100%",
+  display: "flex",
+  flexDirection: "column",
+  borderRadius: "14px",
+  border: `1px solid ${colors.border}`,
+  boxShadow: "0 1px 3px rgba(15,23,42,0.04)",
+};
+
 
 export default function RosterManagementPage() {
-  const theme = useTheme();
-
   const canManage = useMemo(() => hasPermission(PERMISSIONS.ROSTER_MANAGE), []);
 
   const canViewWorkforce = useMemo(
@@ -111,9 +168,6 @@ export default function RosterManagementPage() {
   const [activeTab, setActiveTab] = useState(
     canManage ? "drafts" : "published-matrix",
   );
-
-  // Sub-tab for My Roster: 'current' | 'history'
-  const [myRosterSubTab, setMyRosterSubTab] = useState("current");
 
   // Loading & Toast States
   const [loading, setLoading] = useState(false);
@@ -133,8 +187,12 @@ export default function RosterManagementPage() {
     rosterTemplateId: "",
     assignments: [],
   });
-  const [myCurrentAssignments, setMyCurrentAssignments] = useState([]);
-  const [myHistoryAssignments, setMyHistoryAssignments] = useState([]);
+  const [myRosterAssignments, setMyRosterAssignments] = useState([]);
+  const [myRosterLoading, setMyRosterLoading] = useState(false);
+  const [myRosterError, setMyRosterError] = useState("");
+  const [myRosterSelectedDate, setMyRosterSelectedDate] = useState(() =>
+    getTodayDateStr(),
+  );
   const [activeEmployees, setActiveEmployees] = useState([]);
 
   // Selected Active Roster (for Matrix View & Editing)
@@ -396,24 +454,32 @@ export default function RosterManagementPage() {
   }, [showToast]);
 
   const fetchMyRoster = useCallback(async () => {
+    setMyRosterLoading(true);
+    setMyRosterError("");
     try {
-      setLoading(true);
-      const [currentRes, historyRes] = await Promise.allSettled([
-        rosterService.getMyRoster("current"),
-        rosterService.getMyRoster("history"),
-      ]);
-      if (currentRes.status === "fulfilled") {
-        const curList = currentRes.value?.data || currentRes.value || [];
-        setMyCurrentAssignments(Array.isArray(curList) ? curList : []);
-      }
-      if (historyRes.status === "fulfilled") {
-        const histList = historyRes.value?.data || historyRes.value || [];
-        setMyHistoryAssignments(Array.isArray(histList) ? histList : []);
-      }
+      const response = await rosterService.getMyRoster("all");
+      const assignments = Array.isArray(response?.data)
+        ? response.data
+        : Array.isArray(response)
+          ? response
+          : [];
+
+      setMyRosterAssignments(assignments);
+      const today = getTodayDateStr();
+      const firstUpcoming = assignments.find(
+        (assignment) => getRosterDateKey(assignment.date) >= today,
+      );
+      const anchorAssignment = firstUpcoming || assignments[assignments.length - 1];
+      setMyRosterSelectedDate(
+        getRosterDateKey(anchorAssignment?.date) || today,
+      );
     } catch (err) {
-      console.error("Failed to load your personal roster:", err);
+      setMyRosterAssignments([]);
+      setMyRosterError(
+        err.response?.data?.message || "Could not load your roster. Please try again.",
+      );
     } finally {
-      setLoading(false);
+      setMyRosterLoading(false);
     }
   }, []);
 
@@ -1316,30 +1382,37 @@ export default function RosterManagementPage() {
 
   // Transform My Roster into Calendar Events for UnifiedCalendar
   const myRosterCalendarEvents = useMemo(() => {
-    const list =
-      myRosterSubTab === "history"
-        ? myHistoryAssignments
-        : myCurrentAssignments;
-    return list.map((ass) => ({
+    return myRosterAssignments.map((ass) => ({
       id: ass.id || ass._id,
       title: `${ass.shiftTitle} (${formatTime12h(ass.startTime)} - ${formatTime12h(ass.endTime)}) - ${ass.dutyArea}`,
-      startDate: ass.date,
-      endDate: ass.date,
+      startDate: parseLocalDateStr(getRosterDateKey(ass.date)),
+      endDate: parseLocalDateStr(getRosterDateKey(ass.date)),
       type: "duty_roster",
       dutyArea: ass.dutyArea,
       shiftTitle: ass.shiftTitle,
       times: `${formatTime12h(ass.startTime)} to ${formatTime12h(ass.endTime)}`,
       status: "published",
     }));
-  }, [myRosterSubTab, myCurrentAssignments, myHistoryAssignments]);
+  }, [myRosterAssignments]);
+
+  const selectedMyRosterAssignments = useMemo(() => {
+    return myRosterAssignments.filter(
+      (assignment) => getRosterDateKey(assignment.date) === myRosterSelectedDate,
+    );
+  }, [myRosterAssignments, myRosterSelectedDate]);
+
+  const nextMyRosterAssignment = useMemo(() => {
+    const today = getTodayDateStr();
+    return myRosterAssignments.find(
+      (assignment) => getRosterDateKey(assignment.date) >= today,
+    );
+  }, [myRosterAssignments]);
 
   // Format Header Month & Year (e.g., SEPTEMBER 2026)
   const headerMonthYearStr = useMemo(() => {
     if (!activeRoster?.startDate) return "DUTY ROSTER";
     const d = new Date(activeRoster.startDate);
-    const month = d
-      .toLocaleDateString("en-US", { month: "long" })
-      .toUpperCase();
+    const month = d.toLocaleDateString("en-US", { month: "long" });
     const year = d.getFullYear();
     return `${month} (${year})`;
   }, [activeRoster]);
@@ -1418,19 +1491,34 @@ export default function RosterManagementPage() {
 
   if (initialLoading) {
     return (
-      <AppLayout title="Hospital Duty Roster">
+      <AppLayout title={activeTab === "my-roster" ? "My Roster" : "Hospital Duty Roster"}>
         <MainContentLoader />
       </AppLayout>
     );
   }
 
   return (
-    <AppLayout title="Hospital Duty Roster">
+    <AppLayout title={activeTab === "my-roster" ? "My Roster" : "Hospital Duty Roster"}>
+      <Box sx={rosterPageSx}>
       <PageHeader
-        title="Hospital Duty Roster"
-        description="Hospital-wide duty planning, custom shift matrix layouts, and staff allocations."
+        title={activeTab === "my-roster" ? "My Roster" : "Hospital Duty Roster"}
+        description={
+          activeTab === "my-roster"
+            ? "See your upcoming duties and review your past shifts."
+            : "Plan shifts, assign staff, and manage reusable roster templates."
+        }
         actions={
-          canManage && (
+          activeTab === "my-roster" ? (
+            <AppButton
+              variant="outlined"
+              size="small"
+              startIcon={<RefreshRounded />}
+              onClick={fetchMyRoster}
+              loading={myRosterLoading}
+            >
+              Refresh
+            </AppButton>
+          ) : canManage && (
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
               <AppButton
                 variant="outlined"
@@ -1452,7 +1540,16 @@ export default function RosterManagementPage() {
       />
 
       {/* Top Navigation Tabs */}
-      <Box sx={{ borderBottom: `1px solid ${colors.border}`, mb: 2 }}>
+      <Paper
+        variant="outlined"
+        sx={{
+          mb: 3,
+          p: 0.5,
+          borderRadius: 3,
+          bgcolor: colors.lightGrayBg,
+          borderColor: colors.border,
+        }}
+      >
         <Tabs
           value={activeTab}
           onChange={(e, val) => {
@@ -1478,7 +1575,7 @@ export default function RosterManagementPage() {
           }}
           variant="scrollable"
           scrollButtons="auto"
-          sx={rosterTabsSx}
+          sx={rosterMainTabsSx}
         >
           {canViewWorkforce && (
             <Tab
@@ -1519,7 +1616,7 @@ export default function RosterManagementPage() {
             value="my-roster"
           />
         </Tabs>
-      </Box>
+      </Paper>
 
       {/* ─── TAB 1: PUBLISHED ROSTER MATRIX ─── */}
       {activeTab === "published-matrix" && (
@@ -1536,8 +1633,8 @@ export default function RosterManagementPage() {
                       px: 2,
                       mb: 2.5,
                       borderRadius: 2,
-                      border: "1px solid #CBD5E1",
-                      bgcolor: "#F8FAFC",
+                      border: `1px solid ${colors.border}`,
+                      bgcolor: colors.lightGrayBg,
                     }}
                   >
                     <Stack
@@ -1549,10 +1646,9 @@ export default function RosterManagementPage() {
                       <Typography
                         variant="caption"
                         color="text.secondary"
-                        fontWeight="800"
-                        sx={{ letterSpacing: 0.5 }}
+                        fontWeight="600"
                       >
-                        SELECT ACTIVE ROSTER:
+                        Select roster
                       </Typography>
                       <FormControl size="small" sx={{ minWidth: 320 }}>
                         <Select
@@ -1562,13 +1658,13 @@ export default function RosterManagementPage() {
                           }
                           sx={{
                             bgcolor: "#FFFFFF",
-                            fontWeight: 700,
+                            fontWeight: 600,
                             fontSize: "0.875rem",
                           }}
                         >
                           {activePublishedRosters.map((r) => (
                             <MenuItem key={r._id} value={r._id}>
-                              <Typography variant="body2" fontWeight="700">
+                              <Typography variant="body2" fontWeight="600">
                                 {r.title} ({formatDate(r.startDate)} -{" "}
                                 {formatDate(r.endDate)})
                               </Typography>
@@ -1580,74 +1676,56 @@ export default function RosterManagementPage() {
                   </Paper>
                 )}
 
-              {/* REAL HOSPITAL ROSTER HEADER BANNER */}
+              {/* Roster summary and actions */}
               <Paper
-                elevation={1}
-                sx={{
-                  p: 3,
-                  mb: 3,
-                  borderRadius: 2,
-                  border: "2px solid #000000",
-                  bgcolor: "#FFFFFF",
-                  textAlign: "center",
-                }}
+                variant="outlined"
+                sx={{ p: { xs: 2, sm: 2.5 }, mb: 2.5, borderColor: colors.border }}
               >
-                <Typography
-                  variant="h4"
-                  fontWeight="900"
-                  sx={{ letterSpacing: 1.5, color: "#000000" }}
-                >
-                  {headerMonthYearStr}
-                </Typography>
-                <Typography
-                  variant="h6"
-                  fontWeight="700"
-                  sx={{ mt: 0.5, color: "#333333" }}
-                >
-                  {headerPeriodStr}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ mt: 0.5, fontWeight: 600 }}
-                >
-                  {activeRoster.title}
-                </Typography>
-
                 <Stack
-                  direction="row"
-                  sx={{
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    mt: 2,
-                    flexWrap: "wrap",
-                    gap: 1,
-                  }}
+                  direction={{ xs: "column", lg: "row" }}
+                  justifyContent="space-between"
+                  alignItems={{ xs: "stretch", lg: "center" }}
+                  spacing={2}
                 >
-                  {activeRoster.isHistorical ? (
-                    <Chip
-                      label="Historical / Published"
-                      color="default"
-                      variant="outlined"
-                      sx={{ fontWeight: 700 }}
-                    />
-                  ) : (
-                    <StatusBadge status={activeRoster.status} />
-                  )}
+                  <Box>
+                    <Stack
+                      direction="row"
+                      alignItems="center"
+                      spacing={1.25}
+                      flexWrap="wrap"
+                      useFlexGap
+                    >
+                      <Typography variant="h5" fontWeight={700}>
+                        {headerMonthYearStr}
+                      </Typography>
+                      {activeRoster.isHistorical ? (
+                        <Chip label="Historical" size="small" variant="outlined" />
+                      ) : (
+                        <StatusBadge status={activeRoster.status} />
+                      )}
+                    </Stack>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+                      {activeRoster.title} · {headerPeriodStr}
+                    </Typography>
+                  </Box>
 
-                  <Stack direction="row" spacing={1}>
-                    {(activeRoster.comments?.length > 0 ||
-                      activeRoster.status === "DRAFT") && (
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    flexWrap="wrap"
+                    useFlexGap
+                    alignItems="center"
+                  >
+                    {(activeRoster.comments?.length > 0 || activeRoster.status === "DRAFT") && (
                       <Button
                         size="small"
                         variant="outlined"
-                        color="info"
                         startIcon={<CommentOutlined />}
                         onClick={() => setFeedbackModalOpen(true)}
                       >
                         {activeRoster.comments?.length > 0
-                          ? `Review Feedback (${activeRoster.comments.length})`
-                          : "Add Review Feedback"}
+                          ? `Feedback (${activeRoster.comments.length})`
+                          : "Add feedback"}
                       </Button>
                     )}
 
@@ -1666,16 +1744,15 @@ export default function RosterManagementPage() {
                             setShareModalOpen(true);
                           }}
                         >
-                          Share for Review
+                          Share for review
                         </Button>
                         <Button
                           size="small"
-                          variant="contained"
-                          color="primary"
+                          variant="outlined"
                           startIcon={<EditOutlined />}
                           onClick={() => handleOpenEditRoster(activeRoster)}
                         >
-                          Edit Roster Details
+                          Edit details
                         </Button>
                         {activeRoster.status === "DRAFT" && (
                           <Button
@@ -1694,81 +1771,76 @@ export default function RosterManagementPage() {
                               })
                             }
                           >
-                            Delete Draft
+                            Delete draft
                           </Button>
                         )}
                       </>
                     )}
 
-                    {(activeRoster.status === "PUBLISHED" ||
-                      activeRoster.isHistorical ||
-                      canManage) && (
+                    {(activeRoster.status === "PUBLISHED" || activeRoster.isHistorical || canManage) && (
                       <Button
                         size="small"
                         variant="outlined"
-                        color="success"
                         startIcon={<DownloadOutlined />}
                         onClick={handleDownloadPDF}
                         disabled={downloading}
                       >
-                        {downloading ? "Downloading..." : "Download Roster"}
+                        {downloading ? "Preparing…" : "Download PDF"}
                       </Button>
                     )}
                   </Stack>
                 </Stack>
               </Paper>
 
-              {/* Date Navigator Bar */}
+              {/* Date selector */}
               <Paper
-                sx={{
-                  p: 1.25,
-                  px: 2,
-                  mb: 2.5,
-                  borderRadius: 2,
-                  border: "1px solid #E2E8F0",
-                  bgcolor: "#F8FAFC",
-                }}
+                variant="outlined"
+                sx={{ p: 1.5, mb: 2, borderColor: colors.border }}
               >
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    fontWeight="800"
-                    sx={{ whiteSpace: "nowrap", letterSpacing: 0.5 }}
-                  >
-                    SELECT DATE:
+                <Stack spacing={1.25}>
+                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                    Viewing roster for {formatDate(activeRosterDate, {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
                   </Typography>
                   <Stack
                     direction="row"
-                    spacing={1}
-                    sx={{ overflowX: "auto", py: 0.5 }}
+                    spacing={0.75}
+                    sx={{
+                      overflowX: "auto",
+                      pb: 0.5,
+                      scrollbarWidth: "thin",
+                      "& > button": { flex: "0 0 auto" },
+                    }}
                   >
-                    {activeRosterDates.map((dStr) => {
-                      const isSelected = activeRosterDate === dStr;
-                      const dateObj = parseLocalDateStr(dStr) || new Date(dStr);
-                      const dayName = dateObj
-                        .toLocaleDateString("en-US", { weekday: "short" })
-                        .toUpperCase();
-                      const formattedStr = dateObj.toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                      });
-
-                      return (
-                        <Chip
-                          key={dStr}
-                          label={`${dayName} ${formattedStr}`}
-                          color={isSelected ? "primary" : "default"}
-                          variant={isSelected ? "filled" : "outlined"}
-                          onClick={() => setActiveRosterDate(dStr)}
-                          sx={{
-                            fontWeight: 700,
-                            fontSize: "0.75rem",
-                            cursor: "pointer",
-                          }}
-                        />
-                      );
-                    })}
+                    {activeRosterDates.map((dateStr) => (
+                      <Button
+                        key={dateStr}
+                        size="small"
+                        variant={activeRosterDate === dateStr ? "contained" : "outlined"}
+                        color={activeRosterDate === dateStr ? "primary" : "inherit"}
+                        onClick={() => setActiveRosterDate(dateStr)}
+                        aria-pressed={activeRosterDate === dateStr}
+                        sx={{
+                          minWidth: 56,
+                          px: 1.25,
+                          borderColor: colors.border,
+                          display: "flex",
+                          flexDirection: "column",
+                          lineHeight: 1.15,
+                        }}
+                      >
+                        <Box component="span" sx={{ fontSize: "0.68rem", opacity: 0.8 }}>
+                          {formatDate(dateStr, { weekday: "short" })}
+                        </Box>
+                        <Box component="span" sx={{ fontSize: "0.9rem", fontWeight: 700 }}>
+                          {formatDate(dateStr, { day: "numeric" })}
+                        </Box>
+                      </Button>
+                    ))}
                   </Stack>
                 </Stack>
               </Paper>
@@ -1780,8 +1852,8 @@ export default function RosterManagementPage() {
                   component={Paper}
                   sx={{
                     borderRadius: 2,
-                    border: "2px solid #000000",
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                    border: `1px solid ${colors.border}`,
+                    boxShadow: "0 1px 3px rgba(15,23,42,0.04)",
                     overflowX: "auto",
                     width: "100%",
                   }}
@@ -1797,17 +1869,17 @@ export default function RosterManagementPage() {
                     }}
                   >
                     <TableHead>
-                      <TableRow sx={{ bgcolor: "#F1F5F9" }}>
+                      <TableRow sx={{ bgcolor: colors.lightGrayBg }}>
                         {activeRoster.columns.map((col) => (
                           <TableCell
                             key={col.id || col.title}
                             align="center"
                             sx={{
-                              bgcolor: "#F1F5F9",
-                              color: "#111827",
-                              borderRight: "1px solid #CBD5E1",
-                              borderBottom: "2px solid #000000",
-                              py: 1.75,
+                              bgcolor: colors.lightGrayBg,
+                              color: colors.foreground,
+                              borderRight: `1px solid ${colors.borderSoft}`,
+                              borderBottom: `1px solid ${colors.border}`,
+                              py: 1.5,
                               px: 2,
                               minWidth: 160,
                               whiteSpace: "nowrap",
@@ -1815,25 +1887,24 @@ export default function RosterManagementPage() {
                           >
                             <Typography
                               variant="subtitle1"
-                              fontWeight="800"
+                              fontWeight="700"
                               sx={{
-                                color: "#111827",
-                                letterSpacing: 1,
-                                textTransform: "uppercase",
+                                color: colors.foreground,
+                                letterSpacing: 0.1,
                               }}
                             >
-                              {col.title?.toUpperCase()}
+                              {col.title}
                             </Typography>
                             <Typography
                               variant="caption"
                               sx={{
-                                color: "#475569",
+                                color: colors.secondaryText,
                                 fontWeight: 600,
                                 display: "block",
                                 mt: 0.25,
                               }}
                             >
-                              {formatTime12h(col.startTime)} TO{" "}
+                              {formatTime12h(col.startTime)} –{" "}
                               {formatTime12h(col.endTime)}
                             </Typography>
                           </TableCell>
@@ -1844,7 +1915,7 @@ export default function RosterManagementPage() {
                       {activeRoster.dutyAreas?.map((da) => (
                         <TableRow
                           key={da.id || da.name}
-                          sx={{ borderBottom: "2px solid #000000" }}
+                          sx={{ borderBottom: `1px solid ${colors.borderSoft}` }}
                         >
                           {activeRoster.columns.map((col) => {
                             const cellKey = `${da.name}__${col.title}`;
@@ -1858,34 +1929,32 @@ export default function RosterManagementPage() {
                                   verticalAlign: "top",
                                   p: 2,
                                   width: `${100 / (activeRoster.columns.length || 1)}%`,
-                                  borderRight: "1px solid #CBD5E1",
+                                  borderRight: `1px solid ${colors.borderSoft}`,
                                   bgcolor: "#FFFFFF",
                                 }}
                               >
                                 {/* DUTY AREA HEADING INSIDE EACH SHIFT CELL */}
                                 <Box
                                   sx={{
-                                    bgcolor: "#F1F5F9",
+                                    bgcolor: colors.lightGrayBg,
                                     p: 1,
                                     px: 1.25,
                                     mb: 1.5,
                                     borderRadius: 1,
-                                    borderLeft: "4px solid #0F172A",
-                                    border: "1px solid #CBD5E1",
-                                    borderLeftWidth: "4px",
+                                    border: `1px solid ${colors.border}`,
+                                    borderLeft: `3px solid ${colors.primary}`,
                                   }}
                                 >
                                   <Typography
                                     variant="subtitle2"
-                                    fontWeight="900"
+                                    fontWeight="700"
                                     sx={{
-                                      color: "#0F172A",
-                                      letterSpacing: 0.5,
-                                      textTransform: "uppercase",
+                                      color: colors.foreground,
+                                      letterSpacing: 0.1,
                                       fontSize: "0.825rem",
                                     }}
                                   >
-                                    {da.name?.toUpperCase()}
+                                    {da.name}
                                   </Typography>
                                 </Box>
 
@@ -1948,8 +2017,8 @@ export default function RosterManagementPage() {
                                               src={avatarSrc}
                                               size={32}
                                               sx={{
-                                                bgcolor: "#252525",
-                                                color: "#FFFFFF",
+                                          bgcolor: colors.primary,
+                                          color: colors.primaryForeground,
                                                 mt: 0.25,
                                               }}
                                             />
@@ -1961,7 +2030,7 @@ export default function RosterManagementPage() {
                                               >
                                                 <Typography
                                                   variant="body2"
-                                                  fontWeight="800"
+                                                  fontWeight="600"
                                                   noWrap
                                                   sx={{ color: "#0F172A" }}
                                                 >
@@ -2147,10 +2216,7 @@ export default function RosterManagementPage() {
               <Grid xs={12} md={6} lg={4} key={r._id}>
                 <GlassCard
                   sx={{
-                    p: 3,
-                    height: "100%",
-                    display: "flex",
-                    flexDirection: "column",
+                    ...rosterCardSx,
                   }}
                 >
                   <Stack
@@ -2272,10 +2338,7 @@ export default function RosterManagementPage() {
               <Grid xs={12} md={6} lg={4} key={hr._id}>
                 <GlassCard
                   sx={{
-                    p: 3,
-                    height: "100%",
-                    display: "flex",
-                    flexDirection: "column",
+                    ...rosterCardSx,
                   }}
                 >
                   <Stack
@@ -2384,10 +2447,7 @@ export default function RosterManagementPage() {
                 <Grid xs={12} md={6} lg={4} key={t._id}>
                   <GlassCard
                     sx={{
-                      p: 3,
-                      height: "100%",
-                      display: "flex",
-                      flexDirection: "column",
+                      ...rosterCardSx,
                     }}
                   >
                     <Stack
@@ -2498,7 +2558,7 @@ export default function RosterManagementPage() {
             <Grid container spacing={3}>
               {matrixTemplates.map((matrix) => (
                 <Grid xs={12} md={6} lg={4} key={matrix._id}>
-                  <GlassCard sx={{ p: 3, height: "100%", display: "flex", flexDirection: "column" }}>
+                  <GlassCard sx={rosterCardSx}>
                     <Typography variant="h6" fontWeight="bold">{matrix.name}</Typography>
                     {matrix.description && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{matrix.description}</Typography>}
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
@@ -2517,122 +2577,196 @@ export default function RosterManagementPage() {
         </Box>
       )}
 
-      {/* ─── TAB 5: MY ROSTER (Employee Personal Schedule with Current / History) ─── */}
+      {/* ─── TAB 5: MY ROSTER ─── */}
       {activeTab === "my-roster" && (
-        <Paper sx={{ p: 3, borderRadius: 2 }}>
+        <Paper sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
           <Stack
-            direction="row"
+            direction={{ xs: "column", sm: "row" }}
             justifyContent="space-between"
-            alignItems="center"
-            mb={2}
-            sx={{ flexWrap: "wrap", gap: 1 }}
+            alignItems={{ xs: "stretch", md: "center" }}
+            spacing={2}
+            sx={{ mb: 2.5 }}
           >
             <Box>
               <Typography variant="h6" fontWeight="bold">
-                My Duty Assignments
+                Your duty schedule
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Personal published shift schedule assigned by hospital
-                management.
+                Upcoming and past duties in one calendar. Select a date to see your shifts.
               </Typography>
             </Box>
-
-            <Tabs
-              value={myRosterSubTab}
-              onChange={(e, val) => setMyRosterSubTab(val)}
-              sx={rosterTabsSx}
-            >
-              <Tab label="Current / Upcoming" value="current" />
-              <Tab label="History (Past)" value="history" />
-            </Tabs>
+            <Chip
+              label={`${myRosterAssignments.length} total ${myRosterAssignments.length === 1 ? "duty" : "duties"}`}
+              variant="outlined"
+              sx={{ alignSelf: { xs: "flex-start", sm: "center" } }}
+            />
           </Stack>
 
-          {(myRosterSubTab === "history"
-            ? myHistoryAssignments
-            : myCurrentAssignments
-          ).length === 0 ? (
+          {myRosterError && (
+            <Alert
+              severity="error"
+              sx={{ mb: 2 }}
+              action={
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={fetchMyRoster}
+                  disabled={myRosterLoading}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              {myRosterError}
+            </Alert>
+          )}
+
+          {myRosterLoading ? (
+            <Stack
+              alignItems="center"
+              justifyContent="center"
+              spacing={1.5}
+              sx={{ minHeight: 280, color: "text.secondary" }}
+            >
+              <CircularProgress size={30} />
+              <Typography variant="body2">Loading your roster…</Typography>
+            </Stack>
+          ) : myRosterError ? null : myRosterAssignments.length === 0 ? (
             <EmptyState
               icon={CalendarMonthRounded}
-              title={
-                myRosterSubTab === "current"
-                  ? "No Current or Upcoming Duty Found"
-                  : "No Past Duty History Found"
-              }
-              description={
-                myRosterSubTab === "current"
-                  ? "You have no upcoming duty shifts assigned."
-                  : "No past published shifts were found."
-              }
+              title="No published duties yet"
+              description="Your upcoming and past shifts will appear here when published rosters assign duties to you."
+              sx={{ py: 6 }}
             />
           ) : (
-            <Grid container spacing={3}>
-              <Grid xs={12} md={7}>
-                <Stack spacing={2}>
-                  {(myRosterSubTab === "history"
-                    ? myHistoryAssignments
-                    : myCurrentAssignments
-                  ).map((ass) => (
-                    <Paper
-                      key={ass.id || ass._id}
-                      variant="outlined"
-                      sx={{ p: 2, borderRadius: 2, borderColor: "#0284C7" }}
+            <Stack spacing={2.5}>
+              {nextMyRosterAssignment && (
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: { xs: 2, sm: 2.5 },
+                    borderRadius: 2,
+                    borderColor: "primary.light",
+                    bgcolor: "action.hover",
+                  }}
+                >
+                  <Typography variant="overline" color="primary.dark" fontWeight={800}>
+                    Next duty
+                  </Typography>
+                  <Typography variant="h6" fontWeight={800} sx={{ mt: 0.25 }}>
+                    {nextMyRosterAssignment.shiftTitle} · {nextMyRosterAssignment.dutyArea}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                    {formatDate(getRosterDateKey(nextMyRosterAssignment.date), {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                    {" · "}
+                    {formatTime12h(nextMyRosterAssignment.startTime)} – {formatTime12h(nextMyRosterAssignment.endTime)}
+                  </Typography>
+                  {nextMyRosterAssignment.rosterTitle && (
+                    <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+                      {nextMyRosterAssignment.rosterTitle}
+                    </Typography>
+                  )}
+                </Paper>
+              )}
+
+              <Grid container spacing={2.5} alignItems="flex-start">
+                <Grid xs={12} lg={7}>
+                  <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2 }}>
+                    <Stack
+                      direction={{ xs: "column", sm: "row" }}
+                      justifyContent="space-between"
+                      alignItems={{ xs: "flex-start", sm: "center" }}
+                      spacing={0.5}
+                      sx={{ mb: 2 }}
                     >
-                      <Stack
-                        direction="row"
-                        justifyContent="space-between"
-                        alignItems="center"
-                      >
-                        <Box>
-                          <Typography
-                            variant="subtitle1"
-                            fontWeight="bold"
-                            color="primary"
-                          >
-                            {new Date(ass.date).toLocaleDateString("en-US", {
+                      <Typography variant="subtitle1" fontWeight={800}>
+                        {myRosterSelectedDate
+                          ? formatDate(myRosterSelectedDate, {
                               weekday: "long",
-                              year: "numeric",
-                              month: "short",
                               day: "numeric",
-                            })}
-                          </Typography>
-                          <Stack
-                            direction="row"
-                            spacing={1}
-                            alignItems="center"
-                            mt={0.5}
+                              month: "long",
+                              year: "numeric",
+                            })
+                          : "Selected day"}
+                      </Typography>
+                      <Chip
+                        size="small"
+                        label={`${selectedMyRosterAssignments.length} ${selectedMyRosterAssignments.length === 1 ? "duty" : "duties"}`}
+                        color={selectedMyRosterAssignments.length ? "primary" : "default"}
+                        variant={selectedMyRosterAssignments.length ? "filled" : "outlined"}
+                      />
+                    </Stack>
+
+                    {selectedMyRosterAssignments.length === 0 ? (
+                      <EmptyState
+                        icon={CalendarMonthRounded}
+                        title="No duty on this date"
+                        description="Choose a date with a marker on the calendar to see your assigned shifts."
+                        sx={{ py: 4 }}
+                      />
+                    ) : (
+                      <Stack spacing={1.25}>
+                        {selectedMyRosterAssignments.map((assignment) => (
+                          <Paper
+                            key={assignment.id || assignment._id}
+                            variant="outlined"
+                            sx={{ p: 1.75, borderRadius: 1.5, bgcolor: "background.default" }}
                           >
-                            <Chip
-                              icon={<ScheduleRounded fontSize="small" />}
-                              label={`${ass.shiftTitle} (${formatTime12h(ass.startTime)} - ${formatTime12h(ass.endTime)})`}
-                              size="small"
-                              color="primary"
-                            />
-                            <Chip
-                              label={ass.dutyArea}
-                              size="small"
-                              variant="outlined"
-                            />
-                          </Stack>
-                        </Box>
+                            <Stack
+                              direction={{ xs: "column", sm: "row" }}
+                              justifyContent="space-between"
+                              alignItems={{ xs: "flex-start", sm: "center" }}
+                              spacing={1}
+                            >
+                              <Box>
+                                <Typography variant="subtitle2" fontWeight={800}>
+                                  {assignment.shiftTitle}
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                  {assignment.dutyArea}
+                                </Typography>
+                              </Box>
+                              <Chip
+                                icon={<ScheduleRounded fontSize="small" />}
+                                label={`${formatTime12h(assignment.startTime)} – ${formatTime12h(assignment.endTime)}`}
+                                size="small"
+                                color="primary"
+                                variant="outlined"
+                              />
+                            </Stack>
+                            {assignment.rosterTitle && (
+                              <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
+                                {assignment.rosterTitle}
+                              </Typography>
+                            )}
+                            {assignment.notes && (
+                              <Typography variant="body2" sx={{ mt: 1 }}>
+                                {assignment.notes}
+                              </Typography>
+                            )}
+                          </Paper>
+                        ))}
                       </Stack>
-                    </Paper>
-                  ))}
-                </Stack>
+                    )}
+                  </Paper>
+                </Grid>
+                <Grid xs={12} lg={5}>
+                  <UnifiedCalendar
+                    key={`my-roster-cal-${myRosterCalendarEvents[0]?.startDate || "empty"}`}
+                    events={myRosterCalendarEvents}
+                    initialDate={parseLocalDateStr(myRosterSelectedDate) || new Date()}
+                    selectedDate={myRosterSelectedDate}
+                    onDateSelect={(dateStr) => setMyRosterSelectedDate(dateStr)}
+                    initialView="month"
+                  />
+                </Grid>
               </Grid>
-              <Grid xs={12} md={5}>
-                <UnifiedCalendar
-                  key={`my-roster-cal-${myRosterSubTab}-${myRosterCalendarEvents[0]?.startDate || "empty"}`}
-                  events={myRosterCalendarEvents}
-                  initialDate={
-                    myRosterSubTab === "history" && myHistoryAssignments[0]?.date
-                      ? parseLocalDateStr(myHistoryAssignments[0].date) ||
-                        new Date()
-                      : new Date()
-                  }
-                  initialView="month"
-                />
-              </Grid>
-            </Grid>
+            </Stack>
           )}
         </Paper>
       )}
@@ -2788,7 +2922,7 @@ export default function RosterManagementPage() {
                         value={col.title}
                         onChange={(e) => {
                           const cols = [...rosterForm.columns];
-                          cols[idx].title = e.target.value.toUpperCase();
+                          cols[idx].title = e.target.value;
                           setRosterForm((p) => ({ ...p, columns: cols }));
                         }}
                       />
@@ -2887,7 +3021,7 @@ export default function RosterManagementPage() {
                         value={da.name}
                         onChange={(e) => {
                           const das = [...rosterForm.dutyAreas];
-                          das[idx].name = e.target.value.toUpperCase();
+                          das[idx].name = e.target.value;
                           setRosterForm((p) => ({ ...p, dutyAreas: das }));
                         }}
                       />
@@ -2954,8 +3088,8 @@ export default function RosterManagementPage() {
             <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 520 }}>
               <Table stickyHeader size="small" sx={{ minWidth: 760 }}>
                 <TableHead><TableRow>
-                  <TableCell sx={{ minWidth: 180, fontWeight: 800 }}>Duty Area</TableCell>
-                  {matrixLayout.columns.map((column) => <TableCell key={column.id} sx={{ minWidth: 250, fontWeight: 800 }}>{column.title}<Typography variant="caption" display="block" color="text.secondary">{column.startTime}–{column.endTime}</Typography></TableCell>)}
+                  <TableCell sx={{ minWidth: 180, fontWeight: 700 }}>Duty Area</TableCell>
+                  {matrixLayout.columns.map((column) => <TableCell key={column.id} sx={{ minWidth: 250, fontWeight: 700 }}>{column.title}<Typography variant="caption" display="block" color="text.secondary">{column.startTime}–{column.endTime}</Typography></TableCell>)}
                 </TableRow></TableHead>
                 <TableBody>
                   {matrixLayout.dutyAreas.map((area) => <TableRow key={area.id}>
@@ -3097,7 +3231,7 @@ export default function RosterManagementPage() {
                         value={col.title}
                         onChange={(e) => {
                           const cols = [...templateForm.columns];
-                          cols[idx].title = e.target.value.toUpperCase();
+                          cols[idx].title = e.target.value;
                           setTemplateForm((p) => ({ ...p, columns: cols }));
                         }}
                       />
@@ -3196,7 +3330,7 @@ export default function RosterManagementPage() {
                         value={da.name}
                         onChange={(e) => {
                           const das = [...templateForm.dutyAreas];
-                          das[idx].name = e.target.value.toUpperCase();
+                          das[idx].name = e.target.value;
                           setTemplateForm((p) => ({ ...p, dutyAreas: das }));
                         }}
                       />
@@ -3301,7 +3435,7 @@ export default function RosterManagementPage() {
                 name={`${selectedEmployeeInfo.firstName || ""} ${selectedEmployeeInfo.lastName || ""}`}
                 src={selectedEmployeeInfo.avatarUrl}
                 size={38}
-                sx={{ bgcolor: "#252525" }}
+                sx={{ bgcolor: colors.primary }}
               />
               <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                 <Stack direction="row" spacing={1} alignItems="center">
@@ -3408,10 +3542,9 @@ export default function RosterManagementPage() {
                     <Typography
                       variant="caption"
                       sx={{
-                        fontWeight: 700,
+                        fontWeight: 600,
                         color: "text.secondary",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.5px",
+                        letterSpacing: 0.1,
                       }}
                     >
                       Date Range
@@ -3471,10 +3604,9 @@ export default function RosterManagementPage() {
                   <Typography
                     variant="caption"
                     sx={{
-                      fontWeight: 700,
+                      fontWeight: 600,
                       color: "text.secondary",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.5px",
+                      letterSpacing: 0.1,
                       display: "block",
                       mb: 1,
                     }}
@@ -3687,7 +3819,7 @@ export default function RosterManagementPage() {
       >
         <DialogTitle
           sx={{
-            fontWeight: 800,
+            fontWeight: 700,
             color: "error.main",
             display: "flex",
             alignItems: "center",
@@ -3988,7 +4120,7 @@ export default function RosterManagementPage() {
         }}
       >
         <DialogTitle
-          sx={{ fontWeight: 800, color: "#0F172A", fontSize: "1.25rem", pb: 1 }}
+          sx={{ fontWeight: 700, color: "#0F172A", fontSize: "1.1rem", pb: 1 }}
         >
           Remove Duty
         </DialogTitle>
@@ -4098,6 +4230,7 @@ export default function RosterManagementPage() {
           </Button>
         </DialogActions>
       </Dialog>
+      </Box>
     </AppLayout>
   );
 }

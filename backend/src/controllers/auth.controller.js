@@ -13,9 +13,9 @@ const getCurrentUser = async (req, res) => {
         let employeeRecord = null;
 
         if (user.role === "employee") {
-            employeeRecord = employeeId ? await Employee.findById(employeeId).populate("positionId", "name").lean() : null;
+            employeeRecord = employeeId ? await Employee.findById(employeeId).populate("positionId", "name rosterEligible").lean() : null;
             if (!employeeRecord) {
-                employeeRecord = await Employee.findOne({ userId: user._id }).populate("positionId", "name").lean();
+                employeeRecord = await Employee.findOne({ userId: user._id }).populate("positionId", "name rosterEligible").lean();
                 if (employeeRecord) {
                     employeeId = employeeRecord._id;
                     user.employeeId = employeeRecord._id;
@@ -74,6 +74,7 @@ const getCurrentUser = async (req, res) => {
                 employeeCode: employeeCode,
                 dateOfJoining: dateOfJoining,
                 positionName: positionName,
+                rosterEligible: Boolean(employeeRecord?.positionId?.rosterEligible),
                 status: user.status,
                 permissions: user.permissions || [],
                 modules: user.modules || ["core"],

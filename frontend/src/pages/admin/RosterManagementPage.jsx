@@ -74,6 +74,7 @@ import RosterEmployeeDropdown from "../../components/RosterEmployeeDropdown";
 
 import rosterService from "../../services/roster.service";
 import employeeService from "../../services/employee.service";
+import authService from "../../services/auth.service";
 import { hasPermission, PERMISSIONS } from "../../utils/permissions";
 import {
   formatDate,
@@ -194,6 +195,7 @@ export default function RosterManagementPage() {
     getTodayDateStr(),
   );
   const [activeEmployees, setActiveEmployees] = useState([]);
+  const [isRosterEligible, setIsRosterEligible] = useState(false);
 
   // Selected Active Roster (for Matrix View & Editing)
   const [activeRoster, setActiveRoster] = useState(null);
@@ -481,6 +483,22 @@ export default function RosterManagementPage() {
     } finally {
       setMyRosterLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    authService.me()
+      .then((response) => {
+        if (isMounted) {
+          setIsRosterEligible(Boolean(response?.data?.data?.rosterEligible));
+        }
+      })
+      .catch(() => {
+        if (isMounted) setIsRosterEligible(false);
+      });
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const fetchActiveEmployees = useCallback(async () => {
@@ -1609,12 +1627,14 @@ export default function RosterManagementPage() {
               value="templates"
             />
           )}
-          <Tab
-            icon={<CalendarMonthRounded />}
-            iconPosition="start"
-            label="My Roster"
-            value="my-roster"
-          />
+          {isRosterEligible && (
+            <Tab
+              icon={<CalendarMonthRounded />}
+              iconPosition="start"
+              label="My Roster"
+              value="my-roster"
+            />
+          )}
         </Tabs>
       </Paper>
 

@@ -86,7 +86,7 @@ const createRoster = async (req, res) => {
             return res.status(404).json({ success: false, message: "Hospital not found" });
         }
 
-        const { title, startDate, endDate, columns, dutyAreas, templateId } = req.body;
+        const { title, startDate, endDate, columns, dutyAreas, templateId, matrixTemplateId } = req.body;
         const roster = await rosterService.createRoster({
             hospitalId,
             userId: req.user.id || req.user._id,
@@ -96,6 +96,7 @@ const createRoster = async (req, res) => {
             columns,
             dutyAreas,
             templateId,
+            matrixTemplateId,
         });
 
         return res.status(201).json({
@@ -109,6 +110,13 @@ const createRoster = async (req, res) => {
         }
         if (error.code === "NOT_FOUND") {
             return res.status(404).json({ success: false, message: error.message });
+        }
+        if (error.code === "DUPLICATE_ASSIGNMENT" || error.code === "SHIFT_OVERLAP" || error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: error.message || "The selected matrix has conflicting duty assignments.",
+                code: error.code === 11000 ? "DUPLICATE_ASSIGNMENT" : error.code,
+            });
         }
         console.error("Create Roster Error:", error);
         return res.status(500).json({ success: false, message: "Internal Server Error" });

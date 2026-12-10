@@ -1,6 +1,23 @@
 import client from './api/client';
 
 export const rosterService = {
+  // --- Assigned matrix templates ---
+  getMatrixTemplates: async (params) => {
+    const response = await client.get('/v1/hrms/roster-matrix-templates', { params });
+    return response.data;
+  },
+  createMatrixTemplate: async (data) => {
+    const response = await client.post('/v1/hrms/roster-matrix-templates', data);
+    return response.data;
+  },
+  updateMatrixTemplate: async (id, data) => {
+    const response = await client.put(`/v1/hrms/roster-matrix-templates/${id}`, data);
+    return response.data;
+  },
+  deleteMatrixTemplate: async (id) => {
+    const response = await client.delete(`/v1/hrms/roster-matrix-templates/${id}`);
+    return response.data;
+  },
   // --- Templates ---
   getRosterTemplates: async (params) => {
     const response = await client.get('/v1/hrms/roster-templates', { params });

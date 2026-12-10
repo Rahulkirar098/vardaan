@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Roster = require("../models/roster.model");
 const RosterAssignment = require("../models/rosterAssignment.model");
 const RosterTemplate = require("../models/rosterTemplate.model");
+const RosterMatrixTemplate = require("../models/rosterMatrixTemplate.model");
 const Employee = require("../models/employee.model");
 const Hospital = require("../models/hospital.model");
 
@@ -192,7 +193,7 @@ const getRosterById = async ({ rosterId, hospitalId, userId, isManager }) => {
     };
 };
 
-const createRoster = async ({ hospitalId, userId, title, startDate, endDate, columns = [], dutyAreas = [], templateId = null }) => {
+const createRoster = async ({ hospitalId, userId, title, startDate, endDate, columns = [], dutyAreas = [], templateId = null, matrixTemplateId = null }) => {
     if (!title || !String(title).trim()) {
         const err = new Error("Roster title is required.");
         err.code = "VALIDATION_ERROR";
@@ -215,8 +216,25 @@ const createRoster = async ({ hospitalId, userId, title, startDate, endDate, col
 
     let finalColumns = Array.isArray(columns) ? columns : [];
     let finalDutyAreas = Array.isArray(dutyAreas) ? dutyAreas : [];
+    let matrixTemplate = null;
 
-    if (templateId && isValidObjectId(templateId)) {
+    if (matrixTemplateId) {
+        if (!isValidObjectId(matrixTemplateId)) {
+            const err = new Error("Invalid matrix template ID.");
+            err.code = "VALIDATION_ERROR";
+            throw err;
+        }
+        matrixTemplate = await RosterMatrixTemplate.findOne({ _id: matrixTemplateId, hospitalId, isActive: true }).lean();
+        if (!matrixTemplate) {
+            const err = new Error("Matrix template not found or inactive.");
+            err.code = "NOT_FOUND";
+            throw err;
+        }
+        finalColumns = matrixTemplate.columns || [];
+        finalDutyAreas = matrixTemplate.dutyAreas || [];
+    }
+
+    if (!matrixTemplate && templateId && isValidObjectId(templateId)) {
         const template = await RosterTemplate.findOne({ _id: templateId, hospitalId, isActive: true }).lean();
         if (template) {
             if (finalColumns.length === 0 && Array.isArray(template.columns)) {
@@ -248,6 +266,48 @@ const createRoster = async ({ hospitalId, userId, title, startDate, endDate, col
         dutyAreas: finalDutyAreas,
         createdBy: userId,
     });
+
+    if (matrixTemplate?.assignments?.length) {
+        const base = new Date(`${startDate}T00:00:00.000Z`);
+        const endLimit = new Date(`${endDate}T23:59:59.999Z`);
+        const matrixCells = new Map();
+        matrixTemplate.assignments.forEach((item) => {
+            const key = `${item.employeeId}:${item.columnId}:${item.dutyAreaId}`;
+            if (!matrixCells.has(key)) matrixCells.set(key, item);
+        });
+        const assignmentsToCreate = [];
+        for (const date = new Date(base); date <= endLimit; date.setUTCDate(date.getUTCDate() + 1)) {
+            for (const item of matrixCells.values()) {
+                const column = finalColumns.find((entry) => entry.id === item.columnId);
+                const area = finalDutyAreas.find((entry) => entry.id === item.dutyAreaId);
+                if (!column || !area) continue;
+                assignmentsToCreate.push({
+                    rosterId: roster._id,
+                    hospitalId,
+                    employeeId: item.employeeId,
+                    date: new Date(date),
+                    columnId: column.id,
+                    shiftTitle: column.title,
+                    startTime: column.startTime,
+                    endTime: column.endTime,
+                    dutyArea: area.name,
+                    notes: item.notes || null,
+                    userId,
+                });
+            }
+        }
+        try {
+            for (const assignment of assignmentsToCreate) {
+                await addAssignment(assignment);
+            }
+        } catch (error) {
+            await Promise.all([
+                RosterAssignment.deleteMany({ rosterId: roster._id, hospitalId }),
+                Roster.deleteOne({ _id: roster._id, hospitalId }),
+            ]);
+            throw error;
+        }
+    }
 
     return roster;
 };

@@ -17,6 +17,7 @@ const { leaveRoute } = require("./src/routes/leave.route");
 const { attendanceRoute } = require("./src/routes/attendance.route");
 const rosterRoute = require("./src/routes/roster.routes");
 const rosterTemplateRoute = require("./src/routes/rosterTemplate.routes");
+const rosterMatrixTemplateRoute = require("./src/routes/rosterMatrixTemplate.routes");
 
 const app = express();
 
@@ -102,6 +103,7 @@ app.use("/api/v1/hrms/leaves", leaveRoute);
 app.use("/api/v1/hrms/attendance", attendanceRoute);
 app.use("/api/v1/hrms/rosters", rosterRoute);
 app.use("/api/v1/hrms/roster-templates", rosterTemplateRoute);
+app.use("/api/v1/hrms/roster-matrix-templates", rosterMatrixTemplateRoute);
 app.use("/api/v1/hrms", employeeRoute);
 app.use("/api/v1/positions", positionRoute);
 app.use("/api/v1/access-management", accessManagementRoute);

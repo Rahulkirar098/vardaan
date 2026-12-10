@@ -80,6 +80,9 @@ import {
   parseLocalDateStr,
 } from "../../utils/dateUtils";
 
+const createRosterItemId = (prefix) =>
+  `${prefix}-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+
 export default function RosterManagementPage() {
   const theme = useTheme();
 
@@ -106,6 +109,16 @@ export default function RosterManagementPage() {
   const [rosters, setRosters] = useState([]);
   const [historyRosters, setHistoryRosters] = useState([]);
   const [templates, setTemplates] = useState([]);
+  const [matrixTemplates, setMatrixTemplates] = useState([]);
+  const [templateKind, setTemplateKind] = useState("layouts");
+  const [matrixModalOpen, setMatrixModalOpen] = useState(false);
+  const [editingMatrixTemplate, setEditingMatrixTemplate] = useState(null);
+  const [matrixForm, setMatrixForm] = useState({
+    name: "",
+    description: "",
+    rosterTemplateId: "",
+    assignments: [],
+  });
   const [myCurrentAssignments, setMyCurrentAssignments] = useState([]);
   const [myHistoryAssignments, setMyHistoryAssignments] = useState([]);
   const [activeEmployees, setActiveEmployees] = useState([]);
@@ -345,7 +358,7 @@ export default function RosterManagementPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [showToast]);
 
   const fetchTemplates = useCallback(async () => {
     try {
@@ -358,6 +371,15 @@ export default function RosterManagementPage() {
       setLoading(false);
     }
   }, []);
+
+  const fetchMatrixTemplates = useCallback(async () => {
+    try {
+      const res = await rosterService.getMatrixTemplates({ includeInactive: true });
+      setMatrixTemplates(res.data || []);
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to load matrix templates", "error");
+    }
+  }, [showToast]);
 
   const fetchMyRoster = useCallback(async () => {
     try {
@@ -406,6 +428,7 @@ export default function RosterManagementPage() {
             fetchRosters(),
             fetchHistory(),
             fetchTemplates(),
+            fetchMatrixTemplates(),
             fetchActiveEmployees(),
           ]);
         }
@@ -423,6 +446,7 @@ export default function RosterManagementPage() {
     fetchRosters,
     fetchHistory,
     fetchTemplates,
+    fetchMatrixTemplates,
     fetchActiveEmployees,
     fetchMyRoster,
   ]);
@@ -434,6 +458,7 @@ export default function RosterManagementPage() {
     const tenDays = getTodayDateStr(new Date(Date.now() + 9 * 86400000));
     setRosterForm({
       templateId: "",
+      matrixTemplateId: "",
       title: "HOSPITAL NURSING ROSTER",
       startDate: today,
       endDate: tenDays,
@@ -484,26 +509,92 @@ export default function RosterManagementPage() {
     setRosterModalOpen(true);
   };
 
-  const handleSelectTemplateForRoster = (tId) => {
-    if (!tId) {
-      setRosterForm((p) => ({ ...p, templateId: "" }));
+  const handleSelectMatrixForRoster = (matrixId) => {
+    if (!matrixId) {
+      setRosterForm((p) => ({ ...p, matrixTemplateId: "", templateId: "" }));
       return;
     }
-    const t = templates.find((item) => item._id === tId);
-    if (t) {
+    const matrix = matrixTemplates.find((item) => item._id === matrixId);
+    if (matrix) {
       setRosterForm((p) => ({
         ...p,
-        templateId: t._id,
-        title: p.title || t.name,
-        columns:
-          Array.isArray(t.columns) && t.columns.length > 0
-            ? t.columns.map((c) => ({ ...c }))
-            : p.columns,
-        dutyAreas:
-          Array.isArray(t.dutyAreas) && t.dutyAreas.length > 0
-            ? t.dutyAreas.map((d) => ({ ...d }))
-            : p.dutyAreas,
+        matrixTemplateId: matrix._id,
+        templateId: "",
+        columns: matrix.columns?.map((column) => ({ ...column })) || p.columns,
+        dutyAreas: matrix.dutyAreas?.map((area) => ({ ...area })) || p.dutyAreas,
       }));
+    }
+  };
+
+  const handleOpenNewMatrixTemplate = () => {
+    setEditingMatrixTemplate(null);
+    setMatrixForm({
+      name: "",
+      description: "",
+      rosterTemplateId: templates.find((item) => item.isActive)?._id || "",
+      assignments: [],
+    });
+    setMatrixModalOpen(true);
+  };
+
+  const handleOpenEditMatrixTemplate = (matrix) => {
+    setEditingMatrixTemplate(matrix);
+    const seenAssignments = new Set();
+    const assignments = (matrix.assignments || []).flatMap((item, index) => {
+      const key = `${item.employeeId?._id || item.employeeId}:${item.columnId}:${item.dutyAreaId}`;
+      if (seenAssignments.has(key)) return [];
+      seenAssignments.add(key);
+      const employee = item.employeeId && typeof item.employeeId === "object" ? item.employeeId : null;
+      return [{
+        rowKey: `existing-${index}`,
+        employeeId: employee?._id || item.employeeId || "",
+        selectedEmployee: employee,
+        columnId: item.columnId,
+        dutyAreaId: item.dutyAreaId,
+        notes: item.notes || "",
+      }];
+    });
+    setMatrixForm({
+      name: matrix.name || "",
+      description: matrix.description || "",
+      rosterTemplateId: matrix.rosterTemplateId,
+      assignments,
+    });
+    setMatrixModalOpen(true);
+  };
+
+  const handleSaveMatrixTemplate = async () => {
+    if (!matrixForm.name.trim() || !matrixForm.rosterTemplateId) {
+      showToast("Name and roster layout are required", "warning");
+      return;
+    }
+    if (matrixForm.assignments.length === 0) {
+      showToast("Add at least one assigned duty to the matrix template", "warning");
+      return;
+    }
+    if (matrixForm.assignments.some((item) => !item.employeeId || !item.columnId || !item.dutyAreaId)) {
+      showToast("Complete or remove each duty assignment before saving", "warning");
+      return;
+    }
+    const payload = {
+      ...matrixForm,
+      assignments: matrixForm.assignments.map(({ employeeId, columnId, dutyAreaId, notes }) => ({ employeeId, columnId, dutyAreaId, notes })),
+    };
+    try {
+      setLoading(true);
+      if (editingMatrixTemplate) {
+        await rosterService.updateMatrixTemplate(editingMatrixTemplate._id, payload);
+        showToast("Matrix template updated", "success");
+      } else {
+        await rosterService.createMatrixTemplate(payload);
+        showToast("Matrix template created", "success");
+      }
+      setMatrixModalOpen(false);
+      await fetchMatrixTemplates();
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to save matrix template", "error");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -514,6 +605,7 @@ export default function RosterManagementPage() {
     const endStr = roster.endDate ? getTodayDateStr(roster.endDate) : "";
     setRosterForm({
       templateId: roster.templateId || "",
+      matrixTemplateId: "",
       title: roster.title || "",
       startDate: startStr,
       endDate: endStr,
@@ -567,6 +659,7 @@ export default function RosterManagementPage() {
     const payload = {
       ...rosterForm,
       templateId: rosterForm.templateId || undefined,
+      matrixTemplateId: rosterForm.matrixTemplateId || undefined,
     };
 
     const saveProc = async () => {
@@ -1092,6 +1185,10 @@ export default function RosterManagementPage() {
         await rosterService.deleteTemplate(id);
         showToast("Roster Template deleted permanently", "info");
         fetchTemplates();
+      } else if (type === "matrixTemplate") {
+        await rosterService.deleteMatrixTemplate(id);
+        showToast("Matrix template deleted permanently", "info");
+        await fetchMatrixTemplates();
       }
       setDeleteConfirm({ open: false, type: "", id: "", title: "" });
     } catch (err) {
@@ -1258,6 +1355,8 @@ export default function RosterManagementPage() {
       ) || null
     );
   }, [activeEmployees, assignmentForm.employeeId, selectedEmployee]);
+
+  const matrixLayout = templates.find((item) => item._id === matrixForm.rosterTemplateId);
 
   if (initialLoading) {
     return (
@@ -2172,23 +2271,29 @@ export default function RosterManagementPage() {
           >
             <Box>
               <Typography variant="h6" fontWeight="bold">
-                Reusable Roster Templates
+                {templateKind === "layouts" ? "Roster Layout Templates" : "Assigned Matrix Templates"}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Create and manage reusable shift structures and duty area
-                layouts.
+                {templateKind === "layouts"
+                  ? "Save reusable shift columns and duty-area layouts."
+                  : "Choose a roster layout, enter dated staff assignments, then reuse the complete matrix in a roster."}
               </Typography>
             </Box>
             <Button
               variant="contained"
               startIcon={<AddRounded />}
-              onClick={handleOpenNewTemplate}
+              onClick={templateKind === "layouts" ? handleOpenNewTemplate : handleOpenNewMatrixTemplate}
             >
-              Create Template
+              {templateKind === "layouts" ? "Create Layout Template" : "Create Matrix Template"}
             </Button>
           </Stack>
 
-          {templates.length === 0 ? (
+          <Tabs value={templateKind} onChange={(e, value) => setTemplateKind(value)} sx={{ mb: 2 }}>
+            <Tab value="layouts" label={`Roster Layouts (${templates.length})`} />
+            <Tab value="matrices" label={`Assigned Matrices (${matrixTemplates.length})`} />
+          </Tabs>
+
+          {templateKind === "layouts" && (templates.length === 0 ? (
             <EmptyState
               icon={ScheduleRounded}
               title="No Roster Templates Created"
@@ -2310,7 +2415,35 @@ export default function RosterManagementPage() {
                 </Grid>
               ))}
             </Grid>
-          )}
+          ))}
+
+          {templateKind === "matrices" && (matrixTemplates.length === 0 ? (
+            <EmptyState
+              icon={CalendarMonthRounded}
+              title="No Assigned Matrix Templates"
+              description="Create a matrix from a roster layout and assign staff to specific dates."
+              action={<Button variant="contained" startIcon={<AddRounded />} onClick={handleOpenNewMatrixTemplate}>Create Matrix Template</Button>}
+            />
+          ) : (
+            <Grid container spacing={3}>
+              {matrixTemplates.map((matrix) => (
+                <Grid xs={12} md={6} lg={4} key={matrix._id}>
+                  <GlassCard sx={{ p: 3, height: "100%", display: "flex", flexDirection: "column" }}>
+                    <Typography variant="h6" fontWeight="bold">{matrix.name}</Typography>
+                    {matrix.description && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{matrix.description}</Typography>}
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+                      Layout: <strong>{matrix.rosterTemplateName}</strong><br />
+                      Assigned duties: <strong>{matrix.assignments?.length || 0}</strong>
+                    </Typography>
+                    <Stack direction="row" spacing={1} sx={{ mt: "auto", pt: 2 }}>
+                      <Button variant="outlined" startIcon={<EditOutlined />} onClick={() => handleOpenEditMatrixTemplate(matrix)} fullWidth>Edit</Button>
+                      <Button variant="outlined" color="error" startIcon={<DeleteOutlineRounded />} onClick={() => setDeleteConfirm({ open: true, type: "matrixTemplate", id: matrix._id, title: matrix.name, description: `Delete matrix template "${matrix.name}"? Existing rosters created from it will not be affected.` })} fullWidth>Delete</Button>
+                    </Stack>
+                  </GlassCard>
+                </Grid>
+              ))}
+            </Grid>
+          ))}
         </Box>
       )}
 
@@ -2465,26 +2598,28 @@ export default function RosterManagementPage() {
         }
       >
         <Stack spacing={3} sx={{ pt: 1 }}>
-          {!editingRoster && templates.length > 0 && (
+          {!editingRoster && matrixTemplates.some((item) => item.isActive) && (
             <FormControl fullWidth>
-              <InputLabel>Use Template (Optional)</InputLabel>
+              <InputLabel>Use Assigned Matrix Template (Optional)</InputLabel>
               <Select
-                value={rosterForm.templateId}
-                label="Use Template (Optional)"
-                onChange={(e) => handleSelectTemplateForRoster(e.target.value)}
+                value={rosterForm.matrixTemplateId || ""}
+                label="Use Assigned Matrix Template (Optional)"
+                onChange={(e) => handleSelectMatrixForRoster(e.target.value)}
               >
                 <MenuItem value="">
-                  <em>No Template (Custom Roster)</em>
+                  <em>Custom roster layout and assignments</em>
                 </MenuItem>
-                {templates
-                  .filter((t) => t.isActive)
-                  .map((t) => (
-                    <MenuItem key={t._id} value={t._id}>
-                      {t.name} ({t.columns?.length || 0} Shifts,{" "}
-                      {t.dutyAreas?.length || 0} Duty Areas)
+                {matrixTemplates
+                  .filter((matrix) => matrix.isActive)
+                  .map((matrix) => (
+                    <MenuItem key={matrix._id} value={matrix._id}>
+                      {matrix.name} ({matrix.assignments?.length || 0} duties)
                     </MenuItem>
                   ))}
               </Select>
+              <Typography variant="caption" color="text.secondary" sx={{ mt: 0.75 }}>
+                The saved roster layout and dated assignments will be copied. You can edit the roster after creating it.
+              </Typography>
             </FormControl>
           )}
 
@@ -2548,7 +2683,7 @@ export default function RosterManagementPage() {
                     columns: [
                       ...p.columns,
                       {
-                        id: `col-${Date.now()}`,
+                        id: createRosterItemId("col"),
                         title: `SHIFT ${p.columns.length + 1}`,
                         startTime: "08:00",
                         endTime: "16:00",
@@ -2649,7 +2784,7 @@ export default function RosterManagementPage() {
                     dutyAreas: [
                       ...p.dutyAreas,
                       {
-                        id: `da-${Date.now()}`,
+                        id: createRosterItemId("da"),
                         name: `DUTY AREA ${p.dutyAreas.length + 1}`,
                         order: p.dutyAreas.length + 1,
                       },
@@ -2702,7 +2837,92 @@ export default function RosterManagementPage() {
         </Stack>
       </Modal>
 
-      {/* ─── MODAL 2: CREATE / EDIT TEMPLATE ─── */}
+      {/* ─── MODAL: CREATE / EDIT ASSIGNED MATRIX TEMPLATE ─── */}
+      <Modal
+        open={matrixModalOpen}
+        onClose={() => setMatrixModalOpen(false)}
+        title={editingMatrixTemplate ? "Edit Assigned Matrix Template" : "Create Assigned Matrix Template"}
+        maxWidth="lg"
+        actions={
+          <>
+            <Button variant="outlined" color="inherit" onClick={() => setMatrixModalOpen(false)}>Cancel</Button>
+            <Button variant="contained" onClick={handleSaveMatrixTemplate} disabled={loading}>Save Matrix Template</Button>
+          </>
+        }
+      >
+        <Stack spacing={2.5} sx={{ pt: 1 }}>
+          <AppInput label="Matrix Template Name" value={matrixForm.name} onChange={(e) => setMatrixForm((p) => ({ ...p, name: e.target.value }))} required fullWidth />
+          <AppInput label="Description (Optional)" value={matrixForm.description} onChange={(e) => setMatrixForm((p) => ({ ...p, description: e.target.value }))} fullWidth />
+          <FormControl fullWidth>
+            <InputLabel>Roster Layout Template</InputLabel>
+            <Select
+              value={matrixForm.rosterTemplateId}
+              label="Roster Layout Template"
+              onChange={(e) => setMatrixForm((p) => ({ ...p, rosterTemplateId: e.target.value, assignments: [] }))}
+            >
+              {templates.filter((item) => item.isActive).map((item) => (
+                <MenuItem key={item._id} value={item._id}>{item.name} ({item.columns?.length || 0} shifts, {item.dutyAreas?.length || 0} duty areas)</MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+          {!templates.some((item) => item.isActive) && <Alert severity="warning">Create and activate a roster layout template before creating a matrix template.</Alert>}
+          <Alert severity="info">This assigned matrix has no expiration dates. Its duties are copied to every date in the roster range you enter when creating a roster. You can change individual dates in the roster matrix afterward.</Alert>
+          <Divider />
+          <Typography variant="subtitle1" fontWeight="bold">Assigned Duties ({matrixForm.assignments.length})</Typography>
+          {matrixLayout ? (
+            <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 520 }}>
+              <Table stickyHeader size="small" sx={{ minWidth: 760 }}>
+                <TableHead><TableRow>
+                  <TableCell sx={{ minWidth: 180, fontWeight: 800 }}>Duty Area</TableCell>
+                  {matrixLayout.columns.map((column) => <TableCell key={column.id} sx={{ minWidth: 250, fontWeight: 800 }}>{column.title}<Typography variant="caption" display="block" color="text.secondary">{column.startTime}–{column.endTime}</Typography></TableCell>)}
+                </TableRow></TableHead>
+                <TableBody>
+                  {matrixLayout.dutyAreas.map((area) => <TableRow key={area.id}>
+                    <TableCell sx={{ fontWeight: 700 }}>{area.name}</TableCell>
+                    {matrixLayout.columns.map((column) => {
+                      const cellAssignments = matrixForm.assignments.filter((item) => item.dutyAreaId === area.id && item.columnId === column.id);
+                      return <TableCell key={column.id} sx={{ verticalAlign: "top" }}>
+                        <Stack spacing={1}>
+                          {cellAssignments.map((assignment) => (
+                            <Stack key={assignment.rowKey} direction="row" spacing={0.5} alignItems="center">
+                              <Box sx={{ flex: 1, minWidth: 0 }}>
+                                <RosterEmployeeDropdown
+                                  value={assignment.employeeId}
+                                  selectedEmployee={assignment.selectedEmployee}
+                                  onChange={(employeeId, employeeObj) => setMatrixForm((p) => ({
+                                    ...p,
+                                    assignments: p.assignments.map((item) => item.rowKey === assignment.rowKey ? { ...item, employeeId, selectedEmployee: employeeObj || null } : item),
+                                  }))}
+                                  disabled={loading}
+                                  required
+                                />
+                              </Box>
+                              <IconButton size="small" color="error" aria-label="Remove assignment" onClick={() => setMatrixForm((p) => ({ ...p, assignments: p.assignments.filter((item) => item.rowKey !== assignment.rowKey) }))}><CloseRounded fontSize="small" /></IconButton>
+                            </Stack>
+                          ))}
+                          <Button size="small" startIcon={<AddRounded />} onClick={() => setMatrixForm((p) => ({
+                            ...p,
+                            assignments: [...p.assignments, {
+                              rowKey: createRosterItemId(`cell-${area.id}-${column.id}`),
+                              employeeId: "",
+                              selectedEmployee: null,
+                              columnId: column.id,
+                              dutyAreaId: area.id,
+                              notes: "",
+                            }],
+                          }))}>Add Employee</Button>
+                        </Stack>
+                      </TableCell>;
+                    })}
+                  </TableRow>)}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          ) : <Alert severity="warning">Select a roster layout template to load its duty matrix.</Alert>}
+        </Stack>
+      </Modal>
+
+      {/* ─── MODAL 2: CREATE / EDIT ROSTER LAYOUT TEMPLATE ─── */}
       <Modal
         open={templateModalOpen}
         onClose={() => setTemplateModalOpen(false)}
@@ -2771,7 +2991,7 @@ export default function RosterManagementPage() {
                     columns: [
                       ...p.columns,
                       {
-                        id: `col-${Date.now()}`,
+                        id: createRosterItemId("col"),
                         title: `SHIFT ${p.columns.length + 1}`,
                         startTime: "08:00",
                         endTime: "16:00",
@@ -2872,7 +3092,7 @@ export default function RosterManagementPage() {
                     dutyAreas: [
                       ...p.dutyAreas,
                       {
-                        id: `da-${Date.now()}`,
+                        id: createRosterItemId("da"),
                         name: `DUTY AREA ${p.dutyAreas.length + 1}`,
                         order: p.dutyAreas.length + 1,
                       },
@@ -3642,8 +3862,8 @@ export default function RosterManagementPage() {
       {/* Global Delete Confirmation */}
       <ConfirmDialog
         open={deleteConfirm.open}
-        title="Delete Draft Roster?"
-        description="This draft roster and its assignments will be permanently deleted. This action cannot be undone."
+        title={deleteConfirm.title || "Confirm Delete"}
+        description={deleteConfirm.description || "This action cannot be undone."}
         confirmText="Delete"
         cancelText="Cancel"
         danger={true}

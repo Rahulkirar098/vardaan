@@ -1,27 +1,19 @@
 import { colors } from '../../../theme/tokens';
 
 export const leaveStyles = {
-  mainCard: {
-    p: 0,
-    overflow: 'hidden',
-  },
   tabsWrap: {
-    borderBottom: 1,
-    borderColor: 'divider',
-    px: 2,
-    pt: 1,
-    backgroundColor: colors.lightGrayBg,
+    borderBottom: `1px solid ${colors.border}`,
+    mb: 2,
   },
   tabsSx: {
     '& .MuiTab-root': {
-      fontWeight: 600,
+      fontWeight: 700,
       textTransform: 'none',
-      minHeight: 48,
-      fontSize: '0.9rem',
+      minHeight: 44,
+      fontSize: '0.925rem',
       color: colors.secondaryText,
       '&.Mui-selected': {
         color: colors.foreground,
-        fontWeight: 700,
       },
     },
     '& .MuiTabs-indicator': {
@@ -30,14 +22,11 @@ export const leaveStyles = {
     },
   },
   subTabsWrap: {
-    px: 2.5,
-    py: 1.5,
-    borderBottom: `1px solid ${colors.borderSoft}`,
-    backgroundColor: colors.card,
     display: 'flex',
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: 1,
+    mb: 3,
   },
   subTabBtn: (active) => ({
     textTransform: 'none',
@@ -133,10 +122,10 @@ export const leaveStyles = {
   },
   whosOnLeavePaper: {
     p: { xs: 2, sm: 2.5 },
-    borderRadius: '14px',
+    borderRadius: '16px',
     backgroundColor: colors.card,
     border: `1px solid ${colors.border}`,
-    boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+    boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
     display: 'flex',
     flexDirection: 'column',
     width: '100%',

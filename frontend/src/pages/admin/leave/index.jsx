@@ -6,7 +6,6 @@ import {
   MainContentLoader,
   PageHeader,
 } from '../../../components/common';
-import GlassCard from '../../../components/GlassCard';
 import { leaveService } from '../../../services/leave.service';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
@@ -292,8 +291,7 @@ const LeaveManagementPage = () => {
 
       {canViewManagement && <LeaveKpis stats={stats} />}
 
-      <GlassCard sx={sx.mainCard}>
-        <Box sx={sx.tabsWrap}>
+      <Box sx={sx.tabsWrap}>
           <Tabs
             value={activeSection}
             onChange={(_, val) => {
@@ -307,9 +305,9 @@ const LeaveManagementPage = () => {
             <Tab value="overview" label="Leave Overview" />
             {canViewManagement && <Tab value="action" label="Action" />}
           </Tabs>
-        </Box>
+      </Box>
 
-        <Box sx={sx.subTabsWrap}>
+      <Box sx={sx.subTabsWrap}>
           {activeSection === 'overview' ? (
             <>
               {canViewOwn && (
@@ -360,20 +358,20 @@ const LeaveManagementPage = () => {
               ))}
             </>
           )}
-        </Box>
+      </Box>
 
-        {activeTab === 'calendar' ? (
-          <Box sx={{ p: 3 }}>
-            <LeaveCalendarTab
-              canViewPending={canViewManagement}
-              leaves={leaves}
-              onMonthChange={(nextYear, nextMonth) =>
-                setCalendarPeriod({ year: nextYear, month: nextMonth })
-              }
-            />
-          </Box>
-        ) : (
-          <LeaveRequestsTab
+      {activeTab === 'calendar' ? (
+        <Box>
+          <LeaveCalendarTab
+            canViewPending={canViewManagement}
+            leaves={leaves}
+            onMonthChange={(nextYear, nextMonth) =>
+              setCalendarPeriod({ year: nextYear, month: nextMonth })
+            }
+          />
+        </Box>
+      ) : (
+        <LeaveRequestsTab
             activeTab={activeTab}
             leaves={leaves}
             totalLeaves={totalLeaves}
@@ -407,9 +405,8 @@ const LeaveManagementPage = () => {
             onApproveLeave={(row) => setApprovingLeave(row)}
             onRejectLeave={(row) => setRejectingLeave(row)}
             onCancelLeave={(row) => setCancellingLeave(row)}
-          />
-        )}
-      </GlassCard>
+        />
+      )}
 
       <ApplyLeaveModal
         open={isApplyOpen}

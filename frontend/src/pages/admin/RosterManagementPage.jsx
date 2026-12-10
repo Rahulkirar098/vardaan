@@ -108,22 +108,15 @@ const rosterTabsSx = {
 };
 
 const rosterMainTabsSx = {
-  minHeight: 46,
-  p: 0.5,
-  "& .MuiTabs-indicator": { display: "none" },
   "& .MuiTab-root": {
-    minHeight: 40,
-    borderRadius: 2,
     textTransform: "none",
-    fontWeight: 600,
-    fontSize: "0.875rem",
+    fontWeight: 700,
+    fontSize: "0.925rem",
+    minHeight: 44,
     color: colors.secondaryText,
-    "&.Mui-selected": {
-      color: colors.foreground,
-      bgcolor: colors.card,
-      boxShadow: "0 1px 3px rgba(15,23,42,0.08)",
-    },
+    "&.Mui-selected": { color: colors.foreground },
   },
+  "& .MuiTabs-indicator": { backgroundColor: colors.primary, height: 3 },
 };
 
 const rosterPageSx = {
@@ -143,7 +136,7 @@ const rosterPageSx = {
     "&:hover": { boxShadow: "none" },
   },
   "& .MuiChip-root": { borderRadius: "8px", fontWeight: 600 },
-  "& .MuiPaper-root": { borderRadius: "14px" },
+  "& .MuiPaper-root": { borderRadius: "16px" },
 };
 
 const rosterCardSx = {
@@ -151,9 +144,10 @@ const rosterCardSx = {
   height: "100%",
   display: "flex",
   flexDirection: "column",
-  borderRadius: "14px",
+  borderRadius: "16px",
   border: `1px solid ${colors.border}`,
-  boxShadow: "0 1px 3px rgba(15,23,42,0.04)",
+  backgroundColor: colors.card,
+  boxShadow: "0 2px 6px rgba(15,23,42,0.03)",
 };
 
 
@@ -1558,16 +1552,7 @@ export default function RosterManagementPage() {
       />
 
       {/* Top Navigation Tabs */}
-      <Paper
-        variant="outlined"
-        sx={{
-          mb: 3,
-          p: 0.5,
-          borderRadius: 3,
-          bgcolor: colors.lightGrayBg,
-          borderColor: colors.border,
-        }}
-      >
+      <Box sx={{ borderBottom: `1px solid ${colors.border}`, mb: 2 }}>
         <Tabs
           value={activeTab}
           onChange={(e, val) => {
@@ -1597,46 +1582,36 @@ export default function RosterManagementPage() {
         >
           {canViewWorkforce && (
             <Tab
-              icon={<PublishRounded />}
-              iconPosition="start"
               label="Roster Matrix"
               value="published-matrix"
             />
           )}
           {(canManage || canViewWorkforce) && (
             <Tab
-              icon={<EditOutlined />}
-              iconPosition="start"
               label={`Draft Rosters (${draftsList.length})`}
               value="drafts"
             />
           )}
           {canViewWorkforce && (
             <Tab
-              icon={<EventNoteRounded />}
-              iconPosition="start"
               label={`Roster History (${historyRosters.length})`}
               value="history"
             />
           )}
           {canManage && (
             <Tab
-              icon={<ScheduleRounded />}
-              iconPosition="start"
               label={`Templates (${templates.length + matrixTemplates.length})`}
               value="templates"
             />
           )}
           {isRosterEligible && (
             <Tab
-              icon={<CalendarMonthRounded />}
-              iconPosition="start"
               label="My Roster"
               value="my-roster"
             />
           )}
         </Tabs>
-      </Paper>
+      </Box>
 
       {/* ─── TAB 1: PUBLISHED ROSTER MATRIX ─── */}
       {activeTab === "published-matrix" && (
@@ -1654,7 +1629,7 @@ export default function RosterManagementPage() {
                       mb: 2.5,
                       borderRadius: 2,
                       border: `1px solid ${colors.border}`,
-                      bgcolor: colors.lightGrayBg,
+                      bgcolor: colors.background,
                     }}
                   >
                     <Stack
@@ -1815,7 +1790,13 @@ export default function RosterManagementPage() {
               {/* Date selector */}
               <Paper
                 variant="outlined"
-                sx={{ p: 1.5, mb: 2, borderColor: colors.border }}
+                sx={{
+                  p: 1.75,
+                  mb: 2,
+                  borderRadius: "12px",
+                  borderColor: colors.border,
+                  bgcolor: colors.background,
+                }}
               >
                 <Stack spacing={1.25}>
                   <Typography variant="caption" color="text.secondary" fontWeight={600}>
@@ -1871,7 +1852,7 @@ export default function RosterManagementPage() {
                 <TableContainer
                   component={Paper}
                   sx={{
-                    borderRadius: 2,
+                    borderRadius: "16px",
                     border: `1px solid ${colors.border}`,
                     boxShadow: "0 1px 3px rgba(15,23,42,0.04)",
                     overflowX: "auto",

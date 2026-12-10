@@ -295,11 +295,13 @@ const addReviewComment = async (req, res) => {
         }
 
         const { comment } = req.body;
+        const isManager = hasPermission(req.user, PERMISSIONS.ROSTER_MANAGE);
         const roster = await rosterService.addReviewComment({
             rosterId: req.params.id,
             hospitalId,
             userId: req.user.id || req.user._id,
             comment,
+            isManager,
         });
 
         return res.status(200).json({
@@ -313,6 +315,9 @@ const addReviewComment = async (req, res) => {
         }
         if (error.code === "NOT_FOUND") {
             return res.status(404).json({ success: false, message: error.message });
+        }
+        if (error.code === "FORBIDDEN") {
+            return res.status(403).json({ success: false, message: error.message });
         }
         console.error("Add Review Comment Error:", error);
         return res.status(500).json({ success: false, message: "Internal Server Error" });

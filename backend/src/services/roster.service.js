@@ -5,6 +5,8 @@ const RosterTemplate = require("../models/rosterTemplate.model");
 const RosterMatrixTemplate = require("../models/rosterMatrixTemplate.model");
 const Employee = require("../models/employee.model");
 const Hospital = require("../models/hospital.model");
+const { hasPermission } = require("../config/rolePermissions");
+const { PERMISSIONS } = require("../config/permissions");
 
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 const { parseHospitalTimeToDate, getHospitalTodayDateStr } = require("../utils/timezone.utils");
@@ -298,7 +300,18 @@ const createRoster = async ({ hospitalId, userId, title, startDate, endDate, col
         }
         try {
             for (const assignment of assignmentsToCreate) {
-                await addAssignment(assignment);
+                // The roster is brand new. Avoid saving its Mongoose document for
+                // every copied cell; the repeated writes are unnecessary and can
+                // fail if the parent is removed while the matrix is being copied.
+                await addAssignment({ ...assignment, touchRoster: false });
+            }
+
+            // Ensure the parent still exists before returning a successful create.
+            const rosterStillExists = await Roster.exists({ _id: roster._id, hospitalId });
+            if (!rosterStillExists) {
+                const err = new Error("Roster was removed while its matrix assignments were being created.");
+                err.code = "NOT_FOUND";
+                throw err;
             }
         } catch (error) {
             await Promise.all([
@@ -597,8 +610,22 @@ const shareRosterForReview = async ({ rosterId, hospitalId, userIds, userId }) =
         throw err;
     }
 
-    const validUserIds = (userIds || []).filter((id) => isValidObjectId(id));
-    roster.sharedWith = validUserIds;
+    const requestedUserIds = (userIds || []).filter((id) => isValidObjectId(id));
+    const eligibleEmployees = requestedUserIds.length
+        ? await Employee.find({
+            hospitalId,
+            employmentStatus: "ACTIVE",
+            userId: { $in: requestedUserIds },
+        })
+            .populate("userId", "role status permissions")
+            .lean()
+        : [];
+    roster.sharedWith = eligibleEmployees
+        .filter((employee) =>
+            employee.userId?.status === "active" &&
+            hasPermission(employee.userId, PERMISSIONS.ROSTER_MANAGE)
+        )
+        .map((employee) => employee.userId._id);
     roster.updatedBy = userId;
     await roster.save();
 
@@ -607,7 +634,7 @@ const shareRosterForReview = async ({ rosterId, hospitalId, userIds, userId }) =
         .lean();
 };
 
-const addReviewComment = async ({ rosterId, hospitalId, userId, comment }) => {
+const addReviewComment = async ({ rosterId, hospitalId, userId, comment, isManager = false }) => {
     if (!isValidObjectId(rosterId)) {
         const err = new Error("Invalid roster ID.");
         err.code = "VALIDATION_ERROR";
@@ -625,6 +652,16 @@ const addReviewComment = async ({ rosterId, hospitalId, userId, comment }) => {
         const err = new Error("Roster not found.");
         err.code = "NOT_FOUND";
         throw err;
+    }
+
+    if (roster.status === "DRAFT" && !isManager) {
+        const isSharedReviewer = Array.isArray(roster.sharedWith) &&
+            roster.sharedWith.some((reviewerId) => reviewerId.toString() === userId.toString());
+        if (!isSharedReviewer) {
+            const err = new Error("This draft roster has not been shared with you for review.");
+            err.code = "FORBIDDEN";
+            throw err;
+        }
     }
 
     roster.comments.push({
@@ -685,6 +722,7 @@ const addAssignment = async ({
     endTime,
     dutyArea,
     notes,
+    touchRoster = true,
 }) => {
     if (!isValidObjectId(rosterId)) {
         const err = new Error("Invalid roster ID.");
@@ -861,9 +899,12 @@ const addAssignment = async ({
         createdBy: userId,
     });
 
-    // Mark roster as updated
-    roster.updatedBy = userId;
-    await roster.save();
+    // Mark roster as updated for normal edits. Initial matrix assignment copies
+    // skip this write because the parent roster was just created.
+    if (touchRoster) {
+        roster.updatedBy = userId;
+        await roster.save();
+    }
 
     const populatedAssignment = await RosterAssignment.findById(assignment._id)
         .populate({

@@ -58,7 +58,7 @@ import {
 } from "@mui/icons-material";
 
 import AppLayout from "../../wrapper/AppLayout";
-import { AppInput, MainContentLoader, PageHeader } from "../../components/common";
+import { AppButton, AppInput, MainContentLoader, PageHeader } from "../../components/common";
 import StatusBadge from "../../components/StatusBadge";
 import GlassCard from "../../components/GlassCard";
 import Modal from "../../components/Modal";
@@ -66,6 +66,7 @@ import { UnifiedCalendar } from "../../components/calendar";
 import { generateFrontendRosterPDF } from "../../utils/rosterPdfGenerator";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { useSnackbar } from "../../theme/SnackbarProvider";
+import { colors } from "../../theme/tokens";
 import EmptyState from "../../components/EmptyState";
 import InitialsAvatar from "../../components/InitialsAvatar";
 import RosterEmployeeDropdown from "../../components/RosterEmployeeDropdown";
@@ -82,6 +83,19 @@ import {
 
 const createRosterItemId = (prefix) =>
   `${prefix}-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+
+const rosterTabsSx = {
+  "& .MuiTab-root": {
+    textTransform: "none",
+    fontWeight: 700,
+    fontSize: "0.925rem",
+    minHeight: 44,
+    color: colors.secondaryText,
+    "&.Mui-selected": { color: colors.foreground },
+  },
+  "& .MuiTabs-indicator": { backgroundColor: colors.primary, height: 3 },
+};
+
 
 export default function RosterManagementPage() {
   const theme = useTheme();
@@ -405,14 +419,39 @@ export default function RosterManagementPage() {
 
   const fetchActiveEmployees = useCallback(async () => {
     try {
-      const res = await employeeService.listEmployees({ status: "ACTIVE" });
-      const list =
-        res?.data?.data?.employees ||
-        res?.data?.employees ||
-        res?.data?.data ||
-        res?.data ||
-        [];
-      setActiveEmployees(Array.isArray(list) ? list : []);
+      const pageSize = 100;
+      const getPageData = (res) => res?.data?.data || res?.data || {};
+      const firstResponse = await employeeService.listEmployees({
+        status: "ACTIVE",
+        page: 1,
+        limit: pageSize,
+      });
+      const firstPage = getPageData(firstResponse);
+      const employees = Array.isArray(firstPage.employees)
+        ? firstPage.employees
+        : Array.isArray(firstPage.data)
+          ? firstPage.data
+          : [];
+      const totalPages = firstPage.pagination?.totalPages || firstPage.totalPages || 1;
+
+      if (totalPages > 1) {
+        const remainingPages = await Promise.all(
+          Array.from({ length: totalPages - 1 }, (_, index) =>
+            employeeService.listEmployees({
+              status: "ACTIVE",
+              page: index + 2,
+              limit: pageSize,
+            }),
+          ),
+        );
+        remainingPages.forEach((response) => {
+          const page = getPageData(response);
+          const pageEmployees = page.employees || page.data || [];
+          if (Array.isArray(pageEmployees)) employees.push(...pageEmployees);
+        });
+      }
+
+      setActiveEmployees(employees);
     } catch (err) {
       console.error("Failed to load active employees:", err);
       setActiveEmployees([]);
@@ -1119,11 +1158,12 @@ export default function RosterManagementPage() {
       setLoading(true);
       await rosterService.shareRosterForReview(
         activeRoster._id,
-        selectedReviewerIds,
+        selectedReviewerIds.filter((userId) => reviewerUserIds.has(String(userId))),
       );
       showToast("Roster shared for review successfully", "success");
       setShareModalOpen(false);
       handleOpenRosterDetails(activeRoster._id);
+      fetchRosters();
     } catch (err) {
       showToast(
         err.response?.data?.message || "Failed to share roster for review",
@@ -1331,15 +1371,32 @@ export default function RosterManagementPage() {
     });
   }, [rosters]);
 
+  const reviewerEmployees = useMemo(
+    () => activeEmployees.filter((employee) => {
+      const user = employee.userId && typeof employee.userId === "object"
+        ? employee.userId
+        : null;
+      return user && user.status === "active" && (
+        user.role === "admin" ||
+        user.permissions?.includes(PERMISSIONS.ROSTER_MANAGE)
+      );
+    }),
+    [activeEmployees],
+  );
+
+  const reviewerUserIds = new Set(
+    reviewerEmployees.map((employee) => String(employee.userId._id)),
+  );
+
   const filteredReviewerEmployees = useMemo(() => {
     const q = reviewerSearch.toLowerCase().trim();
-    if (!q) return activeEmployees;
-    return activeEmployees.filter(
+    if (!q) return reviewerEmployees;
+    return reviewerEmployees.filter(
       (e) =>
         `${e.firstName} ${e.lastName}`.toLowerCase().includes(q) ||
         (e.employeeId && e.employeeId.toLowerCase().includes(q)),
     );
-  }, [activeEmployees, reviewerSearch]);
+  }, [reviewerEmployees, reviewerSearch]);
 
   const selectedEmployeeInfo = useMemo(() => {
     if (!assignmentForm.employeeId) return null;
@@ -1357,6 +1414,7 @@ export default function RosterManagementPage() {
   }, [activeEmployees, assignmentForm.employeeId, selectedEmployee]);
 
   const matrixLayout = templates.find((item) => item._id === matrixForm.rosterTemplateId);
+  const selectedMatrixTemplate = matrixTemplates.find((item) => item._id === rosterForm.matrixTemplateId);
 
   if (initialLoading) {
     return (
@@ -1373,30 +1431,28 @@ export default function RosterManagementPage() {
         description="Hospital-wide duty planning, custom shift matrix layouts, and staff allocations."
         actions={
           canManage && (
-            <Stack direction="row" spacing={1.5}>
-              <Button
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+              <AppButton
                 variant="outlined"
                 startIcon={<ScheduleRounded />}
-                onClick={handleOpenNewTemplate}
-                sx={{ borderRadius: 2 }}
+                onClick={() => setActiveTab("templates")}
               >
-                Create Template
-              </Button>
-              <Button
-                variant="contained"
+                Manage Templates
+              </AppButton>
+              <AppButton
+                variant="primary"
                 startIcon={<AddRounded />}
                 onClick={handleOpenNewRoster}
-                sx={{ borderRadius: 2 }}
               >
                 Create Roster
-              </Button>
+              </AppButton>
             </Stack>
           )
         }
       />
 
       {/* Top Navigation Tabs */}
-      <Paper sx={{ mb: 3, borderRadius: 2 }}>
+      <Box sx={{ borderBottom: `1px solid ${colors.border}`, mb: 2 }}>
         <Tabs
           value={activeTab}
           onChange={(e, val) => {
@@ -1420,20 +1476,19 @@ export default function RosterManagementPage() {
               }
             }
           }}
-          indicatorColor="primary"
-          textColor="primary"
           variant="scrollable"
           scrollButtons="auto"
+          sx={rosterTabsSx}
         >
           {canViewWorkforce && (
             <Tab
               icon={<PublishRounded />}
               iconPosition="start"
-              label="Current Roster"
+              label="Roster Matrix"
               value="published-matrix"
             />
           )}
-          {canManage && (
+          {(canManage || canViewWorkforce) && (
             <Tab
               icon={<EditOutlined />}
               iconPosition="start"
@@ -1453,7 +1508,7 @@ export default function RosterManagementPage() {
             <Tab
               icon={<ScheduleRounded />}
               iconPosition="start"
-              label={`Roster Templates (${templates.length})`}
+              label={`Templates (${templates.length + matrixTemplates.length})`}
               value="templates"
             />
           )}
@@ -1464,7 +1519,7 @@ export default function RosterManagementPage() {
             value="my-roster"
           />
         </Tabs>
-      </Paper>
+      </Box>
 
       {/* ─── TAB 1: PUBLISHED ROSTER MATRIX ─── */}
       {activeTab === "published-matrix" && (
@@ -1472,7 +1527,8 @@ export default function RosterManagementPage() {
           {activeRoster ? (
             <Box>
               {/* SELECT ACTIVE ROSTER DROPDOWN FOR MULTIPLE ACTIVE ROSTERS */}
-              {activePublishedRosters.length > 0 &&
+              {activeRoster.status === "PUBLISHED" &&
+                activePublishedRosters.length > 0 &&
                 !activeRoster.isHistorical && (
                   <Paper
                     sx={{
@@ -1580,7 +1636,8 @@ export default function RosterManagementPage() {
                   )}
 
                   <Stack direction="row" spacing={1}>
-                    {activeRoster.comments?.length > 0 && (
+                    {(activeRoster.comments?.length > 0 ||
+                      activeRoster.status === "DRAFT") && (
                       <Button
                         size="small"
                         variant="outlined"
@@ -1588,7 +1645,9 @@ export default function RosterManagementPage() {
                         startIcon={<CommentOutlined />}
                         onClick={() => setFeedbackModalOpen(true)}
                       >
-                        Feedback Comments ({activeRoster.comments.length})
+                        {activeRoster.comments?.length > 0
+                          ? `Review Feedback (${activeRoster.comments.length})`
+                          : "Add Review Feedback"}
                       </Button>
                     )}
 
@@ -1598,7 +1657,14 @@ export default function RosterManagementPage() {
                           size="small"
                           variant="outlined"
                           startIcon={<ShareOutlined />}
-                          onClick={() => setShareModalOpen(true)}
+                          onClick={() => {
+                            setSelectedReviewerIds(
+                              (activeRoster.sharedWith || [])
+                                .map((user) => String(user._id || user))
+                                .filter((userId) => reviewerUserIds.has(userId)),
+                            );
+                            setShareModalOpen(true);
+                          }}
                         >
                           Share for Review
                         </Button>
@@ -1609,7 +1675,7 @@ export default function RosterManagementPage() {
                           startIcon={<EditOutlined />}
                           onClick={() => handleOpenEditRoster(activeRoster)}
                         >
-                          Edit Roster Layout
+                          Edit Roster Details
                         </Button>
                         {activeRoster.status === "DRAFT" && (
                           <Button
@@ -2059,18 +2125,20 @@ export default function RosterManagementPage() {
       )}
 
       {/* ─── TAB 2: DRAFT ROSTERS ─── */}
-      {activeTab === "drafts" && canManage && (
+      {activeTab === "drafts" && (canManage || canViewWorkforce) && (
         <Grid container spacing={3}>
           {draftsList.length === 0 ? (
             <Grid xs={12}>
               <EmptyState
                 icon={EditOutlined}
-                title="No Active Draft Rosters"
-                description="Create a new hospital duty roster draft."
+                title={canManage ? "No Active Draft Rosters" : "No Drafts Shared With You"}
+                description={canManage ? "Create a new hospital duty roster draft." : "Draft rosters shared with you for review will appear here."}
                 action={
-                  <Button variant="contained" onClick={handleOpenNewRoster}>
-                    Create Roster
-                  </Button>
+                  canManage && (
+                    <Button variant="contained" onClick={handleOpenNewRoster}>
+                      Create Roster
+                    </Button>
+                  )
                 }
               />
             </Grid>
@@ -2113,15 +2181,15 @@ export default function RosterManagementPage() {
                     <Button
                       variant="contained"
                       color="primary"
-                      startIcon={<EditOutlined />}
+                      startIcon={canManage ? <EditOutlined /> : <VisibilityOutlined />}
                       onClick={() => {
                         handleOpenRosterDetails(r._id);
                         setActiveTab("published-matrix");
                       }}
                     >
-                      Open Draft Matrix
+                      {canManage ? "Open Draft Matrix" : "Review Draft Matrix"}
                     </Button>
-                    <Stack direction="row" spacing={1}>
+                    {canManage && <Stack direction="row" spacing={1}>
                       <Button
                         variant="outlined"
                         size="small"
@@ -2150,8 +2218,8 @@ export default function RosterManagementPage() {
                       >
                         Delete
                       </Button>
-                    </Stack>
-                    <Stack direction="row" spacing={1}>
+                    </Stack>}
+                    {canManage && <Stack direction="row" spacing={1}>
                       <Button
                         variant="outlined"
                         size="small"
@@ -2159,7 +2227,9 @@ export default function RosterManagementPage() {
                         onClick={() => {
                           setActiveRoster(r);
                           setSelectedReviewerIds(
-                            r.sharedWith?.map((u) => u._id || u) || [],
+                            (r.sharedWith || [])
+                              .map((user) => String(user._id || user))
+                              .filter((userId) => reviewerUserIds.has(userId)),
                           );
                           setShareModalOpen(true);
                         }}
@@ -2177,7 +2247,7 @@ export default function RosterManagementPage() {
                       >
                         Publish
                       </Button>
-                    </Stack>
+                    </Stack>}
                   </Stack>
                 </GlassCard>
               </Grid>
@@ -2276,19 +2346,19 @@ export default function RosterManagementPage() {
               <Typography variant="body2" color="text.secondary">
                 {templateKind === "layouts"
                   ? "Save reusable shift columns and duty-area layouts."
-                  : "Choose a roster layout, enter dated staff assignments, then reuse the complete matrix in a roster."}
+                  : "Choose a roster layout and assign staff in the matrix. The same assignments repeat across the roster dates."}
               </Typography>
             </Box>
-            <Button
-              variant="contained"
+            <AppButton
+              variant="primary"
               startIcon={<AddRounded />}
               onClick={templateKind === "layouts" ? handleOpenNewTemplate : handleOpenNewMatrixTemplate}
             >
               {templateKind === "layouts" ? "Create Layout Template" : "Create Matrix Template"}
-            </Button>
+            </AppButton>
           </Stack>
 
-          <Tabs value={templateKind} onChange={(e, value) => setTemplateKind(value)} sx={{ mb: 2 }}>
+          <Tabs value={templateKind} onChange={(e, value) => setTemplateKind(value)} sx={{ ...rosterTabsSx, mb: 2 }}>
             <Tab value="layouts" label={`Roster Layouts (${templates.length})`} />
             <Tab value="matrices" label={`Assigned Matrices (${matrixTemplates.length})`} />
           </Tabs>
@@ -2304,7 +2374,7 @@ export default function RosterManagementPage() {
                   startIcon={<AddRounded />}
                   onClick={handleOpenNewTemplate}
                 >
-                  Create Template
+                  Create Layout Template
                 </Button>
               }
             />
@@ -2421,7 +2491,7 @@ export default function RosterManagementPage() {
             <EmptyState
               icon={CalendarMonthRounded}
               title="No Assigned Matrix Templates"
-              description="Create a matrix from a roster layout and assign staff to specific dates."
+              description="Choose a roster layout and assign staff once. The matrix can be reused across any roster date range."
               action={<Button variant="contained" startIcon={<AddRounded />} onClick={handleOpenNewMatrixTemplate}>Create Matrix Template</Button>}
             />
           ) : (
@@ -2470,8 +2540,7 @@ export default function RosterManagementPage() {
             <Tabs
               value={myRosterSubTab}
               onChange={(e, val) => setMyRosterSubTab(val)}
-              indicatorColor="primary"
-              textColor="primary"
+              sx={rosterTabsSx}
             >
               <Tab label="Current / Upcoming" value="current" />
               <Tab label="History (Past)" value="history" />
@@ -2574,7 +2643,7 @@ export default function RosterManagementPage() {
         onClose={() => setRosterModalOpen(false)}
         title={
           editingRoster
-            ? "Edit Roster Details & Layout"
+            ? "Edit Roster Details"
             : "Create Hospital Roster"
         }
         maxWidth="md"
@@ -2598,31 +2667,6 @@ export default function RosterManagementPage() {
         }
       >
         <Stack spacing={3} sx={{ pt: 1 }}>
-          {!editingRoster && matrixTemplates.some((item) => item.isActive) && (
-            <FormControl fullWidth>
-              <InputLabel>Use Assigned Matrix Template (Optional)</InputLabel>
-              <Select
-                value={rosterForm.matrixTemplateId || ""}
-                label="Use Assigned Matrix Template (Optional)"
-                onChange={(e) => handleSelectMatrixForRoster(e.target.value)}
-              >
-                <MenuItem value="">
-                  <em>Custom roster layout and assignments</em>
-                </MenuItem>
-                {matrixTemplates
-                  .filter((matrix) => matrix.isActive)
-                  .map((matrix) => (
-                    <MenuItem key={matrix._id} value={matrix._id}>
-                      {matrix.name} ({matrix.assignments?.length || 0} duties)
-                    </MenuItem>
-                  ))}
-              </Select>
-              <Typography variant="caption" color="text.secondary" sx={{ mt: 0.75 }}>
-                The saved roster layout and dated assignments will be copied. You can edit the roster after creating it.
-              </Typography>
-            </FormControl>
-          )}
-
           <AppInput
             label="Roster Title"
             value={rosterForm.title}
@@ -2663,7 +2707,43 @@ export default function RosterManagementPage() {
             </Grid>
           </Grid>
 
+          {!editingRoster && matrixTemplates.some((item) => item.isActive) && (
+            <FormControl fullWidth>
+              <InputLabel>Assigned Matrix Template (Optional)</InputLabel>
+              <Select
+                value={rosterForm.matrixTemplateId || ""}
+                label="Assigned Matrix Template (Optional)"
+                onChange={(e) => handleSelectMatrixForRoster(e.target.value)}
+              >
+                <MenuItem value=""><em>Build a custom roster matrix</em></MenuItem>
+                {matrixTemplates.filter((matrix) => matrix.isActive).map((matrix) => (
+                  <MenuItem key={matrix._id} value={matrix._id}>
+                    {matrix.name} ({matrix.assignments?.length || 0} duties)
+                  </MenuItem>
+                ))}
+              </Select>
+              <Typography variant="caption" color="text.secondary" sx={{ mt: 0.75 }}>
+                These assignments will be copied to every date between the roster start and end dates. You can edit individual dates after creation.
+              </Typography>
+            </FormControl>
+          )}
+
+          {!editingRoster && selectedMatrixTemplate && (
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: "#F8FAFC" }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2}>
+                <Box>
+                  <Typography variant="subtitle2" fontWeight={800}>{selectedMatrixTemplate.name}</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {selectedMatrixTemplate.rosterTemplateName} · {selectedMatrixTemplate.columns?.length || 0} shifts · {selectedMatrixTemplate.dutyAreas?.length || 0} duty areas · {selectedMatrixTemplate.assignments?.length || 0} assigned duties
+                  </Typography>
+                </Box>
+                <Button size="small" onClick={() => handleSelectMatrixForRoster("")}>Clear</Button>
+              </Stack>
+            </Paper>
+          )}
+
           {/* Configurable Shift Columns */}
+          {!rosterForm.matrixTemplateId && <>
           <Box>
             <Stack
               direction="row"
@@ -2834,6 +2914,7 @@ export default function RosterManagementPage() {
               ))}
             </Stack>
           </Box>
+          </>}
         </Stack>
       </Modal>
 
@@ -2944,7 +3025,7 @@ export default function RosterManagementPage() {
               onClick={handleSaveTemplate}
               disabled={loading}
             >
-              {editingTemplate ? "Save Template" : "Create Template"}
+              {editingTemplate ? "Save Layout Template" : "Create Layout Template"}
             </Button>
           </>
         }
@@ -3182,9 +3263,8 @@ export default function RosterManagementPage() {
             <Tabs
               value={assignmentMode}
               onChange={(e, val) => setAssignmentMode(val)}
-              indicatorColor="primary"
-              textColor="primary"
               variant="fullWidth"
+              sx={rosterTabsSx}
             >
               <Tab label="Apply Date Range (Auto-Assign)" value="range" />
               <Tab label="Single Date Only" value="single" />
@@ -3698,8 +3778,7 @@ export default function RosterManagementPage() {
       >
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Typography variant="body2" color="text.secondary">
-            Select workforce employees who can review this draft roster and
-            leave feedback comments.
+            Select active employees who have permission to create or modify rosters.
           </Typography>
 
           <AppInput
@@ -3712,8 +3791,16 @@ export default function RosterManagementPage() {
 
           <Paper variant="outlined" sx={{ maxHeight: 260, overflowY: "auto" }}>
             <List size="small">
+              {filteredReviewerEmployees.length === 0 && (
+                <ListItem>
+                  <ListItemText
+                    primary="No roster managers found"
+                    secondary="Only active employees with roster management access can be selected."
+                  />
+                </ListItem>
+              )}
               {filteredReviewerEmployees.map((emp) => {
-                const uId = emp.userId?._id || emp.userId || emp._id;
+                const uId = String(emp.userId._id);
                 const isChecked = selectedReviewerIds.includes(uId);
 
                 return (

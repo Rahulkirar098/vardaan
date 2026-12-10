@@ -3,6 +3,7 @@ const Roster = require("../models/roster.model");
 const RosterAssignment = require("../models/rosterAssignment.model");
 const RosterTemplate = require("../models/rosterTemplate.model");
 const Employee = require("../models/employee.model");
+const Hospital = require("../models/hospital.model");
 
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 const { parseHospitalTimeToDate, getHospitalTodayDateStr } = require("../utils/timezone.utils");
@@ -74,47 +75,87 @@ const listRosters = async ({ hospitalId, status, userId, isManager }) => {
         .lean();
 };
 
-const isHistoricalRoster = async (rosterId, hospitalId) => {
-    if (!isValidObjectId(rosterId)) return false;
-    const roster = await Roster.findOne({ _id: rosterId, hospitalId }).lean();
-    if (!roster || roster.status !== "PUBLISHED") return false;
-
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const end = new Date(roster.endDate);
-
-    return end < todayStart;
+const getHospitalTimezone = async (hospitalId) => {
+    if (!hospitalId) return "Asia/Kolkata";
+    const hospital = await Hospital.findById(hospitalId).select("timezone").lean();
+    return hospital?.timezone || "Asia/Kolkata";
 };
 
-const getRosterHistory = async ({ hospitalId, userId, isManager }) => {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+const resolveDateInHospitalCalendar = (dateInput, timezone = "Asia/Kolkata") => {
+    if (!dateInput) return "";
+    if (typeof dateInput === "string") {
+        const trimmed = dateInput.trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    }
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (isNaN(d.getTime())) return "";
 
-    const publishedRosters = await Roster.find({
-        hospitalId,
-        status: "PUBLISHED",
-        endDate: { $lt: todayStart },
-    })
-        .populate("createdBy", "name email")
-        .populate("publishedBy", "name email")
-        .sort({ endDate: -1, publishedAt: -1, createdAt: -1 })
-        .lean();
+    const utcH = d.getUTCHours();
+    const utcM = d.getUTCMinutes();
+    const utcS = d.getUTCSeconds();
+    if (
+        (utcH === 0 && utcM === 0 && utcS === 0 && d.getUTCMilliseconds() === 0) ||
+        (utcH === 23 && utcM === 59 && utcS === 59)
+    ) {
+        return d.toISOString().split("T")[0];
+    }
 
-    return publishedRosters.map((r) => ({
-        ...r,
-        isHistorical: true,
-    }));
+    return getHospitalTodayDateStr(d, timezone);
+};
+
+const isRosterEndDateHistorical = (endDate, todayDateStr, timezone = "Asia/Kolkata") => {
+    const endDateStr = resolveDateInHospitalCalendar(endDate, timezone);
+    if (!endDateStr || !todayDateStr) return false;
+    return endDateStr < todayDateStr;
+};
+
+const isHistoricalRoster = async (rosterId, hospitalId) => {
+    if (!isValidObjectId(rosterId)) return false;
+    const [roster, timezone] = await Promise.all([
+        Roster.findOne({ _id: rosterId, hospitalId }).lean(),
+        getHospitalTimezone(hospitalId),
+    ]);
+    if (!roster || roster.status !== "PUBLISHED") return false;
+
+    const todayStr = getHospitalTodayDateStr(new Date(), timezone);
+    return isRosterEndDateHistorical(roster.endDate, todayStr, timezone);
+};
+
+const getRosterHistory = async ({ hospitalId }) => {
+    const [timezone, publishedRosters] = await Promise.all([
+        getHospitalTimezone(hospitalId),
+        Roster.find({
+            hospitalId,
+            status: "PUBLISHED",
+        })
+            .populate("createdBy", "name email")
+            .populate("publishedBy", "name email")
+            .sort({ endDate: -1, publishedAt: -1, createdAt: -1 })
+            .lean(),
+    ]);
+
+    const todayStr = getHospitalTodayDateStr(new Date(), timezone);
+
+    return publishedRosters
+        .filter((r) => isRosterEndDateHistorical(r.endDate, todayStr, timezone))
+        .map((r) => ({
+            ...r,
+            isHistorical: true,
+        }));
 };
 
 const getRosterById = async ({ rosterId, hospitalId, userId, isManager }) => {
     if (!isValidObjectId(rosterId)) return null;
 
-    const roster = await Roster.findOne({ _id: rosterId, hospitalId })
-        .populate("createdBy", "name email")
-        .populate("publishedBy", "name email")
-        .populate("sharedWith", "name email employeeId")
-        .populate("comments.userId", "name email")
-        .lean();
+    const [roster, timezone] = await Promise.all([
+        Roster.findOne({ _id: rosterId, hospitalId })
+            .populate("createdBy", "name email")
+            .populate("publishedBy", "name email")
+            .populate("sharedWith", "name email employeeId")
+            .populate("comments.userId", "name email")
+            .lean(),
+        getHospitalTimezone(hospitalId),
+    ]);
 
     if (!roster) return null;
 
@@ -130,10 +171,10 @@ const getRosterById = async ({ rosterId, hospitalId, userId, isManager }) => {
         }
     }
 
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const end = new Date(roster.endDate);
-    const isHistorical = roster.status === "PUBLISHED" && end < todayStart;
+    const todayStr = getHospitalTodayDateStr(new Date(), timezone);
+    const isHistorical =
+        roster.status === "PUBLISHED" &&
+        isRosterEndDateHistorical(roster.endDate, todayStr, timezone);
 
     const assignments = await RosterAssignment.find({ rosterId: roster._id, hospitalId })
         .populate({
@@ -1589,39 +1630,38 @@ const getMyRoster = async ({ userId, hospitalId, employeeId: paramEmployeeId, ta
         return [];
     }
 
-    const publishedRosters = await Roster.find({ hospitalId, status: "PUBLISHED" })
-        .select("_id title startDate endDate")
-        .lean();
+    const [timezone, publishedRosters] = await Promise.all([
+        getHospitalTimezone(hospitalId),
+        Roster.find({ hospitalId, status: "PUBLISHED" })
+            .select("_id title startDate endDate")
+            .lean(),
+    ]);
 
     const publishedRosterIds = publishedRosters.map((r) => r._id);
     if (publishedRosterIds.length === 0) {
         return [];
     }
 
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+    const normalizedTab = String(tab).toLowerCase();
+    const sortOrder = normalizedTab === "history" ? { date: -1, startTime: 1 } : { date: 1, startTime: 1 };
 
-    const query = {
+    const allAssignments = await RosterAssignment.find({
         hospitalId,
         employeeId: employee._id,
         rosterId: { $in: publishedRosterIds },
-    };
-
-    if (String(tab).toLowerCase() === "history") {
-        query.date = { $lt: todayStart };
-    } else if (String(tab).toLowerCase() === "all") {
-        // No date filter
-    } else {
-        // Default "current" / upcoming
-        query.date = { $gte: todayStart };
-    }
-
-    const sortOrder = String(tab).toLowerCase() === "history" ? { date: -1, startTime: 1 } : { date: 1, startTime: 1 };
-
-    const assignments = await RosterAssignment.find(query)
+    })
         .populate("rosterId", "title startDate endDate status")
         .sort(sortOrder)
         .lean();
+
+    const todayStr = getHospitalTodayDateStr(new Date(), timezone);
+    const assignments = allAssignments.filter((a) => {
+        const assDateStr = resolveDateInHospitalCalendar(a.date, timezone);
+        if (!assDateStr) return false;
+        if (normalizedTab === "history") return assDateStr < todayStr;
+        if (normalizedTab === "all") return true;
+        return assDateStr >= todayStr;
+    });
 
     return assignments.map((a) => ({
         id: a._id,

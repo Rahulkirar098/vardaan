@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Box,
@@ -114,6 +114,16 @@ export default function RosterManagementPage() {
   const [activeRoster, setActiveRoster] = useState(null);
   const [activeRosterDate, setActiveRosterDate] = useState("");
   const [userSelectedRosterId, setUserSelectedRosterId] = useState(null);
+  const activeRosterRef = useRef(null);
+  const userSelectedRosterIdRef = useRef(null);
+
+  useEffect(() => {
+    activeRosterRef.current = activeRoster;
+  }, [activeRoster]);
+
+  useEffect(() => {
+    userSelectedRosterIdRef.current = userSelectedRosterId;
+  }, [userSelectedRosterId]);
 
   // Roster Builder Modal (Create/Edit)
   const [rosterModalOpen, setRosterModalOpen] = useState(false);
@@ -264,6 +274,34 @@ export default function RosterManagementPage() {
   const { showSnackbar: showToast } = useSnackbar();
 
   // --- Data Fetching ---
+  const handleOpenRosterDetails = useCallback(async (rosterId, isExplicit = true) => {
+    try {
+      setLoading(true);
+      if (isExplicit) {
+        userSelectedRosterIdRef.current = rosterId;
+        setUserSelectedRosterId(rosterId);
+      }
+      const res = await rosterService.getRoster(rosterId);
+      const rosterData = res.data;
+      activeRosterRef.current = rosterData;
+      setActiveRoster(rosterData);
+      if (rosterData.startDate) {
+        const startIso = getTodayDateStr(rosterData.startDate);
+        setActiveRosterDate(startIso);
+      }
+      setSelectedReviewerIds(
+        rosterData.sharedWith?.map((u) => u._id || u) || [],
+      );
+    } catch (err) {
+      showToast(
+        err.response?.data?.message || "Failed to load roster details",
+        "error",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [showToast]);
+
   const fetchRosters = useCallback(async () => {
     try {
       setLoading(true);
@@ -279,8 +317,8 @@ export default function RosterManagementPage() {
       });
       if (
         activePublished.length > 0 &&
-        !activeRoster &&
-        !userSelectedRosterId
+        !activeRosterRef.current &&
+        !userSelectedRosterIdRef.current
       ) {
         handleOpenRosterDetails(activePublished[0]._id, false);
       }
@@ -292,7 +330,7 @@ export default function RosterManagementPage() {
     } finally {
       setLoading(false);
     }
-  }, [activeRoster, userSelectedRosterId]);
+  }, [handleOpenRosterDetails, showToast]);
 
   const fetchHistory = useCallback(async () => {
     try {
@@ -388,33 +426,6 @@ export default function RosterManagementPage() {
     fetchActiveEmployees,
     fetchMyRoster,
   ]);
-
-  // Load Single Roster Details
-  const handleOpenRosterDetails = async (rosterId, isExplicit = true) => {
-    try {
-      setLoading(true);
-      if (isExplicit) {
-        setUserSelectedRosterId(rosterId);
-      }
-      const res = await rosterService.getRoster(rosterId);
-      const rosterData = res.data;
-      setActiveRoster(rosterData);
-      if (rosterData.startDate) {
-        const startIso = getTodayDateStr(rosterData.startDate);
-        setActiveRosterDate(startIso);
-      }
-      setSelectedReviewerIds(
-        rosterData.sharedWith?.map((u) => u._id || u) || [],
-      );
-    } catch (err) {
-      showToast(
-        err.response?.data?.message || "Failed to load roster details",
-        "error",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // --- Roster Builder (Create / Edit) ---
   const handleOpenNewRoster = () => {
@@ -575,6 +586,9 @@ export default function RosterManagementPage() {
         }
         setRosterModalOpen(false);
         fetchRosters();
+        if (canViewWorkforce) {
+          fetchHistory();
+        }
       } catch (err) {
         showToast(
           err.response?.data?.message || "Failed to save roster",
@@ -994,6 +1008,8 @@ export default function RosterManagementPage() {
         handleOpenRosterDetails(rosterId);
       }
       fetchRosters();
+      fetchHistory();
+      fetchMyRoster();
     } catch (err) {
       showToast(
         err.response?.data?.message || "Failed to publish roster",
@@ -1208,10 +1224,6 @@ export default function RosterManagementPage() {
     () => rosters.filter((r) => r.status === "DRAFT"),
     [rosters],
   );
-  const publishedList = useMemo(
-    () => rosters.filter((r) => r.status === "PUBLISHED"),
-    [rosters],
-  );
 
   const activePublishedRosters = useMemo(() => {
     const todayStr = getTodayDateStr();
@@ -1290,12 +1302,23 @@ export default function RosterManagementPage() {
           value={activeTab}
           onChange={(e, val) => {
             setActiveTab(val);
-            if (
-              val === "published-matrix" &&
-              publishedList.length > 0 &&
-              (!activeRoster || activeRoster.isHistorical)
-            ) {
-              handleOpenRosterDetails(publishedList[0]._id);
+            if (val === "history" && canViewWorkforce) {
+              fetchHistory();
+            }
+            if (val === "my-roster") {
+              fetchMyRoster();
+            }
+            if (val === "published-matrix") {
+              if (activeRoster?.isHistorical || !activeRoster) {
+                if (activePublishedRosters.length > 0) {
+                  handleOpenRosterDetails(activePublishedRosters[0]._id);
+                } else if (activeRoster?.isHistorical) {
+                  activeRosterRef.current = null;
+                  userSelectedRosterIdRef.current = null;
+                  setActiveRoster(null);
+                  setUserSelectedRosterId(null);
+                }
+              }
             }
           }}
           indicatorColor="primary"
@@ -1557,7 +1580,7 @@ export default function RosterManagementPage() {
                   >
                     {activeRosterDates.map((dStr) => {
                       const isSelected = activeRosterDate === dStr;
-                      const dateObj = new Date(dStr);
+                      const dateObj = parseLocalDateStr(dStr) || new Date(dStr);
                       const dayName = dateObj
                         .toLocaleDateString("en-US", { weekday: "short" })
                         .toUpperCase();
@@ -2097,8 +2120,8 @@ export default function RosterManagementPage() {
                         {hr.title}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        Period: {new Date(hr.startDate).toLocaleDateString()} to{" "}
-                        {new Date(hr.endDate).toLocaleDateString()}
+                        Period: {formatDate(hr.startDate)} to{" "}
+                        {formatDate(hr.endDate)}
                       </Typography>
                     </Box>
                     <Chip
@@ -2113,7 +2136,7 @@ export default function RosterManagementPage() {
                     Published:{" "}
                     <strong>
                       {hr.publishedAt
-                        ? new Date(hr.publishedAt).toLocaleDateString()
+                        ? formatDate(hr.publishedAt)
                         : "Previous Period"}
                     </strong>
                   </Typography>
@@ -2396,7 +2419,14 @@ export default function RosterManagementPage() {
               </Grid>
               <Grid xs={12} md={5}>
                 <UnifiedCalendar
+                  key={`my-roster-cal-${myRosterSubTab}-${myRosterCalendarEvents[0]?.startDate || "empty"}`}
                   events={myRosterCalendarEvents}
+                  initialDate={
+                    myRosterSubTab === "history" && myHistoryAssignments[0]?.date
+                      ? parseLocalDateStr(myHistoryAssignments[0].date) ||
+                        new Date()
+                      : new Date()
+                  }
                   initialView="month"
                 />
               </Grid>

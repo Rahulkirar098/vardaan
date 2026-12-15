@@ -94,14 +94,14 @@ frontend/src/
 │   └── sidebar.config.js      # Navigation menu definition by role & module
 ├── pages/
 │   ├── admin/                 # Hospital admin & HR manager views:
-│   │   ├── AccessManagementPage.jsx # Granular workforce permission matrix
 │   │   ├── AdminDashboard.jsx       # Admin analytics & metric overview
-│   │   ├── RosterManagementPage.jsx # Multi-shift roster builder (single-date & bulk range), templates, matrix templates, PDF export
+│   │   ├── accessManagement/        # Access Management feature folder (index.jsx, style.js, modal.jsx, components/)
 │   │   ├── attendance/              # Attendance feature folder (index.jsx, style.js, modal.jsx, components/)
 │   │   ├── employees/               # Employees feature folder (index.jsx, style.js, modal.jsx, components/)
 │   │   ├── hospital/                # Hospital feature folder (index.jsx, style.js, modal.jsx)
 │   │   ├── leave/                   # Leave feature folder (index.jsx, style.js, modal.jsx, components/)
 │   │   ├── positions/               # Positions feature folder (index.jsx, style.js, modal.jsx, components/)
+│   │   ├── roster/                  # Multi-shift roster feature folder (index.jsx, style.js, modal.jsx, components/)
 │   │   └── structure/               # Hospital structure & floor/room hierarchy folder (index.jsx, style.js, modal.jsx, components/)
 │   ├── auth/                  # Authentication flows:
 │   │   ├── AcceptInvitation.jsx     # Staff onboarding & invitation acceptance

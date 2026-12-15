@@ -13,6 +13,8 @@ export const routes = {
     employees: 'employees',
     attendance: 'attendance',
     leave: 'leave',
+    roster: 'roster',
+    accessManagement: 'access-management',
     profile: 'profile',
   },
 } as const;
@@ -25,6 +27,8 @@ export type MainDrawerParamList = {
   [routes.main.employees]: undefined;
   [routes.main.attendance]: undefined;
   [routes.main.leave]: undefined;
+  [routes.main.roster]: undefined;
+  [routes.main.accessManagement]: undefined;
   [routes.main.profile]: undefined;
 };
 

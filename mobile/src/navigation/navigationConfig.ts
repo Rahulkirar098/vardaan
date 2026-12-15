@@ -5,8 +5,10 @@ import {
   Briefcase,
   Building,
   CalendarDays,
+  CalendarRange,
   CircleUserRound,
   Clock,
+  KeyRound,
   Layers,
   LayoutGrid,
   Users,
@@ -18,6 +20,7 @@ import {
   SplashScreen,
 } from '../screen/auth';
 import {
+  AccessManagementScreen,
   AttendanceScreen,
   EmployeesScreen,
   HospitalScreen,
@@ -25,6 +28,7 @@ import {
   OverviewScreen,
   PositionsScreen,
   ProfileScreen,
+  RosterScreen,
   StructureScreen,
 } from '../screen/main';
 import {
@@ -112,6 +116,18 @@ export const drawerNavigation: readonly DrawerRouteConfig[] = [
     title: 'Leave Management',
     icon: CalendarDays,
     component: LeaveScreen,
+  },
+  {
+    name: routes.main.roster,
+    title: 'Roster',
+    icon: CalendarRange,
+    component: RosterScreen,
+  },
+  {
+    name: routes.main.accessManagement,
+    title: 'Access Management',
+    icon: KeyRound,
+    component: AccessManagementScreen,
   },
   {
     name: routes.main.profile,

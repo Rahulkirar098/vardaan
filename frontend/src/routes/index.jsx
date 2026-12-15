@@ -14,10 +14,10 @@ import EmployeesPage from '../pages/admin/employees';
 import Hospitals from '../pages/super-admin/SuperAdminHospitals';
 import HospitalDetails from '../pages/super-admin/SuperAdminHospitalDetails';
 import PositionsPage from '../pages/admin/positions';
-import AccessManagementPage from '../pages/admin/AccessManagementPage';
+import AccessManagementPage from '../pages/admin/accessManagement';
 import LeaveManagementPage from '../pages/admin/leave';
 import AttendancePage from '../pages/admin/attendance';
-import RosterManagementPage from '../pages/admin/RosterManagementPage';
+import RosterManagementPage from '../pages/admin/roster';
 import NotFoundPage from '../pages/shared/NotFoundPage';
 import { hasPermission, PERMISSIONS } from '../utils/permissions';
 

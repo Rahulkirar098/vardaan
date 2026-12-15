@@ -252,7 +252,7 @@ VARDAAN SaaS
   - `StatusBadge.jsx`: Color-coded pill badge for status display.
 - **Pages & Feature Folders (`frontend/src/pages/`):**
   - `pages/auth/` (Landing, Login, Register, ForgotPassword, ResetPassword, AcceptInvitation)
-  - `pages/admin/` (AccessManagementPage, AdminDashboard, RosterManagementPage, `attendance/`, `employees/`, `hospital/`, `leave/`, `positions/`, `structure/`)
+  - `pages/admin/` (AdminDashboard, `accessManagement/`, `attendance/`, `employees/`, `hospital/`, `leave/`, `positions/`, `roster/`, `structure/`)
   - `pages/shared/` (NotFoundPage, `profile/`)
   - `pages/super-admin/` (SuperAdminDashboard, SuperAdminHospitals, SuperAdminHospitalDetails)
   - **Mobile App (`mobile/`):** React Native TypeScript client documented in [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md).

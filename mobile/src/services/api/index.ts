@@ -1,4 +1,5 @@
 export * from './provider';
+export * from './accessManagement';
 export * from './auth';
 export * from './hospital';
 export * from './structure';

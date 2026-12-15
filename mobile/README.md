@@ -7,7 +7,7 @@ React Native CLI (`0.88.1`, TypeScript) mobile client for the Vardaan Hospital W
 ## Implemented Modules & Verification
 
 - **Auth (`src/screen/auth/`):** Splash, Login, Forgot Password (Keychain token storage via `react-native-keychain`).
-- **Main Drawer Screens (`src/screen/main/`):** Overview, Hospital, Hospital Structure, Positions, Employees, Attendance, Leave Management, My Profile.
+- **Main Drawer Screens (`src/screen/main/`):** Overview, Hospital, Hospital Structure, Positions, Employees, Attendance, Leave Management, Roster, Access Management, My Profile.
 - **Checks (run inside `mobile/`):**
   ```sh
   npx tsc --noEmit && npm run lint && npm test

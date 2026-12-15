@@ -165,10 +165,11 @@ const DRAWER_MENU_ITEMS: readonly DrawerSectionItem[] = [
     ],
   },
   {
-    key: 'roster',
+    key: routes.main.roster,
     label: 'Roster',
     section: 'WORKFORCE',
     icon: CalendarRange,
+    routeName: routes.main.roster,
     allowedRoles: ['admin', 'employee'],
     requiredModule: 'hrms',
     requiredAnyPermission: [
@@ -178,10 +179,11 @@ const DRAWER_MENU_ITEMS: readonly DrawerSectionItem[] = [
     ],
   },
   {
-    key: 'access-management',
+    key: routes.main.accessManagement,
     label: 'Access Management',
     section: 'ACCESS',
     icon: KeyRound,
+    routeName: routes.main.accessManagement,
     allowedRoles: ['admin', 'employee'],
     requiredPermission: PERMISSIONS.ACCESS_VIEW,
   },

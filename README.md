@@ -126,7 +126,7 @@ VARDAAN SaaS
 ### Mobile App (`mobile/`)
 - **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
 - **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
-- **Implemented Screens:** Overview, Hospital, Hospital Structure, Positions, Employees, Attendance, Leave Management, My Profile
+- **Implemented Screens:** Overview, Hospital, Hospital Structure, Positions, Employees, Attendance, Leave Management, Roster, Access Management, My Profile
 - **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
 
 ### Backend

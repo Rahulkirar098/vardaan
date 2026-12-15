@@ -31,6 +31,8 @@ describe('Navigation Config', () => {
       routes.main.employees,
       routes.main.attendance,
       routes.main.leave,
+      routes.main.roster,
+      routes.main.accessManagement,
       routes.main.profile,
     ]);
   });

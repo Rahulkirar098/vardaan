@@ -1,6 +1,7 @@
 export * from './provider';
 export * from './auth';
 export * from './hospital';
+export * from './structure';
 export * from './position';
 export * from './employee';
 export * from './attendance';

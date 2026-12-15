@@ -10,6 +10,7 @@ import {
   Typography,
 } from '@mui/material';
 import CloseRounded from '@mui/icons-material/CloseRounded';
+import { colors, uiStyles } from '../theme/tokens';
 import { StyledDialog } from './styled';
 import { AppButton } from './common';
 
@@ -104,7 +105,7 @@ const Modal = forwardRef(
             overflow: 'hidden',
           }}
         >
-          <DialogTitle sx={{ pr: 6.5 }}>
+          <DialogTitle sx={{ px: 3, pt: 2.5, pb: 1.5, pr: 6.5 }}>
             <Stack direction="row" sx={{ alignItems: 'center' }} spacing={1.5}>
               {SubmitIcon && (
                 <Box
@@ -115,8 +116,8 @@ const Modal = forwardRef(
                     width: 42,
                     height: 42,
                     borderRadius: '10px',
-                    backgroundColor: '#252525',
-                    color: '#FFFFFF',
+                    backgroundColor: colors.primary,
+                    color: colors.primaryForeground,
                     flexShrink: 0,
                   }}
                 >
@@ -124,11 +125,14 @@ const Modal = forwardRef(
                 </Box>
               )}
               <Box sx={{ minWidth: 0 }}>
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                <Typography variant="h6" sx={uiStyles.cardTitle}>
                   {title}
                 </Typography>
                 {description && (
-                  <Typography color="text.secondary" variant="body2" sx={{ mt: 0.25 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{ color: colors.secondaryText, mt: 0.25 }}
+                  >
                     {description}
                   </Typography>
                 )}
@@ -140,15 +144,17 @@ const Modal = forwardRef(
             onClick={onClose}
             disabled={submitting}
             aria-label="Close"
-            sx={{ position: 'absolute', top: 14, right: 14 }}
+            sx={{ position: 'absolute', top: 16, right: 16 }}
           >
-            <CloseRounded />
+            <CloseRounded fontSize="small" />
           </IconButton>
 
-          <DialogContent sx={{ overflowX: 'hidden', overflowY: 'auto', flex: 1, minHeight: 0 }}>
+          <DialogContent
+            sx={{ px: 3, py: 2, overflowX: 'hidden', overflowY: 'auto', flex: 1, minHeight: 0 }}
+          >
             <Box sx={{ pt: 0.5 }}>
               {error && (
-                <Alert severity="error" sx={{ mb: 2 }}>
+                <Alert severity="error" sx={{ mb: 2, borderRadius: '10px' }}>
                   {error}
                 </Alert>
               )}
@@ -157,7 +163,7 @@ const Modal = forwardRef(
           </DialogContent>
 
           {actions !== null && actions !== false && (
-            <DialogActions sx={{ px: 3, pb: 2.5, pt: 1 }}>
+            <DialogActions sx={{ px: 3, pb: 2.5, pt: 1.5, gap: 1 }}>
               {actions !== undefined ? (
                 actions
               ) : hideSubmit ? (

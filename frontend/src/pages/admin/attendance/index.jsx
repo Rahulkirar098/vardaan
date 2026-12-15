@@ -316,60 +316,61 @@ const AttendancePage = () => {
             submitting={submitting}
             onCheckIn={handleCheckIn}
             onCheckOut={handleCheckOut}
-            sx={{ mb: 3 }}
           />
           <MonthlyAttendanceKpis stats={stats} />
         </>
       )}
 
-      <Box sx={sx.tabsBarWrap}>
-        <Tabs
-          value={activeSection}
-          onChange={(_e, val) => setActiveSection(val)}
-          sx={sx.tabsSx}
-        >
-          {(canUseSelfAttendance || canViewWorkforce) && (
-            <Tab value="overview" label="Attendance" />
-          )}
-          {canManageRegularization && <Tab value="action" label="Action" />}
-        </Tabs>
-      </Box>
+      <Box>
+        <Box sx={sx.tabsBarWrap}>
+          <Tabs
+            value={activeSection}
+            onChange={(_e, val) => setActiveSection(val)}
+            sx={sx.tabsSx}
+          >
+            {(canUseSelfAttendance || canViewWorkforce) && (
+              <Tab value="overview" label="Attendance" />
+            )}
+            {canManageRegularization && <Tab value="action" label="Action" />}
+          </Tabs>
+        </Box>
 
-      {activeSection === 'overview' &&
-        (canUseSelfAttendance || canViewWorkforce) && (
-          <Box sx={sx.subTabsWrap}>
-            {canUseSelfAttendance && (
-              <AppButton
-                variant={overviewTab === 'my' ? 'primary' : 'text'}
-                size="small"
-                sx={sx.subTabBtn(overviewTab === 'my')}
-                onClick={() => setOverviewTab('my')}
-              >
-                My Attendance
-              </AppButton>
-            )}
-            {canUseSelfAttendance && (
-              <AppButton
-                variant={overviewTab === 'regularization' ? 'primary' : 'text'}
-                size="small"
-                sx={sx.subTabBtn(overviewTab === 'regularization')}
-                onClick={() => setOverviewTab('regularization')}
-              >
-                My Regularization
-              </AppButton>
-            )}
-            {canViewWorkforce && (
-              <AppButton
-                variant={overviewTab === 'workforce' ? 'primary' : 'text'}
-                size="small"
-                sx={sx.subTabBtn(overviewTab === 'workforce')}
-                onClick={() => setOverviewTab('workforce')}
-              >
-                Workforce Attendance
-              </AppButton>
-            )}
-          </Box>
-        )}
+        {activeSection === 'overview' &&
+          (canUseSelfAttendance || canViewWorkforce) && (
+            <Box sx={sx.subTabsWrap}>
+              {canUseSelfAttendance && (
+                <AppButton
+                  variant={overviewTab === 'my' ? 'primary' : 'text'}
+                  size="small"
+                  sx={sx.subTabBtn(overviewTab === 'my')}
+                  onClick={() => setOverviewTab('my')}
+                >
+                  My Attendance
+                </AppButton>
+              )}
+              {canUseSelfAttendance && (
+                <AppButton
+                  variant={overviewTab === 'regularization' ? 'primary' : 'text'}
+                  size="small"
+                  sx={sx.subTabBtn(overviewTab === 'regularization')}
+                  onClick={() => setOverviewTab('regularization')}
+                >
+                  My Regularization
+                </AppButton>
+              )}
+              {canViewWorkforce && (
+                <AppButton
+                  variant={overviewTab === 'workforce' ? 'primary' : 'text'}
+                  size="small"
+                  sx={sx.subTabBtn(overviewTab === 'workforce')}
+                  onClick={() => setOverviewTab('workforce')}
+                >
+                  Workforce Attendance
+                </AppButton>
+              )}
+            </Box>
+          )}
+      </Box>
 
       {activeSection === 'action' && canManageRegularization ? (
         <RegularizationRequestsTab

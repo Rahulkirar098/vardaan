@@ -17,8 +17,10 @@ import {
 import { AppInput, AppSelect } from '../../../../components/common';
 import DataTable from '../../../../components/DataTable';
 import EmptyState from '../../../../components/EmptyState';
+import GlassCard from '../../../../components/GlassCard';
 import InitialsAvatar from '../../../../components/InitialsAvatar';
 import StatusBadge from '../../../../components/StatusBadge';
+import { colors } from '../../../../theme/tokens';
 import { employeeStyles as sx } from '../style';
 import {
   EMPLOYEE_STATUS_FILTER_OPTIONS,
@@ -77,10 +79,13 @@ export function EmployeesTab({
             <InitialsAvatar
               name={fullName}
               src={emp.avatarUrl || emp.avatar || emp.profileImage || null}
-              size={32}
+              size={34}
             />
             <Box sx={sx.employeeNameBlock}>
-              <Typography variant="body2" fontWeight={600} sx={sx.nowrapText}>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 700, color: colors.foreground, ...sx.nowrapText }}
+              >
                 {fullName}
               </Typography>
               <Typography
@@ -232,17 +237,19 @@ export function EmployeesTab({
       </Stack>
 
       {employees.length === 0 ? (
-        <EmptyState
-          title="No employees found"
-          description={
-            search || statusFilter || roleFilter
-              ? 'No employees match your search or filter criteria.'
-              : 'Start by inviting your first hospital employee.'
-          }
-          icon={GroupsRounded}
-          actionLabel={hasCreate ? 'Invite Employee' : undefined}
-          onAction={hasCreate ? onOpenInvite : undefined}
-        />
+        <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
+          <EmptyState
+            title="No employees found"
+            description={
+              search || statusFilter || roleFilter
+                ? 'No employees match your search or filter criteria.'
+                : 'Start by inviting your first hospital employee.'
+            }
+            icon={GroupsRounded}
+            actionLabel={hasCreate ? 'Invite Employee' : undefined}
+            onAction={hasCreate ? onOpenInvite : undefined}
+          />
+        </GlassCard>
       ) : (
         <DataTable
           columns={EMPLOYEE_COLUMNS}

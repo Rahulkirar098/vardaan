@@ -6,10 +6,6 @@ import {
   Checkbox,
   Chip,
   CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Divider,
   FormControl,
   FormControlLabel,
@@ -67,7 +63,7 @@ import { UnifiedCalendar } from "../../components/calendar";
 import { generateFrontendRosterPDF } from "../../utils/rosterPdfGenerator";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { useSnackbar } from "../../theme/SnackbarProvider";
-import { colors } from "../../theme/tokens";
+import { colors, uiStyles } from "../../theme/tokens";
 import EmptyState from "../../components/EmptyState";
 import InitialsAvatar from "../../components/InitialsAvatar";
 import RosterEmployeeDropdown from "../../components/RosterEmployeeDropdown";
@@ -95,29 +91,9 @@ const getRosterDateKey = (date) => {
   return getTodayDateStr(new Date(date));
 };
 
-const rosterTabsSx = {
-  "& .MuiTab-root": {
-    textTransform: "none",
-    fontWeight: 700,
-    fontSize: "0.925rem",
-    minHeight: 44,
-    color: colors.secondaryText,
-    "&.Mui-selected": { color: colors.foreground },
-  },
-  "& .MuiTabs-indicator": { backgroundColor: colors.primary, height: 3 },
-};
+const rosterTabsSx = uiStyles.tabsSx;
 
-const rosterMainTabsSx = {
-  "& .MuiTab-root": {
-    textTransform: "none",
-    fontWeight: 700,
-    fontSize: "0.925rem",
-    minHeight: 44,
-    color: colors.secondaryText,
-    "&.Mui-selected": { color: colors.foreground },
-  },
-  "& .MuiTabs-indicator": { backgroundColor: colors.primary, height: 3 },
-};
+const rosterMainTabsSx = uiStyles.tabsSx;
 
 const rosterPageSx = {
   "& .MuiTypography-root": { letterSpacing: "normal" },
@@ -3789,7 +3765,7 @@ export default function RosterManagementPage() {
       </Modal>
 
       {/* CONFLICT CONFIRMATION MODAL FOR RANGE ASSIGNMENT */}
-      <Dialog
+      <Modal
         open={conflictPrompt.open}
         onClose={() =>
           setConflictPrompt({
@@ -3798,49 +3774,48 @@ export default function RosterManagementPage() {
             existingAssignments: [],
           })
         }
-        slotProps={{
-          backdrop: {
-            onClick: () =>
-              setConflictPrompt({
-                open: false,
-                message: "",
-                existingAssignments: [],
-              }),
-          },
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            setConflictPrompt({
-              open: false,
-              message: "",
-              existingAssignments: [],
-            });
-          }
-        }}
+        title="Existing Assignment Conflict"
+        description={conflictPrompt.message}
+        startIcon={WarningAmberRounded}
+        maxWidth="sm"
+        actions={
+          <>
+            <AppButton
+              variant="secondary"
+              onClick={() =>
+                setConflictPrompt({
+                  open: false,
+                  message: "",
+                  existingAssignments: [],
+                })
+              }
+            >
+              Cancel
+            </AppButton>
+            <AppButton
+              variant="danger"
+              onClick={() => handleSaveAssignment(true)}
+            >
+              Overwrite Existing
+            </AppButton>
+          </>
+        }
       >
-        <DialogTitle
-          sx={{
-            fontWeight: 700,
-            color: "error.main",
-            display: "flex",
-            alignItems: "center",
-            gap: 1,
-          }}
-        >
-          <WarningAmberRounded color="error" /> Existing Assignment Conflict
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant="body1" mb={2}>
-            {conflictPrompt.message}
-          </Typography>
+        <Stack spacing={2}>
           <Paper
             variant="outlined"
-            sx={{ p: 2, maxH: 180, overflowY: "auto", bgcolor: "#FEF2F2" }}
+            sx={{
+              p: 2,
+              maxHeight: 180,
+              overflowY: "auto",
+              borderRadius: "10px",
+              bgcolor: colors.status.danger.light,
+              borderColor: colors.status.danger.border,
+            }}
           >
             <Typography
               variant="subtitle2"
-              fontWeight={700}
-              color="error"
+              sx={{ fontWeight: 700, color: colors.status.danger.main }}
               gutterBottom
             >
               Conflicting Dates:
@@ -3849,7 +3824,11 @@ export default function RosterManagementPage() {
               <Typography
                 key={i}
                 variant="caption"
-                sx={{ display: "block", color: "#991B1B", fontWeight: 600 }}
+                sx={{
+                  display: "block",
+                  color: colors.status.danger.text,
+                  fontWeight: 600,
+                }}
               >
                 • {item.date ? getTodayDateStr(item.date) : item}:{" "}
                 {item.shiftTitle || "Assigned"} in{" "}
@@ -3857,32 +3836,12 @@ export default function RosterManagementPage() {
               </Typography>
             ))}
           </Paper>
-          <Typography variant="body2" color="text.secondary" mt={2}>
+          <Typography variant="body2" sx={{ color: colors.secondaryText }}>
             Choose whether to keep existing assignments or overwrite all
             conflicting dates with the new shift assignment.
           </Typography>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button
-            onClick={() =>
-              setConflictPrompt({
-                open: false,
-                message: "",
-                existingAssignments: [],
-              })
-            }
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            color="warning"
-            onClick={() => handleSaveAssignment(true)}
-          >
-            Overwrite Existing
-          </Button>
-        </DialogActions>
-      </Dialog>
+        </Stack>
+      </Modal>
 
       {/* ─── MODAL 4: SHARE ROSTER FOR REVIEW ─── */}
       <Modal
@@ -4100,137 +4059,110 @@ export default function RosterManagementPage() {
       />
 
       {/* Duty Removal Confirmation Modal */}
-      <Dialog
+      <Modal
         open={removeDutyModal.open}
         onClose={() => setRemoveDutyModal((prev) => ({ ...prev, open: false }))}
+        title="Remove Duty"
+        description="Select which scheduled assignment dates to remove."
         maxWidth="xs"
-        fullWidth
-        slotProps={{
-          backdrop: {
-            onClick: () =>
-              setRemoveDutyModal((prev) => ({ ...prev, open: false })),
-          },
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            setRemoveDutyModal((prev) => ({ ...prev, open: false }));
-          }
-        }}
-        PaperProps={{
-          sx: { borderRadius: "16px", p: 1 },
-        }}
+        actions={
+          <>
+            <AppButton
+              variant="secondary"
+              onClick={() =>
+                setRemoveDutyModal((prev) => ({ ...prev, open: false }))
+              }
+            >
+              Cancel
+            </AppButton>
+            <AppButton
+              variant="danger"
+              onClick={handleConfirmRemoveDuty}
+            >
+              Remove Duty
+            </AppButton>
+          </>
+        }
       >
-        <DialogTitle
-          sx={{ fontWeight: 700, color: "#0F172A", fontSize: "1.1rem", pb: 1 }}
-        >
-          Remove Duty
-        </DialogTitle>
-        <DialogContent>
-          {removeDutyModal.assignment && (
-            <Stack spacing={2} sx={{ mt: 1 }}>
-              <Box
-                sx={{
-                  backgroundColor: "#F8FAFC",
-                  border: "1px solid #E2E8F0",
-                  borderRadius: "10px",
-                  p: 2,
-                }}
+        {removeDutyModal.assignment && (
+          <Stack spacing={2}>
+            <Box sx={uiStyles.modalInfoPanel}>
+              <Typography
+                variant="subtitle2"
+                sx={{ fontWeight: 700, color: colors.foreground }}
               >
-                <Typography
-                  variant="subtitle2"
-                  sx={{ fontWeight: 700, color: "#0F172A" }}
-                >
-                  {removeDutyModal.assignment.employeeId?.name ||
-                    removeDutyModal.assignment.employeeName ||
-                    "Employee"}
-                </Typography>
-                <Typography variant="body2" sx={{ color: "#475569", mt: 0.5 }}>
-                  <strong>Duty:</strong> {removeDutyModal.assignment.shiftTitle}{" "}
-                  → {removeDutyModal.assignment.dutyArea}
-                </Typography>
-                <Typography variant="body2" sx={{ color: "#475569", mt: 0.25 }}>
-                  <strong>Date:</strong>{" "}
-                  {removeDutyModal.assignment.date
-                    ? new Date(
-                        removeDutyModal.assignment.date,
-                      ).toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })
-                    : "—"}
-                </Typography>
-              </Box>
-
+                {removeDutyModal.assignment.employeeId?.name ||
+                  removeDutyModal.assignment.employeeName ||
+                  "Employee"}
+              </Typography>
               <Typography
                 variant="body2"
-                sx={{ fontWeight: 600, color: "#1E293B" }}
+                sx={{ color: colors.secondaryText, mt: 0.5 }}
               >
-                How would you like to remove this duty?
+                <strong>Duty:</strong> {removeDutyModal.assignment.shiftTitle}{" "}
+                → {removeDutyModal.assignment.dutyArea}
               </Typography>
-
-              <RadioGroup
-                value={removeDutyModal.scope}
-                onChange={(e) =>
-                  setRemoveDutyModal((prev) => ({
-                    ...prev,
-                    scope: e.target.value,
-                  }))
-                }
+              <Typography
+                variant="body2"
+                sx={{ color: colors.secondaryText, mt: 0.25 }}
               >
-                <FormControlLabel
-                  value="THIS_DATE"
-                  control={<Radio size="small" color="primary" />}
-                  label={
-                    <Typography
-                      variant="body2"
-                      sx={{ fontWeight: 500, color: "#0F172A" }}
-                    >
-                      This date only
-                    </Typography>
-                  }
-                />
-                <FormControlLabel
-                  value="ALL_APPLICABLE_DATES"
-                  control={<Radio size="small" color="primary" />}
-                  label={
-                    <Typography
-                      variant="body2"
-                      sx={{ fontWeight: 500, color: "#0F172A" }}
-                    >
-                      This duty for all applicable dates
-                    </Typography>
-                  }
-                />
-              </RadioGroup>
-            </Stack>
-          )}
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5, pt: 1 }}>
-          <Button
-            variant="outlined"
-            onClick={() =>
-              setRemoveDutyModal((prev) => ({ ...prev, open: false }))
-            }
-            sx={{ textTransform: "none", borderRadius: "8px", fontWeight: 600 }}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            onClick={handleConfirmRemoveDuty}
-            sx={{
-              textTransform: "none",
-              borderRadius: "8px",
-              fontWeight: 700,
-              px: 2.5,
-            }}
-          >
-            Remove Duty
-          </Button>
-        </DialogActions>
-      </Dialog>
+                <strong>Date:</strong>{" "}
+                {removeDutyModal.assignment.date
+                  ? new Date(
+                      removeDutyModal.assignment.date,
+                    ).toLocaleDateString("en-GB", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })
+                  : "—"}
+              </Typography>
+            </Box>
+
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 600, color: colors.foreground }}
+            >
+              How would you like to remove this duty?
+            </Typography>
+
+            <RadioGroup
+              value={removeDutyModal.scope}
+              onChange={(e) =>
+                setRemoveDutyModal((prev) => ({
+                  ...prev,
+                  scope: e.target.value,
+                }))
+              }
+            >
+              <FormControlLabel
+                value="THIS_DATE"
+                control={<Radio size="small" color="primary" />}
+                label={
+                  <Typography
+                    variant="body2"
+                    sx={{ fontWeight: 500, color: colors.foreground }}
+                  >
+                    This date only
+                  </Typography>
+                }
+              />
+              <FormControlLabel
+                value="ALL_APPLICABLE_DATES"
+                control={<Radio size="small" color="primary" />}
+                label={
+                  <Typography
+                    variant="body2"
+                    sx={{ fontWeight: 500, color: colors.foreground }}
+                  >
+                    This duty for all applicable dates
+                  </Typography>
+                }
+              />
+            </RadioGroup>
+          </Stack>
+        )}
+      </Modal>
       </Box>
     </AppLayout>
   );

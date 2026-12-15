@@ -45,7 +45,6 @@ export const PageHeader = ({
         justifyContent: 'space-between',
         width: '100%',
         boxSizing: 'border-box',
-        mb: 3,
         ...sx,
       }}
       {...props}

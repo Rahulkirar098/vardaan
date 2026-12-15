@@ -1,6 +1,8 @@
 import { isValidElement } from 'react';
-import { Box, Button, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import InboxRounded from '@mui/icons-material/InboxRounded';
+import { colors } from '../theme/tokens';
+import { AppButton } from './common';
 
 const EmptyState = ({
   icon: Icon = InboxRounded,
@@ -19,31 +21,34 @@ const EmptyState = ({
         width: 44,
         height: 44,
         borderRadius: '12px',
-        border: '1px solid #E5E5E5',
-        backgroundColor: '#FAFAFA',
+        border: `1px solid ${colors.border}`,
+        backgroundColor: colors.background,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: 'text.secondary',
+        color: colors.secondaryText,
       }}
     >
       {isValidElement(Icon) ? Icon : <Icon />}
     </Box>
 
-    <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 17 }}>
+    <Typography
+      variant="h6"
+      sx={{ fontWeight: 700, fontSize: '1.05rem', color: colors.foreground }}
+    >
       {title}
     </Typography>
 
     {description && (
-      <Typography color="text.secondary" sx={{ maxWidth: 420 }}>
+      <Typography variant="body2" sx={{ color: colors.secondaryText, maxWidth: 420 }}>
         {description}
       </Typography>
     )}
 
     {actionLabel && onAction && (
-      <Button variant="contained" onClick={onAction} sx={{ mt: 0.5 }}>
+      <AppButton variant="primary" size="small" onClick={onAction} sx={{ mt: 0.5 }}>
         {actionLabel}
-      </Button>
+      </AppButton>
     )}
   </Stack>
 );

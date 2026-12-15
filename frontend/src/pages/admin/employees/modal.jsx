@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Box, Divider, Stack, Typography } from '@mui/material';
-import { AddRounded, EditRounded } from '@mui/icons-material';
+import { AddRounded, EditRounded, PersonRounded } from '@mui/icons-material';
 import { AppButton, AppInput, AppSelect } from '../../../components/common';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import InitialsAvatar from '../../../components/InitialsAvatar';
@@ -524,6 +524,7 @@ export function EmployeeDetailsModal({ open, employee, onClose }) {
       onClose={onClose}
       title="Employee Details"
       description={`Profile information for ${fullName}`}
+      startIcon={PersonRounded}
       hideSubmit
       closeLabel="Close"
     >

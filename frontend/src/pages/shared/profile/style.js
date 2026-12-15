@@ -1,20 +1,7 @@
-import { colors } from '../../../theme/tokens';
+import { colors, uiStyles } from '../../../theme/tokens';
 
 export const profileStyles = {
-  editButton: {
-    textTransform: 'none',
-    fontWeight: 700,
-    fontSize: '0.9rem',
-    borderRadius: '8px',
-    px: 2.5,
-    py: 0.9,
-    backgroundColor: '#0F172A',
-    color: colors.primaryForeground,
-    boxShadow: 'none',
-    '&:hover': { backgroundColor: '#1E293B', boxShadow: 'none' },
-  },
   pageAlert: {
-    mb: 3,
     borderRadius: '10px',
   },
   gridContainer: {
@@ -28,13 +15,10 @@ export const profileStyles = {
     alignItems: 'start',
   },
   identityCard: {
-    p: { xs: 3, sm: 3.5 },
-    borderRadius: '16px',
-    backgroundColor: colors.card,
-    border: '1px solid #E2E8F0',
+    p: { xs: 2.5, sm: 3.5 },
+    ...uiStyles.cardSurface,
     display: 'flex',
     flexDirection: 'column',
-    boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
   },
   avatarHeader: {
     display: 'flex',
@@ -44,7 +28,7 @@ export const profileStyles = {
     pt: 1,
   },
   avatar: {
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.primary,
     color: colors.primaryForeground,
     fontWeight: 700,
     fontSize: '1.75rem',
@@ -53,22 +37,23 @@ export const profileStyles = {
   displayName: {
     fontWeight: 800,
     fontSize: '1.25rem',
-    color: '#0F172A',
+    color: colors.foreground,
     mt: 2.25,
     mb: 0.25,
   },
   positionText: {
-    color: '#64748B',
+    color: colors.secondaryText,
     fontWeight: 500,
-    fontSize: '0.9rem',
+    fontSize: '0.875rem',
     mb: 1.5,
   },
   statusPill: {
     px: 1.75,
     py: 0.35,
     borderRadius: '999px',
-    backgroundColor: '#E6F4EA',
-    color: '#137333',
+    backgroundColor: colors.status.success.light,
+    border: `1px solid ${colors.status.success.border}`,
+    color: colors.status.success.text,
     fontSize: '0.75rem',
     fontWeight: 700,
     letterSpacing: 0.2,
@@ -78,7 +63,7 @@ export const profileStyles = {
   },
   divider: {
     my: 3.5,
-    borderColor: '#F1F5F9',
+    borderColor: colors.borderSoft,
   },
   metaRow: {
     display: 'flex',
@@ -86,26 +71,21 @@ export const profileStyles = {
     alignItems: 'center',
   },
   metaLabel: {
-    color: '#64748B',
+    color: colors.secondaryText,
     fontWeight: 500,
   },
   metaValue: {
     fontWeight: 800,
-    color: '#0F172A',
+    color: colors.foreground,
   },
   detailsCard: {
-    p: { xs: 3, sm: 4 },
-    borderRadius: '16px',
-    backgroundColor: colors.card,
-    border: '1px solid #E2E8F0',
+    p: { xs: 2.5, sm: 3.5 },
+    ...uiStyles.cardSurface,
     display: 'flex',
     flexDirection: 'column',
-    boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
   },
   sectionHeading: {
-    fontWeight: 800,
-    fontSize: '1.2rem',
-    color: '#0F172A',
+    ...uiStyles.cardTitle,
     mb: 3,
   },
   detailsGrid: {
@@ -115,19 +95,17 @@ export const profileStyles = {
     rowGap: 2.75,
   },
   fieldLabel: {
-    color: '#0F172A',
+    color: colors.foreground,
     fontWeight: 700,
     fontSize: '0.85rem',
     display: 'block',
     mb: 0.85,
   },
   modulesSection: {
-    mt: 4.5,
+    mt: 4,
   },
   modulesHeading: {
-    fontWeight: 800,
-    fontSize: '1.15rem',
-    color: '#0F172A',
+    ...uiStyles.cardTitle,
     mb: 2,
   },
   modulesGrid: {
@@ -139,8 +117,9 @@ export const profileStyles = {
     px: 1.85,
     py: 0.6,
     borderRadius: '999px',
-    backgroundColor: '#E6F4EA',
-    color: '#137333',
+    backgroundColor: colors.status.success.light,
+    border: `1px solid ${colors.status.success.border}`,
+    color: colors.status.success.text,
     fontSize: '0.825rem',
     fontWeight: 700,
     display: 'inline-flex',
@@ -148,65 +127,12 @@ export const profileStyles = {
     justifyContent: 'center',
     letterSpacing: 0.1,
   },
-  dialogPaper: {
-    borderRadius: '16px',
-    p: 1,
-  },
-  dialogTitle: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    pb: 1,
-  },
-  dialogTitleText: {
-    fontWeight: 800,
-    color: '#0F172A',
-  },
-  dialogTabsBar: {
-    px: 3,
-    borderBottom: 1,
-    borderColor: '#F1F5F9',
-  },
-  dialogTabs: {
-    minHeight: 44,
-    '& .MuiTab-root': {
-      textTransform: 'none',
-      fontWeight: 700,
-      fontSize: '0.875rem',
-      minHeight: 44,
-      py: 1,
-    },
-  },
-  dialogContent: {
-    py: 3,
-    px: 3,
-  },
-  modalAlert: {
-    mb: 2.5,
-    borderRadius: '8px',
-  },
+  modalTabsWrap: uiStyles.tabsBarWrap,
+  modalTabs: uiStyles.tabsSx,
   modalLabel: {
     fontWeight: 700,
-    color: '#0F172A',
+    color: colors.foreground,
     display: 'block',
     mb: 0.75,
-  },
-  modalActions: {
-    pt: 1,
-    display: 'flex',
-    justifyContent: 'flex-end',
-    gap: 1.5,
-  },
-  modalCancelButton: {
-    borderRadius: '8px',
-    textTransform: 'none',
-    fontWeight: 600,
-  },
-  modalPrimaryButton: {
-    borderRadius: '8px',
-    textTransform: 'none',
-    fontWeight: 700,
-    backgroundColor: '#0F172A',
-    '&:hover': { backgroundColor: '#1E293B' },
   },
 };

@@ -36,6 +36,7 @@ import Modal from "../../components/Modal";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import { useSnackbar } from "../../theme/SnackbarProvider";
+import { colors, uiStyles } from "../../theme/tokens";
 import InitialsAvatar from "../../components/InitialsAvatar";
 import DataTable from "../../components/DataTable";
 import { hasPermission, PERMISSIONS } from "../../utils/permissions";
@@ -906,12 +907,15 @@ const AccessManagementPage = () => {
       case "user":
         return (
           <Stack direction="row" spacing={1.5} alignItems="center">
-            <InitialsAvatar name={u.name} size={32} />
+            <InitialsAvatar name={u.name} size={34} />
             <Box>
-              <Typography variant="body2" fontWeight={600}>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 700, color: colors.foreground }}
+              >
                 {u.name}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{ color: colors.secondaryText }}>
                 {u.email}
               </Typography>
             </Box>
@@ -927,9 +931,9 @@ const AccessManagementPage = () => {
               fontSize: "0.75rem",
               height: 22,
               fontWeight: 600,
-              backgroundColor: "transparent",
-              borderColor: "#E5E5E5",
-              color: "#0A0A0A",
+              backgroundColor: colors.lightGrayBg,
+              borderColor: colors.border,
+              color: colors.foreground,
             }}
           />
         );
@@ -1029,33 +1033,41 @@ const AccessManagementPage = () => {
         />
       </KPIGrid>
 
-      {/* Main Container Card */}
-      <GlassCard sx={{ p: { xs: 2, sm: 3 } }}>
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={2}
-          alignItems={{ xs: "stretch", sm: "center" }}
-          justifyContent="space-between"
-          sx={{ mb: 3 }}
-        >
-          <AppInput
-            placeholder="Search by name, email, or position..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            size="small"
-            sx={{ flex: 1, minWidth: { xs: "100%", sm: 280 } }}
-            startIcon={<SearchRounded fontSize="small" />}
-            endIcon={
-              search ? (
-                <IconButton size="small" onClick={() => setSearch("")}>
-                  <CloseRounded fontSize="small" />
-                </IconButton>
-              ) : null
-            }
-          />
-        </Stack>
+      {/* Header & Search Toolbar */}
+      <Stack
+        direction={{ xs: "column", md: "row" }}
+        spacing={2}
+        alignItems={{ xs: "stretch", md: "center" }}
+        justifyContent="space-between"
+      >
+        <Box>
+          <Typography variant="h6" sx={uiStyles.sectionHeading}>
+            Workforce Permissions
+          </Typography>
+          <Typography variant="body2" sx={uiStyles.sectionSubheading}>
+            Manage module visibility and capability grants per staff account.
+          </Typography>
+        </Box>
 
-        {filteredUsers.length === 0 ? (
+        <AppInput
+          placeholder="Search by name, email, or position..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          size="small"
+          sx={{ width: { xs: "100%", md: 320 } }}
+          startIcon={<SearchRounded fontSize="small" />}
+          endIcon={
+            search ? (
+              <IconButton size="small" onClick={() => setSearch("")}>
+                <CloseRounded fontSize="small" />
+              </IconButton>
+            ) : null
+          }
+        />
+      </Stack>
+
+      {filteredUsers.length === 0 ? (
+        <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
           <EmptyState
             title="No workforce users found"
             description={
@@ -1065,16 +1077,16 @@ const AccessManagementPage = () => {
             }
             icon={PeopleOutlineRounded}
           />
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={filteredUsers}
-            getRowKey={(u) => u.id}
-            renderCell={renderCell}
-            renderActions={renderActions}
-          />
-        )}
-      </GlassCard>
+        </GlassCard>
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={filteredUsers}
+          getRowKey={(u) => u.id}
+          renderCell={renderCell}
+          renderActions={renderActions}
+        />
+      )}
 
       {/* Manage Access Modal */}
       <ManageAccessModal

@@ -151,8 +151,8 @@ export const createAppTheme = (mode = 'light') => {
       MuiPaper: {
         styleOverrides: {
           root: {
-            borderRadius: '10px',
-            boxShadow: sizing.shadows.card,
+            borderRadius: '16px',
+            boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
             backgroundImage: 'none',
           },
         },
@@ -160,9 +160,9 @@ export const createAppTheme = (mode = 'light') => {
       MuiCard: {
         styleOverrides: {
           root: {
-            borderRadius: '10px',
+            borderRadius: '16px',
             border: `1px solid ${colors.border}`,
-            boxShadow: sizing.shadows.card,
+            boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
           },
         },
       },
@@ -208,9 +208,9 @@ export const createAppTheme = (mode = 'light') => {
       MuiTabs: {
         styleOverrides: {
           indicator: {
-            backgroundColor: colors.strongBlue,
+            backgroundColor: colors.primary,
             height: 3,
-            borderRadius: '3px 3px 0 0',
+            borderRadius: 0,
           },
         },
       },
@@ -218,13 +218,13 @@ export const createAppTheme = (mode = 'light') => {
         styleOverrides: {
           root: {
             textTransform: 'none',
-            fontWeight: 600,
-            fontSize: '0.875rem',
-            minHeight: '40px',
-            padding: '6px 16px',
+            fontWeight: 700,
+            fontSize: '0.925rem',
+            minHeight: '44px',
+            padding: '8px 16px',
             color: colors.secondaryText,
             '&.Mui-selected': {
-              color: colors.primary,
+              color: colors.foreground,
             },
           },
         },

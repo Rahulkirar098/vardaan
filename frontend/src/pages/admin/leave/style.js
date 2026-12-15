@@ -1,50 +1,12 @@
-import { colors } from '../../../theme/tokens';
+import { colors, uiStyles } from '../../../theme/tokens';
 
 export const leaveStyles = {
-  tabsWrap: {
-    borderBottom: `1px solid ${colors.border}`,
-    mb: 2,
-  },
-  tabsSx: {
-    '& .MuiTab-root': {
-      fontWeight: 700,
-      textTransform: 'none',
-      minHeight: 44,
-      fontSize: '0.925rem',
-      color: colors.secondaryText,
-      '&.Mui-selected': {
-        color: colors.foreground,
-      },
-    },
-    '& .MuiTabs-indicator': {
-      backgroundColor: colors.primary,
-      height: 3,
-    },
-  },
-  subTabsWrap: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 1,
-    mb: 3,
-  },
-  subTabBtn: (active) => ({
-    textTransform: 'none',
-    fontWeight: 600,
-    fontSize: '0.84rem',
-    borderRadius: '8px',
-    px: 2,
-    py: 0.75,
-    minWidth: 0,
-    backgroundColor: active ? colors.primary : colors.lightGrayBg,
-    color: active ? colors.primaryForeground : colors.secondaryText,
-    '&:hover': {
-      backgroundColor: active ? colors.primaryHover : colors.border,
-    },
-  }),
+  tabsWrap: uiStyles.tabsBarWrap,
+  tabsSx: uiStyles.tabsSx,
+  subTabsWrap: uiStyles.subTabsWrap,
+  subTabBtn: uiStyles.subTabBtn,
   filterBar: {
-    p: 2.5,
-    borderBottom: `1px solid ${colors.borderSoft}`,
+    mb: 2.5,
   },
   twoColGrid: {
     display: 'grid',

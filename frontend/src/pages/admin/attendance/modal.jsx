@@ -7,7 +7,11 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import EditCalendarRounded from '@mui/icons-material/EditCalendarRounded';
+import {
+  EditCalendarRounded,
+  HighlightOffRounded,
+  VisibilityRounded,
+} from '@mui/icons-material';
 import Modal from '../../../components/Modal';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import StatusBadge from '../../../components/StatusBadge';
@@ -226,6 +230,7 @@ export function RegularizationDetailsModal({
       onClose={onClose}
       title="Regularization Request Details"
       description="Inspect complete details of the regularization request."
+      startIcon={VisibilityRounded}
       disableSubmit={true}
     >
       {request && (
@@ -478,28 +483,49 @@ export function RejectRegularizationModal({
   onConfirm,
   onClose,
 }) {
+  const emp = request?.employeeId || {};
+  const empName = emp.firstName
+    ? `${emp.firstName} ${emp.lastName}`
+    : 'Staff Employee';
+
   return (
-    <ConfirmDialog
+    <Modal
       open={Boolean(request)}
-      title="Reject Regularization Request"
-      message="Are you sure you want to reject this regularization request? Provide an optional reason below."
-      confirmLabel="Reject Request"
-      confirmColor="error"
-      danger={true}
-      submitting={submitting}
-      onConfirm={onConfirm}
       onClose={onClose}
+      title="Reject Regularization Request"
+      description="Specify an optional reason for rejecting this regularization request."
+      startIcon={HighlightOffRounded}
+      submitLabel="Reject Request"
+      submittingLabel="Rejecting..."
+      cancelLabel="Cancel"
+      submitting={submitting}
+      onSubmit={onConfirm}
+      maxWidth="sm"
     >
-      <AppInput
-        fullWidth
-        size="small"
-        multiline
-        minRows={3}
-        placeholder="Reason for rejection (optional)"
-        value={rejectReason}
-        onChange={(e) => onChangeReason(e.target.value)}
-        sx={{ mt: 2 }}
-      />
-    </ConfirmDialog>
+      <Stack spacing={2} sx={{ mt: 1 }}>
+        <Box sx={sx.modalInfoPanel}>
+          <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+            Employee Regularization Request
+          </Typography>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
+            {empName}
+          </Typography>
+          <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+            Date: {formatDate(request?.dateStr || request?.date)}
+          </Typography>
+        </Box>
+
+        <AppInput
+          label="Rejection Reason"
+          fullWidth
+          size="small"
+          multiline
+          rows={3}
+          placeholder="Reason for rejection (optional)"
+          value={rejectReason}
+          onChange={(e) => onChangeReason(e.target.value)}
+        />
+      </Stack>
+    </Modal>
   );
 }

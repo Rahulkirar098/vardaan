@@ -86,32 +86,29 @@ export function MyRegularizationTab({
           </Typography>
         ),
       },
-      {
-        key: 'actions',
-        label: 'Actions',
-        render: (row) => {
-          if (row.status === 'PENDING') {
-            return (
-              <AppButton
-                size="small"
-                variant="outlined"
-                color="danger"
-                onClick={() => onCancelRequest(row)}
-              >
-                Cancel
-              </AppButton>
-            );
-          }
-          return (
-            <Typography variant="caption" sx={{ color: colors.mutedForeground }}>
-              —
-            </Typography>
-          );
-        },
-      },
     ],
-    [onCancelRequest],
+    [],
   );
+
+  const renderActions = (row) => {
+    if (row.status === 'PENDING') {
+      return (
+        <AppButton
+          size="small"
+          variant="outlined"
+          color="danger"
+          onClick={() => onCancelRequest(row)}
+        >
+          Cancel
+        </AppButton>
+      );
+    }
+    return (
+      <Typography variant="caption" sx={{ color: colors.mutedForeground }}>
+        —
+      </Typography>
+    );
+  };
 
   return (
     <Box sx={sx.sectionWrap}>
@@ -143,6 +140,7 @@ export function MyRegularizationTab({
             ? column.render(row)
             : row?.[column.key]
         }
+        renderActions={renderActions}
         loading={loading}
         emptyTitle="No regularization requests yet"
         emptyDescription="Submit a request if your attendance was missing or incorrectly marked."

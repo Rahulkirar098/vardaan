@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import {
   Alert,
   Box,
-  Button,
   Divider,
   Paper,
   Stack,
@@ -13,6 +12,7 @@ import { EditRounded } from '@mui/icons-material';
 import auth from '../../../services/auth.service';
 import AppLayout from '../../../wrapper/AppLayout';
 import {
+  AppButton,
   AppInput,
   MainContentLoader,
   PageHeader,
@@ -154,14 +154,13 @@ const Profile = () => {
         title="My Profile"
         description="Your personal details, account, and module access."
         actions={
-          <Button
-            variant="contained"
+          <AppButton
+            variant="primary"
             startIcon={<EditRounded />}
             onClick={() => handleOpenEditModal(0)}
-            sx={sx.editButton}
           >
             Edit Profile
-          </Button>
+          </AppButton>
         }
       />
 

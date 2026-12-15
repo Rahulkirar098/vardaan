@@ -6,6 +6,7 @@ import {
   Typography,
 } from '@mui/material';
 import WarningRounded from '@mui/icons-material/WarningRounded';
+import { colors, uiStyles } from '../theme/tokens';
 import { StyledDialog } from './styled';
 import { AppButton } from './common';
 
@@ -68,15 +69,17 @@ const ConfirmDialog = ({
     >
       <DialogTitle
         id="confirm-dialog-title"
-        sx={{ pb: 1, display: 'flex', alignItems: 'center', gap: 1.5 }}
+        sx={{ px: 3, pt: 2.5, pb: 1.5, display: 'flex', alignItems: 'center', gap: 1.5 }}
       >
         <Box
           sx={{
-            width: 32,
-            height: 32,
-            borderRadius: '8px',
-            backgroundColor: isDanger ? '#FEF2F2' : '#F3F4F6',
-            color: isDanger ? '#DF2225' : '#252525',
+            width: 36,
+            height: 36,
+            borderRadius: '10px',
+            backgroundColor: isDanger
+              ? colors.status.danger.light
+              : colors.lightGrayBg,
+            color: isDanger ? colors.status.danger.main : colors.primary,
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -85,19 +88,22 @@ const ConfirmDialog = ({
         >
           <WarningRounded fontSize="small" />
         </Box>
-        <Typography variant="h6" fontWeight={700} component="span">
+        <Typography variant="h6" component="span" sx={uiStyles.cardTitle}>
           {title}
         </Typography>
       </DialogTitle>
-      <DialogContent>
+      <DialogContent sx={{ px: 3, py: 1.5 }}>
         {effectiveMessage && (
-          <Typography color="text.secondary" variant="body2" sx={{ whiteSpace: 'pre-line' }}>
+          <Typography
+            variant="body2"
+            sx={{ color: colors.secondaryText, whiteSpace: 'pre-line' }}
+          >
             {effectiveMessage}
           </Typography>
         )}
         {children}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5, pt: 1 }}>
+      <DialogActions sx={{ px: 3, pb: 2.5, pt: 1.5, gap: 1 }}>
         <AppButton
           onClick={effectiveOnClose}
           disabled={isSubmitting}

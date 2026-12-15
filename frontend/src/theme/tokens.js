@@ -150,11 +150,96 @@ export const transitions = {
   smooth: 'all 250ms cubic-bezier(0.4, 0, 0.2, 1)',
 };
 
+export const uiStyles = {
+  cardSurface: {
+    borderRadius: '16px',
+    backgroundColor: colors.card,
+    border: `1px solid ${colors.border}`,
+    boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
+  },
+  cardPadding: {
+    p: { xs: 2.25, sm: 3 },
+  },
+  cardTitle: {
+    fontWeight: 800,
+    fontSize: '1.15rem',
+    color: colors.foreground,
+  },
+  cardSubtitle: {
+    color: colors.secondaryText,
+    fontWeight: 500,
+    fontSize: '0.875rem',
+  },
+  sectionHeading: {
+    fontWeight: 800,
+    fontSize: '1.15rem',
+    color: colors.foreground,
+  },
+  sectionSubheading: {
+    color: colors.secondaryText,
+    fontSize: '0.875rem',
+    mt: 0.25,
+  },
+  tabsBarWrap: {
+    borderBottom: `1px solid ${colors.border}`,
+    mb: 2,
+  },
+  tabsSx: {
+    '& .MuiTab-root': {
+      textTransform: 'none',
+      fontWeight: 700,
+      fontSize: '0.925rem',
+      minHeight: 44,
+      color: colors.secondaryText,
+      '&.Mui-selected': {
+        color: colors.foreground,
+      },
+    },
+    '& .MuiTabs-indicator': {
+      backgroundColor: colors.primary,
+      height: 3,
+    },
+  },
+  subTabsWrap: {
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 1,
+    mb: 0,
+  },
+  subTabBtn: (active) => ({
+    textTransform: 'none',
+    fontWeight: 600,
+    fontSize: '0.84rem',
+    borderRadius: '8px',
+    px: 2,
+    py: 0.75,
+    minWidth: 0,
+    backgroundColor: active ? colors.primary : colors.lightGrayBg,
+    color: active ? colors.primaryForeground : colors.secondaryText,
+    '&:hover': {
+      backgroundColor: active ? colors.primaryHover : colors.border,
+    },
+  }),
+  modalInfoPanel: {
+    p: 2,
+    backgroundColor: colors.background,
+    borderRadius: '12px',
+    border: `1px solid ${colors.border}`,
+  },
+  modalSubBox: {
+    p: 1.5,
+    borderRadius: '8px',
+    bgcolor: colors.background,
+  },
+};
+
 export const designTokens = {
   colors,
   typography,
   sizing,
   transitions,
+  uiStyles,
 };
 
 export default designTokens;

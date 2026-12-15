@@ -1,4 +1,5 @@
 import { Box, Typography } from '@mui/material';
+import { colors } from '../theme/tokens';
 
 const InfoRow = ({ label, value, sx = {} }) => (
   <Box
@@ -8,15 +9,18 @@ const InfoRow = ({ label, value, sx = {} }) => (
       gap: { xs: 0.25, sm: 2 },
       alignItems: 'baseline',
       py: '12px',
-      borderBottom: '1px solid #F0F0F0',
+      borderBottom: `1px solid ${colors.borderSoft}`,
       '&:last-of-type': { borderBottom: 'none' },
       ...sx,
     }}
   >
-    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+    <Typography variant="body2" sx={{ color: colors.secondaryText, fontWeight: 500 }}>
       {label}
     </Typography>
-    <Typography variant="body1" sx={{ fontWeight: 500, wordBreak: 'break-word' }}>
+    <Typography
+      variant="body2"
+      sx={{ fontWeight: 600, color: colors.foreground, wordBreak: 'break-word' }}
+    >
       {value === null || value === undefined || value === '' ? '—' : value}
     </Typography>
   </Box>

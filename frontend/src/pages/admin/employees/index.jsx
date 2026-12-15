@@ -7,7 +7,6 @@ import {
   PageHeader,
 } from '../../../components/common';
 import ErrorState from '../../../components/ErrorState';
-import GlassCard from '../../../components/GlassCard';
 import auth from '../../../services/auth.service';
 import employeeService from '../../../services/employee.service';
 import positionService from '../../../services/position.service';
@@ -273,13 +272,11 @@ const EmployeesPage = () => {
         pendingInvitationsCount={pendingInvitationsCount}
       />
 
-      <GlassCard sx={sx.mainCard}>
+      <Box>
         <Box sx={sx.tabsContainer}>
           <Tabs
             value={tabIndex}
             onChange={(_, v) => setTabIndex(v)}
-            textColor="primary"
-            indicatorColor="primary"
             sx={sx.tabs}
           >
             <Tab
@@ -349,7 +346,7 @@ const EmployeesPage = () => {
             onCancel={(inv) => setCancelTarget(inv)}
           />
         )}
-      </GlassCard>
+      </Box>
 
       <InviteEmployeeModal
         open={inviteOpen}

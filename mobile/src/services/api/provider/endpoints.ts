@@ -20,6 +20,15 @@ export const API_ENDPOINTS = {
     overview: '/hospitals/overview',
     byId: (id: string) => `/hospitals/${id}`,
   },
+  structure: {
+    floors: (hospitalId: string) => `/hospitals/${hospitalId}/floors`,
+    floorById: (hospitalId: string, floorId: string) =>
+      `/hospitals/${hospitalId}/floors/${floorId}`,
+    rooms: (hospitalId: string, floorId: string) =>
+      `/hospitals/${hospitalId}/floors/${floorId}/rooms`,
+    roomById: (hospitalId: string, floorId: string, roomId: string) =>
+      `/hospitals/${hospitalId}/floors/${floorId}/rooms/${roomId}`,
+  },
   positions: {
     base: '/positions',
     byId: (id: string) => `/positions/${id}`,

@@ -4,7 +4,6 @@ import { styled } from '@mui/material/styles';
 
 const StyledKpiContainer = styled(Box)(({ theme }) => {
   const colors = theme.custom?.colors || {};
-  const sizing = theme.custom?.sizing || {};
   return {
     padding: '16px 20px',
     width: '100%',
@@ -13,14 +12,14 @@ const StyledKpiContainer = styled(Box)(({ theme }) => {
     display: 'flex',
     flexDirection: 'column',
     justifyContent: 'space-between',
-    borderRadius: theme.shape.borderRadius || 10,
-    border: `1px solid ${colors.border || '#E2E8F0'}`,
+    borderRadius: '16px',
+    border: `1px solid ${colors.border || '#E5E7EB'}`,
     backgroundColor: colors.card || '#FFFFFF',
-    boxShadow: sizing.shadows?.card || '0 1px 3px rgba(2, 6, 24, 0.04)',
+    boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
     boxSizing: 'border-box',
     transition: 'all 180ms cubic-bezier(0.4, 0, 0.2, 1)',
     '&:hover': {
-      borderColor: colors.ring || '#90A1B9',
+      borderColor: colors.ring || '#0284C7',
       boxShadow: '0 4px 12px rgba(2, 6, 24, 0.06)',
     },
   };

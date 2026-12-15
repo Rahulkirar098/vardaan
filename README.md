@@ -11,11 +11,6 @@ A full-stack hospital management SaaS platform built with Node.js, Express, Mong
   <img src="https://img.shields.io/badge/MUI-9.x-007FFF?logo=mui&logoColor=white" alt="MUI" />
 </p>
 
-### Mobile (`mobile/`)
-- **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
-- **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
-- **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
-
 ## 🏛️ System Architecture
 
 ```
@@ -40,13 +35,8 @@ VARDAAN SaaS
         ├── Invitations (Centralized invitation flow with SHA-256 token hashing, 48h expiration, resend & cancel actions)
         ├── Leave Management (Apply with Full/Half-Day server calculation, My Leave, Who's On Leave Calendar, Approval, Rejection, Cancellation, Stats, Workforce Leave)
         ├── Attendance & Regularization (Clock-In/Out, Regularization Requests & Atomic Approvals, Date-Wise Grouping, Search & Filtering, Dual-Model Expectations & Hospital Timezone-Aware Background Scheduler)
-        └── Roster Module (Simplified Direct Architecture, Multiple Active Rosters with Roster Switcher, Shift Columns, Duty Areas, Draft/Current/History Lifecycle, Delete Draft, Immutability, Populated Staff Contact Info & Phone Display, Single-Page PDF Summary Export)
+        └── Roster Module (Simplified Direct Architecture, Reusable Roster Templates & Matrix Templates, Multiple Active Rosters with Roster Switcher, Shift Columns, Duty Areas, Draft/Current/History Lifecycle, Delete Draft, Immutability, Populated Staff Contact Info & Phone Display, Single-Page PDF Summary Export)
 ```
-
-### Mobile (`mobile/`)
-- **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
-- **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
-- **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
 
 ## ✨ Features
 
@@ -111,7 +101,7 @@ VARDAAN SaaS
   - **Conflict & Overlap Prevention:** Strictly blocks overlapping shifts (HTTP 409 `SHIFT_OVERLAP`) including overnight shift boundaries across adjacent dates and duplicate assignments (`DUPLICATE_ASSIGNMENT`) with all-or-nothing transactional guarantees.
   - **Independent Shift Deletion:** Deleting one shift keeps all other shifts on that date intact.
   - **Automatic Index Migration:** Drops legacy unique index `{ hospitalId: 1, employeeId: 1, date: 1 }` on startup to support multi-shift data.
-- **Roster Templates:** Full template actions (Edit, Copy/Duplicate, Activate/Deactivate, Delete). Deactivated templates remain visible with `Status: INACTIVE` and an `Activate` action.
+- **Roster Templates & Matrix Templates:** Full template actions (Edit, Copy/Duplicate, Activate/Deactivate, Delete) plus reusable Matrix Templates (`/api/v1/hrms/roster-matrix-templates/*`) storing matrix layouts and slot assignments. Deactivated templates remain visible with `Status: INACTIVE` and an `Activate` action.
 - **Roster Switcher:** Current Roster tab supports multiple coexisting active rosters with a Roster Switcher dropdown selector.
 - **Staff Contact Information Display:** Roster duty cells display staff name, initials avatar, email, and phone number (`phone`), providing immediate contact access for shift coordinators.
 - **Roster Lifecycle:** `DRAFT` → `PUBLISHED`. Authorized managers (`roster.manage`) can delete draft rosters via modal confirmation dialogs.
@@ -132,12 +122,12 @@ VARDAAN SaaS
   - Controlled server-side pagination mode for high-volume datasets.
   - Pinned bottom `<StyledPagination>` bar anchored within an outer `<TableWrapper>` card.
 
-### Mobile (`mobile/`)
+- `Pinned bottom <StyledPagination>` -> keep? No, only lines 133-139 below:
+### Mobile App (`mobile/`)
 - **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
 - **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
+- **Implemented Screens:** Overview, Hospital, Hospital Structure, Positions, Employees, Attendance, Leave Management, My Profile
 - **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
-
-## 🛠️ Tech Stack
 
 ### Backend
 - **Runtime & Framework:** Node.js (18+), Express.js (v5)
@@ -228,14 +218,10 @@ The backend test suite includes:
 - `attendance-leave-integration.test.js`: Leave pagination envelope, tenant isolation, date-range boundaries, and status filtering (`TC-ATT-LEAVE-001`–`008`).
 - `attendance-normal-schedule.test.js`: Normal employment per-day work schedule timing persistence and automatic absence evaluation.
 - `roster.test.js` & `roster-r2.test.js`: Roster builder, draft updates, review comments, double-booking prevention, delete draft roster, roster history immutability, approved leave conflict blocking, and contact details display.
+- `roster-history.test.js`: Hospital-timezone roster history & personal roster history cutoff regression tests.
 - `roster-multishift.test.js`: Phase 1 multi-shift tests (same nurse assigned to multiple non-overlapping shifts on one date, overlap rejection, duplicate prevention, independent shift deletion, and concurrent safety).
 - `roster-bulk-multishift.test.js`: Phase 2 bulk multi-shift tests (date range and whole roster assignment, all-or-nothing conflict checking, overnight shift boundary detection, leave conflicts, and concurrent requests).
 - `full-qa-audit.test.js`: Comprehensive permission matrix verification across all modules.
-
-### Mobile (`mobile/`)
-- **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
-- **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
-- **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
 
 ## 📄 License
 

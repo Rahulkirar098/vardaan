@@ -23,6 +23,10 @@ const StyledFormControl = styled(FormControl)(({ theme }) => {
       fontSize: '0.875rem',
       transition: 'all 180ms ease',
 
+      '&.MuiInputBase-sizeSmall': {
+        height: '42px',
+      },
+
       '& fieldset': {
         borderColor: theme.palette.divider || '#E5E7EB',
       },
@@ -57,6 +61,10 @@ const StyledFormControl = styled(FormControl)(({ theme }) => {
       fontSize: '0.875rem',
     },
 
+    '& .MuiInputBase-sizeSmall .MuiSelect-select': {
+      height: '42px',
+    },
+
     '& .MuiInputLabel-root': {
       fontSize: '0.875rem',
       fontWeight: 500,
@@ -72,6 +80,10 @@ const StyledFormControl = styled(FormControl)(({ theme }) => {
 
       '&:not(.MuiInputLabel-shrink)': {
         transform: 'translate(14px, 15px) scale(1)',
+      },
+
+      '&.MuiInputLabel-sizeSmall:not(.MuiInputLabel-shrink)': {
+        transform: 'translate(14px, 11px) scale(1)',
       },
 
       '&.MuiInputLabel-shrink': {

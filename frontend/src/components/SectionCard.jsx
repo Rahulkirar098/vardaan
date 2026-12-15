@@ -1,9 +1,10 @@
 import { Box, Stack, Typography } from '@mui/material';
+import { colors, uiStyles } from '../theme/tokens';
 import GlassCard from './GlassCard';
 
 const SectionCard = ({ title, subtitle, action, children, sx = {}, contentSx = {} }) => (
-  <GlassCard sx={{ p: { xs: 2, sm: 2.5 }, ...sx }}>
-    <Stack spacing={2}>
+  <GlassCard sx={{ p: { xs: 2.25, sm: 3 }, ...sx }}>
+    <Stack spacing={2.5}>
       {(title || action) && (
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
@@ -15,12 +16,12 @@ const SectionCard = ({ title, subtitle, action, children, sx = {}, contentSx = {
         >
           <Box sx={{ minWidth: 0 }}>
             {title && (
-              <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 18 }}>
+              <Typography variant="h6" sx={uiStyles.cardTitle}>
                 {title}
               </Typography>
             )}
             {subtitle && (
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+              <Typography variant="body2" sx={{ color: colors.secondaryText, mt: 0.25 }}>
                 {subtitle}
               </Typography>
             )}

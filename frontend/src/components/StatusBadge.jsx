@@ -1,34 +1,35 @@
 import { Chip } from '@mui/material';
 import { styled } from '@mui/material/styles';
+import { colors } from '../theme/tokens';
 
 const STATUS_MAP = {
-  active: { bg: '#0F172B', color: '#FFFFFF', border: '#0F172B' },
-  accepted: { bg: '#0F172B', color: '#FFFFFF', border: '#0F172B' },
-  verified: { bg: '#0F172B', color: '#FFFFFF', border: '#0F172B' },
-  approved: { bg: '#F0FDF4', color: '#166534', border: '#BBF7D0' },
-  present: { bg: '#F0FDF4', color: '#166534', border: '#BBF7D0' },
-  half_day: { bg: '#FEF3C7', color: '#92400E', border: '#FDE68A' },
-  'half day': { bg: '#FEF3C7', color: '#92400E', border: '#FDE68A' },
-  absent: { bg: '#FEF2F2', color: '#991B1B', border: '#FECACA' },
-  not_checked_in: { bg: '#F8FAFC', color: '#62748E', border: '#E2E8F0' },
-  'not checked in': { bg: '#F8FAFC', color: '#62748E', border: '#E2E8F0' },
-  weekly_off: { bg: '#F1F5F9', color: '#475569', border: '#CBD5E1' },
-  'weekly off': { bg: '#F1F5F9', color: '#475569', border: '#CBD5E1' },
-  on_leave: { bg: '#F0F9FF', color: '#075985', border: '#BAE6FD' },
-  'on leave': { bg: '#F0F9FF', color: '#075985', border: '#BAE6FD' },
-  leave: { bg: '#F0F9FF', color: '#075985', border: '#BAE6FD' },
-  pending: { bg: '#FEF3C7', color: '#92400E', border: '#FDE68A' },
-  invited: { bg: '#FEF3C7', color: '#92400E', border: '#FDE68A' },
-  inactive: { bg: '#F8FAFC', color: '#62748E', border: '#E2E8F0' },
-  expired: { bg: '#F8FAFC', color: '#62748E', border: '#E2E8F0' },
-  rejected: { bg: '#FEF2F2', color: '#991B1B', border: '#FECACA' },
-  cancelled: { bg: '#F8FAFC', color: '#62748E', border: '#E2E8F0' },
-  revoked: { bg: '#FEF2F2', color: '#991B1B', border: '#FECACA' },
+  active: { bg: colors.primary, color: colors.primaryForeground, border: colors.primary },
+  accepted: { bg: colors.primary, color: colors.primaryForeground, border: colors.primary },
+  verified: { bg: colors.primary, color: colors.primaryForeground, border: colors.primary },
+  approved: { bg: colors.status.success.light, color: colors.status.success.text, border: colors.status.success.border },
+  present: { bg: colors.status.success.light, color: colors.status.success.text, border: colors.status.success.border },
+  half_day: { bg: colors.status.warning.light, color: colors.status.warning.text, border: colors.status.warning.border },
+  'half day': { bg: colors.status.warning.light, color: colors.status.warning.text, border: colors.status.warning.border },
+  absent: { bg: colors.status.danger.light, color: colors.status.danger.text, border: colors.status.danger.border },
+  not_checked_in: { bg: colors.background, color: colors.secondaryText, border: colors.border },
+  'not checked in': { bg: colors.background, color: colors.secondaryText, border: colors.border },
+  weekly_off: { bg: colors.lightGrayBg, color: colors.secondaryText, border: colors.border },
+  'weekly off': { bg: colors.lightGrayBg, color: colors.secondaryText, border: colors.border },
+  on_leave: { bg: colors.status.info.light, color: colors.status.info.text, border: colors.status.info.border },
+  'on leave': { bg: colors.status.info.light, color: colors.status.info.text, border: colors.status.info.border },
+  leave: { bg: colors.status.info.light, color: colors.status.info.text, border: colors.status.info.border },
+  pending: { bg: colors.status.warning.light, color: colors.status.warning.text, border: colors.status.warning.border },
+  invited: { bg: colors.status.warning.light, color: colors.status.warning.text, border: colors.status.warning.border },
+  inactive: { bg: colors.background, color: colors.secondaryText, border: colors.border },
+  expired: { bg: colors.background, color: colors.secondaryText, border: colors.border },
+  rejected: { bg: colors.status.danger.light, color: colors.status.danger.text, border: colors.status.danger.border },
+  cancelled: { bg: colors.background, color: colors.secondaryText, border: colors.border },
+  revoked: { bg: colors.status.danger.light, color: colors.status.danger.text, border: colors.status.danger.border },
 };
 
 const StyledChip = styled(Chip, {
   shouldForwardProp: (prop) => prop !== 'statusKey',
-})(({ theme, statusKey }) => {
+})(({ statusKey }) => {
   const conf = STATUS_MAP[statusKey] || STATUS_MAP.inactive;
   return {
     height: 24,

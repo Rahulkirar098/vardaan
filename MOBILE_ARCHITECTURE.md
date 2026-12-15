@@ -78,13 +78,16 @@ mobile/
     │       ├── hospital/             # index.tsx, styles.ts, modal.tsx (admin overview + edit/create, read-only view for employees)
     │       ├── leave/                # index.tsx, styles.ts, modal.tsx, components/ (KPIs, My/Workforce Requests, month-filtered Who's On Leave Calendar)
     │       ├── overview/             # index.tsx, styles.ts, components/ (WelcomeCard, RosterDutyCard, etc.)
-    │       └── profile/              # index.tsx, styles.ts, modal.tsx
+    │       ├── positions/            # index.tsx, styles.ts, modal.tsx, components/ (Position Master KPIs, ScheduleEditor, Roster Eligible toggle, Create/Edit/Status Modals)
+    │       ├── profile/              # index.tsx, styles.ts, modal.tsx
+    │       └── structure/            # index.tsx, styles.ts, modal.tsx, components/ (Hospital Structure Floors & Room Spaces hierarchy + CRUD)
     ├── services/
     │   ├── api/                  # Shared Axios provider + feature API service modules
     │   │   ├── provider/         # axios instance, apiConfig, endpoints, interceptors, errors, base types
     │   │   ├── auth/             # Auth API service & backend contract types
     │   │   ├── hospital/         # Hospital profile, overview KPIs, create & update service & types
-    │   │   ├── position/         # Positions list API service & types
+    │   │   ├── position/         # Positions list, create, update & status service & types
+    │   │   ├── structure/        # Hospital structure floors & rooms CRUD service & types
     │   │   ├── employee/         # HRMS employee & invitation service & types
     │   │   ├── attendance/       # HRMS attendance & regularization service & types
     │   │   ├── roster/           # HRMS roster duty service & types (my-roster)
@@ -202,7 +205,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 - **`navigationConfig.ts`:** Route-only configuration (`startupNavigation`, `authNavigation`, `drawerNavigation`) built from `routes` and screen barrel exports (`src/screen/auth`, `src/screen/main`). Keep drawer section definitions and filtering logic in `drawer.tsx`, not in `navigationConfig.ts`.
 - **`guards.tsx`:** Exports `selectCanAccessMainRoutes(state)` which returns `state.auth.status === 'authenticated'`.
 - **`drawer.tsx`:** Defines `MainDrawer`, drawer section/menu definitions (`SECTION_ORDER`, `DRAWER_MENU_ITEMS`, `SUPER_ADMIN_DRAWER_ITEMS`), and `getDrawerSectionsForRole` (filtering via `canAccessRule` from `src/utils/permissions.ts`), using `createDrawerNavigator<MainDrawerParamList>()` with `initialRouteName={routes.main.overview}`, left-side drawer (`drawerPosition: 'left'`, `drawerType: 'front'`), responsive width via `useWindowDimensions()` (`76%` portrait / `42%` landscape, clamped `240`–`320`), rounded outer right corners, and shared `AppHeader` (`edges={['top', 'left', 'right']}`) with left-side hamburger `AppIconButton` (`leftElement`, `testID="drawer-hamburger-button"`).
-  - `MainDrawerContent` applies `SafeAreaInsetsContext` padding (`insets.top`, `insets.bottom`, `insets.left`), renders a top brand header (`AppAvatar` + `hospitalName` / `Super Admin` / `Hospital Workspace` + `VARDAAN`), a scrollable grouped section list computed via `getDrawerSectionsForRole(user?.role, user?.permissions, user?.modules)` (`MAIN`, `HOSPITAL`, `WORKFORCE`, `ACCESS`, `ACCOUNT`, where `Dashboard`, `Hospital`, `Employees`, `Attendance`, `Leave Management`, and `My Profile` navigate to `routes.main.overview`, `routes.main.hospital`, `routes.main.employees`, `routes.main.attendance`, `routes.main.leave`, and `routes.main.profile`, while remaining items are UI-only preview rows matching the web sidebar), and a fixed bottom `UserCard` (`AppAvatar`, name, position/role, and `drawer-logout-item` calling `logout()`, `clearAuthToken()`, and `dispatch(setUnauthenticated())`).
+  - `MainDrawerContent` applies `SafeAreaInsetsContext` padding (`insets.top`, `insets.bottom`, `insets.left`), renders a top brand header (`AppAvatar` + `hospitalName` / `Super Admin` / `Hospital Workspace` + `VARDAAN`), a scrollable grouped section list computed via `getDrawerSectionsForRole(user?.role, user?.permissions, user?.modules)` (`MAIN`, `HOSPITAL`, `WORKFORCE`, `ACCESS`, `ACCOUNT`, where `Dashboard`, `Hospital`, `Hospital Structure`, `Positions`, `Employees`, `Attendance`, `Leave Management`, and `My Profile` navigate to `routes.main.overview`, `routes.main.hospital`, `routes.main.structure`, `routes.main.positions`, `routes.main.employees`, `routes.main.attendance`, `routes.main.leave`, and `routes.main.profile`, while remaining items are UI-only preview rows matching the web sidebar), and a fixed bottom `UserCard` (`AppAvatar`, name, position/role, and `drawer-logout-item` calling `logout()`, `clearAuthToken()`, and `dispatch(setUnauthenticated())`).
 - **`stack.tsx`:** Uses `createNativeStackNavigator<RootStackParamList>()` with `screenOptions={{ headerShown: false }}`, tracking `hasCompletedStartup` so startup (`SplashScreen`) completes once and auth/main transitions reset cleanly via `resetNavigation`.
   - Authenticated state registers `MainDrawer` at `routes.main.root` (landing on `OverviewScreen`); unauthenticated/loading state registers `authNavigation` (`LoginScreen`, `ForgotPasswordScreen`) alongside `startupNavigation` until startup finishes.
 - **`navigationRef.ts`:** Exports `navigationRef`, `isNavigationReady()`, `navigate(routeName)`, and `resetNavigation(routeName)`. Both `navigate` and `resetNavigation` check `navigationRef.isReady()` and confirm the route is currently registered in root state before navigating.
@@ -232,7 +235,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
   - `__DEV__` defaults: `http://10.0.2.2:3000/api/v1` (Android emulator) and `http://localhost:3000/api/v1` (iOS simulator).
   - Non-dev builds use `PRODUCTION_API_BASE_URL_PLACEHOLDER` unless overridden via `setApiBaseUrl(...)`.
   - Default request timeout: `15_000` ms (`DEFAULT_API_TIMEOUT_MS`).
-- **`endpoints.ts`:** Centralized path constants relative to `/api/v1` (`API_ENDPOINTS.auth.*`, `API_ENDPOINTS.hrms.*`) and `PUBLIC_AUTH_ENDPOINTS`. Always add new endpoints here rather than inline strings inside services.
+- **`endpoints.ts`:** Centralized path constants relative to `/api/v1` (`API_ENDPOINTS.auth.*`, `API_ENDPOINTS.hospital.*`, `API_ENDPOINTS.structure.*`, `API_ENDPOINTS.positions.*`, `API_ENDPOINTS.hrms.*`) and `PUBLIC_AUTH_ENDPOINTS`. Always add new endpoints here rather than inline strings inside services.
 - **`axios.ts`:** Exports the single shared `apiClient` instance with interceptors registered. **Do not create additional Axios instances or use raw `fetch`.**
 - **`apiInterceptor.ts`:**
   - Uses `configureApiAuthHandlers({ getAccessToken, onUnauthorized })` so the HTTP provider remains decoupled from Redux, navigation, and Keychain.
@@ -242,7 +245,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 - **`api.types.ts`:** Shared response contracts matching the backend `{ success, message, data }` envelope (`ApiResponse`, `ApiSuccessResponse`, `ApiMessageResponse`, `ApiPaginatedResponse`, `ApiPaginationMeta`). Leave list endpoints return clean `{ leaves, pagination }` objects inside `data`.
 
 ### 10.2 Feature Services (`src/services/api/<feature>/`)
-Examples (`auth/`, `hospital/`, `position/`, `employee/`, `attendance/`, `roster/`, `leave/`):
+Examples (`auth/`, `hospital/`, `structure/`, `position/`, `employee/`, `attendance/`, `roster/`, `leave/`):
 - `<feature>.types.ts` defines exact request/response DTOs matching backend controllers.
 - `<feature>.service.ts` calls `apiClient` with `API_ENDPOINTS.*`, returns `response.data`, and catches errors with `throw normalizeApiError(error);`.
 - Services stay pure transport functions — token storage, Redux dispatch, toast display, and navigation happen in the caller/state layer.
@@ -281,6 +284,6 @@ cd android && ./gradlew assembleDebug
 
 1. **API Contract:** Add endpoint paths in `src/services/api/provider/endpoints.ts`, then create `src/services/api/<feature>/<feature>.types.ts`, `<feature>.service.ts`, and `index.ts`, and re-export from `src/services/api/index.ts`.
 2. **State (if global):** Add a slice under `src/redux/reducer/<feature>/`, export from `src/redux/reducer/index.ts`, and add to `rootReducer.ts`. Keep sensitive data out of `persistConfig.whitelist`.
-3. **Route:** Add route key and param types to `src/navigation/routes.ts` and register the screen in `src/navigation/stack.tsx` behind the appropriate auth guard.
+3. **Route:** Add route key and param types to `src/navigation/routes.ts` and register the screen in `src/navigation/navigationConfig.ts` (and `src/navigation/drawer.tsx` for drawer screens, or `src/navigation/stack.tsx` for stack screens) behind the appropriate auth/permission guard.
 4. **Screen & Styles:** Create `src/screen/<group>/<screenName>/index.tsx` and `styles.ts` using `src/theme` tokens, `src/components/common`, and `src/layout` (no screen-level `types.ts`).
 5. **Tests & Checks:** Add unit/render tests in `__tests__/`, then run `npx tsc --noEmit`, `npm run lint`, and `npm test`.

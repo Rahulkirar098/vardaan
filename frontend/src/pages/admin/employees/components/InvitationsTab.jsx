@@ -7,6 +7,7 @@ import {
 import { AppSelect } from '../../../../components/common';
 import DataTable from '../../../../components/DataTable';
 import EmptyState from '../../../../components/EmptyState';
+import GlassCard from '../../../../components/GlassCard';
 import StatusBadge from '../../../../components/StatusBadge';
 import { employeeStyles as sx } from '../style';
 import {
@@ -171,17 +172,19 @@ export function InvitationsTab({
       </Stack>
 
       {invitations.length === 0 ? (
-        <EmptyState
-          title="No invitations found"
-          description={
-            invitationStatusFilter === 'pending'
-              ? 'There are currently no pending employee invitations.'
-              : `No invitations found for status "${invitationStatusFilter}".`
-          }
-          icon={EmailRounded}
-          actionLabel={hasCreate ? 'Invite Employee' : undefined}
-          onAction={hasCreate ? onOpenInvite : undefined}
-        />
+        <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
+          <EmptyState
+            title="No invitations found"
+            description={
+              invitationStatusFilter === 'pending'
+                ? 'There are currently no pending employee invitations.'
+                : `No invitations found for status "${invitationStatusFilter}".`
+            }
+            icon={EmailRounded}
+            actionLabel={hasCreate ? 'Invite Employee' : undefined}
+            onAction={hasCreate ? onOpenInvite : undefined}
+          />
+        </GlassCard>
       ) : (
         <DataTable
           columns={INVITATION_COLUMNS}

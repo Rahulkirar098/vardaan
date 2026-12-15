@@ -291,7 +291,8 @@ const LeaveManagementPage = () => {
 
       {canViewManagement && <LeaveKpis stats={stats} />}
 
-      <Box sx={sx.tabsWrap}>
+      <Box>
+        <Box sx={sx.tabsWrap}>
           <Tabs
             value={activeSection}
             onChange={(_, val) => {
@@ -305,9 +306,9 @@ const LeaveManagementPage = () => {
             <Tab value="overview" label="Leave Overview" />
             {canViewManagement && <Tab value="action" label="Action" />}
           </Tabs>
-      </Box>
+        </Box>
 
-      <Box sx={sx.subTabsWrap}>
+        <Box sx={sx.subTabsWrap}>
           {activeSection === 'overview' ? (
             <>
               {canViewOwn && (
@@ -358,6 +359,7 @@ const LeaveManagementPage = () => {
               ))}
             </>
           )}
+        </Box>
       </Box>
 
       {activeTab === 'calendar' ? (

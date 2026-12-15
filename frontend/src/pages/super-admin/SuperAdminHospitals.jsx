@@ -9,6 +9,7 @@ import AppLayout from '../../wrapper/AppLayout';
 import KPIGrid from '../../wrapper/KPIGrid';
 import StatusBadge from '../../components/StatusBadge';
 import DataTable from '../../components/DataTable';
+import { colors, uiStyles } from '../../theme/tokens';
 import { getSuperAdminHospitalDetailsPath } from '../../utils/superAdminNavigation';
 
 const formatDate = (dateString) => {
@@ -85,7 +86,9 @@ const Hospitals = () => {
       key: 'name',
       label: 'Hospital',
       renderCell: (row) => (
-        <Typography sx={{ fontWeight: 700 }}>{row?.name || '—'}</Typography>
+        <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+          {row?.name || '—'}
+        </Typography>
       ),
     },
     {
@@ -174,10 +177,10 @@ const Hospitals = () => {
 
         <Stack spacing={2}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 18 }}>
+            <Typography variant="h6" sx={uiStyles.sectionHeading}>
               All Hospitals
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: colors.secondaryText }}>
               {loading ? '…' : `${filteredHospitals.length} of ${hospitals.length}`}
             </Typography>
           </Stack>

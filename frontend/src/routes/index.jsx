@@ -7,14 +7,13 @@ import ResetPassword from '../pages/auth/ResetPassword';
 import AcceptInvitation from '../pages/auth/AcceptInvitation';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import SuperAdminDashboard from '../pages/super-admin/SuperAdminDashboard';
-import Hospital from '../pages/admin/Hospital';
+import Hospital from '../pages/admin/hospital';
 import Profile from '../pages/shared/profile';
-import StructurePage from '../pages/admin/StructurePage';
-import FloorDetails from '../pages/admin/FloorDetails';
+import StructurePage from '../pages/admin/structure';
 import EmployeesPage from '../pages/admin/employees';
 import Hospitals from '../pages/super-admin/SuperAdminHospitals';
 import HospitalDetails from '../pages/super-admin/SuperAdminHospitalDetails';
-import PositionsPage from '../pages/admin/PositionsPage';
+import PositionsPage from '../pages/admin/positions';
 import AccessManagementPage from '../pages/admin/AccessManagementPage';
 import LeaveManagementPage from '../pages/admin/leave';
 import AttendancePage from '../pages/admin/attendance';
@@ -264,7 +263,7 @@ const AppRoutes = () => {
             allowedRoles={['admin', 'super_admin', 'employee']}
             requiredPermission={PERMISSIONS.STRUCTURE_VIEW}
           >
-            <FloorDetails />
+            <StructurePage />
           </ProtectedRoute>
         }
       />

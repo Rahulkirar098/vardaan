@@ -1,25 +1,10 @@
-import { colors } from '../../../theme/tokens';
+import { colors, uiStyles } from '../../../theme/tokens';
 
 export const employeeStyles = {
-  mainCard: {
-    p: { xs: 2, sm: 3 },
-  },
-  tabsContainer: {
-    borderBottom: `1px solid ${colors.border}`,
-    mb: 3,
-  },
-  tabs: {
-    minHeight: 40,
-    '& .MuiTab-root': {
-      minHeight: 40,
-      textTransform: 'none',
-      fontWeight: 600,
-      fontSize: '0.875rem',
-      py: 1,
-    },
-  },
+  tabsContainer: uiStyles.tabsBarWrap,
+  tabs: uiStyles.tabsSx,
   filterRow: {
-    mb: 3,
+    mb: 2.5,
   },
   searchInput: {
     flex: 1,
@@ -51,7 +36,7 @@ export const employeeStyles = {
   },
   roleChip: {
     fontSize: '0.75rem',
-    height: 22,
+    height: 24,
     fontWeight: 600,
     backgroundColor: colors.lightGrayBg,
     borderColor: colors.border,

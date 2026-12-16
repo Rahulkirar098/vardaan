@@ -338,7 +338,6 @@ const AppRoutes = () => {
       />
       <Route path="/delete-account" element={<DeleteAccount />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
-      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

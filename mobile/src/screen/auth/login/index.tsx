@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { Formik, type FormikHelpers } from 'formik';
 import * as Yup from 'yup';
 import {
@@ -13,7 +13,11 @@ import { navigate } from '../../../navigation/navigationRef';
 import { routes } from '../../../navigation/routes';
 import { useAppDispatch } from '../../../redux';
 import { setAuthenticated } from '../../../redux/reducer/auth';
-import { login, normalizeApiError } from '../../../services/api';
+import {
+  login,
+  normalizeApiError,
+  PUBLIC_WEB_URLS,
+} from '../../../services/api';
 import { saveAuthToken } from '../../../services/storage';
 import styles from './styles';
 
@@ -208,6 +212,42 @@ function LoginScreen() {
                 title="Sign In"
                 variant="primary"
               />
+
+              <View style={styles.legalRow}>
+                <Pressable
+                  accessibilityLabel="Privacy Policy"
+                  accessibilityRole="link"
+                  onPress={() => {
+                    Linking.openURL(PUBLIC_WEB_URLS.privacyPolicy).catch(
+                      () => {},
+                    );
+                  }}
+                  style={styles.legalLinkButton}
+                  testID="login-privacy-policy-link"
+                >
+                  <AppText color="primary" variant="caption" weight="semibold">
+                    Privacy Policy
+                  </AppText>
+                </Pressable>
+                <AppText color="textSecondary" variant="caption">
+                  •
+                </AppText>
+                <Pressable
+                  accessibilityLabel="Account Deletion"
+                  accessibilityRole="link"
+                  onPress={() => {
+                    Linking.openURL(PUBLIC_WEB_URLS.deleteAccount).catch(
+                      () => {},
+                    );
+                  }}
+                  style={styles.legalLinkButton}
+                  testID="login-delete-account-link"
+                >
+                  <AppText color="primary" variant="caption" weight="semibold">
+                    Account Deletion
+                  </AppText>
+                </Pressable>
+              </View>
             </View>
           );
         }}

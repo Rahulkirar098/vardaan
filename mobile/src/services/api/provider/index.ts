@@ -1,6 +1,7 @@
 export {
   API_CONFIG,
   DEFAULT_API_TIMEOUT_MS,
+  PUBLIC_WEB_URLS,
   getApiConfig,
   resetApiConfig,
   setApiBaseUrl,

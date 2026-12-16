@@ -229,6 +229,14 @@ export default function DeleteAccount() {
               </AppButton>
               <AppButton
                 component={RouterLink}
+                to="/privacy"
+                variant="text"
+                size="small"
+              >
+                Privacy Policy
+              </AppButton>
+              <AppButton
+                component={RouterLink}
                 to="/login"
                 variant="outlined"
                 size="small"

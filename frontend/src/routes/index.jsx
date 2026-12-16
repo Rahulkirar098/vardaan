@@ -6,6 +6,7 @@ import ForgotPassword from '../pages/auth/ForgotPassword';
 import ResetPassword from '../pages/auth/ResetPassword';
 import AcceptInvitation from '../pages/auth/AcceptInvitation';
 import DeleteAccount from '../pages/auth/DeleteAccount';
+import PrivacyPolicy from '../pages/auth/PrivacyPolicy';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import SuperAdminDashboard from '../pages/super-admin/SuperAdminDashboard';
 import Hospital from '../pages/admin/hospital';
@@ -336,6 +337,8 @@ const AppRoutes = () => {
         element={<AcceptInvitation />}
       />
       <Route path="/delete-account" element={<DeleteAccount />} />
+      <Route path="/privacy" element={<PrivacyPolicy />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

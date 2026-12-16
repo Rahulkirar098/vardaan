@@ -1,6 +1,6 @@
 import React from 'react';
-import { RefreshControl, View } from 'react-native';
-import { Pencil } from 'lucide-react-native';
+import { Linking, RefreshControl, View } from 'react-native';
+import { ExternalLink, Pencil } from 'lucide-react-native';
 import {
   AppAvatar,
   AppBadge,
@@ -19,6 +19,7 @@ import { updateAuthUser } from '../../../redux/reducer/auth';
 import {
   getCurrentUser,
   normalizeApiError,
+  PUBLIC_WEB_URLS,
   type AuthUserRole,
 } from '../../../services/api';
 import { colors } from '../../../theme';
@@ -379,6 +380,52 @@ function ProfileScreen() {
                   ))}
                 </View>
               )}
+            </View>
+
+            <AppDivider spacing={4} />
+
+            <View style={styles.sectionBlock}>
+              <AppText color="primary" variant="h3" weight="bold">
+                Privacy & Account
+              </AppText>
+              <View style={styles.legalActionsRow}>
+                <AppButton
+                  leftIcon={
+                    <AppIcon
+                      icon={ExternalLink}
+                      size="sm"
+                      color={colors.primary}
+                    />
+                  }
+                  onPress={() => {
+                    Linking.openURL(PUBLIC_WEB_URLS.privacyPolicy).catch(
+                      () => {},
+                    );
+                  }}
+                  size="small"
+                  testID="profile-privacy-policy-button"
+                  title="Privacy Policy"
+                  variant="outline"
+                />
+                <AppButton
+                  leftIcon={
+                    <AppIcon
+                      icon={ExternalLink}
+                      size="sm"
+                      color={colors.primary}
+                    />
+                  }
+                  onPress={() => {
+                    Linking.openURL(PUBLIC_WEB_URLS.deleteAccount).catch(
+                      () => {},
+                    );
+                  }}
+                  size="small"
+                  testID="profile-delete-account-button"
+                  title="Request Account Deletion"
+                  variant="outline"
+                />
+              </View>
             </View>
           </View>
         </AppCard>

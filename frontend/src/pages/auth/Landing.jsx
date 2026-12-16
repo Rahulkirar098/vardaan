@@ -923,6 +923,18 @@ const Landing = () => (
           <Stack direction="row" spacing={2}>
             <Box
               component={RouterLink}
+              to="/privacy"
+              sx={{
+                color: "#607168",
+                fontSize: 11,
+                textDecoration: "none",
+                fontWeight: 700,
+              }}
+            >
+              Privacy Policy
+            </Box>
+            <Box
+              component={RouterLink}
               to="/delete-account"
               sx={{
                 color: "#607168",

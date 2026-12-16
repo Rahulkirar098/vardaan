@@ -140,6 +140,13 @@ const Login = () => {
           >
             Request Account Deletion
           </Link>
+          {' • '}
+          <Link
+            to="/privacy"
+            style={{ color: '#0F172B', fontWeight: 700 }}
+          >
+            Privacy Policy
+          </Link>
         </Typography>
 
         {/* <Typography variant="body2" color="text.secondary" align="center">

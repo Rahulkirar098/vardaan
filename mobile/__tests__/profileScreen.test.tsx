@@ -352,5 +352,15 @@ describe('ProfileScreen', () => {
     expect(
       activeRenderer!.root.findByProps({ testID: 'profile-screen' }),
     ).toBeDefined();
+    expect(
+      activeRenderer!.root.findAllByProps({
+        testID: 'profile-privacy-policy-button',
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      activeRenderer!.root.findAllByProps({
+        testID: 'profile-delete-account-button',
+      }).length,
+    ).toBeGreaterThan(0);
   });
 });

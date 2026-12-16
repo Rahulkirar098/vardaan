@@ -9,6 +9,8 @@ const auth = {
   resetPassword: (body) => client.post('/v1/auth/reset-password', body),
   changePassword: (body) => client.post('/v1/auth/change-password', body),
   updateProfile: (body) => client.patch('/v1/auth/profile', body),
+  requestAccountDeletion: (body) =>
+    client.post('/v1/auth/delete-account-request', body),
 };
 
 export default auth;

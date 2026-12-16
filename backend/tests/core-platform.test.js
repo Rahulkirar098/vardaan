@@ -7,6 +7,7 @@ require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
 const app = require("../index");
 const User = require("../src/models/user.model");
+const AccountDeletionRequest = require("../src/models/accountDeletionRequest.model");
 const Hospital = require("../src/models/hospital.model");
 const { hashPassword } = require("../src/utils/password");
 const { generateToken } = require("../src/utils/jwt");
@@ -61,6 +62,11 @@ const cleanupTestEnvironment = async () => {
         await User.deleteMany({
             email: {
                 $in: [adminUser?.email, hrUser?.email],
+            },
+        });
+        await AccountDeletionRequest.deleteMany({
+            email: {
+                $in: [hrUser?.email, `external_user_${testTimestamp}@example.com`],
             },
         });
     } catch (e) {
@@ -322,6 +328,74 @@ const runTests = async () => {
         await test("TEST 12: Unauthenticated GET /api/v1/modules returns 401", async () => {
             const res = await apiRequest("/api/v1/modules");
             assert.strictEqual(res.status, 401);
+        });
+
+        // 13. Account Deletion Request - Validation fails without confirmation or invalid email
+        await test("TEST 13: POST /api/v1/auth/delete-account-request enforces confirmation and valid email", async () => {
+            const missingConfirm = await apiRequest("/api/v1/auth/delete-account-request", {
+                method: "POST",
+                body: { fullName: "Test User", email: hrUser.email, confirmed: false },
+            });
+            assert.strictEqual(missingConfirm.status, 400);
+
+            const invalidEmail = await apiRequest("/api/v1/auth/delete-account-request", {
+                method: "POST",
+                body: { fullName: "Test User", email: "bad-email", confirmed: true },
+            });
+            assert.strictEqual(invalidEmail.status, 400);
+        });
+
+        // 14. Account Deletion Request - Persists request and links existing user safely
+        await test("TEST 14: POST /api/v1/auth/delete-account-request persists request with reference ID", async () => {
+            const res = await apiRequest("/api/v1/auth/delete-account-request", {
+                method: "POST",
+                body: {
+                    fullName: "Platform Employee",
+                    email: hrUser.email,
+                    hospitalOrEmployeeId: "EMP-99",
+                    reason: "left_organization",
+                    confirmed: true,
+                },
+            });
+            assert.strictEqual(res.status, 201);
+            assert.strictEqual(res.data.success, true);
+            assert.ok(res.data.data.referenceId.startsWith("VDN-DEL-"));
+            assert.strictEqual(res.data.data.status, "PENDING");
+            assert.strictEqual(res.data.data.processingWindowDays, 30);
+
+            const stored = await AccountDeletionRequest.findOne({
+                referenceId: res.data.data.referenceId,
+            }).lean();
+            assert.ok(stored);
+            assert.strictEqual(stored.userId.toString(), hrUser._id.toString());
+
+            // Repeat request reuses pending reference idempotently
+            const repeat = await apiRequest("/api/v1/auth/delete-account-request", {
+                method: "POST",
+                body: {
+                    fullName: "Platform Employee",
+                    email: hrUser.email,
+                    confirmed: true,
+                },
+            });
+            assert.strictEqual(repeat.status, 201);
+            assert.strictEqual(repeat.data.data.referenceId, res.data.data.referenceId);
+        });
+
+        // 15. Account Deletion Request - Non-existent email returns generic success without enumeration leak
+        await test("TEST 15: POST /api/v1/auth/delete-account-request handles unknown email safely", async () => {
+            const unknownEmail = `external_user_${testTimestamp}@example.com`;
+            const res = await apiRequest("/api/v1/auth/delete-account-request", {
+                method: "POST",
+                body: {
+                    fullName: "External Requester",
+                    email: unknownEmail,
+                    confirmed: true,
+                },
+            });
+            assert.strictEqual(res.status, 201);
+            assert.strictEqual(res.data.success, true);
+            assert.ok(res.data.data.referenceId.startsWith("VDN-DEL-"));
         });
     } finally {
         await cleanupTestEnvironment();

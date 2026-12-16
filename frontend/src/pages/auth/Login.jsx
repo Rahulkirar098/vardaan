@@ -5,6 +5,7 @@ import {
   Box,
   Divider,
   Stack,
+  Typography,
 } from '@mui/material';
 import auth from '../../services/auth.service';
 import AuthLayout from '../../wrapper/AuthLayout';
@@ -130,6 +131,16 @@ const Login = () => {
         </Box>
 
         <Divider />
+
+        <Typography variant="body2" color="text.secondary" align="center">
+          Need to remove your account data?{' '}
+          <Link
+            to="/delete-account"
+            style={{ color: '#0F172B', fontWeight: 700 }}
+          >
+            Request Account Deletion
+          </Link>
+        </Typography>
 
         {/* <Typography variant="body2" color="text.secondary" align="center">
           Don&apos;t have an account?{' '}

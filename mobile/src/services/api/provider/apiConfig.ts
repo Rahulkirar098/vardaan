@@ -13,7 +13,7 @@ import { Platform } from 'react-native';
 const DEV_ANDROID_BASE_URL = 'http://10.0.2.2:3000/api/v1';
 const DEV_IOS_BASE_URL = 'http://localhost:3000/api/v1';
 const PRODUCTION_API_BASE_URL_PLACEHOLDER =
-  'https://api.vardaan.example.com/api/v1';
+  'https://vardhan-backend.vercel.app/api/v1';
 
 export const DEFAULT_API_TIMEOUT_MS = 15_000;
 

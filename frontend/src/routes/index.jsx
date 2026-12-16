@@ -9,18 +9,17 @@ import DeleteAccount from '../pages/auth/DeleteAccount';
 import PrivacyPolicy from '../pages/auth/PrivacyPolicy';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import SuperAdminDashboard from '../pages/super-admin/SuperAdminDashboard';
-import Hospital from '../pages/admin/Hospital';
+import Hospital from '../pages/admin/hospital';
 import Profile from '../pages/shared/profile';
-import StructurePage from '../pages/admin/StructurePage';
-import FloorDetails from '../pages/admin/FloorDetails';
-import EmployeesPage from '../pages/admin/EmployeesPage';
+import StructurePage from '../pages/admin/structure';
+import EmployeesPage from '../pages/admin/employees';
 import Hospitals from '../pages/super-admin/SuperAdminHospitals';
 import HospitalDetails from '../pages/super-admin/SuperAdminHospitalDetails';
-import PositionsPage from '../pages/admin/PositionsPage';
-import AccessManagementPage from '../pages/admin/AccessManagementPage';
+import PositionsPage from '../pages/admin/positions';
+import AccessManagementPage from '../pages/admin/accessManagement';
 import LeaveManagementPage from '../pages/admin/leave';
 import AttendancePage from '../pages/admin/attendance';
-import RosterManagementPage from '../pages/admin/RosterManagementPage';
+import RosterManagementPage from '../pages/admin/roster';
 import NotFoundPage from '../pages/shared/NotFoundPage';
 import { hasPermission, PERMISSIONS } from '../utils/permissions';
 
@@ -266,7 +265,7 @@ const AppRoutes = () => {
             allowedRoles={['admin', 'super_admin', 'employee']}
             requiredPermission={PERMISSIONS.STRUCTURE_VIEW}
           >
-            <FloorDetails />
+            <StructurePage />
           </ProtectedRoute>
         }
       />

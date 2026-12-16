@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const AccountDeletionRequest = require("../models/accountDeletionRequest.model");
 const User = require("../models/user.model");
 const { hashPassword, comparePassword } = require("../utils/password");
 const { generateToken, revokeToken } = require("../utils/jwt");
@@ -196,6 +197,93 @@ const updateProfile = async (userId, name, phone) => {
     return user;
 };
 
+const requestAccountDeletion = async ({
+    email,
+    fullName,
+    hospitalOrEmployeeId,
+    reason,
+    additionalDetails,
+}) => {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    const normalizedName = String(fullName || "").trim();
+
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        const err = new Error("A valid email address is required.");
+        err.code = "INVALID_INPUT";
+        throw err;
+    }
+
+    if (!normalizedName) {
+        const err = new Error("Full name is required.");
+        err.code = "INVALID_INPUT";
+        throw err;
+    }
+
+    const existingPending = await AccountDeletionRequest.findOne({
+        email: normalizedEmail,
+        status: "PENDING",
+    }).sort({ createdAt: -1 });
+
+    if (existingPending) {
+        return {
+            referenceId: existingPending.referenceId,
+            status: existingPending.status,
+            submittedAt: existingPending.createdAt,
+            estimatedCompletionAt: existingPending.estimatedCompletionAt,
+            processingWindowDays: 30,
+        };
+    }
+
+    const matchedUser = await User.findOne({ email: normalizedEmail })
+        .select("_id hospitalId name")
+        .lean();
+
+    const referenceId = `VDN-DEL-${Date.now().toString(36).toUpperCase()}-${crypto
+        .randomBytes(2)
+        .toString("hex")
+        .toUpperCase()}`;
+    const estimatedCompletionAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+    const created = await AccountDeletionRequest.create({
+        referenceId,
+        email: normalizedEmail,
+        fullName: normalizedName,
+        hospitalOrEmployeeId: hospitalOrEmployeeId ? String(hospitalOrEmployeeId).trim() : null,
+        reason: reason ? String(reason).trim() : null,
+        additionalDetails: additionalDetails ? String(additionalDetails).trim() : null,
+        userId: matchedUser?._id || null,
+        hospitalId: matchedUser?.hospitalId || null,
+        status: "PENDING",
+        estimatedCompletionAt,
+        source: "web",
+    });
+
+    try {
+        await sendEmail({
+            to: normalizedEmail,
+            subject: `Vardaan Account Deletion Request Received (${referenceId})`,
+            text:
+                `Hello ${normalizedName},\n\n` +
+                `We received your account deletion request for Vardaan.\n` +
+                `Reference ID: ${referenceId}\n` +
+                `Status: PENDING VERIFICATION\n\n` +
+                `Verification takes 3-5 business days, and personal account removal is completed within up to 30 days ` +
+                `(subject to hospital employer statutory workforce record retention where required by law).\n\n` +
+                `If you did not submit this request, please contact your Hospital Administrator immediately.`,
+        });
+    } catch {
+        // Best-effort confirmation email; persisted request remains authoritative.
+    }
+
+    return {
+        referenceId: created.referenceId,
+        status: created.status,
+        submittedAt: created.createdAt,
+        estimatedCompletionAt: created.estimatedCompletionAt,
+        processingWindowDays: 30,
+    };
+};
+
 module.exports = {
     getCurrentUser,
     registerUser,
@@ -205,4 +293,5 @@ module.exports = {
     resetPassword,
     changePassword,
     updateProfile,
+    requestAccountDeletion,
 };

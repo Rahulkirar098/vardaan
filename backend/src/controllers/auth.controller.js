@@ -341,6 +341,39 @@ const updateProfile = async (req, res) => {
     }
 };
 
+const requestAccountDeletion = async (req, res) => {
+    try {
+        const { email, fullName, hospitalOrEmployeeId, reason, additionalDetails, confirmed } = req.body;
+
+        if (!confirmed) {
+            return res.status(400).json({
+                success: false,
+                message: "Please confirm that you understand the account deletion terms.",
+            });
+        }
+
+        const result = await authService.requestAccountDeletion({
+            email,
+            fullName,
+            hospitalOrEmployeeId,
+            reason,
+            additionalDetails,
+        });
+
+        return res.status(201).json({
+            success: true,
+            message: `Your account deletion request has been submitted (Reference ID: ${result.referenceId}). Processing is completed within up to 30 days.`,
+            data: result,
+        });
+    } catch (error) {
+        if (error.code === "INVALID_INPUT") {
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        console.error("Account Deletion Request Error:", error);
+        return res.status(500).json({ success: false, message: "Internal Server Error" });
+    }
+};
+
 module.exports = {
     registerUser,
     loginUser,
@@ -350,4 +383,5 @@ module.exports = {
     resetPassword,
     changePassword,
     updateProfile,
+    requestAccountDeletion,
 };

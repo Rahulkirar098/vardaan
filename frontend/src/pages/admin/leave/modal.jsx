@@ -10,6 +10,7 @@ import {
 import {
   EventNoteRounded,
   HighlightOffRounded,
+  VisibilityRounded,
 } from '@mui/icons-material';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import Modal from '../../../components/Modal';
@@ -375,6 +376,7 @@ export function LeaveDetailsModal({ open, leave, onClose }) {
       onClose={onClose}
       title="Leave Details"
       description="Read-only summary of the employee leave request and review history."
+      startIcon={VisibilityRounded}
       maxWidth="sm"
       hideSubmit={true}
       closeLabel="Close"

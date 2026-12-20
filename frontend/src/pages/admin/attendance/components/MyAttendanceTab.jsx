@@ -129,7 +129,7 @@ export function MyAttendanceTab({
         />
       </Box>
 
-      <Box sx={{ mt: 4 }}>
+      <Box sx={{ mt: 3 }}>
         <Typography variant="h6" sx={{ ...sx.sectionHeading, mb: 2 }}>
           Attendance History
         </Typography>

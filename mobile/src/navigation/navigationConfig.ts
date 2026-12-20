@@ -2,11 +2,16 @@ import type { ComponentType } from 'react';
 import type { DrawerNavigationOptions } from '@react-navigation/drawer';
 import type { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import {
+  Briefcase,
   Building,
   CalendarDays,
+  CalendarRange,
   CircleUserRound,
   Clock,
+  KeyRound,
+  Layers,
   LayoutGrid,
+  Users,
   type LucideIcon,
 } from 'lucide-react-native';
 import {
@@ -15,11 +20,16 @@ import {
   SplashScreen,
 } from '../screen/auth';
 import {
+  AccessManagementScreen,
   AttendanceScreen,
+  EmployeesScreen,
   HospitalScreen,
   LeaveScreen,
   OverviewScreen,
+  PositionsScreen,
   ProfileScreen,
+  RosterScreen,
+  StructureScreen,
 } from '../screen/main';
 import {
   routes,
@@ -78,6 +88,24 @@ export const drawerNavigation: readonly DrawerRouteConfig[] = [
     component: HospitalScreen,
   },
   {
+    name: routes.main.structure,
+    title: 'Hospital Structure',
+    icon: Layers,
+    component: StructureScreen,
+  },
+  {
+    name: routes.main.positions,
+    title: 'Positions',
+    icon: Briefcase,
+    component: PositionsScreen,
+  },
+  {
+    name: routes.main.employees,
+    title: 'Employees',
+    icon: Users,
+    component: EmployeesScreen,
+  },
+  {
     name: routes.main.attendance,
     title: 'Attendance',
     icon: Clock,
@@ -88,6 +116,18 @@ export const drawerNavigation: readonly DrawerRouteConfig[] = [
     title: 'Leave Management',
     icon: CalendarDays,
     component: LeaveScreen,
+  },
+  {
+    name: routes.main.roster,
+    title: 'Roster',
+    icon: CalendarRange,
+    component: RosterScreen,
+  },
+  {
+    name: routes.main.accessManagement,
+    title: 'Access Management',
+    icon: KeyRound,
+    component: AccessManagementScreen,
   },
   {
     name: routes.main.profile,

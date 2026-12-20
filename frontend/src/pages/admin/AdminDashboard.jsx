@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
-  Button,
   Chip,
   Grid,
   IconButton,
@@ -28,9 +27,11 @@ import employeeService from '../../services/employee.service';
 import auth from '../../services/auth.service';
 import AppLayout from '../../wrapper/AppLayout';
 import ErrorState from '../../components/ErrorState';
+import GlassCard from '../../components/GlassCard';
 import KPIGrid from '../../wrapper/KPIGrid';
-import { MainContentLoader, PageHeader, KPICard, KPICardWithAction, TodayAttendanceCard } from '../../components/common';
+import { AppButton, MainContentLoader, PageHeader, KPICard, KPICardWithAction, TodayAttendanceCard } from '../../components/common';
 import { useSnackbar } from '../../theme/SnackbarProvider';
+import { colors, uiStyles } from '../../theme/tokens';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import { formatTime12h as format12h, getTodayDateStr } from '../../utils/dateUtils';
 
@@ -732,36 +733,36 @@ const AdminDashboard = () => {
 
                 {/* TODAY'S ROSTER DUTY CARD */}
                 <Grid xs={12} md={6}>
-                  <Box sx={{ p: 3, height: '100%', backgroundColor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
+                  <GlassCard sx={{ ...uiStyles.cardPadding, height: '100%' }}>
                     <Stack spacing={2} sx={{ height: '100%', justifyContent: 'space-between' }}>
                       <Box>
                         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                          <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                            Today's Roster Duty
+                          <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: colors.secondaryText, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                            Today&apos;s Roster Duty
                           </Typography>
-                          <ScheduleRounded sx={{ color: '#64748B', fontSize: 20 }} />
+                          <ScheduleRounded sx={{ color: colors.secondaryText, fontSize: 20 }} />
                         </Stack>
 
                         {todayRosterDuty ? (
                           <>
-                            <Typography sx={{ fontSize: '1.5rem', fontWeight: 800, color: '#0F172A', mt: 1 }}>
+                            <Typography sx={{ fontSize: '1.5rem', fontWeight: 800, color: colors.foreground, mt: 1 }}>
                               {todayRosterDuty.dutyArea}
                             </Typography>
-                            <Typography sx={{ fontSize: '0.85rem', color: '#64748B', mt: 0.5 }}>
+                            <Typography sx={{ fontSize: '0.85rem', color: colors.secondaryText, mt: 0.5 }}>
                               Shift: <strong>{todayRosterDuty.shiftTitle}</strong> ({format12h(todayRosterDuty.startTime)} – {format12h(todayRosterDuty.endTime)})
                             </Typography>
                             {todayRosterDuty.notes && (
-                              <Typography sx={{ fontSize: '0.75rem', color: '#64748B', display: 'block', mt: 1 }}>
+                              <Typography sx={{ fontSize: '0.75rem', color: colors.secondaryText, display: 'block', mt: 1 }}>
                                 Notes: {todayRosterDuty.notes}
                               </Typography>
                             )}
                           </>
                         ) : (
                           <>
-                            <Typography sx={{ fontSize: '1.25rem', fontWeight: 700, color: '#64748B', mt: 1 }}>
+                            <Typography sx={{ fontSize: '1.25rem', fontWeight: 700, color: colors.secondaryText, mt: 1 }}>
                               No Roster Assigned
                             </Typography>
-                            <Typography sx={{ fontSize: '0.85rem', color: '#94A3B8', mt: 0.5 }}>
+                            <Typography sx={{ fontSize: '0.85rem', color: colors.mutedForeground, mt: 0.5 }}>
                               No roster assigned for today.
                             </Typography>
                           </>
@@ -769,18 +770,17 @@ const AdminDashboard = () => {
                       </Box>
 
                       <Box pt={1}>
-                        <Button
-                          variant="outlined"
+                        <AppButton
+                          variant="secondary"
                           size="small"
                           endIcon={<ArrowForwardRounded fontSize="small" />}
                           onClick={() => navigate('/roster')}
-                          sx={{ borderColor: '#E5E7EB', color: '#0F172A', borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
                         >
                           View My Roster
-                        </Button>
+                        </AppButton>
                       </Box>
                     </Stack>
-                  </Box>
+                  </GlassCard>
                 </Grid>
               </Grid>
 
@@ -860,67 +860,32 @@ const AdminDashboard = () => {
           description={`${hospitalDisplayName} · Overview of hospital operations and team.`}
           actions={
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-              <Button
-                variant="outlined"
+              <AppButton
+                variant="secondary"
+                size="small"
                 startIcon={<AddRounded sx={{ fontSize: 18 }} />}
                 onClick={() => navigate('/employees')}
-                sx={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: '#E5E7EB',
-                  color: '#0F172A',
-                  fontWeight: 600,
-                  fontSize: '0.8125rem',
-                  borderRadius: '8px',
-                  textTransform: 'none',
-                  px: 2,
-                  py: 0.85,
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
-                  '&:hover': { backgroundColor: '#F8FAFC', borderColor: '#CBD5E1' },
-                }}
               >
                 Add Employee
-              </Button>
+              </AppButton>
 
-              <Button
-                variant="outlined"
+              <AppButton
+                variant="secondary"
+                size="small"
                 startIcon={<AddRounded sx={{ fontSize: 18 }} />}
                 onClick={() => navigate('/positions')}
-                sx={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: '#E5E7EB',
-                  color: '#0F172A',
-                  fontWeight: 600,
-                  fontSize: '0.8125rem',
-                  borderRadius: '8px',
-                  textTransform: 'none',
-                  px: 2,
-                  py: 0.85,
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
-                  '&:hover': { backgroundColor: '#F8FAFC', borderColor: '#CBD5E1' },
-                }}
               >
                 Create Position
-              </Button>
+              </AppButton>
 
-              <Button
-                variant="contained"
+              <AppButton
+                variant="primary"
+                size="small"
                 startIcon={<AddRounded sx={{ fontSize: 18 }} />}
                 onClick={() => navigate('/roster')}
-                sx={{
-                  backgroundColor: '#0F172A',
-                  color: '#FFFFFF',
-                  fontWeight: 700,
-                  fontSize: '0.8125rem',
-                  borderRadius: '8px',
-                  textTransform: 'none',
-                  px: 2.25,
-                  py: 0.85,
-                  boxShadow: '0 2px 4px rgba(15,23,42,0.15)',
-                  '&:hover': { backgroundColor: '#1E293B' },
-                }}
               >
                 Create Roster
-              </Button>
+              </AppButton>
             </Stack>
           }
         />
@@ -1015,15 +980,14 @@ const AdminDashboard = () => {
                   valueLabel="Staff with attendance recorded today"
                   icon={AccessTimeRounded}
                   action={
-                    <Button
-                      variant="outlined"
+                    <AppButton
+                      variant="secondary"
                       size="small"
                       endIcon={<ArrowForwardRounded fontSize="small" />}
                       onClick={() => navigate('/attendance')}
-                      sx={{ borderColor: '#E5E7EB', color: '#0F172A', borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
                     >
                       Open Attendance Log
-                    </Button>
+                    </AppButton>
                   }
                 />
               )}
@@ -1037,15 +1001,14 @@ const AdminDashboard = () => {
                   valueLabel={stats.pendingLeaves === 1 ? '1 request needs review' : `${stats.pendingLeaves} requests need review`}
                   icon={EventNoteRounded}
                   action={
-                    <Button
-                      variant="outlined"
+                    <AppButton
+                      variant="secondary"
                       size="small"
                       endIcon={<ArrowForwardRounded fontSize="small" />}
                       onClick={() => navigate('/leaves')}
-                      sx={{ borderColor: '#E5E7EB', color: '#0F172A', borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
                     >
                       Review Leave Requests
-                    </Button>
+                    </AppButton>
                   }
                 />
               )}
@@ -1059,15 +1022,14 @@ const AdminDashboard = () => {
                   valueLabel="Staff assigned on published roster today"
                   icon={ScheduleRounded}
                   action={
-                    <Button
-                      variant="outlined"
+                    <AppButton
+                      variant="secondary"
                       size="small"
                       endIcon={<ArrowForwardRounded fontSize="small" />}
                       onClick={() => navigate('/roster')}
-                      sx={{ borderColor: '#E5E7EB', color: '#0F172A', borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
                     >
                       Manage Work Roster
-                    </Button>
+                    </AppButton>
                   }
                 />
               )}
@@ -1081,15 +1043,14 @@ const AdminDashboard = () => {
                   valueLabel="Pending regularization requests"
                   icon={AccessTimeRounded}
                   action={
-                    <Button
-                      variant="outlined"
+                    <AppButton
+                      variant="secondary"
                       size="small"
                       endIcon={<ArrowForwardRounded fontSize="small" />}
                       onClick={() => navigate('/attendance')}
-                      sx={{ borderColor: '#E5E7EB', color: '#0F172A', borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
                     >
                       Review Regularizations
-                    </Button>
+                    </AppButton>
                   }
                 />
               )}

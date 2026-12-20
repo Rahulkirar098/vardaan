@@ -141,45 +141,42 @@ export function RegularizationRequestsTab({
           </Typography>
         ),
       },
-      {
-        key: 'actions',
-        label: 'Actions',
-        render: (row) => (
-          <Stack direction="row" spacing={0.5} justifyContent="flex-end">
-            <Tooltip title="View Request Details">
-              <IconButton size="small" onClick={() => onInspectRequest(row)}>
-                <VisibilityRounded fontSize="small" />
-              </IconButton>
-            </Tooltip>
-            {row.status === 'PENDING' && canApprove && (
-              <Tooltip title="Approve Request">
-                <IconButton
-                  size="small"
-                  color="success"
-                  onClick={() => onApproveRequest(row._id)}
-                  disabled={actionLoading}
-                >
-                  <CheckRounded fontSize="small" />
-                </IconButton>
-              </Tooltip>
-            )}
-            {row.status === 'PENDING' && canReject && (
-              <Tooltip title="Reject Request">
-                <IconButton
-                  size="small"
-                  color="error"
-                  onClick={() => onRejectRequest(row)}
-                  disabled={actionLoading}
-                >
-                  <CloseRounded fontSize="small" />
-                </IconButton>
-              </Tooltip>
-            )}
-          </Stack>
-        ),
-      },
     ],
-    [actionLoading, canApprove, canReject, onApproveRequest, onInspectRequest, onRejectRequest],
+    [],
+  );
+
+  const renderActions = (row) => (
+    <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+      <Tooltip title="View Request Details">
+        <IconButton size="small" onClick={() => onInspectRequest(row)}>
+          <VisibilityRounded fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      {row.status === 'PENDING' && canApprove && (
+        <Tooltip title="Approve Request">
+          <IconButton
+            size="small"
+            color="success"
+            onClick={() => onApproveRequest(row._id)}
+            disabled={actionLoading}
+          >
+            <CheckRounded fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      )}
+      {row.status === 'PENDING' && canReject && (
+        <Tooltip title="Reject Request">
+          <IconButton
+            size="small"
+            color="error"
+            onClick={() => onRejectRequest(row)}
+            disabled={actionLoading}
+          >
+            <CloseRounded fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      )}
+    </Stack>
   );
 
   return (
@@ -194,7 +191,7 @@ export function RegularizationRequestsTab({
         </Typography>
       </Box>
 
-      <Box sx={sx.subTabsWrap}>
+      <Box sx={{ ...sx.subTabsWrap, mb: 2.5 }}>
         {[
           { value: 'ALL', label: 'All' },
           { value: 'PENDING', label: `Pending (${pendingCount})` },
@@ -222,6 +219,7 @@ export function RegularizationRequestsTab({
             ? column.render(row)
             : row?.[column.key]
         }
+        renderActions={renderActions}
         loading={loading}
         emptyTitle="No regularization requests found"
         emptyDescription="Attendance regularization requests submitted by hospital employees will appear here."

@@ -94,16 +94,15 @@ frontend/src/
 │   └── sidebar.config.js      # Navigation menu definition by role & module
 ├── pages/
 │   ├── admin/                 # Hospital admin & HR manager views:
-│   │   ├── AccessManagementPage.jsx # Granular workforce permission matrix
 │   │   ├── AdminDashboard.jsx       # Admin analytics & metric overview
-│   │   ├── EmployeesPage.jsx        # Workforce staff list, invitations, resend/cancel, status toggle
-│   │   ├── FloorDetails.jsx         # Hospital floor room structure & management
-│   │   ├── Hospital.jsx             # Hospital configuration, IANA timezone selector
-│   │   ├── PositionsPage.jsx        # Positions master, rosterEligible toggle, work schedule timings
-│   │   ├── RosterManagementPage.jsx # Multi-shift roster builder (single-date & bulk range), templates, PDF export, staff phone display
-│   │   ├── StructurePage.jsx        # Hospital floor & room hierarchy overview
+│   │   ├── accessManagement/        # Access Management feature folder (index.jsx, style.js, modal.jsx, components/)
 │   │   ├── attendance/              # Attendance feature folder (index.jsx, style.js, modal.jsx, components/)
-│   │   └── leave/                   # Leave feature folder (index.jsx, style.js, modal.jsx, components/)
+│   │   ├── employees/               # Employees feature folder (index.jsx, style.js, modal.jsx, components/)
+│   │   ├── hospital/                # Hospital feature folder (index.jsx, style.js, modal.jsx)
+│   │   ├── leave/                   # Leave feature folder (index.jsx, style.js, modal.jsx, components/)
+│   │   ├── positions/               # Positions feature folder (index.jsx, style.js, modal.jsx, components/)
+│   │   ├── roster/                  # Multi-shift roster feature folder (index.jsx, style.js, modal.jsx, components/)
+│   │   └── structure/               # Hospital structure & floor/room hierarchy folder (index.jsx, style.js, modal.jsx, components/)
 │   ├── auth/                  # Authentication flows:
 │   │   ├── AcceptInvitation.jsx     # Staff onboarding & invitation acceptance
 │   │   ├── ForgotPassword.jsx       # Password recovery request
@@ -127,10 +126,11 @@ frontend/src/
 │   ├── employee.service.js
 │   ├── hospital.service.js
 │   ├── leave.service.js
+│   ├── module.service.js
 │   ├── position.service.js
 │   ├── roster.service.js
-│   ├── rosterTemplate.service.js
-│   └── structure.service.js
+│   ├── structure.service.js
+│   └── superAdmin.service.js
 ├── theme/
 │   ├── SnackbarProvider.jsx   # Global toast notifications context
 │   ├── themeProvider.js       # MUI theme configured with custom tokens

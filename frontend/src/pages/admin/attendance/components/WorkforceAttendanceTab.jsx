@@ -148,13 +148,13 @@ export function WorkforceAttendanceTab({
   }, [workforceHistory, workforceSearch, workforceDateFilter]);
 
   return (
-    <Box sx={{ mt: 2 }}>
+    <Box>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"
         alignItems={{ xs: 'stretch', sm: 'center' }}
         spacing={2}
-        sx={{ mb: 3 }}
+        sx={{ mb: 2.5 }}
       >
         <Box>
           <Typography variant="h6" sx={sx.sectionHeading}>

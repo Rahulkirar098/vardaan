@@ -2,7 +2,11 @@ const mongoose = require("mongoose");
 const Roster = require("../models/roster.model");
 const RosterAssignment = require("../models/rosterAssignment.model");
 const RosterTemplate = require("../models/rosterTemplate.model");
+const RosterMatrixTemplate = require("../models/rosterMatrixTemplate.model");
 const Employee = require("../models/employee.model");
+const Hospital = require("../models/hospital.model");
+const { hasPermission } = require("../config/rolePermissions");
+const { PERMISSIONS } = require("../config/permissions");
 
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 const { parseHospitalTimeToDate, getHospitalTodayDateStr } = require("../utils/timezone.utils");
@@ -74,47 +78,87 @@ const listRosters = async ({ hospitalId, status, userId, isManager }) => {
         .lean();
 };
 
-const isHistoricalRoster = async (rosterId, hospitalId) => {
-    if (!isValidObjectId(rosterId)) return false;
-    const roster = await Roster.findOne({ _id: rosterId, hospitalId }).lean();
-    if (!roster || roster.status !== "PUBLISHED") return false;
-
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const end = new Date(roster.endDate);
-
-    return end < todayStart;
+const getHospitalTimezone = async (hospitalId) => {
+    if (!hospitalId) return "Asia/Kolkata";
+    const hospital = await Hospital.findById(hospitalId).select("timezone").lean();
+    return hospital?.timezone || "Asia/Kolkata";
 };
 
-const getRosterHistory = async ({ hospitalId, userId, isManager }) => {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+const resolveDateInHospitalCalendar = (dateInput, timezone = "Asia/Kolkata") => {
+    if (!dateInput) return "";
+    if (typeof dateInput === "string") {
+        const trimmed = dateInput.trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    }
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (isNaN(d.getTime())) return "";
 
-    const publishedRosters = await Roster.find({
-        hospitalId,
-        status: "PUBLISHED",
-        endDate: { $lt: todayStart },
-    })
-        .populate("createdBy", "name email")
-        .populate("publishedBy", "name email")
-        .sort({ endDate: -1, publishedAt: -1, createdAt: -1 })
-        .lean();
+    const utcH = d.getUTCHours();
+    const utcM = d.getUTCMinutes();
+    const utcS = d.getUTCSeconds();
+    if (
+        (utcH === 0 && utcM === 0 && utcS === 0 && d.getUTCMilliseconds() === 0) ||
+        (utcH === 23 && utcM === 59 && utcS === 59)
+    ) {
+        return d.toISOString().split("T")[0];
+    }
 
-    return publishedRosters.map((r) => ({
-        ...r,
-        isHistorical: true,
-    }));
+    return getHospitalTodayDateStr(d, timezone);
+};
+
+const isRosterEndDateHistorical = (endDate, todayDateStr, timezone = "Asia/Kolkata") => {
+    const endDateStr = resolveDateInHospitalCalendar(endDate, timezone);
+    if (!endDateStr || !todayDateStr) return false;
+    return endDateStr < todayDateStr;
+};
+
+const isHistoricalRoster = async (rosterId, hospitalId) => {
+    if (!isValidObjectId(rosterId)) return false;
+    const [roster, timezone] = await Promise.all([
+        Roster.findOne({ _id: rosterId, hospitalId }).lean(),
+        getHospitalTimezone(hospitalId),
+    ]);
+    if (!roster || roster.status !== "PUBLISHED") return false;
+
+    const todayStr = getHospitalTodayDateStr(new Date(), timezone);
+    return isRosterEndDateHistorical(roster.endDate, todayStr, timezone);
+};
+
+const getRosterHistory = async ({ hospitalId }) => {
+    const [timezone, publishedRosters] = await Promise.all([
+        getHospitalTimezone(hospitalId),
+        Roster.find({
+            hospitalId,
+            status: "PUBLISHED",
+        })
+            .populate("createdBy", "name email")
+            .populate("publishedBy", "name email")
+            .sort({ endDate: -1, publishedAt: -1, createdAt: -1 })
+            .lean(),
+    ]);
+
+    const todayStr = getHospitalTodayDateStr(new Date(), timezone);
+
+    return publishedRosters
+        .filter((r) => isRosterEndDateHistorical(r.endDate, todayStr, timezone))
+        .map((r) => ({
+            ...r,
+            isHistorical: true,
+        }));
 };
 
 const getRosterById = async ({ rosterId, hospitalId, userId, isManager }) => {
     if (!isValidObjectId(rosterId)) return null;
 
-    const roster = await Roster.findOne({ _id: rosterId, hospitalId })
-        .populate("createdBy", "name email")
-        .populate("publishedBy", "name email")
-        .populate("sharedWith", "name email employeeId")
-        .populate("comments.userId", "name email")
-        .lean();
+    const [roster, timezone] = await Promise.all([
+        Roster.findOne({ _id: rosterId, hospitalId })
+            .populate("createdBy", "name email")
+            .populate("publishedBy", "name email")
+            .populate("sharedWith", "name email employeeId")
+            .populate("comments.userId", "name email")
+            .lean(),
+        getHospitalTimezone(hospitalId),
+    ]);
 
     if (!roster) return null;
 
@@ -130,10 +174,10 @@ const getRosterById = async ({ rosterId, hospitalId, userId, isManager }) => {
         }
     }
 
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const end = new Date(roster.endDate);
-    const isHistorical = roster.status === "PUBLISHED" && end < todayStart;
+    const todayStr = getHospitalTodayDateStr(new Date(), timezone);
+    const isHistorical =
+        roster.status === "PUBLISHED" &&
+        isRosterEndDateHistorical(roster.endDate, todayStr, timezone);
 
     const assignments = await RosterAssignment.find({ rosterId: roster._id, hospitalId })
         .populate({
@@ -151,7 +195,7 @@ const getRosterById = async ({ rosterId, hospitalId, userId, isManager }) => {
     };
 };
 
-const createRoster = async ({ hospitalId, userId, title, startDate, endDate, columns = [], dutyAreas = [], templateId = null }) => {
+const createRoster = async ({ hospitalId, userId, title, startDate, endDate, columns = [], dutyAreas = [], templateId = null, matrixTemplateId = null }) => {
     if (!title || !String(title).trim()) {
         const err = new Error("Roster title is required.");
         err.code = "VALIDATION_ERROR";
@@ -174,8 +218,25 @@ const createRoster = async ({ hospitalId, userId, title, startDate, endDate, col
 
     let finalColumns = Array.isArray(columns) ? columns : [];
     let finalDutyAreas = Array.isArray(dutyAreas) ? dutyAreas : [];
+    let matrixTemplate = null;
 
-    if (templateId && isValidObjectId(templateId)) {
+    if (matrixTemplateId) {
+        if (!isValidObjectId(matrixTemplateId)) {
+            const err = new Error("Invalid matrix template ID.");
+            err.code = "VALIDATION_ERROR";
+            throw err;
+        }
+        matrixTemplate = await RosterMatrixTemplate.findOne({ _id: matrixTemplateId, hospitalId, isActive: true }).lean();
+        if (!matrixTemplate) {
+            const err = new Error("Matrix template not found or inactive.");
+            err.code = "NOT_FOUND";
+            throw err;
+        }
+        finalColumns = matrixTemplate.columns || [];
+        finalDutyAreas = matrixTemplate.dutyAreas || [];
+    }
+
+    if (!matrixTemplate && templateId && isValidObjectId(templateId)) {
         const template = await RosterTemplate.findOne({ _id: templateId, hospitalId, isActive: true }).lean();
         if (template) {
             if (finalColumns.length === 0 && Array.isArray(template.columns)) {
@@ -207,6 +268,59 @@ const createRoster = async ({ hospitalId, userId, title, startDate, endDate, col
         dutyAreas: finalDutyAreas,
         createdBy: userId,
     });
+
+    if (matrixTemplate?.assignments?.length) {
+        const base = new Date(`${startDate}T00:00:00.000Z`);
+        const endLimit = new Date(`${endDate}T23:59:59.999Z`);
+        const matrixCells = new Map();
+        matrixTemplate.assignments.forEach((item) => {
+            const key = `${item.employeeId}:${item.columnId}:${item.dutyAreaId}`;
+            if (!matrixCells.has(key)) matrixCells.set(key, item);
+        });
+        const assignmentsToCreate = [];
+        for (const date = new Date(base); date <= endLimit; date.setUTCDate(date.getUTCDate() + 1)) {
+            for (const item of matrixCells.values()) {
+                const column = finalColumns.find((entry) => entry.id === item.columnId);
+                const area = finalDutyAreas.find((entry) => entry.id === item.dutyAreaId);
+                if (!column || !area) continue;
+                assignmentsToCreate.push({
+                    rosterId: roster._id,
+                    hospitalId,
+                    employeeId: item.employeeId,
+                    date: new Date(date),
+                    columnId: column.id,
+                    shiftTitle: column.title,
+                    startTime: column.startTime,
+                    endTime: column.endTime,
+                    dutyArea: area.name,
+                    notes: item.notes || null,
+                    userId,
+                });
+            }
+        }
+        try {
+            for (const assignment of assignmentsToCreate) {
+                // The roster is brand new. Avoid saving its Mongoose document for
+                // every copied cell; the repeated writes are unnecessary and can
+                // fail if the parent is removed while the matrix is being copied.
+                await addAssignment({ ...assignment, touchRoster: false });
+            }
+
+            // Ensure the parent still exists before returning a successful create.
+            const rosterStillExists = await Roster.exists({ _id: roster._id, hospitalId });
+            if (!rosterStillExists) {
+                const err = new Error("Roster was removed while its matrix assignments were being created.");
+                err.code = "NOT_FOUND";
+                throw err;
+            }
+        } catch (error) {
+            await Promise.all([
+                RosterAssignment.deleteMany({ rosterId: roster._id, hospitalId }),
+                Roster.deleteOne({ _id: roster._id, hospitalId }),
+            ]);
+            throw error;
+        }
+    }
 
     return roster;
 };
@@ -496,8 +610,22 @@ const shareRosterForReview = async ({ rosterId, hospitalId, userIds, userId }) =
         throw err;
     }
 
-    const validUserIds = (userIds || []).filter((id) => isValidObjectId(id));
-    roster.sharedWith = validUserIds;
+    const requestedUserIds = (userIds || []).filter((id) => isValidObjectId(id));
+    const eligibleEmployees = requestedUserIds.length
+        ? await Employee.find({
+            hospitalId,
+            employmentStatus: "ACTIVE",
+            userId: { $in: requestedUserIds },
+        })
+            .populate("userId", "role status permissions")
+            .lean()
+        : [];
+    roster.sharedWith = eligibleEmployees
+        .filter((employee) =>
+            employee.userId?.status === "active" &&
+            hasPermission(employee.userId, PERMISSIONS.ROSTER_MANAGE)
+        )
+        .map((employee) => employee.userId._id);
     roster.updatedBy = userId;
     await roster.save();
 
@@ -506,7 +634,7 @@ const shareRosterForReview = async ({ rosterId, hospitalId, userIds, userId }) =
         .lean();
 };
 
-const addReviewComment = async ({ rosterId, hospitalId, userId, comment }) => {
+const addReviewComment = async ({ rosterId, hospitalId, userId, comment, isManager = false }) => {
     if (!isValidObjectId(rosterId)) {
         const err = new Error("Invalid roster ID.");
         err.code = "VALIDATION_ERROR";
@@ -524,6 +652,16 @@ const addReviewComment = async ({ rosterId, hospitalId, userId, comment }) => {
         const err = new Error("Roster not found.");
         err.code = "NOT_FOUND";
         throw err;
+    }
+
+    if (roster.status === "DRAFT" && !isManager) {
+        const isSharedReviewer = Array.isArray(roster.sharedWith) &&
+            roster.sharedWith.some((reviewerId) => reviewerId.toString() === userId.toString());
+        if (!isSharedReviewer) {
+            const err = new Error("This draft roster has not been shared with you for review.");
+            err.code = "FORBIDDEN";
+            throw err;
+        }
     }
 
     roster.comments.push({
@@ -584,6 +722,7 @@ const addAssignment = async ({
     endTime,
     dutyArea,
     notes,
+    touchRoster = true,
 }) => {
     if (!isValidObjectId(rosterId)) {
         const err = new Error("Invalid roster ID.");
@@ -760,9 +899,12 @@ const addAssignment = async ({
         createdBy: userId,
     });
 
-    // Mark roster as updated
-    roster.updatedBy = userId;
-    await roster.save();
+    // Mark roster as updated for normal edits. Initial matrix assignment copies
+    // skip this write because the parent roster was just created.
+    if (touchRoster) {
+        roster.updatedBy = userId;
+        await roster.save();
+    }
 
     const populatedAssignment = await RosterAssignment.findById(assignment._id)
         .populate({
@@ -1589,39 +1731,38 @@ const getMyRoster = async ({ userId, hospitalId, employeeId: paramEmployeeId, ta
         return [];
     }
 
-    const publishedRosters = await Roster.find({ hospitalId, status: "PUBLISHED" })
-        .select("_id title startDate endDate")
-        .lean();
+    const [timezone, publishedRosters] = await Promise.all([
+        getHospitalTimezone(hospitalId),
+        Roster.find({ hospitalId, status: "PUBLISHED" })
+            .select("_id title startDate endDate")
+            .lean(),
+    ]);
 
     const publishedRosterIds = publishedRosters.map((r) => r._id);
     if (publishedRosterIds.length === 0) {
         return [];
     }
 
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+    const normalizedTab = String(tab).toLowerCase();
+    const sortOrder = normalizedTab === "history" ? { date: -1, startTime: 1 } : { date: 1, startTime: 1 };
 
-    const query = {
+    const allAssignments = await RosterAssignment.find({
         hospitalId,
         employeeId: employee._id,
         rosterId: { $in: publishedRosterIds },
-    };
-
-    if (String(tab).toLowerCase() === "history") {
-        query.date = { $lt: todayStart };
-    } else if (String(tab).toLowerCase() === "all") {
-        // No date filter
-    } else {
-        // Default "current" / upcoming
-        query.date = { $gte: todayStart };
-    }
-
-    const sortOrder = String(tab).toLowerCase() === "history" ? { date: -1, startTime: 1 } : { date: 1, startTime: 1 };
-
-    const assignments = await RosterAssignment.find(query)
+    })
         .populate("rosterId", "title startDate endDate status")
         .sort(sortOrder)
         .lean();
+
+    const todayStr = getHospitalTodayDateStr(new Date(), timezone);
+    const assignments = allAssignments.filter((a) => {
+        const assDateStr = resolveDateInHospitalCalendar(a.date, timezone);
+        if (!assDateStr) return false;
+        if (normalizedTab === "history") return assDateStr < todayStr;
+        if (normalizedTab === "all") return true;
+        return assDateStr >= todayStr;
+    });
 
     return assignments.map((a) => ({
         id: a._id,

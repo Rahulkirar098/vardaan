@@ -1,25 +1,19 @@
 import { useState } from 'react';
 import {
-  Alert,
   Box,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  IconButton,
   Stack,
   Tab,
   Tabs,
   Typography,
 } from '@mui/material';
 import {
-  CloseRounded,
   KeyRounded,
   LockResetRounded,
   PersonRounded,
   SaveRounded,
 } from '@mui/icons-material';
 import auth from '../../../services/auth.service';
+import Modal from '../../../components/Modal';
 import { AppInput } from '../../../components/common';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { profileStyles as sx } from './style';
@@ -56,7 +50,7 @@ export function EditProfileModal({
   };
 
   const handleUpdateProfile = async (e) => {
-    e.preventDefault();
+    if (e?.preventDefault) e.preventDefault();
     if (!editName.trim()) {
       setProfileErrorMsg('Full name cannot be empty.');
       return;
@@ -101,7 +95,7 @@ export function EditProfileModal({
   };
 
   const handleChangePassword = async (e) => {
-    e.preventDefault();
+    if (e?.preventDefault) e.preventDefault();
     setPasswordErrorMsg('');
 
     if (newPassword.length < 6) {
@@ -139,43 +133,27 @@ export function EditProfileModal({
     }
   };
 
+  const activeError = modalTab === 0 ? profileErrorMsg : passwordErrorMsg;
+
   return (
-    <Dialog
+    <Modal
       open={open}
       onClose={handleClose}
+      title="Edit Profile"
+      description="Update your account details or change your password."
+      startIcon={modalTab === 0 ? SaveRounded : LockResetRounded}
+      submitLabel={modalTab === 0 ? 'Save Details' : 'Update Password'}
+      submittingLabel={modalTab === 0 ? 'Saving…' : 'Updating…'}
+      cancelLabel="Close"
+      submitting={isSubmitting}
+      disableSubmit={
+        modalTab === 1 && (!currentPassword || !newPassword)
+      }
+      error={activeError}
+      onSubmit={modalTab === 0 ? handleUpdateProfile : handleChangePassword}
       maxWidth="sm"
-      fullWidth
-      slotProps={{
-        backdrop: {
-          onClick: handleClose,
-        },
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          handleClose();
-        }
-      }}
-      PaperProps={{ sx: sx.dialogPaper }}
     >
-      <DialogTitle sx={sx.dialogTitle}>
-        <Box>
-          <Typography variant="h6" sx={sx.dialogTitleText}>
-            Edit Profile
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            Update your account details or change your password.
-          </Typography>
-        </Box>
-        <IconButton
-          onClick={handleClose}
-          size="small"
-          disabled={isSubmitting}
-        >
-          <CloseRounded fontSize="small" />
-        </IconButton>
-      </DialogTitle>
-
-      <Box sx={sx.dialogTabsBar}>
+      <Box sx={sx.modalTabsWrap}>
         <Tabs
           value={modalTab}
           onChange={(_, v) => {
@@ -183,7 +161,7 @@ export function EditProfileModal({
               setModalTab(v);
             }
           }}
-          sx={sx.dialogTabs}
+          sx={sx.modalTabs}
         >
           <Tab
             icon={<PersonRounded sx={{ fontSize: 18 }} />}
@@ -198,158 +176,96 @@ export function EditProfileModal({
         </Tabs>
       </Box>
 
-      <DialogContent sx={sx.dialogContent}>
-        {modalTab === 0 && (
-          <Box component="form" onSubmit={handleUpdateProfile}>
-            {profileErrorMsg && (
-              <Alert severity="error" sx={sx.modalAlert}>
-                {profileErrorMsg}
-              </Alert>
-            )}
-
-            <Stack spacing={2.5}>
-              <Box>
-                <Typography variant="caption" sx={sx.modalLabel}>
-                  Full Name
-                </Typography>
-                <AppInput
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  fullWidth
-                  size="small"
-                  required
-                  disabled={updatingProfile}
-                  placeholder="e.g. Rahul Kirar"
-                  autoFocus
-                />
-              </Box>
-
-              <Box>
-                <Typography variant="caption" sx={sx.modalLabel}>
-                  Phone Number
-                </Typography>
-                <AppInput
-                  value={editPhone}
-                  onChange={(e) => setEditPhone(e.target.value)}
-                  fullWidth
-                  size="small"
-                  disabled={updatingProfile}
-                  placeholder="e.g. +91 98260 11223"
-                />
-              </Box>
-
-              <Box sx={sx.modalActions}>
-                <Button
-                  variant="outlined"
-                  onClick={handleClose}
-                  disabled={updatingProfile}
-                  sx={sx.modalCancelButton}
-                >
-                  Close
-                </Button>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  startIcon={<SaveRounded />}
-                  disabled={updatingProfile}
-                  sx={sx.modalPrimaryButton}
-                >
-                  {updatingProfile ? 'Saving…' : 'Save Details'}
-                </Button>
-              </Box>
-            </Stack>
+      {modalTab === 0 ? (
+        <Stack spacing={2.5} sx={{ mt: 2 }}>
+          <Box>
+            <Typography variant="caption" sx={sx.modalLabel}>
+              Full Name
+            </Typography>
+            <AppInput
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              fullWidth
+              size="small"
+              required
+              disabled={updatingProfile}
+              placeholder="e.g. Rahul Kirar"
+              autoFocus
+            />
           </Box>
-        )}
 
-        {modalTab === 1 && (
-          <Box component="form" onSubmit={handleChangePassword}>
-            {passwordErrorMsg && (
-              <Alert severity="error" sx={sx.modalAlert}>
-                {passwordErrorMsg}
-              </Alert>
-            )}
-
-            <Stack spacing={2.5}>
-              <Box>
-                <Typography variant="caption" sx={sx.modalLabel}>
-                  Current Password
-                </Typography>
-                <AppInput
-                  type="password"
-                  name="currentPassword"
-                  placeholder="Enter current password"
-                  autoComplete="current-password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  fullWidth
-                  size="small"
-                  disabled={changingPassword}
-                  required
-                />
-              </Box>
-
-              <Box>
-                <Typography variant="caption" sx={sx.modalLabel}>
-                  New Password
-                </Typography>
-                <AppInput
-                  type="password"
-                  name="newPassword"
-                  placeholder="Enter new password (min. 6 characters)"
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  fullWidth
-                  size="small"
-                  disabled={changingPassword}
-                  required
-                  helperText="Minimum 6 characters"
-                />
-              </Box>
-
-              <Box>
-                <Typography variant="caption" sx={sx.modalLabel}>
-                  Confirm New Password
-                </Typography>
-                <AppInput
-                  type="password"
-                  name="confirmPassword"
-                  placeholder="Re-enter new password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  fullWidth
-                  size="small"
-                  disabled={changingPassword}
-                  required
-                />
-              </Box>
-
-              <Box sx={sx.modalActions}>
-                <Button
-                  variant="outlined"
-                  onClick={handleClose}
-                  disabled={changingPassword}
-                  sx={sx.modalCancelButton}
-                >
-                  Close
-                </Button>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  startIcon={<LockResetRounded />}
-                  disabled={
-                    changingPassword || !currentPassword || !newPassword
-                  }
-                  sx={sx.modalPrimaryButton}
-                >
-                  {changingPassword ? 'Updating…' : 'Update Password'}
-                </Button>
-              </Box>
-            </Stack>
+          <Box>
+            <Typography variant="caption" sx={sx.modalLabel}>
+              Phone Number
+            </Typography>
+            <AppInput
+              value={editPhone}
+              onChange={(e) => setEditPhone(e.target.value)}
+              fullWidth
+              size="small"
+              disabled={updatingProfile}
+              placeholder="e.g. +91 98260 11223"
+            />
           </Box>
-        )}
-      </DialogContent>
-    </Dialog>
+        </Stack>
+      ) : (
+        <Stack spacing={2.5} sx={{ mt: 2 }}>
+          <Box>
+            <Typography variant="caption" sx={sx.modalLabel}>
+              Current Password
+            </Typography>
+            <AppInput
+              type="password"
+              name="currentPassword"
+              placeholder="Enter current password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              fullWidth
+              size="small"
+              disabled={changingPassword}
+              required
+            />
+          </Box>
+
+          <Box>
+            <Typography variant="caption" sx={sx.modalLabel}>
+              New Password
+            </Typography>
+            <AppInput
+              type="password"
+              name="newPassword"
+              placeholder="Enter new password (min. 6 characters)"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              fullWidth
+              size="small"
+              disabled={changingPassword}
+              required
+              helperText="Minimum 6 characters"
+            />
+          </Box>
+
+          <Box>
+            <Typography variant="caption" sx={sx.modalLabel}>
+              Confirm New Password
+            </Typography>
+            <AppInput
+              type="password"
+              name="confirmPassword"
+              placeholder="Re-enter new password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              fullWidth
+              size="small"
+              disabled={changingPassword}
+              required
+            />
+          </Box>
+        </Stack>
+      )}
+    </Modal>
   );
 }

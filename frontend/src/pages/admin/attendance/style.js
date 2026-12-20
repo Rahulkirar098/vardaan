@@ -1,13 +1,10 @@
-import { colors } from '../../../theme/tokens';
+import { colors, uiStyles } from '../../../theme/tokens';
 
 export const attendanceStyles = {
   card: {
-    p: { xs: 2.25, sm: 3 },
+    ...uiStyles.cardPadding,
+    ...uiStyles.cardSurface,
     mb: 3,
-    borderRadius: '16px',
-    backgroundColor: colors.card,
-    border: `1px solid ${colors.border}`,
-    boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
   },
   todayHeaderRow: {
     display: 'flex',
@@ -29,15 +26,8 @@ export const attendanceStyles = {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardTitle: {
-    fontWeight: 800,
-    color: colors.foreground,
-    fontSize: '1.15rem',
-  },
-  cardSubtitle: {
-    color: colors.secondaryText,
-    fontWeight: 500,
-  },
+  cardTitle: uiStyles.cardTitle,
+  cardSubtitle: uiStyles.cardSubtitle,
   completedBtn: {
     textTransform: 'none',
     fontWeight: 700,
@@ -69,60 +59,17 @@ export const attendanceStyles = {
     color: colors.foreground,
     mt: 0.5,
   },
-  tabsBarWrap: {
-    borderBottom: `1px solid ${colors.border}`,
-    mb: 2,
-  },
-  tabsSx: {
-    '& .MuiTab-root': {
-      textTransform: 'none',
-      fontWeight: 700,
-      fontSize: '0.925rem',
-      minHeight: 44,
-      color: colors.secondaryText,
-      '&.Mui-selected': { color: colors.foreground },
-    },
-    '& .MuiTabs-indicator': { backgroundColor: colors.primary, height: 3 },
-  },
-  subTabsWrap: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 1,
-    mb: 3,
-  },
-  subTabBtn: (active) => ({
-    textTransform: 'none',
-    fontWeight: 600,
-    fontSize: '0.84rem',
-    borderRadius: '8px',
-    px: 2,
-    py: 0.75,
-    minWidth: 0,
-    backgroundColor: active ? colors.primary : colors.lightGrayBg,
-    color: active ? colors.primaryForeground : colors.secondaryText,
-    '&:hover': {
-      backgroundColor: active ? colors.primaryHover : colors.border,
-    },
-  }),
-  sectionWrap: {
-    mb: 4,
-  },
-  sectionHeading: {
-    fontWeight: 800,
-    color: colors.foreground,
-  },
-  sectionSubheading: {
-    color: colors.secondaryText,
-    mt: 0.25,
-  },
+  tabsBarWrap: uiStyles.tabsBarWrap,
+  tabsSx: uiStyles.tabsSx,
+  subTabsWrap: uiStyles.subTabsWrap,
+  subTabBtn: uiStyles.subTabBtn,
+  sectionWrap: {},
+  sectionHeading: uiStyles.sectionHeading,
+  sectionSubheading: uiStyles.sectionSubheading,
   regularizationHeaderCard: {
-    p: { xs: 2.25, sm: 3 },
-    mb: 3,
-    borderRadius: '16px',
-    backgroundColor: colors.card,
-    border: `1px solid ${colors.border}`,
-    boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
+    ...uiStyles.cardPadding,
+    ...uiStyles.cardSurface,
+    mb: 2.5,
     display: 'flex',
     alignItems: { xs: 'flex-start', sm: 'center' },
     justifyContent: 'space-between',
@@ -210,22 +157,13 @@ export const attendanceStyles = {
     fontSize: '0.75rem',
     borderRadius: '6px',
   },
-  modalInfoPanel: {
-    p: 2,
-    backgroundColor: colors.background,
-    borderRadius: '12px',
-    border: `1px solid ${colors.border}`,
-  },
+  modalInfoPanel: uiStyles.modalInfoPanel,
   modalGridTwoCol: {
     display: 'grid',
     gridTemplateColumns: 'repeat(2, 1fr)',
     gap: 2,
   },
-  modalSubBox: {
-    p: 1.5,
-    borderRadius: '8px',
-    bgcolor: colors.background,
-  },
+  modalSubBox: uiStyles.modalSubBox,
   modalRejectionBox: {
     p: 1.5,
     borderRadius: '8px',

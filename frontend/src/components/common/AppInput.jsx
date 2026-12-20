@@ -52,16 +52,14 @@ const StyledAppInput = styled(TextField)(({ theme }) => {
     },
 
     '& .MuiOutlinedInput-root.MuiInputBase-multiline': {
-      height: '150px !important',
-      maxHeight: '150px !important',
-      minHeight: '150px !important',
+      minHeight: '96px',
+      height: 'auto',
       borderRadius: theme.shape.borderRadius || 10,
       backgroundColor: theme.palette.background.paper || '#FFFFFF',
       fontSize: '0.875rem',
       padding: '12px 14px',
       alignItems: 'flex-start',
-      boxSizing: 'border-box !important',
-      overflow: 'hidden !important',
+      boxSizing: 'border-box',
       transition: 'all 180ms ease',
 
       '& fieldset': {
@@ -86,17 +84,11 @@ const StyledAppInput = styled(TextField)(({ theme }) => {
       },
 
       '& .MuiInputBase-inputMultiline': {
-        height: '100% !important',
-        maxHeight: '100% !important',
-        minHeight: '100% !important',
-        padding: '0 !important',
-        margin: '0 !important',
-        boxSizing: 'border-box !important',
+        padding: 0,
+        margin: 0,
+        boxSizing: 'border-box',
         fontSize: '0.875rem',
         lineHeight: '1.5',
-        overflowY: 'auto !important',
-        overflowX: 'hidden !important',
-        resize: 'none !important',
       },
     },
 

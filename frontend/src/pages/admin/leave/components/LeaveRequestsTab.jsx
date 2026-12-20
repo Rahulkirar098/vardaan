@@ -20,8 +20,10 @@ import { AppButton, AppInput, AppSelect } from '../../../../components/common';
 import DataTable from '../../../../components/DataTable';
 import EmptyState from '../../../../components/EmptyState';
 import ErrorState from '../../../../components/ErrorState';
+import GlassCard from '../../../../components/GlassCard';
+import InitialsAvatar from '../../../../components/InitialsAvatar';
 import StatusBadge from '../../../../components/StatusBadge';
-import { colors } from '../../../../theme/tokens';
+import { colors, uiStyles } from '../../../../theme/tokens';
 import { formatDate } from '../../../../utils/dateUtils';
 import { leaveStyles as sx } from '../style';
 import { getLeaveTypeMeta, LEAVE_TYPES } from './LeaveConstants';
@@ -73,31 +75,43 @@ export function LeaveRequestsTab({
     switch (column.key) {
       case 'employee': {
         const emp = row.employeeId || {};
+        const name = emp.firstName
+          ? `${emp.firstName} ${emp.lastName}`
+          : row.appliedBy?.name || 'Staff Employee';
         const isMe =
           String(row.appliedBy?._id || row.appliedBy) === String(currentUserId);
         return (
-          <Box>
-            <Typography variant="body2" sx={{ fontWeight: 600, color: colors.foreground }}>
-              {emp.firstName
-                ? `${emp.firstName} ${emp.lastName}`
-                : row.appliedBy?.name || '—'}
-              {isMe && (
-                <Chip
-                  label="You"
-                  size="small"
-                  sx={{
-                    ml: 1,
-                    height: 18,
-                    fontSize: '0.65rem',
-                    fontWeight: 700,
-                  }}
-                />
-              )}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {emp.email || row.appliedBy?.email || '—'}
-            </Typography>
-          </Box>
+          <Stack direction="row" spacing={1.5} alignItems="center">
+            <InitialsAvatar name={name} size={34} src={emp.avatarUrl} />
+            <Box sx={{ minWidth: 0 }}>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 700, color: colors.foreground }}
+                noWrap
+              >
+                {name}
+                {isMe && (
+                  <Chip
+                    label="You"
+                    size="small"
+                    sx={{
+                      ml: 1,
+                      height: 18,
+                      fontSize: '0.65rem',
+                      fontWeight: 700,
+                    }}
+                  />
+                )}
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{ color: colors.secondaryText, display: 'block' }}
+                noWrap
+              >
+                {emp.employeeId || '—'} • {emp.positionId?.name || emp.email || row.appliedBy?.email || 'Staff'}
+              </Typography>
+            </Box>
+          </Stack>
         );
       }
       case 'leaveType': {
@@ -108,6 +122,8 @@ export function LeaveRequestsTab({
             size="small"
             sx={{
               fontWeight: 600,
+              fontSize: '0.75rem',
+              height: 24,
               backgroundColor: `${typeMeta.color}15`,
               color: typeMeta.color,
               border: `1px solid ${typeMeta.color}35`,
@@ -117,20 +133,20 @@ export function LeaveRequestsTab({
       }
       case 'from':
         return (
-          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+          <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
             {formatDate(row.startDate)}
           </Typography>
         );
       case 'to':
         return (
-          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+          <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
             {formatDate(row.endDate)}
           </Typography>
         );
       case 'days':
         return (
           <Box>
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+            <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
               {row.totalDays} {row.totalDays === 1 ? 'Day' : 'Days'}
             </Typography>
             {row.isHalfDay && (
@@ -139,7 +155,7 @@ export function LeaveRequestsTab({
                   row.halfDaySession === 'SECOND_HALF' ? '2nd Half' : '1st Half'
                 }
                 size="small"
-                sx={{ height: 16, fontSize: 9, fontWeight: 700, mt: 0.25 }}
+                sx={{ height: 18, fontSize: '0.7rem', fontWeight: 700, mt: 0.25 }}
               />
             )}
           </Box>
@@ -156,7 +172,7 @@ export function LeaveRequestsTab({
         return <StatusBadge status={row.status} />;
       case 'requested':
         return (
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{ color: colors.secondaryText }}>
             {formatDate(row.createdAt)}
           </Typography>
         );
@@ -222,17 +238,30 @@ export function LeaveRequestsTab({
 
   return (
     <>
-      <Box sx={sx.filterBar}>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', sm: '1fr 220px' },
-            gap: 2,
-            alignItems: 'center',
-          }}
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'stretch', md: 'center' }}
+        spacing={2}
+        sx={sx.filterBar}
+      >
+        <Box>
+          <Typography variant="h6" sx={uiStyles.sectionHeading}>
+            {activeTab === 'my' ? 'My Leave History' : 'Workforce Leave Requests'}
+          </Typography>
+          <Typography variant="body2" sx={uiStyles.sectionSubheading}>
+            {activeTab === 'my'
+              ? 'View your submitted leave applications and approval status.'
+              : 'Review, approve, or reject leave requests from hospital staff.'}
+          </Typography>
+        </Box>
+
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1.5}
+          alignItems={{ xs: 'stretch', sm: 'center' }}
         >
           <AppInput
-            fullWidth
             size="small"
             placeholder={
               activeTab === 'my'
@@ -241,6 +270,7 @@ export function LeaveRequestsTab({
             }
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
+            sx={{ width: { xs: '100%', sm: 240 } }}
             startIcon={<SearchRounded fontSize="small" />}
             endIcon={
               search ? (
@@ -255,7 +285,7 @@ export function LeaveRequestsTab({
             size="small"
             value={typeFilter}
             onChange={(e) => onTypeFilterChange(e.target.value)}
-            fullWidth
+            sx={{ width: { xs: '100%', sm: 190 } }}
             options={[
               { value: '', label: 'All Leave Types' },
               ...LEAVE_TYPES.map((t) => ({
@@ -264,15 +294,15 @@ export function LeaveRequestsTab({
               })),
             ]}
           />
-        </Box>
-      </Box>
+        </Stack>
+      </Stack>
 
       {error ? (
-        <Box sx={{ p: 4 }}>
+        <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
           <ErrorState message={error} onRetry={onRetry} />
-        </Box>
+        </GlassCard>
       ) : leaves.length === 0 && !tableLoading ? (
-        <Box sx={{ p: 6 }}>
+        <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
           <EmptyState
             icon={EventBusyRounded}
             title={
@@ -300,7 +330,7 @@ export function LeaveRequestsTab({
               )
             }
           />
-        </Box>
+        </GlassCard>
       ) : (
         <DataTable
           columns={columns}

@@ -9,7 +9,7 @@ import KPIGrid from '../../../../wrapper/KPIGrid';
 
 export function MonthlyAttendanceKpis({ stats }) {
   return (
-    <KPIGrid sx={{ mb: 3.5 }}>
+    <KPIGrid>
       <KPICard
         title="Present"
         value={stats.present}

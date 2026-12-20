@@ -2,15 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
-  Button,
   Chip,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Typography,
 } from '@mui/material';
 import { ArrowForwardRounded, LocalHospitalRounded, VisibilityRounded } from '@mui/icons-material';
@@ -19,9 +12,11 @@ import auth from '../../services/auth.service';
 import AppLayout from '../../wrapper/AppLayout';
 import KPIGrid from '../../wrapper/KPIGrid';
 import { AppButton, MainContentLoader, PageHeader, KPICard } from '../../components/common';
+import DataTable from '../../components/DataTable';
 import StatusBadge from '../../components/StatusBadge';
 import GlassCard from '../../components/GlassCard';
 import ErrorState from '../../components/ErrorState';
+import { colors, uiStyles } from '../../theme/tokens';
 import { getSuperAdminHospitalDetailsPath } from '../../utils/superAdminNavigation';
 
 const getGreeting = () => {
@@ -120,78 +115,89 @@ const SuperAdminDashboard = () => {
             </KPIGrid>
 
             {/* Registered Hospitals Recent Overview */}
-            <GlassCard sx={{ p: 3 }}>
-              <Stack spacing={2.5}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Box>
-                    <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 18 }}>
-                      Registered Hospitals
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Overview of hospitals configured on the platform.
-                    </Typography>
-                  </Box>
+            <Stack spacing={2}>
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                justifyContent="space-between"
+                alignItems={{ xs: 'flex-start', sm: 'center' }}
+                spacing={1.5}
+              >
+                <Box>
+                  <Typography variant="h6" sx={uiStyles.sectionHeading}>
+                    Registered Hospitals
+                  </Typography>
+                  <Typography variant="body2" sx={uiStyles.sectionSubheading}>
+                    Overview of hospitals configured on the platform.
+                  </Typography>
+                </Box>
 
-                  <Button
-                    variant="contained"
-                    size="small"
-                    startIcon={<LocalHospitalRounded />}
-                    endIcon={<ArrowForwardRounded fontSize="small" />}
-                    onClick={() => navigate('/super-admin/hospitals')}
-                  >
-                    View All Hospitals
-                  </Button>
-                </Stack>
-
-                {recentHospitals.length === 0 ? (
-                  <Box py={3} textAlign="center">
-                    <Typography variant="body2" color="text.secondary">
-                      No hospitals registered yet.
-                    </Typography>
-                  </Box>
-                ) : (
-                  <TableContainer sx={{ width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-                    <Table size="small" sx={{ minWidth: 600 }}>
-                      <TableHead>
-                        <TableRow>
-                          <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Hospital Name</TableCell>
-                          <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Code</TableCell>
-                          <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Status</TableCell>
-                          <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Created Date</TableCell>
-                          <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Action</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {recentHospitals.map((h) => (
-                          <TableRow key={h.id || h._id} hover>
-                            <TableCell sx={{ fontWeight: 600 }}>{h.name}</TableCell>
-                            <TableCell>
-                              <Chip label={h.code || 'N/A'} size="small" variant="outlined" />
-                            </TableCell>
-                            <TableCell>
-                              <StatusBadge status={h.status || 'active'} />
-                            </TableCell>
-                            <TableCell color="text.secondary">
-                              {h.createdAt ? new Date(h.createdAt).toLocaleDateString() : 'N/A'}
-                            </TableCell>
-                            <TableCell align="right">
-                              <AppButton
-                                size="small"
-                                variant="secondary"
-                                startIcon={<VisibilityRounded fontSize="small" />}
-                                onClick={() => navigate(getSuperAdminHospitalDetailsPath(h))}
-                              >
-                                View
-                              </AppButton>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-                )}
+                <AppButton
+                  variant="primary"
+                  size="small"
+                  startIcon={<LocalHospitalRounded />}
+                  endIcon={<ArrowForwardRounded fontSize="small" />}
+                  onClick={() => navigate('/super-admin/hospitals')}
+                >
+                  View All Hospitals
+                </AppButton>
               </Stack>
-            </GlassCard>
+
+              {recentHospitals.length === 0 ? (
+                <GlassCard sx={{ p: { xs: 3, sm: 4 }, textAlign: 'center' }}>
+                  <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+                    No hospitals registered yet.
+                  </Typography>
+                </GlassCard>
+              ) : (
+                <DataTable
+                  columns={[
+                    {
+                      key: 'name',
+                      label: 'Hospital Name',
+                      renderCell: (row) => (
+                        <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+                          {row.name}
+                        </Typography>
+                      ),
+                    },
+                    {
+                      key: 'code',
+                      label: 'Code',
+                      renderCell: (row) => (
+                        <Chip label={row.code || 'N/A'} size="small" variant="outlined" />
+                      ),
+                    },
+                    {
+                      key: 'status',
+                      label: 'Status',
+                      renderCell: (row) => <StatusBadge status={row.status || 'active'} />,
+                    },
+                    {
+                      key: 'createdAt',
+                      label: 'Created Date',
+                      renderCell: (row) => (
+                        <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+                          {row.createdAt ? new Date(row.createdAt).toLocaleDateString() : 'N/A'}
+                        </Typography>
+                      ),
+                    },
+                  ]}
+                  rows={recentHospitals}
+                  getRowKey={(h) => h.id || h._id}
+                  pagination={false}
+                  renderActions={(h) => (
+                    <AppButton
+                      size="small"
+                      variant="secondary"
+                      startIcon={<VisibilityRounded fontSize="small" />}
+                      onClick={() => navigate(getSuperAdminHospitalDetailsPath(h))}
+                    >
+                      View
+                    </AppButton>
+                  )}
+                />
+              )}
+            </Stack>
           </>
         )}
     </AppLayout>

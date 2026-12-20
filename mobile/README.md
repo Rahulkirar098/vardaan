@@ -4,6 +4,15 @@ React Native CLI (`0.88.1`, TypeScript) mobile client for the Vardaan Hospital W
 
 > **Architecture & Verification:** See [`../MOBILE_ARCHITECTURE.md`](../MOBILE_ARCHITECTURE.md) for folder structure, UI primitives, theme tokens, navigation guards, Redux rules, API endpoints, and Jest/lint/typecheck commands (`npx tsc --noEmit`, `npm run lint`, `npm test`).
 
+## Implemented Modules & Verification
+
+- **Auth (`src/screen/auth/`):** Splash, Login, Forgot Password (Keychain token storage via `react-native-keychain`).
+- **Main Drawer Screens (`src/screen/main/`):** Overview, Hospital, Hospital Structure, Positions, Employees, Attendance, Leave Management, Roster, Access Management, My Profile.
+- **Checks (run inside `mobile/`):**
+  ```sh
+  npx tsc --noEmit && npm run lint && npm test
+  ```
+
 This is a [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
 
 # Getting Started

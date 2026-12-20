@@ -1,61 +1,12 @@
-import { colors } from '../../../theme/tokens';
+import { colors, uiStyles } from '../../../theme/tokens';
 
 export const leaveStyles = {
-  mainCard: {
-    p: 0,
-    overflow: 'hidden',
-  },
-  tabsWrap: {
-    borderBottom: 1,
-    borderColor: 'divider',
-    px: 2,
-    pt: 1,
-    backgroundColor: colors.lightGrayBg,
-  },
-  tabsSx: {
-    '& .MuiTab-root': {
-      fontWeight: 600,
-      textTransform: 'none',
-      minHeight: 48,
-      fontSize: '0.9rem',
-      color: colors.secondaryText,
-      '&.Mui-selected': {
-        color: colors.foreground,
-        fontWeight: 700,
-      },
-    },
-    '& .MuiTabs-indicator': {
-      backgroundColor: colors.primary,
-      height: 3,
-    },
-  },
-  subTabsWrap: {
-    px: 2.5,
-    py: 1.5,
-    borderBottom: `1px solid ${colors.borderSoft}`,
-    backgroundColor: colors.card,
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 1,
-  },
-  subTabBtn: (active) => ({
-    textTransform: 'none',
-    fontWeight: 600,
-    fontSize: '0.84rem',
-    borderRadius: '8px',
-    px: 2,
-    py: 0.75,
-    minWidth: 0,
-    backgroundColor: active ? colors.primary : colors.lightGrayBg,
-    color: active ? colors.primaryForeground : colors.secondaryText,
-    '&:hover': {
-      backgroundColor: active ? colors.primaryHover : colors.border,
-    },
-  }),
+  tabsWrap: uiStyles.tabsBarWrap,
+  tabsSx: uiStyles.tabsSx,
+  subTabsWrap: uiStyles.subTabsWrap,
+  subTabBtn: uiStyles.subTabBtn,
   filterBar: {
-    p: 2.5,
-    borderBottom: `1px solid ${colors.borderSoft}`,
+    mb: 2.5,
   },
   twoColGrid: {
     display: 'grid',
@@ -133,10 +84,10 @@ export const leaveStyles = {
   },
   whosOnLeavePaper: {
     p: { xs: 2, sm: 2.5 },
-    borderRadius: '14px',
+    borderRadius: '16px',
     backgroundColor: colors.card,
     border: `1px solid ${colors.border}`,
-    boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+    boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
     display: 'flex',
     flexDirection: 'column',
     width: '100%',

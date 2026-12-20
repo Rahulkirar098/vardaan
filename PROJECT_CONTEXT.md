@@ -1,7 +1,7 @@
 # Vardaan — Project Context
 
 Status: Standardized Target Architecture  
-Updated: 2026-12-10  
+Updated: 2026-12-15  
 Purpose: Single source of truth for developers and coding agents (`backend/`, `frontend/`, and `mobile/`).
 
 ---
@@ -30,7 +30,7 @@ VARDAAN SaaS
         ├── Invitations (Centralized invitation flow with SHA-256 token hashing, 48h expiration, resend & cancel actions)
         ├── Leave Management (Apply with Full/Half-Day server calculation, My Leave, Who's On Leave Calendar, Workforce Leave, Approval, Rejection, Cancellation, Stats)
         ├── Attendance & Regularization (Check-in/out, My Attendance, Workforce Attendance with date-wise grouping, search & filtering, Hospital Timezone Aware Background Automatic Absence Scheduler, Dual-Model Expectations, Regularizations & Atomic Approval Transactions)
-        └── Roster Module (Roster Templates with Active/Inactive lifecycle, Multiple Active Rosters with Roster Switcher, Direct Architecture, Shifts, Duty Areas, Draft/Published/History Lifecycle, Delete Draft Roster, Populated Staff Contact Info & Phone Display, Single-Page PDF Summary Exporter, UnifiedCalendar)
+        └── Roster Module (Roster Templates & Reusable Matrix Templates, Multiple Active Rosters with Roster Switcher, Direct Architecture, Shifts, Duty Areas, Draft/Published/History Lifecycle, Delete Draft Roster, Populated Staff Contact Info & Phone Display, Single-Page PDF Summary Exporter, UnifiedCalendar)
 ```
 
 ---
@@ -83,9 +83,10 @@ VARDAAN SaaS
 - **Hierarchy:** `Hospital` -> `Floor` -> `Room`.
 - Part of Core Platform, independent of Roster Duty Areas.
 
-### Roster Models (`models/roster.model.js`, `models/rosterTemplate.model.js`, `models/rosterAssignment.model.js`)
+### Roster Models (`models/roster.model.js`, `models/rosterTemplate.model.js`, `models/rosterMatrixTemplate.model.js`, `models/rosterAssignment.model.js`)
 - **Roster & Template Architecture:**
   - `RosterTemplate`: Operational duty layout master (`title`, `description`, `status` [ACTIVE / INACTIVE], `columns[]`, `dutyAreas[]`). Deactivation toggles `status: INACTIVE` and retains the template visible in Template Management with an `Activate` action.
+  - `RosterMatrixTemplate`: Reusable matrix template storing layout configuration along with pre-populated matrix slot assignments so coordinators can instantiate recurring roster matrices without recreating them manually.
   - `Roster`: Duty roster instance (`title`, `startDate`, `endDate`, `status` [DRAFT / PUBLISHED], `columns[]`, `dutyAreas[]`, `sharedWith[]`, `comments[]`).
 - **Multi-Shift per Employee per Date Architecture (Phase 1 & Phase 2):**
   - **Single-Date Multi-Shift (Phase 1):** The roster allows the same nurse/employee to be assigned to multiple non-overlapping shifts on the same date (e.g. Morning 07:00–13:00, Evening 14:00–20:00, Night 21:00–07:00).
@@ -211,6 +212,7 @@ VARDAAN SaaS
 - **Rosters & Templates:**
   - `/api/v1/hrms/rosters/*` (List, Get, History, Create, Update Draft, Delete Draft, Publish, Review Comments, Assignments, Bulk Range Assignments, My Roster)
   - `/api/v1/hrms/roster-templates/*` (List, Get, Create, Update, Duplicate, Activate/Deactivate, Delete)
+  - `/api/v1/hrms/roster-matrix-templates/*` (List, Create, Update, Delete reusable matrix templates)
 - **Platform Modules & Super Admin:**
   - `/api/v1/modules/*` (Module Catalog & Access)
   - `/api/v1/super-admin/*` (Super admin platform administration, hospitals with optional pagination)
@@ -250,7 +252,7 @@ VARDAAN SaaS
   - `StatusBadge.jsx`: Color-coded pill badge for status display.
 - **Pages & Feature Folders (`frontend/src/pages/`):**
   - `pages/auth/` (Landing, Login, Register, ForgotPassword, ResetPassword, AcceptInvitation)
-  - `pages/admin/` (AccessManagementPage, AdminDashboard, EmployeesPage, FloorDetails, Hospital, PositionsPage, RosterManagementPage, StructurePage, `attendance/`, `leave/`)
+  - `pages/admin/` (AdminDashboard, `accessManagement/`, `attendance/`, `employees/`, `hospital/`, `leave/`, `positions/`, `roster/`, `structure/`)
   - `pages/shared/` (NotFoundPage, `profile/`)
   - `pages/super-admin/` (SuperAdminDashboard, SuperAdminHospitals, SuperAdminHospitalDetails)
   - **Mobile App (`mobile/`):** React Native TypeScript client documented in [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md).
@@ -276,6 +278,7 @@ The test suite in `backend/tests/` covers complete end-to-end functionality, sec
 - `attendance-leave-integration.test.js` (7 regression cases verifying leave pagination envelope, hospital isolation, date ranges, and status filtering)
 - `attendance-normal-schedule.test.js` (Normal employment working-day scheduling, per-day shift timing persistence, position `workSchedule` regression checks, and automatic absence evaluation)
 - `roster.test.js` & `roster-r2.test.js` (Roster creation, draft updates, review comments, shift assignments, single-assignment date rules, delete draft roster scenarios, roster history & read-only immutability, roster templates lifecycle, bulk-range assignment, dedicated Leave ↔ Roster assignment blocking)
+- `roster-history.test.js` (Hospital-timezone roster history & `my-roster` cutoff regression checks)
 - `roster-multishift.test.js` (Phase 1 Multi-Shift: same nurse multiple non-overlapping shifts on one date, shift overlap detection, duplicate prevention, independent shift deletion, attendance protection, and concurrent assignment safety)
 - `roster-bulk-multishift.test.js` (Phase 2 Bulk Multi-Shift: multi-shift assignment across date ranges or entire roster, atomic all-or-nothing conflict checking, overnight shifts across adjacent dates, leave conflict blocking, and concurrent safety)
 - `full-qa-audit.test.js` (Complete Access Management permissions matrix audit across all system modules)

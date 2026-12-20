@@ -46,6 +46,7 @@ export interface CurrentUserData {
   employeeCode: string | null;
   dateOfJoining: string | null;
   positionName: string | null;
+  rosterEligible?: boolean;
   status: AuthUserStatus;
   permissions: string[];
   modules: string[];

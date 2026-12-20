@@ -1,14 +1,15 @@
-import { Alert, Button } from '@mui/material';
+import { Alert } from '@mui/material';
+import { AppButton } from './common';
 
 const ErrorState = ({ message = 'Something went wrong.', onRetry, sx = {} }) => (
   <Alert
     severity="error"
-    sx={{ borderRadius: '8px', ...sx }}
+    sx={{ borderRadius: '10px', ...sx }}
     action={
       onRetry ? (
-        <Button color="inherit" size="small" onClick={onRetry}>
+        <AppButton variant="text" size="small" onClick={onRetry}>
           Retry
-        </Button>
+        </AppButton>
       ) : undefined
     }
   >

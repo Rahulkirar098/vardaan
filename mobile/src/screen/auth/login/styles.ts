@@ -20,6 +20,18 @@ const styles = StyleSheet.create({
   submitButton: {
     marginTop: spacing.xs,
   },
+  legalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+    flexWrap: 'wrap',
+  },
+  legalLinkButton: {
+    paddingVertical: spacing.xs / 2,
+    paddingHorizontal: spacing.xs,
+  },
 });
 
 export default styles;

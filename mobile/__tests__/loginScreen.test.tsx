@@ -3,6 +3,7 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Animated,
+  Linking,
   Text,
   TextInput,
 } from 'react-native';
@@ -19,6 +20,7 @@ import LoginScreen from '../src/screen/auth/login';
 import {
   API_ENDPOINTS,
   apiClient,
+  PUBLIC_WEB_URLS,
   resetApiAuthHandlers,
   type LoginResponse,
 } from '../src/services/api';
@@ -566,5 +568,36 @@ describe('LoginScreen', () => {
         renderer?.unmount();
       });
     }
+  });
+
+  test('provides in-app Privacy Policy and Account Deletion links on LoginScreen', async () => {
+    const openUrlSpy = jest
+      .spyOn(Linking, 'openURL')
+      .mockResolvedValue();
+
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = renderLoginScreen();
+    });
+
+    const privacyLink = renderer!.root.findByProps({
+      testID: 'login-privacy-policy-link',
+    });
+    const deleteLink = renderer!.root.findByProps({
+      testID: 'login-delete-account-link',
+    });
+
+    await ReactTestRenderer.act(async () => {
+      privacyLink.props.onPress();
+      deleteLink.props.onPress();
+    });
+
+    expect(openUrlSpy).toHaveBeenNthCalledWith(1, PUBLIC_WEB_URLS.privacyPolicy);
+    expect(openUrlSpy).toHaveBeenNthCalledWith(2, PUBLIC_WEB_URLS.deleteAccount);
+
+    await ReactTestRenderer.act(async () => {
+      renderer?.unmount();
+    });
   });
 });

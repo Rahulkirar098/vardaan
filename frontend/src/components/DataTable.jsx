@@ -35,6 +35,14 @@ const CellValue = ({ row, column, renderCell }) => {
     return renderCell(row, column);
   }
 
+  if (typeof column.renderCell === 'function') {
+    return column.renderCell(row, column);
+  }
+
+  if (typeof column.render === 'function') {
+    return column.render(row, column);
+  }
+
   const value = row?.[column.key];
 
   if (!isNotEmpty(value)) {
@@ -46,14 +54,13 @@ const CellValue = ({ row, column, renderCell }) => {
 
 const TableWrapper = styled(Box)(({ theme }) => {
   const colors = theme.custom?.colors || {};
-  const sizing = theme.custom?.sizing || {};
   return {
     width: '100%',
     maxWidth: '100%',
-    border: `1px solid ${colors.border || '#E2E8F0'}`,
-    borderRadius: theme.shape.borderRadius || 10,
+    border: `1px solid ${colors.border || '#E5E7EB'}`,
+    borderRadius: '16px',
     backgroundColor: colors.card || '#FFFFFF',
-    boxShadow: sizing.shadows?.card || '0 1px 3px rgba(2, 6, 24, 0.04)',
+    boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
@@ -72,14 +79,14 @@ const StyledHeadCell = styled(TableCell)(({ theme }) => {
   const colors = theme.custom?.colors || {};
   const typography = theme.custom?.typography || {};
   return {
-    backgroundColor: colors.sidebar || '#F8FAFC',
-    color: colors.mutedForeground || '#62748E',
+    backgroundColor: colors.background || '#F9FAFB',
+    color: colors.secondaryText || '#6B7280',
     fontSize: typography.fontSize?.tableHeader || '0.6875rem', // 11px
     fontWeight: 700,
     letterSpacing: '0.06em',
     textTransform: 'uppercase',
-    borderBottom: `1px solid ${colors.border || '#E2E8F0'}`,
-    padding: '10px 18px',
+    borderBottom: `1px solid ${colors.border || '#E5E7EB'}`,
+    padding: '12px 18px',
     whiteSpace: 'nowrap',
   };
 });
@@ -87,42 +94,42 @@ const StyledHeadCell = styled(TableCell)(({ theme }) => {
 const StyledBodyCell = styled(TableCell)(({ theme }) => {
   const colors = theme.custom?.colors || {};
   return {
-    borderBottom: `1px solid ${colors.borderSoft || '#F1F5F9'}`,
-    padding: '12px 18px',
+    borderBottom: `1px solid ${colors.borderSoft || '#F3F4F6'}`,
+    padding: '14px 18px',
     fontSize: '0.875rem', // 14px
-    color: colors.foreground || '#020618',
+    color: colors.foreground || '#252525',
   };
 });
 
 const StyledPagination = styled(TablePagination)(({ theme }) => {
   const colors = theme.custom?.colors || {};
   return {
-    borderTop: `1px solid ${colors.border || '#E2E8F0'}`,
+    borderTop: `1px solid ${colors.border || '#E5E7EB'}`,
     backgroundColor: colors.card || '#FFFFFF',
-    color: colors.mutedForeground || '#62748E',
+    color: colors.secondaryText || '#6B7280',
     overflow: 'visible',
     '& .MuiTablePagination-toolbar': {
       minHeight: 52,
-      paddingLeft: 16,
-      paddingRight: 16,
+      paddingLeft: 18,
+      paddingRight: 18,
     },
     '& .MuiTablePagination-selectLabel': {
       fontSize: '0.8125rem',
       fontWeight: 500,
-      color: colors.mutedForeground || '#62748E',
+      color: colors.secondaryText || '#6B7280',
     },
     '& .MuiTablePagination-displayedRows': {
       fontSize: '0.8125rem',
       fontWeight: 500,
-      color: colors.mutedForeground || '#62748E',
+      color: colors.secondaryText || '#6B7280',
     },
     '& .MuiTablePagination-select': {
       fontSize: '0.8125rem',
       fontWeight: 600,
-      color: colors.foreground || '#020618',
+      color: colors.foreground || '#252525',
     },
     '& .MuiTablePagination-actions': {
-      color: colors.foreground || '#020618',
+      color: colors.foreground || '#252525',
     },
   };
 });

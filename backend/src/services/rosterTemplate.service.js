@@ -1,7 +1,40 @@
 const mongoose = require("mongoose");
+const { randomUUID } = require("crypto");
 const RosterTemplate = require("../models/rosterTemplate.model");
 
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+const normalizeIds = (items = [], prefix) => {
+    const seen = new Set();
+    let changed = false;
+    const normalized = items.map((item) => {
+        let id = String(item.id || "").trim();
+        if (!id || seen.has(id)) {
+            id = `${prefix}-${randomUUID()}`;
+            changed = true;
+        }
+        seen.add(id);
+        return { ...item, id };
+    });
+    return { items: normalized, changed };
+};
+
+const normalizeTemplateLayout = (template) => {
+    const columns = normalizeIds(template.columns || [], "col");
+    const dutyAreas = normalizeIds(template.dutyAreas || [], "da");
+    return { columns, dutyAreas, changed: columns.changed || dutyAreas.changed };
+};
+
+const repairExistingLayout = async (template) => {
+    const normalized = normalizeTemplateLayout(template);
+    if (normalized.changed) {
+        await RosterTemplate.updateOne(
+            { _id: template._id, hospitalId: template.hospitalId },
+            { $set: { columns: normalized.columns.items, dutyAreas: normalized.dutyAreas.items } },
+        );
+    }
+    return { ...template, columns: normalized.columns.items, dutyAreas: normalized.dutyAreas.items };
+};
 
 const listTemplates = async ({ hospitalId, includeInactive = true }) => {
     const query = { hospitalId };
@@ -9,18 +42,20 @@ const listTemplates = async ({ hospitalId, includeInactive = true }) => {
         query.isActive = true;
     }
 
-    return RosterTemplate.find(query)
+    const templates = await RosterTemplate.find(query)
         .populate("createdBy", "name email")
         .sort({ createdAt: -1 })
         .lean();
+    return Promise.all(templates.map(repairExistingLayout));
 };
 
 const getTemplateById = async ({ templateId, hospitalId }) => {
     if (!isValidObjectId(templateId)) return null;
 
-    return RosterTemplate.findOne({ _id: templateId, hospitalId })
+    const template = await RosterTemplate.findOne({ _id: templateId, hospitalId })
         .populate("createdBy", "name email")
         .lean();
+    return template ? repairExistingLayout(template) : null;
 };
 
 const createTemplate = async ({ hospitalId, userId, name, description = "", columns = [], dutyAreas = [] }) => {
@@ -30,12 +65,13 @@ const createTemplate = async ({ hospitalId, userId, name, description = "", colu
         throw err;
     }
 
+    const normalized = normalizeTemplateLayout({ columns, dutyAreas });
     const template = await RosterTemplate.create({
         hospitalId,
         name: String(name).trim(),
         description: description ? String(description).trim() : "",
-        columns: Array.isArray(columns) ? columns : [],
-        dutyAreas: Array.isArray(dutyAreas) ? dutyAreas : [],
+        columns: normalized.columns.items,
+        dutyAreas: normalized.dutyAreas.items,
         isActive: true,
         createdBy: userId,
     });
@@ -71,11 +107,11 @@ const updateTemplate = async ({ templateId, hospitalId, userId, name, descriptio
     }
 
     if (Array.isArray(columns)) {
-        template.columns = columns;
+        template.columns = normalizeIds(columns, "col").items;
     }
 
     if (Array.isArray(dutyAreas)) {
-        template.dutyAreas = dutyAreas;
+        template.dutyAreas = normalizeIds(dutyAreas, "da").items;
     }
 
     if (isActive !== undefined) {
@@ -102,12 +138,13 @@ const duplicateTemplate = async ({ templateId, hospitalId, userId }) => {
         throw err;
     }
 
+    const normalized = normalizeTemplateLayout(original);
     const duplicated = await RosterTemplate.create({
         hospitalId,
         name: `${original.name} (Copy)`,
         description: original.description,
-        columns: original.columns,
-        dutyAreas: original.dutyAreas,
+        columns: normalized.columns.items,
+        dutyAreas: normalized.dutyAreas.items,
         isActive: true,
         createdBy: userId,
     });

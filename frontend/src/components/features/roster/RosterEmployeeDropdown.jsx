@@ -9,7 +9,6 @@ import {
   ListItem,
   Popover,
   Stack,
-  TextField,
   Typography,
 } from "@mui/material";
 import {
@@ -24,7 +23,7 @@ import {
 } from "@mui/icons-material";
 import { employeeService } from "../../../services/api";
 import { colors, radius, shadows, sizing } from "../../../theme";
-import { InitialsAvatar } from "../../common";
+import { AppInput, InitialsAvatar } from "../../common";
 
 /**
  * RosterEmployeeDropdown
@@ -385,7 +384,7 @@ export default function RosterEmployeeDropdown({
             borderBottom: `1px solid ${colors.borderSoft}`,
           }}
         >
-          <TextField
+          <AppInput
             size="small"
             fullWidth
             placeholder="Search by name, ID, position, phone..."
@@ -409,17 +408,13 @@ export default function RosterEmployeeDropdown({
                   </IconButton>
                 </InputAdornment>
               ) : null,
-              sx: {
+            }}
+            sx={{
+              "& .MuiOutlinedInput-root:not(.MuiInputBase-multiline)": {
                 height: 38,
                 fontSize: "0.875rem",
                 borderRadius: `${radius.sm}px`,
                 bgcolor: colors.surfaceGreen,
-                "& fieldset": { borderColor: colors.border },
-                "&:hover fieldset": { borderColor: colors.primary },
-                "&.Mui-focused fieldset": {
-                  borderColor: colors.primary,
-                  borderWidth: "1.5px",
-                },
               },
             }}
           />

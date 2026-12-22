@@ -1,13 +1,9 @@
 import {
   Alert,
   Box,
-  Button,
   Chip,
-  FormControl,
   IconButton,
-  MenuItem,
   Paper,
-  Select,
   Stack,
   Table,
   TableBody,
@@ -28,7 +24,7 @@ import {
   PhoneOutlined,
   ShareOutlined,
 } from '@mui/icons-material';
-import { AppButton } from '../../../../components/common';
+import { AppButton, AppSelect } from '../../../../components/common';
 import { EmptyState } from '../../../../components/common';
 import { GlassCard } from '../../../../components/common';
 import { InitialsAvatar } from '../../../../components/common';
@@ -95,26 +91,24 @@ export function PublishedMatrixTab({
               >
                 Select roster
               </Typography>
-              <FormControl size="small" sx={{ minWidth: 300 }}>
-                <Select
-                  value={activeRoster?._id || ''}
-                  onChange={(e) => onSelectRoster(e.target.value)}
-                  sx={{
+              <AppSelect
+                size="small"
+                fullWidth={false}
+                value={activeRoster?._id || ''}
+                onChange={(e) => onSelectRoster(e.target.value)}
+                options={activePublishedRosters.map((r) => ({
+                  value: r._id,
+                  label: `${r.title} (${formatDate(r.startDate)} - ${formatDate(r.endDate)})`,
+                }))}
+                sx={{
+                  minWidth: 300,
+                  '& .MuiOutlinedInput-root': {
                     bgcolor: colors.card,
                     fontWeight: 600,
                     fontSize: '0.875rem',
-                  }}
-                >
-                  {activePublishedRosters.map((r) => (
-                    <MenuItem key={r._id} value={r._id}>
-                      <Typography variant="body2" fontWeight={600}>
-                        {r.title} ({formatDate(r.startDate)} -{' '}
-                        {formatDate(r.endDate)})
-                      </Typography>
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+                  },
+                }}
+              />
             </Stack>
           </Paper>
         )}
@@ -246,11 +240,10 @@ export function PublishedMatrixTab({
             }}
           >
             {activeRosterDates.map((dateStr) => (
-              <Button
+              <AppButton
                 key={dateStr}
                 size="small"
-                variant={activeRosterDate === dateStr ? 'contained' : 'outlined'}
-                color={activeRosterDate === dateStr ? 'primary' : 'inherit'}
+                variant={activeRosterDate === dateStr ? 'primary' : 'outlined'}
                 onClick={() => onSelectDate(dateStr)}
                 aria-pressed={activeRosterDate === dateStr}
                 sx={sx.datePillButton}
@@ -261,7 +254,7 @@ export function PublishedMatrixTab({
                 <Box component="span" sx={{ fontSize: '0.9rem', fontWeight: 700 }}>
                   {formatDate(dateStr, { day: 'numeric' })}
                 </Box>
-              </Button>
+              </AppButton>
             ))}
           </Stack>
         </Stack>

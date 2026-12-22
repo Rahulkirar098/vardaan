@@ -1,8 +1,9 @@
-import { Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
+import { Box, Container, Paper, Stack, Typography } from '@mui/material';
 import HomeRounded from '@mui/icons-material/HomeRounded';
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
 import { useNavigate } from 'react-router-dom';
+import { AppButton } from '../../components/common';
 import { colors, shadows } from '../../theme';
 
 export default function NotFoundPage() {
@@ -95,26 +96,24 @@ export default function NotFoundPage() {
             spacing={2}
             justifyContent="center"
           >
-            <Button
+            <AppButton
               variant="outlined"
-              color="inherit"
               size="large"
               startIcon={<ArrowBackRounded />}
               onClick={() => navigate(-1)}
-              sx={{ borderRadius: '10px', px: 3 }}
+              sx={{ px: 3 }}
             >
               Go Back
-            </Button>
-            <Button
-              variant="contained"
-              color="primary"
+            </AppButton>
+            <AppButton
+              variant="primary"
               size="large"
               startIcon={<HomeRounded />}
               onClick={handleHomeClick}
-              sx={{ borderRadius: '10px', px: 3 }}
+              sx={{ px: 3 }}
             >
               {localStorage.getItem('token') ? 'Go to Dashboard' : 'Go to Home'}
-            </Button>
+            </AppButton>
           </Stack>
         </Paper>
       </Container>

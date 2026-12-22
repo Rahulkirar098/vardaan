@@ -1,22 +1,17 @@
 import {
   Alert,
   Box,
-  Checkbox,
   Chip,
   Divider,
-  FormControl,
   FormControlLabel,
   Grid,
   IconButton,
-  InputLabel,
   List,
   ListItemButton,
   ListItemText,
-  MenuItem,
   Paper,
   Radio,
   RadioGroup,
-  Select,
   Stack,
   Tab,
   Table,
@@ -43,7 +38,7 @@ import {
   ShareOutlined,
   WarningAmberRounded,
 } from '@mui/icons-material';
-import { AppButton, AppInput } from '../../../components/common';
+import { AppButton, AppCheckbox, AppInput, AppSelect } from '../../../components/common';
 import { ConfirmDialog } from '../../../components/common';
 import { InitialsAvatar } from '../../../components/common';
 import { Modal } from '../../../components/common';
@@ -124,29 +119,22 @@ export function RosterBuilderModal({
         </Grid>
 
         {!editingRoster && matrixTemplates.some((item) => item.isActive) && (
-          <FormControl fullWidth>
-            <InputLabel>Assigned Matrix Template (Optional)</InputLabel>
-            <Select
-              value={rosterForm.matrixTemplateId || ''}
-              label="Assigned Matrix Template (Optional)"
-              onChange={(e) => onSelectMatrixTemplate(e.target.value)}
-            >
-              <MenuItem value="">
-                <em>Build a custom roster matrix</em>
-              </MenuItem>
-              {matrixTemplates
+          <AppSelect
+            label="Assigned Matrix Template (Optional)"
+            value={rosterForm.matrixTemplateId || ''}
+            onChange={(e) => onSelectMatrixTemplate(e.target.value)}
+            options={[
+              { value: '', label: 'Build a custom roster matrix' },
+              ...matrixTemplates
                 .filter((matrix) => matrix.isActive)
-                .map((matrix) => (
-                  <MenuItem key={matrix._id} value={matrix._id}>
-                    {matrix.name} ({matrix.assignments?.length || 0} duties)
-                  </MenuItem>
-                ))}
-            </Select>
-            <Typography variant="caption" sx={{ color: colors.secondaryText, mt: 0.75 }}>
-              These assignments will be copied to every date between the roster
-              start and end dates. You can edit individual dates after creation.
-            </Typography>
-          </FormControl>
+                .map((matrix) => ({
+                  value: matrix._id,
+                  label: `${matrix.name} (${matrix.assignments?.length || 0} duties)`,
+                })),
+            ]}
+            helperText="These assignments will be copied to every date between the roster start and end dates. You can edit individual dates after creation."
+            fullWidth
+          />
         )}
 
         {!editingRoster && selectedMatrixTemplate && (
@@ -408,29 +396,24 @@ export function MatrixTemplateModal({
           }
           fullWidth
         />
-        <FormControl fullWidth>
-          <InputLabel>Roster Layout Template</InputLabel>
-          <Select
-            value={matrixForm.rosterTemplateId}
-            label="Roster Layout Template"
-            onChange={(e) =>
-              onChangeForm((p) => ({
-                ...p,
-                rosterTemplateId: e.target.value,
-                assignments: [],
-              }))
-            }
-          >
-            {templates
-              .filter((item) => item.isActive)
-              .map((item) => (
-                <MenuItem key={item._id} value={item._id}>
-                  {item.name} ({item.columns?.length || 0} shifts,{' '}
-                  {item.dutyAreas?.length || 0} duty areas)
-                </MenuItem>
-              ))}
-          </Select>
-        </FormControl>
+        <AppSelect
+          label="Roster Layout Template"
+          value={matrixForm.rosterTemplateId}
+          onChange={(e) =>
+            onChangeForm((p) => ({
+              ...p,
+              rosterTemplateId: e.target.value,
+              assignments: [],
+            }))
+          }
+          options={templates
+            .filter((item) => item.isActive)
+            .map((item) => ({
+              value: item._id,
+              label: `${item.name} (${item.columns?.length || 0} shifts, ${item.dutyAreas?.length || 0} duty areas)`,
+            }))}
+          fullWidth
+        />
 
         {!templates.some((item) => item.isActive) && (
           <Alert severity="warning" sx={{ borderRadius: '10px' }}>
@@ -1313,7 +1296,7 @@ export function ShareReviewModal({
 
               return (
                 <ListItemButton key={emp._id} onClick={() => onToggleReviewer(uId)}>
-                  <Checkbox
+                  <AppCheckbox
                     checked={isChecked}
                     edge="start"
                     tabIndex={-1}

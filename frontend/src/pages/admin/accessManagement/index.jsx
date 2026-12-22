@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Box, Stack } from '@mui/material';
-import { CloseRounded } from '@mui/icons-material';
+import { CloseRounded, RefreshRounded } from '@mui/icons-material';
 
 import { useAppSelector } from '../../../redux';
 import { listWorkforceUsers, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
+import { useFocusRefetch } from '../../../utils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { AccessKpis, AccessTable } from './components';
 import { ManageAccessModal } from './modal';
 import { accessStyles as sx } from './style';
 import {
+  AppButton,
   AppIconButton,
   AppSearchInput,
   AppText,
@@ -21,9 +23,11 @@ import {
 const AccessManagementPage = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [selectedUser, setSelectedUser] = useState(null);
+  const hasLoadedRef = useRef(false);
   const { showSnackbar: showSnack } = useSnackbar();
 
   const currentUser = useAppSelector((state) => state.auth.user);
@@ -33,32 +37,32 @@ const AccessManagementPage = () => {
     currentUser?.permissions,
   );
 
-  const loadUsers = useCallback(async () => {
+  const loadUsers = useCallback(async (isRefresh = false) => {
     try {
-      setLoading(true);
+      if (isRefresh) {
+        setRefreshing(true);
+      } else if (!hasLoadedRef.current) {
+        setLoading(true);
+      }
       setError('');
       const res = await listWorkforceUsers();
       setUsers(res?.data || []);
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(
         normalizeApiError(err).message || 'Failed to load workforce access list.',
       );
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) {
-        loadUsers();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+  const refetchUsers = useCallback(() => {
+    loadUsers(false);
   }, [loadUsers]);
+
+  useFocusRefetch(refetchUsers);
 
   const filteredUsers = users.filter((u) => {
     if (!search.trim()) return true;
@@ -89,6 +93,17 @@ const AccessManagementPage = () => {
       <PageHeader
         title="Access Management"
         description="Configure module access and system permissions for hospital workforce."
+        actions={
+          <AppButton
+            variant="outlined"
+            size="small"
+            startIcon={<RefreshRounded />}
+            onClick={() => loadUsers(true)}
+            loading={refreshing}
+          >
+            Refresh
+          </AppButton>
+        }
       />
 
       <AccessKpis stats={stats} />

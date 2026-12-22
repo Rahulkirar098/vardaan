@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AddRounded } from '@mui/icons-material';
+import { useCallback, useRef, useState } from 'react';
+import { Stack } from '@mui/material';
+import { AddRounded, RefreshRounded } from '@mui/icons-material';
 import {
   AppButton,
   MainContentLoader,
@@ -13,6 +14,7 @@ import {
   updatePositionStatus,
 } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
+import { useFocusRefetch } from '../../../utils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { PositionKpis, PositionTable } from './components';
 import {
@@ -26,8 +28,10 @@ const PositionsPage = () => {
 
   const [positions, setPositions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0 });
+  const hasLoadedRef = useRef(false);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
@@ -52,8 +56,12 @@ const PositionsPage = () => {
       user?.permissions,
     );
 
-  const fetchPositions = useCallback(async () => {
-    setLoading(true);
+  const fetchPositions = useCallback(async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else if (!hasLoadedRef.current) {
+      setLoading(true);
+    }
     setError('');
     try {
       const res = await getPositions();
@@ -66,24 +74,20 @@ const PositionsPage = () => {
         active,
         inactive: data.length - active,
       });
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(normalizeApiError(err).message || 'Failed to load positions.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) {
-        fetchPositions();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+  const refetchPositions = useCallback(() => {
+    fetchPositions(false);
   }, [fetchPositions]);
+
+  useFocusRefetch(refetchPositions);
 
   const handleToggleStatusConfirm = async () => {
     if (!statusTarget) return;
@@ -97,7 +101,7 @@ const PositionsPage = () => {
         'success',
       );
       setStatusTarget(null);
-      fetchPositions();
+      fetchPositions(true);
     } catch (err) {
       showSnack(
         normalizeApiError(err).message || 'Failed to update status',
@@ -122,15 +126,26 @@ const PositionsPage = () => {
         title="Position Master"
         description="Manage employee positions and designations across the hospital."
         actions={
-          canCreate ? (
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             <AppButton
-              variant="primary"
-              startIcon={<AddRounded />}
-              onClick={() => setIsAddOpen(true)}
+              variant="outlined"
+              size="small"
+              startIcon={<RefreshRounded />}
+              onClick={() => fetchPositions(true)}
+              loading={refreshing}
             >
-              Add Position
+              Refresh
             </AppButton>
-          ) : null
+            {canCreate && (
+              <AppButton
+                variant="primary"
+                startIcon={<AddRounded />}
+                onClick={() => setIsAddOpen(true)}
+              >
+                Add Position
+              </AppButton>
+            )}
+          </Stack>
         }
       />
 
@@ -150,7 +165,7 @@ const PositionsPage = () => {
         onClose={() => setIsAddOpen(false)}
         onSuccess={(msg) => {
           showSnack(msg, 'success');
-          fetchPositions();
+          fetchPositions(true);
         }}
       />
 
@@ -160,7 +175,7 @@ const PositionsPage = () => {
         onClose={() => setEditTarget(null)}
         onSuccess={(msg) => {
           showSnack(msg, 'success');
-          fetchPositions();
+          fetchPositions(true);
         }}
       />
 

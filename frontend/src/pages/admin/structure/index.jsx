@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Box, Grid, Stack } from '@mui/material';
 import {
@@ -6,6 +6,7 @@ import {
   ArrowBackRounded,
   LayersRounded,
   MeetingRoomRounded,
+  RefreshRounded,
 } from '@mui/icons-material';
 
 import { useAppSelector } from '../../../redux';
@@ -19,6 +20,7 @@ import {
   normalizeApiError,
 } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
+import { useFocusRefetch } from '../../../utils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { FloorCard, RoomCard, StructureKpis } from './components';
 import {
@@ -51,7 +53,9 @@ const StructurePage = () => {
   const [selectedFloorDetails, setSelectedFloorDetails] = useState(null);
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const hasLoadedRef = useRef(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingFloor, setEditingFloor] = useState(null);
@@ -94,9 +98,13 @@ const StructurePage = () => {
     showSnackbar(msg, severity);
   };
 
-  const fetchStructure = useCallback(async () => {
+  const fetchStructure = useCallback(async (isRefresh = false) => {
     try {
-      setLoading(true);
+      if (isRefresh) {
+        setRefreshing(true);
+      } else if (!hasLoadedRef.current) {
+        setLoading(true);
+      }
       setError('');
       const activeHospitalId = await resolveHospitalId();
 
@@ -113,6 +121,7 @@ const StructurePage = () => {
         setSelectedFloorDetails(null);
         setRooms([]);
       }
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(
         normalizeApiError(err).message ||
@@ -122,20 +131,15 @@ const StructurePage = () => {
       );
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [floorId, resolveHospitalId]);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) {
-        fetchStructure();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+  const refetchStructure = useCallback(() => {
+    fetchStructure(false);
   }, [fetchStructure]);
+
+  useFocusRefetch(refetchStructure);
 
   const stats = useMemo(() => {
     const totalFloors = floors.length;
@@ -157,7 +161,7 @@ const StructurePage = () => {
         setToastMessage('Floor deactivated successfully.');
       }
       setDeactivateTarget(null);
-      await fetchStructure();
+      await fetchStructure(true);
     } catch (err) {
       setToastMessage(
         normalizeApiError(err).message ||
@@ -192,18 +196,29 @@ const StructurePage = () => {
                 : 'Manage rooms and spaces'
             }
             actions={
-              canCreate ? (
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                 <AppButton
-                  variant="primary"
-                  startIcon={<AddRounded />}
-                  onClick={() => {
-                    setEditingRoom(null);
-                    setFormOpen(true);
-                  }}
+                  variant="outlined"
+                  size="small"
+                  startIcon={<RefreshRounded />}
+                  onClick={() => fetchStructure(true)}
+                  loading={refreshing}
                 >
-                  Add Room
+                  Refresh
                 </AppButton>
-              ) : null
+                {canCreate && (
+                  <AppButton
+                    variant="primary"
+                    startIcon={<AddRounded />}
+                    onClick={() => {
+                      setEditingRoom(null);
+                      setFormOpen(true);
+                    }}
+                  >
+                    Add Room
+                  </AppButton>
+                )}
+              </Stack>
             }
           />
 
@@ -281,18 +296,29 @@ const StructurePage = () => {
             title="Hospital Structure"
             description="Manage hospital floors and rooms"
             actions={
-              canCreate ? (
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                 <AppButton
-                  variant="primary"
-                  startIcon={<AddRounded />}
-                  onClick={() => {
-                    setEditingFloor(null);
-                    setFormOpen(true);
-                  }}
+                  variant="outlined"
+                  size="small"
+                  startIcon={<RefreshRounded />}
+                  onClick={() => fetchStructure(true)}
+                  loading={refreshing}
                 >
-                  Add Floor
+                  Refresh
                 </AppButton>
-              ) : null
+                {canCreate && (
+                  <AppButton
+                    variant="primary"
+                    startIcon={<AddRounded />}
+                    onClick={() => {
+                      setEditingFloor(null);
+                      setFormOpen(true);
+                    }}
+                  >
+                    Add Floor
+                  </AppButton>
+                )}
+              </Stack>
             }
           />
 

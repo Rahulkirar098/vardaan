@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Box } from '@mui/material';
 import { RefreshRounded } from '@mui/icons-material';
 
 import { TodayAttendanceCard } from '../../../components/features';
 import { attendanceService, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
+import { useFocusRefetch } from '../../../utils';
 import { getTodayDateStr } from '../../../utils/dateUtils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import {
@@ -66,7 +67,9 @@ const AttendancePage = () => {
     canUseSelfAttendance ? 'my' : 'workforce',
   );
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const hasLoadedRef = useRef(false);
   const [todayAttendance, setTodayAttendance] = useState(null);
   const [myHistory, setMyHistory] = useState([]);
   const [workforceHistory, setWorkforceHistory] = useState([]);
@@ -107,8 +110,12 @@ const AttendancePage = () => {
   const [rejectReason, setRejectReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else if (!hasLoadedRef.current) {
+      setLoading(true);
+    }
     try {
       const now = new Date();
       const todayDateKey = getTodayDateStr(now);
@@ -157,6 +164,7 @@ const AttendancePage = () => {
           Array.isArray(wfRegRes?.data) ? wfRegRes.data : [],
         );
       }
+      hasLoadedRef.current = true;
     } catch {
       setToast({
         open: true,
@@ -165,20 +173,15 @@ const AttendancePage = () => {
       });
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [canUseSelfAttendance, canViewWorkforce, canManageRegularization, setToast]);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) {
-        loadData();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+  const refetchData = useCallback(() => {
+    loadData(false);
   }, [loadData]);
+
+  useFocusRefetch(refetchData);
 
   const handleCheckIn = async () => {
     setSubmitting(true);
@@ -313,8 +316,8 @@ const AttendancePage = () => {
             variant="outlined"
             size="small"
             startIcon={<RefreshRounded />}
-            onClick={loadData}
-            disabled={loading}
+            onClick={() => loadData(true)}
+            loading={refreshing}
           >
             Refresh
           </AppButton>

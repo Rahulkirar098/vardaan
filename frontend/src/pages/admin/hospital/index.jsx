@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Box } from '@mui/material';
+import { useCallback, useRef, useState } from 'react';
+import { Box, Stack } from '@mui/material';
 import {
   CheckCircleOutlineRounded,
   EditRounded,
   GroupRounded,
   LocalHospitalRounded,
+  RefreshRounded,
 } from '@mui/icons-material';
 import {
   AppButton,
@@ -26,6 +27,7 @@ import {
   normalizeApiError,
 } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
+import { useFocusRefetch } from '../../../utils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { KPIGrid } from '../../../layout';
 import { CreateHospitalModal, EditHospitalModal } from './modal';
@@ -50,11 +52,17 @@ const Hospital = () => {
   const [hospital, setHospital] = useState(null);
   const [stats, setStats] = useState({ totalEmployees: 0, hrCount: 0 });
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const hasLoadedRef = useRef(false);
 
-  const fetchHospital = useCallback(async () => {
+  const fetchHospital = useCallback(async (isRefresh = false) => {
     try {
-      setLoading(true);
+      if (isRefresh) {
+        setRefreshing(true);
+      } else if (!hasLoadedRef.current) {
+        setLoading(true);
+      }
       setError('');
 
       if (isAdmin) {
@@ -67,6 +75,7 @@ const Hospital = () => {
           localStorage.setItem('hospitalName', nextHospital.name.trim());
           dispatch(updateAuthUser({ hospitalName: nextHospital.name.trim() }));
         }
+        hasLoadedRef.current = true;
         return;
       }
 
@@ -84,6 +93,7 @@ const Hospital = () => {
         localStorage.setItem('hospitalName', nextHospital.name.trim());
         dispatch(updateAuthUser({ hospitalName: nextHospital.name.trim() }));
       }
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(
         normalizeApiError(err).message ||
@@ -91,26 +101,21 @@ const Hospital = () => {
       );
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [dispatch, isAdmin]);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) {
-        fetchHospital();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+  const refetchHospital = useCallback(() => {
+    fetchHospital(false);
   }, [fetchHospital]);
+
+  useFocusRefetch(refetchHospital);
 
   const handleModalSuccess = async (_res, successMessage) => {
     if (successMessage) {
       showSnackbar(successMessage, 'success');
     }
-    await fetchHospital();
+    await fetchHospital(true);
   };
 
   const location =
@@ -143,15 +148,26 @@ const Hospital = () => {
                 : 'View your hospital profile and information.'
             }
             actions={
-              hospital && canEditHospital ? (
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                 <AppButton
-                  variant="secondary"
-                  startIcon={<EditRounded />}
-                  onClick={() => setEditOpen(true)}
+                  variant="outlined"
+                  size="small"
+                  startIcon={<RefreshRounded />}
+                  onClick={() => fetchHospital(true)}
+                  loading={refreshing}
                 >
-                  Edit Hospital
+                  Refresh
                 </AppButton>
-              ) : null
+                {hospital && canEditHospital && (
+                  <AppButton
+                    variant="secondary"
+                    startIcon={<EditRounded />}
+                    onClick={() => setEditOpen(true)}
+                  >
+                    Edit Hospital
+                  </AppButton>
+                )}
+              </Stack>
             }
           />
 

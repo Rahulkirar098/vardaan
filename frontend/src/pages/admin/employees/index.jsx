@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Box } from '@mui/material';
-import { AddRounded, EmailRounded, GroupsRounded } from '@mui/icons-material';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Box, Stack } from '@mui/material';
+import { AddRounded, EmailRounded, GroupsRounded, RefreshRounded } from '@mui/icons-material';
 
 import { useAppSelector } from '../../../redux';
 import {
@@ -14,6 +14,7 @@ import {
   updateEmployeeStatus,
 } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
+import { useFocusRefetch } from '../../../utils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import {
   EmployeeKpis,
@@ -55,7 +56,9 @@ const EmployeesPage = () => {
   const [stats, setStats] = useState(DEFAULT_STATS);
   const [initialLoading, setInitialLoading] = useState(true);
   const [tableLoading, setTableLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const hasLoadedRef = useRef(false);
   const [tabIndex, setTabIndex] = useState(0);
 
   const [search, setSearch] = useState('');
@@ -112,16 +115,38 @@ const EmployeesPage = () => {
     }
   }, []);
 
-  const loadEmployees = useCallback(async () => {
+  const didMountQueryRef = useRef(false);
+  const latestQueryRef = useRef({
+    page,
+    limit,
+    search,
+    statusFilter,
+    roleFilter,
+  });
+
+  useEffect(() => {
+    latestQueryRef.current = {
+      page,
+      limit,
+      search,
+      statusFilter,
+      roleFilter,
+    };
+  }, [page, limit, search, statusFilter, roleFilter]);
+
+  const loadEmployees = useCallback(async (isRefresh = false, queryOverride) => {
+    const q = queryOverride || latestQueryRef.current;
     try {
-      setTableLoading(true);
+      if (!isRefresh && hasLoadedRef.current) {
+        setTableLoading(true);
+      }
       setError('');
       const empRes = await listEmployees({
-        page,
-        limit,
-        search: search || undefined,
-        status: statusFilter || undefined,
-        role: roleFilter || undefined,
+        page: q.page,
+        limit: q.limit,
+        search: q.search || undefined,
+        status: q.statusFilter || undefined,
+        role: q.roleFilter || undefined,
       });
 
       const empData = empRes?.data;
@@ -129,44 +154,56 @@ const EmployeesPage = () => {
       const total =
         empData?.pagination?.total ?? empData?.total ?? fetchedEmployees.length;
       const totalPages =
-        empData?.pagination?.totalPages ?? Math.ceil(total / limit) ?? 1;
+        empData?.pagination?.totalPages ?? Math.ceil(total / q.limit) ?? 1;
 
-      if (page > totalPages && totalPages > 0) {
+      if (q.page > totalPages && totalPages > 0) {
         setPage(totalPages);
         return;
       }
 
       setEmployees(fetchedEmployees);
       setTotalEmployees(total);
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(normalizeApiError(err).message || 'Failed to load employees.');
     } finally {
       setTableLoading(false);
       setInitialLoading(false);
     }
-  }, [page, limit, search, statusFilter, roleFilter]);
+  }, []);
 
-  const refreshAll = useCallback(() => {
-    loadEmployees();
+  const refreshAll = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) {
+        setRefreshing(true);
+      }
+      try {
+        await Promise.all([loadEmployees(isRefresh), loadMetadata()]);
+      } finally {
+        setRefreshing(false);
+      }
+    },
+    [loadEmployees, loadMetadata],
+  );
+
+  const refetchEmployees = useCallback(() => {
     loadMetadata();
+    loadEmployees(true);
   }, [loadEmployees, loadMetadata]);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) {
-        loadMetadata();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [loadMetadata]);
+  useFocusRefetch(refetchEmployees);
 
   useEffect(() => {
-    const t = setTimeout(loadEmployees, search ? 350 : 0);
+    if (!didMountQueryRef.current) {
+      didMountQueryRef.current = true;
+      return undefined;
+    }
+    const q = { page, limit, search, statusFilter, roleFilter };
+    const t = setTimeout(() => {
+      loadEmployees(false, q);
+    }, search ? 350 : 0);
     return () => clearTimeout(t);
-  }, [loadEmployees, search]);
+  }, [loadEmployees, page, limit, search, statusFilter, roleFilter]);
 
   const handleDeactivateConfirm = async () => {
     if (!deactivateTarget) return;
@@ -257,15 +294,26 @@ const EmployeesPage = () => {
         title="Employees"
         description="Manage your hospital's employee roster."
         actions={
-          hasCreate && (
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             <AppButton
-              variant="primary"
-              startIcon={<AddRounded />}
-              onClick={() => setInviteOpen(true)}
+              variant="outlined"
+              size="small"
+              startIcon={<RefreshRounded />}
+              onClick={() => refreshAll(true)}
+              loading={refreshing}
             >
-              Invite Employee
+              Refresh
             </AppButton>
-          )
+            {hasCreate && (
+              <AppButton
+                variant="primary"
+                startIcon={<AddRounded />}
+                onClick={() => setInviteOpen(true)}
+              >
+                Invite Employee
+              </AppButton>
+            )}
+          </Stack>
         }
       />
 

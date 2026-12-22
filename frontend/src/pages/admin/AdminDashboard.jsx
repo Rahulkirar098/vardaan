@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -15,6 +15,7 @@ import {
   FingerprintRounded,
   GroupRounded,
   MoreHorizRounded,
+  RefreshRounded,
   ScheduleRounded,
 } from '@mui/icons-material';
 import {
@@ -30,6 +31,7 @@ import { KPIGrid } from '../../layout';
 import { TodayAttendanceCard } from '../../components/features';
 import { useSnackbar } from '../../theme/useSnackbar';
 import { colors, uiStyles } from '../../theme/tokens';
+import { useFocusRefetch } from '../../utils';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import { formatTime12h as format12h, getTodayDateStr } from '../../utils/dateUtils';
 import {
@@ -492,7 +494,9 @@ const AdminDashboard = () => {
     pendingRegularizations: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const hasLoadedRef = useRef(false);
 
   // Employee Dashboard State
   const [todayAttendanceState, setTodayAttendanceState] = useState(null);
@@ -546,9 +550,13 @@ const AdminDashboard = () => {
   const [attendanceGraphData, setAttendanceGraphData] = useState(null);
   const [leaveGraphData, setLeaveGraphData] = useState(null);
 
-  const fetchOverview = useCallback(async () => {
+  const fetchOverview = useCallback(async (isRefresh = false) => {
     try {
-      setLoading(true);
+      if (isRefresh) {
+        setRefreshing(true);
+      } else if (!hasLoadedRef.current) {
+        setLoading(true);
+      }
       setError('');
 
       if (userRole === 'admin') {
@@ -668,6 +676,7 @@ const AdminDashboard = () => {
       }
 
       await Promise.allSettled(graphPromises);
+      hasLoadedRef.current = true;
     } catch (err) {
       console.error('Dashboard Overview Error:', err);
       setError(
@@ -675,6 +684,7 @@ const AdminDashboard = () => {
       );
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [
     userRole,
@@ -686,17 +696,11 @@ const AdminDashboard = () => {
     canViewLeaveGraph,
   ]);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) {
-        fetchOverview();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+  const refetchOverview = useCallback(() => {
+    fetchOverview(false);
   }, [fetchOverview]);
+
+  useFocusRefetch(refetchOverview);
 
   const handleCheckIn = async () => {
     try {
@@ -757,8 +761,19 @@ const AdminDashboard = () => {
       <>
         <PageHeader
           title={`${getGreeting()}, ${userName}`}
-            description="Here is your personal work and shift summary for today."
-          />
+          description="Here is your personal work and shift summary for today."
+          actions={
+            <AppButton
+              variant="outlined"
+              size="small"
+              startIcon={<RefreshRounded />}
+              onClick={() => fetchOverview(true)}
+              loading={refreshing}
+            >
+              Refresh
+            </AppButton>
+          }
+        />
 
           {error && <ErrorState message={error} onRetry={fetchOverview} />}
 
@@ -921,6 +936,16 @@ const AdminDashboard = () => {
           description={`${hospitalDisplayName} · Overview of hospital operations and team.`}
           actions={
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+              <AppButton
+                variant="outlined"
+                size="small"
+                startIcon={<RefreshRounded />}
+                onClick={() => fetchOverview(true)}
+                loading={refreshing}
+              >
+                Refresh
+              </AppButton>
+
               <AppButton
                 variant="secondary"
                 size="small"

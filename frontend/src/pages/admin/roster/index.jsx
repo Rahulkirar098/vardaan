@@ -9,6 +9,7 @@ import {
   rosterService,
 } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
+import { useFocusRefetch } from '../../../utils';
 import { getTodayDateStr, parseLocalDateStr } from '../../../utils/dateUtils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { generateFrontendRosterPDF } from '../../../utils/rosterPdfGenerator';
@@ -58,6 +59,8 @@ export default function RosterManagementPage() {
   );
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedRef = useRef(false);
 
   const [rosters, setRosters] = useState([]);
   const [historyRosters, setHistoryRosters] = useState([]);
@@ -343,20 +346,20 @@ export default function RosterManagementPage() {
     }
   }, []);
 
-  useEffect(() => {
-    let isMounted = true;
-    const init = async () => {
+  const loadAll = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) {
+        setRefreshing(true);
+      }
       try {
-        const mePromise = getCurrentUser({ useCache: true })
+        const mePromise = getCurrentUser({ useCache: !isRefresh })
           .then((response) => {
             const eligible = Boolean(response?.data?.rosterEligible);
-            if (isMounted) {
-              setIsRosterEligible(eligible);
-            }
+            setIsRosterEligible(eligible);
             return eligible;
           })
           .catch(() => {
-            if (isMounted) setIsRosterEligible(false);
+            setIsRosterEligible(false);
             return false;
           });
 
@@ -380,24 +383,29 @@ export default function RosterManagementPage() {
         if (eligible) {
           await fetchMyRoster();
         }
+        hasLoadedRef.current = true;
       } finally {
-        if (isMounted) setInitialLoading(false);
+        setInitialLoading(false);
+        setRefreshing(false);
       }
-    };
-    init();
-    return () => {
-      isMounted = false;
-    };
-  }, [
-    canManage,
-    canViewWorkforce,
-    fetchRosters,
-    fetchHistory,
-    fetchTemplates,
-    fetchMatrixTemplates,
-    fetchActiveEmployees,
-    fetchMyRoster,
-  ]);
+    },
+    [
+      canManage,
+      canViewWorkforce,
+      fetchRosters,
+      fetchHistory,
+      fetchTemplates,
+      fetchMatrixTemplates,
+      fetchActiveEmployees,
+      fetchMyRoster,
+    ],
+  );
+
+  const refetchAll = useCallback(() => {
+    loadAll(false);
+  }, [loadAll]);
+
+  useFocusRefetch(refetchAll);
 
   const handleOpenNewRoster = () => {
     setEditingRoster(null);
@@ -1254,19 +1262,20 @@ export default function RosterManagementPage() {
             : 'Plan shifts, assign staff, and manage reusable roster templates.'
         }
         actions={
-          activeTab === 'my-roster' ? (
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: 'center' }}>
             <AppButton
               variant="outlined"
               size="small"
               startIcon={<RefreshRounded />}
-              onClick={fetchMyRoster}
-              loading={myRosterLoading}
+              onClick={() =>
+                activeTab === 'my-roster' ? fetchMyRoster() : loadAll(true)
+              }
+              loading={activeTab === 'my-roster' ? myRosterLoading : refreshing}
             >
               Refresh
             </AppButton>
-          ) : (
-            canManage && (
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+            {activeTab !== 'my-roster' && canManage && (
+              <>
                 <AppButton
                   variant="outlined"
                   startIcon={<ScheduleRounded />}
@@ -1281,9 +1290,9 @@ export default function RosterManagementPage() {
                 >
                   Create Roster
                 </AppButton>
-              </Stack>
-            )
-          )
+              </>
+            )}
+          </Stack>
         }
       />
 

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box } from '@mui/material';
-import { AddRounded } from '@mui/icons-material';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Box, Stack } from '@mui/material';
+import { AddRounded, RefreshRounded } from '@mui/icons-material';
 
 import { leaveService, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
+import { useFocusRefetch } from '../../../utils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import {
   LeaveCalendarTab,
@@ -94,7 +95,9 @@ const LeaveManagementPage = () => {
   const [stats, setStats] = useState(DEFAULT_STATS);
   const [initialLoading, setInitialLoading] = useState(true);
   const [tableLoading, setTableLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const hasLoadedRef = useRef(false);
 
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
@@ -124,31 +127,65 @@ const LeaveManagementPage = () => {
     }
   }, [canViewManagement]);
 
-  const loadLeaves = useCallback(async () => {
-    setTableLoading(true);
+  const didMountQueryRef = useRef(false);
+  const latestQueryRef = useRef({
+    page,
+    limit,
+    activeTab,
+    typeFilter,
+    search,
+    month: calendarPeriod.month,
+    year: calendarPeriod.year,
+  });
+
+  useEffect(() => {
+    latestQueryRef.current = {
+      page,
+      limit,
+      activeTab,
+      typeFilter,
+      search,
+      month: calendarPeriod.month,
+      year: calendarPeriod.year,
+    };
+  }, [
+    page,
+    limit,
+    activeTab,
+    typeFilter,
+    search,
+    calendarPeriod.month,
+    calendarPeriod.year,
+  ]);
+
+  const loadLeaves = useCallback(async (isRefresh = false, queryOverride) => {
+    const q = queryOverride || latestQueryRef.current;
+    if (!isRefresh && hasLoadedRef.current) {
+      setTableLoading(true);
+    }
     setError('');
     try {
-      const isCalendarTab = activeTab === 'calendar';
-      const isMyLeaveTab = activeTab === 'my';
+      const isCalendarTab = q.activeTab === 'calendar';
+      const isMyLeaveTab = q.activeTab === 'my';
 
       let statusParam;
-      if (activeTab === 'pending') statusParam = 'pending';
-      if (activeTab === 'approved') statusParam = 'approved';
-      if (activeTab === 'rejected') statusParam = 'rejected';
+      if (q.activeTab === 'pending') statusParam = 'pending';
+      if (q.activeTab === 'approved') statusParam = 'approved';
+      if (q.activeTab === 'rejected') statusParam = 'rejected';
 
       const params = isCalendarTab
         ? {
             page: 1,
             limit: 200,
-            month: calendarPeriod.month,
-            year: calendarPeriod.year,
+            month: q.month,
+            year: q.year,
           }
         : {
-            page,
-            limit,
+            page: q.page,
+            limit: q.limit,
             status: statusParam,
-            leaveType: typeFilter || undefined,
-            search: search ? search.trim() : undefined,
+            leaveType: q.typeFilter || undefined,
+            search: q.search ? q.search.trim() : undefined,
           };
 
       if (isCalendarTab) {
@@ -156,6 +193,7 @@ const LeaveManagementPage = () => {
         const calLeaves = calRes?.data?.leaves || calRes?.data?.data || [];
         setLeaves(calLeaves);
         setTotalLeaves(calLeaves.length);
+        hasLoadedRef.current = true;
         return;
       }
 
@@ -164,6 +202,7 @@ const LeaveManagementPage = () => {
         if (!canViewOwn) {
           setLeaves([]);
           setTotalLeaves(0);
+          hasLoadedRef.current = true;
           return;
         }
         res = await leaveService.getMyLeaves(params);
@@ -171,6 +210,7 @@ const LeaveManagementPage = () => {
         if (!canViewManagement) {
           setLeaves([]);
           setTotalLeaves(0);
+          hasLoadedRef.current = true;
           return;
         }
         res = await leaveService.getHospitalLeaves(params);
@@ -180,15 +220,16 @@ const LeaveManagementPage = () => {
       const total =
         res?.data?.pagination?.total ?? res?.data?.total ?? fetchedLeaves.length;
       const totalPages =
-        res?.data?.pagination?.totalPages ?? Math.ceil(total / limit) ?? 1;
+        res?.data?.pagination?.totalPages ?? Math.ceil(total / q.limit) ?? 1;
 
-      if (!isCalendarTab && page > totalPages && totalPages > 0) {
+      if (!isCalendarTab && q.page > totalPages && totalPages > 0) {
         setPage(totalPages);
         return;
       }
 
       setLeaves(fetchedLeaves);
       setTotalLeaves(total);
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(
         normalizeApiError(err).message || 'Failed to load leave requests.',
@@ -197,7 +238,44 @@ const LeaveManagementPage = () => {
       setTableLoading(false);
       setInitialLoading(false);
     }
+  }, [canViewManagement, canViewOwn]);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([loadStats(), loadLeaves(true)]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadLeaves, loadStats]);
+
+  const refetchLeaveData = useCallback(() => {
+    loadStats();
+    loadLeaves(true);
+  }, [loadLeaves, loadStats]);
+
+  useFocusRefetch(refetchLeaveData);
+
+  useEffect(() => {
+    if (!didMountQueryRef.current) {
+      didMountQueryRef.current = true;
+      return undefined;
+    }
+    const q = {
+      page,
+      limit,
+      activeTab,
+      typeFilter,
+      search,
+      month: calendarPeriod.month,
+      year: calendarPeriod.year,
+    };
+    const timer = setTimeout(() => {
+      loadLeaves(false, q);
+    }, search && activeTab !== 'calendar' ? 300 : 0);
+    return () => clearTimeout(timer);
   }, [
+    loadLeaves,
     page,
     limit,
     activeTab,
@@ -205,26 +283,7 @@ const LeaveManagementPage = () => {
     search,
     calendarPeriod.month,
     calendarPeriod.year,
-    canViewManagement,
-    canViewOwn,
   ]);
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) {
-        loadStats();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [loadStats]);
-
-  useEffect(() => {
-    const timer = setTimeout(loadLeaves, search && activeTab !== 'calendar' ? 300 : 0);
-    return () => clearTimeout(timer);
-  }, [loadLeaves, search, activeTab]);
 
   const handleApproveConfirm = async () => {
     if (!approvingLeave) return;
@@ -278,15 +337,26 @@ const LeaveManagementPage = () => {
         title="Leave Management"
         description="Review employee leave applications, authorize workforce requests, and manage personal leave history."
         actions={
-          canApply && (
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             <AppButton
-              variant="primary"
-              startIcon={<AddRounded />}
-              onClick={() => setIsApplyOpen(true)}
+              variant="outlined"
+              size="small"
+              startIcon={<RefreshRounded />}
+              onClick={handleRefresh}
+              loading={refreshing}
             >
-              Apply Leave
+              Refresh
             </AppButton>
-          )
+            {canApply && (
+              <AppButton
+                variant="primary"
+                startIcon={<AddRounded />}
+                onClick={() => setIsApplyOpen(true)}
+              >
+                Apply Leave
+              </AppButton>
+            )}
+          </Stack>
         }
       />
 

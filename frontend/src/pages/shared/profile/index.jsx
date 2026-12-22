@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Paper,
   Stack,
 } from '@mui/material';
-import { EditRounded } from '@mui/icons-material';
+import { EditRounded, RefreshRounded } from '@mui/icons-material';
 import { useAppDispatch, useAppSelector } from '../../../redux';
 import { updateAuthUser } from '../../../redux/reducer/auth';
 import { getCurrentUser, normalizeApiError } from '../../../services/api';
-
+import { useFocusRefetch } from '../../../utils';
 import { getAccessibleModules } from '../../../utils/permissions';
 import { EditProfileModal } from './modal';
 import { profileStyles as sx } from './style';
@@ -47,48 +47,54 @@ const Profile = () => {
   const [profile, setProfile] = useState(reduxUser);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(!reduxUser);
+  const [refreshing, setRefreshing] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [modalInitialTab, setModalInitialTab] = useState(0);
   const [modalSessionKey, setModalSessionKey] = useState(0);
   const [successBanner, setSuccessBanner] = useState('');
+  const hasLoadedRef = useRef(Boolean(reduxUser));
+  const reduxUserRef = useRef(reduxUser);
 
   useEffect(() => {
-    let active = true;
+    reduxUserRef.current = reduxUser;
+  }, [reduxUser]);
 
-    const loadProfile = async () => {
-      try {
-        const response = await getCurrentUser({ force: true });
-        if (!active) return;
-        const userData = response?.data || null;
-        if (userData) {
-          setProfile(userData);
-          dispatch(updateAuthUser(userData));
-        }
-        setError('');
-      } catch (err) {
-        if (!active) return;
-        setProfile(
-          reduxUser || {
-            name: localStorage.getItem('userName') || 'User',
-            email: localStorage.getItem('userEmail') || '',
-            role: localStorage.getItem('role') || 'admin',
-            status: 'active',
-          },
-        );
-        setError(normalizeApiError(err).message || '');
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+  const loadProfile = useCallback(async (isRefresh = false) => {
+    try {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else if (!hasLoadedRef.current && !reduxUserRef.current) {
+        setLoading(true);
       }
-    };
+      const response = await getCurrentUser({ force: true });
+      const userData = response?.data || null;
+      if (userData) {
+        setProfile(userData);
+        dispatch(updateAuthUser(userData));
+      }
+      hasLoadedRef.current = true;
+      setError('');
+    } catch (err) {
+      setProfile(
+        reduxUserRef.current || {
+          name: localStorage.getItem('userName') || 'User',
+          email: localStorage.getItem('userEmail') || '',
+          role: localStorage.getItem('role') || 'admin',
+          status: 'active',
+        },
+      );
+      setError(normalizeApiError(err).message || '');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [dispatch]);
 
-    loadProfile();
+  const refetchProfile = useCallback(() => {
+    loadProfile(false);
+  }, [loadProfile]);
 
-    return () => {
-      active = false;
-    };
-  }, [dispatch, reduxUser]);
+  useFocusRefetch(refetchProfile);
 
   const handleOpenEditModal = (initialTab = 0) => {
     setSuccessBanner('');
@@ -135,13 +141,24 @@ const Profile = () => {
         title="My Profile"
         description="Your personal details, account, and module access."
         actions={
-          <AppButton
-            variant="primary"
-            startIcon={<EditRounded />}
-            onClick={() => handleOpenEditModal(0)}
-          >
-            Edit Profile
-          </AppButton>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <AppButton
+              variant="outlined"
+              size="small"
+              startIcon={<RefreshRounded />}
+              onClick={() => loadProfile(true)}
+              loading={refreshing}
+            >
+              Refresh
+            </AppButton>
+            <AppButton
+              variant="primary"
+              startIcon={<EditRounded />}
+              onClick={() => handleOpenEditModal(0)}
+            >
+              Edit Profile
+            </AppButton>
+          </Stack>
         }
       />
 

@@ -12,8 +12,7 @@ import {
   getSidebarSectionsForRole,
 } from '../navigation/navigationConfig';
 import { colors, radius, shadows, sizing } from '../theme';
-import InitialsAvatar from './InitialsAvatar';
-import Loading from './Loading';
+import { InitialsAvatar, Loading } from './common';
 
 export const SIDEBAR_WIDTH = 250;
 

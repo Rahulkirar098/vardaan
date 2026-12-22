@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Stack } from '@mui/material';
 import { AddRounded, EditRounded } from '@mui/icons-material';
 import { AppInput } from '../../../components/common';
-import ConfirmDialog from '../../../components/ConfirmDialog';
-import Modal from '../../../components/Modal';
+import { ConfirmDialog } from '../../../components/common';
+import { Modal } from '../../../components/common';
 import {
   createFloor,
   createRoom,

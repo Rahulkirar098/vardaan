@@ -1,13 +1,7 @@
 import { styled } from '@mui/material/styles';
-import {
-  Dialog,
-  Paper,
-} from '@mui/material';
+import { Dialog, Paper } from '@mui/material';
 import { colors, radius, shadows } from '../../theme';
 
-/**
- * Reusable StyledPanel component
- */
 export const StyledPanel = styled(Paper)(({ theme }) => ({
   borderRadius: `${radius.lg}px`,
   backgroundColor: theme.palette.background.paper || colors.surface,
@@ -17,9 +11,6 @@ export const StyledPanel = styled(Paper)(({ theme }) => ({
   boxSizing: 'border-box',
 }));
 
-/**
- * Reusable StyledDialog component wrapper
- */
 export const StyledDialog = styled(Dialog)(({ theme }) => {
   const sizing = theme.custom?.tokens?.sizing || {};
   return {

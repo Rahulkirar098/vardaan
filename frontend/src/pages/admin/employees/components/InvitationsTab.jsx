@@ -5,10 +5,10 @@ import {
   ReplayRounded,
 } from '@mui/icons-material';
 import { AppSelect } from '../../../../components/common';
-import DataTable from '../../../../components/DataTable';
-import EmptyState from '../../../../components/EmptyState';
-import GlassCard from '../../../../components/GlassCard';
-import StatusBadge from '../../../../components/StatusBadge';
+import { DataTable } from '../../../../components/common';
+import { EmptyState } from '../../../../components/common';
+import { GlassCard } from '../../../../components/common';
+import { StatusBadge } from '../../../../components/common';
 import { employeeStyles as sx } from '../style';
 import {
   formatEmployeeDate,

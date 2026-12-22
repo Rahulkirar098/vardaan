@@ -3,7 +3,7 @@ import { MenuRounded } from '@mui/icons-material';
 import { useLocation } from 'react-router-dom';
 import { getRoleDisplayName, PAGE_META } from '../navigation/navigationConfig';
 import { colors } from '../theme/colors';
-import InitialsAvatar from './InitialsAvatar';
+import { InitialsAvatar } from './common';
 
 export const NAVBAR_HEIGHT = 64;
 

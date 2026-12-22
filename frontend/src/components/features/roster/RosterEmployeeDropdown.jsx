@@ -22,9 +22,9 @@ import {
   PhoneOutlined,
   SearchRounded,
 } from "@mui/icons-material";
-import { employeeService } from "../services/api";
-import { colors, radius, shadows, sizing } from "../theme";
-import InitialsAvatar from "./InitialsAvatar";
+import { employeeService } from "../../../services/api";
+import { colors, radius, shadows, sizing } from "../../../theme";
+import { InitialsAvatar } from "../../common";
 
 /**
  * RosterEmployeeDropdown

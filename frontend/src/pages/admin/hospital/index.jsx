@@ -12,12 +12,12 @@ import {
   MainContentLoader,
   PageHeader,
 } from '../../../components/common';
-import EmptyState from '../../../components/EmptyState';
-import ErrorState from '../../../components/ErrorState';
-import GlassCard from '../../../components/GlassCard';
-import InfoRow from '../../../components/InfoRow';
-import SectionCard from '../../../components/SectionCard';
-import StatusBadge from '../../../components/StatusBadge';
+import { EmptyState } from '../../../components/common';
+import { ErrorState } from '../../../components/common';
+import { GlassCard } from '../../../components/common';
+import { InfoRow } from '../../../components/common';
+import { SectionCard } from '../../../components/common';
+import { StatusBadge } from '../../../components/common';
 import { useAppDispatch, useAppSelector } from '../../../redux';
 import { updateAuthUser } from '../../../redux/reducer/auth';
 import {

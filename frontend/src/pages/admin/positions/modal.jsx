@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Box, Paper, Stack, Typography } from '@mui/material';
 import { CalendarMonthRounded } from '@mui/icons-material';
 import { AppCheckbox, AppInput } from '../../../components/common';
-import ConfirmDialog from '../../../components/ConfirmDialog';
-import Modal from '../../../components/Modal';
+import { ConfirmDialog } from '../../../components/common';
+import { Modal } from '../../../components/common';
 import {
   createPosition,
   normalizeApiError,

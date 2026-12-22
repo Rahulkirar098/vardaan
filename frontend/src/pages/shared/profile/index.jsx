@@ -17,7 +17,7 @@ import {
   MainContentLoader,
   PageHeader,
 } from '../../../components/common';
-import InitialsAvatar from '../../../components/InitialsAvatar';
+import { InitialsAvatar } from '../../../components/common';
 import { getAccessibleModules } from '../../../utils/permissions';
 import { EditProfileModal } from './modal';
 import { profileStyles as sx } from './style';

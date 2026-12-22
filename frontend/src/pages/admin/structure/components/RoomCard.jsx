@@ -15,8 +15,8 @@ import {
   MoreVertRounded,
 } from '@mui/icons-material';
 import { AppButton } from '../../../../components/common';
-import GlassCard from '../../../../components/GlassCard';
-import StatusBadge from '../../../../components/StatusBadge';
+import { GlassCard } from '../../../../components/common';
+import { StatusBadge } from '../../../../components/common';
 import { hasPermission, PERMISSIONS } from '../../../../utils/permissions';
 import { structureStyles as sx } from '../style';
 

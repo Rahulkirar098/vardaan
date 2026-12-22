@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { Box, Paper, Stack, Typography } from '@mui/material';
 import { EventBusyRounded, PersonOutlineRounded } from '@mui/icons-material';
 import { UnifiedCalendar } from '../../../../components/calendar';
-import InitialsAvatar from '../../../../components/InitialsAvatar';
-import StatusBadge from '../../../../components/StatusBadge';
+import { InitialsAvatar } from '../../../../components/common';
+import { StatusBadge } from '../../../../components/common';
 import { colors } from '../../../../theme/tokens';
 import {
   formatDate,

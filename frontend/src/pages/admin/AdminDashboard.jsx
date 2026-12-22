@@ -28,9 +28,16 @@ import {
   rosterService,
 } from '../../services/api';
 import { KPIGrid } from '../../layout';
-import ErrorState from '../../components/ErrorState';
-import GlassCard from '../../components/GlassCard';
-import { AppButton, MainContentLoader, PageHeader, KPICard, KPICardWithAction, TodayAttendanceCard } from '../../components/common';
+import { ErrorState } from '../../components/common';
+import { GlassCard } from '../../components/common';
+import {
+  AppButton,
+  MainContentLoader,
+  PageHeader,
+  KPICard,
+  KPICardWithAction,
+} from '../../components/common';
+import { TodayAttendanceCard } from '../../components/features';
 import { useSnackbar } from '../../theme/SnackbarProvider';
 import { colors, uiStyles } from '../../theme/tokens';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
@@ -61,7 +68,7 @@ const getUserRoleFromStorage = () => {
 
 
 
-import { StyledPanel } from '../../components/styled';
+import { StyledPanel } from '../../components/common';
 import { useTheme } from '@mui/material/styles';
 
 // ─── OPERATIONAL SECTION CARD ──────────────────────────────────────────────────

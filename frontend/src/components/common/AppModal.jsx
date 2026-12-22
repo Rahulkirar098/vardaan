@@ -10,10 +10,10 @@ import {
   Typography,
 } from '@mui/material';
 import CloseRounded from '@mui/icons-material/CloseRounded';
-import { colors, uiStyles } from '../theme/tokens';
-import { radius } from '../theme/radius';
+import { colors, uiStyles } from '../../theme/tokens';
+import { radius } from '../../theme/radius';
 import { StyledDialog } from './styled';
-import { AppButton } from './common';
+import { AppButton } from './AppButton';
 
 const Modal = forwardRef(
   (
@@ -199,4 +199,6 @@ const Modal = forwardRef(
 
 Modal.displayName = 'Modal';
 
-export default Modal;
+export const AppModal = Modal;
+export { Modal };
+export default AppModal;

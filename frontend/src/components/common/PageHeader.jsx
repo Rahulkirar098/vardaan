@@ -95,3 +95,6 @@ export const PageHeader = ({
   );
 };
 
+export const AppHeader = PageHeader;
+export default PageHeader;
+

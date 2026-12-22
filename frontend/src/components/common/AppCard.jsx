@@ -1,8 +1,18 @@
 import { Box, Stack, Typography } from '@mui/material';
-import { colors, uiStyles } from '../theme/tokens';
-import GlassCard from './GlassCard';
+import { styled } from '@mui/material/styles';
+import { colors, radius, shadows, uiStyles } from '../../theme';
 
-const SectionCard = ({ title, subtitle, action, children, sx = {}, contentSx = {} }) => (
+export const GlassCard = styled(Box)(({ theme }) => ({
+  backgroundColor: theme.palette.background.paper || colors.surface,
+  border: `1px solid ${theme.palette.divider || colors.border}`,
+  boxShadow: shadows.sm,
+  borderRadius: `${radius.lg}px`,
+  transition: 'box-shadow 180ms ease, background-color 180ms ease',
+}));
+
+export const AppCard = GlassCard;
+
+export const SectionCard = ({ title, subtitle, action, children, sx = {}, contentSx = {} }) => (
   <GlassCard sx={{ p: { xs: 2.25, sm: 3 }, ...sx }}>
     <Stack spacing={2.5}>
       {(title || action) && (
@@ -21,7 +31,7 @@ const SectionCard = ({ title, subtitle, action, children, sx = {}, contentSx = {
               </Typography>
             )}
             {subtitle && (
-              <Typography variant="body2" sx={{ color: colors.secondaryText, mt: 0.25 }}>
+              <Typography variant="body2" sx={{ color: colors.textSecondary, mt: 0.25 }}>
                 {subtitle}
               </Typography>
             )}
@@ -34,4 +44,4 @@ const SectionCard = ({ title, subtitle, action, children, sx = {}, contentSx = {
   </GlassCard>
 );
 
-export default SectionCard;
+export default AppCard;

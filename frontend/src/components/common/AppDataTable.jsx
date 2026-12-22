@@ -11,9 +11,9 @@ import {
   Typography,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { colors as themeColors, radius, shadows } from '../theme';
-import EmptyState from './EmptyState';
-import Loading from './Loading';
+import { colors as themeColors, radius, shadows } from '../../theme';
+import { EmptyState } from './AppEmptyState';
+import { Loading } from './AppLoader';
 
 const isNotEmpty = (value) => value !== null && value !== undefined && value !== '';
 
@@ -382,4 +382,6 @@ const DataTable = ({
   );
 };
 
-export default DataTable;
+export const AppDataTable = DataTable;
+export { DataTable };
+export default AppDataTable;

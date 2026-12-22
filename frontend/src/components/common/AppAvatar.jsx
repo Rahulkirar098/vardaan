@@ -1,5 +1,5 @@
 import { Avatar } from '@mui/material';
-import { colors } from '../theme/colors';
+import { colors } from '../../theme/colors';
 
 const getInitials = (name) => {
   if (!name) return 'U';
@@ -12,7 +12,7 @@ const getInitials = (name) => {
   return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
 };
 
-const InitialsAvatar = ({ name, src = null, size = 40, sx = {} }) => (
+export const AppAvatar = ({ name, src = null, size = 40, sx = {} }) => (
   <Avatar
     src={src || undefined}
     sx={{
@@ -30,4 +30,5 @@ const InitialsAvatar = ({ name, src = null, size = 40, sx = {} }) => (
   </Avatar>
 );
 
-export default InitialsAvatar;
+export const InitialsAvatar = AppAvatar;
+export default AppAvatar;

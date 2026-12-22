@@ -4,9 +4,9 @@ import { Alert, Box } from '@mui/material';
 import { AppButton, MainContentLoader, PageHeader } from '../../components/common';
 import { ArrowBackRounded } from '@mui/icons-material';
 import { getHospitalById, normalizeApiError } from '../../services/api';
-import SectionCard from '../../components/SectionCard';
-import InfoRow from '../../components/InfoRow';
-import StatusBadge from '../../components/StatusBadge';
+import { SectionCard } from '../../components/common';
+import { InfoRow } from '../../components/common';
+import { StatusBadge } from '../../components/common';
 
 const formatStatus = (status) => {
   if (!status) return 'Active';

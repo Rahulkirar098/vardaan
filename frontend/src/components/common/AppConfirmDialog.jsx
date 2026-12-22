@@ -6,9 +6,9 @@ import {
   Typography,
 } from '@mui/material';
 import WarningRounded from '@mui/icons-material/WarningRounded';
-import { colors, uiStyles } from '../theme/tokens';
+import { colors, uiStyles } from '../../theme/tokens';
 import { StyledDialog } from './styled';
-import { AppButton } from './common';
+import { AppButton } from './AppButton';
 
 const ConfirmDialog = ({
   open,
@@ -123,4 +123,6 @@ const ConfirmDialog = ({
   );
 };
 
-export default ConfirmDialog;
+export const AppConfirmDialog = ConfirmDialog;
+export { ConfirmDialog };
+export default AppConfirmDialog;

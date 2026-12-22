@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { Box, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import { CheckRounded, CloseRounded, VisibilityRounded } from '@mui/icons-material';
 import { AppButton } from '../../../../components/common';
-import DataTable from '../../../../components/DataTable';
-import InitialsAvatar from '../../../../components/InitialsAvatar';
-import StatusBadge from '../../../../components/StatusBadge';
+import { DataTable } from '../../../../components/common';
+import { InitialsAvatar } from '../../../../components/common';
+import { StatusBadge } from '../../../../components/common';
 import {
   formatDate,
   formatDateTime,

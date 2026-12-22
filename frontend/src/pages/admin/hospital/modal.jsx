@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Stack } from '@mui/material';
 import { AddBusinessRounded, EditRounded } from '@mui/icons-material';
 import { AppInput, AppSelect } from '../../../components/common';
-import Modal from '../../../components/Modal';
+import { Modal } from '../../../components/common';
 import {
   createHospital,
   normalizeApiError,

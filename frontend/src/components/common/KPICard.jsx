@@ -121,3 +121,6 @@ export const KPICard = ({
   );
 };
 
+export const AppStatCard = KPICard;
+export default KPICard;
+

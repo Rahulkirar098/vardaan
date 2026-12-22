@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
-import { colors } from '../theme/tokens';
+import { colors } from '../../theme/colors';
 
-const InfoRow = ({ label, value, sx = {} }) => (
+export const AppListItem = ({ label, value, sx = {} }) => (
   <Box
     sx={{
       display: 'grid',
@@ -14,16 +14,17 @@ const InfoRow = ({ label, value, sx = {} }) => (
       ...sx,
     }}
   >
-    <Typography variant="body2" sx={{ color: colors.secondaryText, fontWeight: 500 }}>
+    <Typography variant="body2" sx={{ color: colors.textSecondary, fontWeight: 500 }}>
       {label}
     </Typography>
     <Typography
       variant="body2"
-      sx={{ fontWeight: 600, color: colors.foreground, wordBreak: 'break-word' }}
+      sx={{ fontWeight: 600, color: colors.textPrimary, wordBreak: 'break-word' }}
     >
       {value === null || value === undefined || value === '' ? '—' : value}
     </Typography>
   </Box>
 );
 
-export default InfoRow;
+export const InfoRow = AppListItem;
+export default AppListItem;

@@ -12,8 +12,8 @@ import {
 } from '@mui/material';
 import { CheckCircleOutlineRounded, SecurityRounded } from '@mui/icons-material';
 import { AppButton, AppCheckbox } from '../../../components/common';
-import InitialsAvatar from '../../../components/InitialsAvatar';
-import Modal from '../../../components/Modal';
+import { InitialsAvatar } from '../../../components/common';
+import { Modal } from '../../../components/common';
 import { normalizeApiError, updateUserAccess } from '../../../services/api';
 import { colors } from '../../../theme/tokens';
 import {

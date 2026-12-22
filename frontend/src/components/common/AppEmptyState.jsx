@@ -1,10 +1,10 @@
 import { isValidElement } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
 import InboxRounded from '@mui/icons-material/InboxRounded';
-import { colors } from '../theme/tokens';
-import { AppButton } from './common';
+import { colors, radius } from '../../theme';
+import { AppButton } from './AppButton';
 
-const EmptyState = ({
+export const AppEmptyState = ({
   icon: Icon = InboxRounded,
   title = 'Nothing here yet',
   description,
@@ -20,13 +20,13 @@ const EmptyState = ({
       sx={{
         width: 44,
         height: 44,
-        borderRadius: '12px',
+        borderRadius: `${radius.md}px`,
         border: `1px solid ${colors.border}`,
         backgroundColor: colors.background,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: colors.secondaryText,
+        color: colors.textSecondary,
       }}
     >
       {isValidElement(Icon) ? Icon : <Icon />}
@@ -34,13 +34,13 @@ const EmptyState = ({
 
     <Typography
       variant="h6"
-      sx={{ fontWeight: 700, fontSize: '1.05rem', color: colors.foreground }}
+      sx={{ fontWeight: 700, fontSize: '1.05rem', color: colors.textPrimary }}
     >
       {title}
     </Typography>
 
     {description && (
-      <Typography variant="body2" sx={{ color: colors.secondaryText, maxWidth: 420 }}>
+      <Typography variant="body2" sx={{ color: colors.textSecondary, maxWidth: 420 }}>
         {description}
       </Typography>
     )}
@@ -53,4 +53,5 @@ const EmptyState = ({
   </Stack>
 );
 
-export default EmptyState;
+export const EmptyState = AppEmptyState;
+export default AppEmptyState;

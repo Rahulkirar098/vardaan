@@ -9,9 +9,9 @@ import {
 } from '@mui/material';
 import { CalendarMonthRounded, ScheduleRounded } from '@mui/icons-material';
 import { UnifiedCalendar } from '../../../../components/calendar';
-import EmptyState from '../../../../components/EmptyState';
-import ErrorState from '../../../../components/ErrorState';
-import GlassCard from '../../../../components/GlassCard';
+import { EmptyState } from '../../../../components/common';
+import { ErrorState } from '../../../../components/common';
+import { GlassCard } from '../../../../components/common';
 import { colors } from '../../../../theme/tokens';
 import {
   formatDate,

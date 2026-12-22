@@ -12,9 +12,9 @@ import {
   MainContentLoader,
   PageHeader,
 } from '../../../components/common';
-import EmptyState from '../../../components/EmptyState';
-import ErrorState from '../../../components/ErrorState';
-import GlassCard from '../../../components/GlassCard';
+import { EmptyState } from '../../../components/common';
+import { ErrorState } from '../../../components/common';
+import { GlassCard } from '../../../components/common';
 import { useAppSelector } from '../../../redux';
 import {
   deactivateFloor,

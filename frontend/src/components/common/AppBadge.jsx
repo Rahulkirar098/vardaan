@@ -1,29 +1,29 @@
 import { Chip } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { colors } from '../theme/tokens';
+import { colors } from '../../theme/colors';
 
 const STATUS_MAP = {
-  active: { bg: colors.primary, color: colors.primaryForeground, border: colors.primary },
-  accepted: { bg: colors.primary, color: colors.primaryForeground, border: colors.primary },
-  verified: { bg: colors.primary, color: colors.primaryForeground, border: colors.primary },
+  active: { bg: colors.primary, color: colors.white, border: colors.primary },
+  accepted: { bg: colors.primary, color: colors.white, border: colors.primary },
+  verified: { bg: colors.primary, color: colors.white, border: colors.primary },
   approved: { bg: colors.status.success.light, color: colors.status.success.text, border: colors.status.success.border },
   present: { bg: colors.status.success.light, color: colors.status.success.text, border: colors.status.success.border },
   half_day: { bg: colors.status.warning.light, color: colors.status.warning.text, border: colors.status.warning.border },
   'half day': { bg: colors.status.warning.light, color: colors.status.warning.text, border: colors.status.warning.border },
   absent: { bg: colors.status.danger.light, color: colors.status.danger.text, border: colors.status.danger.border },
-  not_checked_in: { bg: colors.background, color: colors.secondaryText, border: colors.border },
-  'not checked in': { bg: colors.background, color: colors.secondaryText, border: colors.border },
-  weekly_off: { bg: colors.lightGrayBg, color: colors.secondaryText, border: colors.border },
-  'weekly off': { bg: colors.lightGrayBg, color: colors.secondaryText, border: colors.border },
+  not_checked_in: { bg: colors.background, color: colors.textSecondary, border: colors.border },
+  'not checked in': { bg: colors.background, color: colors.textSecondary, border: colors.border },
+  weekly_off: { bg: colors.primaryLight, color: colors.textSecondary, border: colors.border },
+  'weekly off': { bg: colors.primaryLight, color: colors.textSecondary, border: colors.border },
   on_leave: { bg: colors.status.info.light, color: colors.status.info.text, border: colors.status.info.border },
   'on leave': { bg: colors.status.info.light, color: colors.status.info.text, border: colors.status.info.border },
   leave: { bg: colors.status.info.light, color: colors.status.info.text, border: colors.status.info.border },
   pending: { bg: colors.status.warning.light, color: colors.status.warning.text, border: colors.status.warning.border },
   invited: { bg: colors.status.warning.light, color: colors.status.warning.text, border: colors.status.warning.border },
-  inactive: { bg: colors.background, color: colors.secondaryText, border: colors.border },
-  expired: { bg: colors.background, color: colors.secondaryText, border: colors.border },
+  inactive: { bg: colors.background, color: colors.textSecondary, border: colors.border },
+  expired: { bg: colors.background, color: colors.textSecondary, border: colors.border },
   rejected: { bg: colors.status.danger.light, color: colors.status.danger.text, border: colors.status.danger.border },
-  cancelled: { bg: colors.background, color: colors.secondaryText, border: colors.border },
+  cancelled: { bg: colors.background, color: colors.textSecondary, border: colors.border },
   revoked: { bg: colors.status.danger.light, color: colors.status.danger.text, border: colors.status.danger.border },
 };
 
@@ -59,7 +59,7 @@ const formatLabel = (value) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-const StatusBadge = ({ status, label, size = 'small', sx = {} }) => {
+export const AppBadge = ({ status, label, size = 'small', sx = {} }) => {
   const key = String(status || 'active').toLowerCase();
 
   return (
@@ -72,4 +72,5 @@ const StatusBadge = ({ status, label, size = 'small', sx = {} }) => {
   );
 };
 
-export default StatusBadge;
+export const StatusBadge = AppBadge;
+export default AppBadge;

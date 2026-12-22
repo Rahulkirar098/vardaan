@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { Box, Divider, Stack, Typography } from '@mui/material';
 import { AddRounded, EditRounded, PersonRounded } from '@mui/icons-material';
 import { AppButton, AppInput, AppSelect } from '../../../components/common';
-import ConfirmDialog from '../../../components/ConfirmDialog';
-import InitialsAvatar from '../../../components/InitialsAvatar';
-import Modal from '../../../components/Modal';
-import StatusBadge from '../../../components/StatusBadge';
+import { ConfirmDialog } from '../../../components/common';
+import { InitialsAvatar } from '../../../components/common';
+import { Modal } from '../../../components/common';
+import { StatusBadge } from '../../../components/common';
 import {
   inviteEmployee,
   normalizeApiError,

@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 import { Box, Chip, Paper, Stack, Typography } from '@mui/material';
 import { CalendarMonthRounded, SearchRounded } from '@mui/icons-material';
 import { AppInput, MainContentLoader } from '../../../../components/common';
-import DataTable from '../../../../components/DataTable';
-import EmptyState from '../../../../components/EmptyState';
-import InitialsAvatar from '../../../../components/InitialsAvatar';
-import StatusBadge from '../../../../components/StatusBadge';
+import { DataTable } from '../../../../components/common';
+import { EmptyState } from '../../../../components/common';
+import { InitialsAvatar } from '../../../../components/common';
+import { StatusBadge } from '../../../../components/common';
 import {
   formatDate,
   formatDuration,

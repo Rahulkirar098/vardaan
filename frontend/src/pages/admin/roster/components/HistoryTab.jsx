@@ -1,8 +1,8 @@
 import { Box, Chip, Grid, Stack, Typography } from '@mui/material';
 import { EventNoteRounded, VisibilityOutlined } from '@mui/icons-material';
 import { AppButton } from '../../../../components/common';
-import EmptyState from '../../../../components/EmptyState';
-import GlassCard from '../../../../components/GlassCard';
+import { EmptyState } from '../../../../components/common';
+import { GlassCard } from '../../../../components/common';
 import { colors } from '../../../../theme/tokens';
 import { formatDate } from '../../../../utils/dateUtils';
 import { rosterStyles as sx } from '../style';

@@ -12,9 +12,9 @@ import {
   HighlightOffRounded,
   VisibilityRounded,
 } from '@mui/icons-material';
-import ConfirmDialog from '../../../components/ConfirmDialog';
-import Modal from '../../../components/Modal';
-import StatusBadge from '../../../components/StatusBadge';
+import { ConfirmDialog } from '../../../components/common';
+import { Modal } from '../../../components/common';
+import { StatusBadge } from '../../../components/common';
 import { AppInput, AppSelect } from '../../../components/common';
 import { leaveService, normalizeApiError } from '../../../services/api';
 import { colors } from '../../../theme/tokens';

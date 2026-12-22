@@ -1,11 +1,11 @@
 import { Box, Chip, Stack, Typography } from '@mui/material';
 import { PeopleOutlineRounded, VpnKeyRounded } from '@mui/icons-material';
 import { AppButton } from '../../../../components/common';
-import DataTable from '../../../../components/DataTable';
-import EmptyState from '../../../../components/EmptyState';
-import GlassCard from '../../../../components/GlassCard';
-import InitialsAvatar from '../../../../components/InitialsAvatar';
-import StatusBadge from '../../../../components/StatusBadge';
+import { DataTable } from '../../../../components/common';
+import { EmptyState } from '../../../../components/common';
+import { GlassCard } from '../../../../components/common';
+import { InitialsAvatar } from '../../../../components/common';
+import { StatusBadge } from '../../../../components/common';
 import { colors } from '../../../../theme/tokens';
 import { accessStyles as sx } from '../style';
 

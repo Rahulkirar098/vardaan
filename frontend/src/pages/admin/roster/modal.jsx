@@ -44,10 +44,10 @@ import {
   WarningAmberRounded,
 } from '@mui/icons-material';
 import { AppButton, AppInput } from '../../../components/common';
-import ConfirmDialog from '../../../components/ConfirmDialog';
-import InitialsAvatar from '../../../components/InitialsAvatar';
-import Modal from '../../../components/Modal';
-import RosterEmployeeDropdown from '../../../components/RosterEmployeeDropdown';
+import { ConfirmDialog } from '../../../components/common';
+import { InitialsAvatar } from '../../../components/common';
+import { Modal } from '../../../components/common';
+import { RosterEmployeeDropdown } from '../../../components/features';
 import { colors, uiStyles } from '../../../theme/tokens';
 import { formatDate, getTodayDateStr } from '../../../utils/dateUtils';
 import { createRosterItemId, rosterStyles as sx } from './style';

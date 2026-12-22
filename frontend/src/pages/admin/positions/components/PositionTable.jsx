@@ -11,10 +11,10 @@ import {
   EditRounded,
   PowerSettingsNewRounded,
 } from '@mui/icons-material';
-import DataTable from '../../../../components/DataTable';
-import EmptyState from '../../../../components/EmptyState';
-import GlassCard from '../../../../components/GlassCard';
-import StatusBadge from '../../../../components/StatusBadge';
+import { DataTable } from '../../../../components/common';
+import { EmptyState } from '../../../../components/common';
+import { GlassCard } from '../../../../components/common';
+import { StatusBadge } from '../../../../components/common';
 import { colors, uiStyles } from '../../../../theme/tokens';
 import { formatScheduleSummary, positionStyles as sx } from '../style';
 

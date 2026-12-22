@@ -17,7 +17,7 @@ import {
   normalizeApiError,
   updateProfile,
 } from '../../../services/api';
-import Modal from '../../../components/Modal';
+import { Modal } from '../../../components/common';
 import { AppInput } from '../../../components/common';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { profileStyles as sx } from './style';

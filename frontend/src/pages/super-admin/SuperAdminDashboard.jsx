@@ -10,10 +10,10 @@ import { ArrowForwardRounded, LocalHospitalRounded, VisibilityRounded } from '@m
 import { KPIGrid } from '../../layout';
 import { getHospitals, normalizeApiError } from '../../services/api';
 import { AppButton, MainContentLoader, PageHeader, KPICard } from '../../components/common';
-import DataTable from '../../components/DataTable';
-import StatusBadge from '../../components/StatusBadge';
-import GlassCard from '../../components/GlassCard';
-import ErrorState from '../../components/ErrorState';
+import { DataTable } from '../../components/common';
+import { StatusBadge } from '../../components/common';
+import { GlassCard } from '../../components/common';
+import { ErrorState } from '../../components/common';
 import { colors, uiStyles } from '../../theme/tokens';
 import { getSuperAdminHospitalDetailsPath } from '../../utils/superAdminNavigation';
 

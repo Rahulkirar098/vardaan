@@ -5,8 +5,8 @@ import {
   AppButton,
   MainContentLoader,
   PageHeader,
-  TodayAttendanceCard,
 } from '../../../components/common';
+import { TodayAttendanceCard } from '../../../components/features';
 import { attendanceService, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { getTodayDateStr } from '../../../utils/dateUtils';

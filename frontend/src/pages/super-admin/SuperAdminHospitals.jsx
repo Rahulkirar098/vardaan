@@ -5,8 +5,8 @@ import { AppInput, AppButton, MainContentLoader, PageHeader, KPICard } from '../
 import { LocalHospitalRounded, VisibilityRounded } from '@mui/icons-material';
 import { KPIGrid } from '../../layout';
 import { getHospitals, normalizeApiError } from '../../services/api';
-import StatusBadge from '../../components/StatusBadge';
-import DataTable from '../../components/DataTable';
+import { StatusBadge } from '../../components/common';
+import { DataTable } from '../../components/common';
 import { colors, uiStyles } from '../../theme/tokens';
 import { getSuperAdminHospitalDetailsPath } from '../../utils/superAdminNavigation';
 

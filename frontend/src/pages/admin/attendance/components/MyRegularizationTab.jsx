@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import { Box, Paper, Tooltip, Typography } from '@mui/material';
 import { AddRounded } from '@mui/icons-material';
 import { AppButton } from '../../../../components/common';
-import DataTable from '../../../../components/DataTable';
-import StatusBadge from '../../../../components/StatusBadge';
+import { DataTable } from '../../../../components/common';
+import { StatusBadge } from '../../../../components/common';
 import {
   formatDate,
   formatDateTime,

@@ -19,7 +19,7 @@ import {
 } from '../../services/api';
 import { AuthLayout } from '../../layout';
 import { colors, radius } from '../../theme';
-import StatusBadge from '../../components/StatusBadge';
+import { StatusBadge } from '../../components/common';
 import { AppInput, AppButton, MainContentLoader } from '../../components/common';
 
 const AcceptInvitation = () => {

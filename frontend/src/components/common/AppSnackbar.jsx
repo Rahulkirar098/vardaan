@@ -123,3 +123,6 @@ export const AppSnackbar = ({ open, message, severity = 'info', duration = 4000,
   );
 };
 
+export const AppToast = AppSnackbar;
+export default AppSnackbar;
+

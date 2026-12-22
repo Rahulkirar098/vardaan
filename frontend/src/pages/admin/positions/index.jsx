@@ -5,7 +5,7 @@ import {
   MainContentLoader,
   PageHeader,
 } from '../../../components/common';
-import ErrorState from '../../../components/ErrorState';
+import { ErrorState } from '../../../components/common';
 import { useAppSelector } from '../../../redux';
 import {
   getPositions,

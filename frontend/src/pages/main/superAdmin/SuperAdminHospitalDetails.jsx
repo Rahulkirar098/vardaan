@@ -14,7 +14,7 @@ import {
   SectionCard,
   StatusBadge,
 } from '../../../components/common';
-import { superAdminStyles as sx } from './style';
+import { superAdminStyles as sx } from './styles';
 
 const formatStatus = (status) => {
   if (!status) return 'Active';

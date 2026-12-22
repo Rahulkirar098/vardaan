@@ -13,7 +13,7 @@ import {
 } from '@mui/icons-material';
 
 import { colors } from '../../../../theme/tokens';
-import { employeeStyles as sx } from '../style';
+import { employeeStyles as sx } from '../styles';
 import {
   EMPLOYEE_STATUS_FILTER_OPTIONS,
   formatEmployeeDate,

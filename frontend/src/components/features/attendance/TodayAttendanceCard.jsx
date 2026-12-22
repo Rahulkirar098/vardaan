@@ -6,7 +6,7 @@ import {
   LogoutRounded,
 } from '@mui/icons-material';
 import { colors } from '../../../theme/tokens';
-import { formatDayFull, formatDuration, formatTime12h } from '../../../utils/dateUtils';
+import { formatDayFull, formatDuration, formatTime12h } from '../../../utils/date';
 import { AppButton, AppText } from '../../common';
 
 const pad2 = (value) => String(value).padStart(2, '0');

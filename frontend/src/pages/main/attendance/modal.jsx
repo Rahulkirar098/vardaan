@@ -17,9 +17,9 @@ import {
   formatDateTime,
   formatTime12h as formatTime,
   getTodayDateStr,
-} from '../../../utils/dateUtils';
+} from '../../../utils/date';
 import { colors } from '../../../theme/tokens';
-import { attendanceStyles as sx } from './style';
+import { attendanceStyles as sx } from './styles';
 import {
   AppAlert,
   AppButton,

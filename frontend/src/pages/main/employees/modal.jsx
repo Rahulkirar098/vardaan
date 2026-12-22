@@ -7,14 +7,14 @@ import {
   normalizeApiError,
   updateEmployee,
 } from '../../../services/api';
-import { getTodayDateStr } from '../../../utils/dateUtils';
+import { getTodayDateStr } from '../../../utils/date';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import {
   EMAIL_REGEX,
   formatEmployeeDate,
   GENDER_OPTIONS,
 } from './components';
-import { employeeStyles as sx } from './style';
+import { employeeStyles as sx } from './styles';
 import {
   AppButton,
   AppDatePicker,

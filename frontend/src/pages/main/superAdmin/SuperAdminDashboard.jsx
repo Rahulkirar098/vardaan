@@ -23,7 +23,7 @@ import {
   PageHeader,
   StatusBadge,
 } from '../../../components/common';
-import { superAdminStyles as sx } from './style';
+import { superAdminStyles as sx } from './styles';
 
 const getGreeting = () => {
   const hour = new Date().getHours();

@@ -8,8 +8,8 @@ import {
 } from '@mui/icons-material';
 
 import { colors } from '../../../../theme/tokens';
-import { formatDate } from '../../../../utils/dateUtils';
-import { rosterStyles as sx } from '../style';
+import { formatDate } from '../../../../utils/date';
+import { rosterStyles as sx } from '../styles';
 import {
   AppButton,
   AppText,

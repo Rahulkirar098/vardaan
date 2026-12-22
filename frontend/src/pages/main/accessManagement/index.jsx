@@ -9,7 +9,7 @@ import { useFocusRefetch } from '../../../utils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { AccessKpis, AccessTable } from './components';
 import { ManageAccessModal } from './modal';
-import { accessStyles as sx } from './style';
+import { accessStyles as sx } from './styles';
 import {
   AppButton,
   AppIconButton,

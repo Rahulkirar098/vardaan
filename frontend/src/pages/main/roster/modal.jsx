@@ -26,8 +26,8 @@ import {
 
 import { RosterEmployeeDropdown } from '../../../components/features';
 import { colors, uiStyles } from '../../../theme/tokens';
-import { formatDate, getTodayDateStr } from '../../../utils/dateUtils';
-import { createRosterItemId, rosterStyles as sx } from './style';
+import { formatDate, getTodayDateStr } from '../../../utils/date';
+import { createRosterItemId, rosterStyles as sx } from './styles';
 import {
   AppAlert,
   AppButton,

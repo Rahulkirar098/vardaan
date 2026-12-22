@@ -1,5 +1,5 @@
 import { colors, uiStyles } from '../../../theme/tokens';
-import { getTodayDateStr } from '../../../utils/dateUtils';
+import { getTodayDateStr } from '../../../utils/date';
 
 export const createRosterItemId = (prefix) =>
   `${prefix}-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;

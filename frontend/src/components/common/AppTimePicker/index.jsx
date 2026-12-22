@@ -10,7 +10,7 @@ import {
 } from '@mui/material';
 import { AccessTimeRounded, CloseRounded } from '@mui/icons-material';
 import { colors } from '../../../theme/tokens';
-import { formatTime12h } from '../../../utils/dateUtils';
+import { formatTime12h } from '../../../utils/date';
 import { AppInput } from '../AppInput';
 import { AppButton } from '../AppButton';
 import { timePickerStyles } from './styles';

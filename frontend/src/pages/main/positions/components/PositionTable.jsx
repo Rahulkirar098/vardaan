@@ -11,7 +11,7 @@ import {
 } from '@mui/icons-material';
 
 import { colors, uiStyles } from '../../../../theme/tokens';
-import { formatScheduleSummary, positionStyles as sx } from '../style';
+import { formatScheduleSummary, positionStyles as sx } from '../styles';
 import {
   AppIconButton,
   AppText,

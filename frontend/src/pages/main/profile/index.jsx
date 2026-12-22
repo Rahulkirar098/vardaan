@@ -11,7 +11,7 @@ import { getCurrentUser, normalizeApiError } from '../../../services/api';
 import { useFocusRefetch } from '../../../utils';
 import { getAccessibleModules } from '../../../utils/permissions';
 import { EditProfileModal } from './modal';
-import { profileStyles as sx } from './style';
+import { profileStyles as sx } from './styles';
 import {
   AppAlert,
   AppButton,

@@ -5,7 +5,7 @@ import {
   ReplayRounded,
 } from '@mui/icons-material';
 
-import { employeeStyles as sx } from '../style';
+import { employeeStyles as sx } from '../styles';
 import {
   formatEmployeeDate,
   getEffectiveInvitationStatus,

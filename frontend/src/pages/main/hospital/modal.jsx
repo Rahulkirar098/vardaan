@@ -11,7 +11,7 @@ import {
 import {
   hospitalStyles as sx,
   TIMEZONE_OPTIONS,
-} from './style';
+} from './styles';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

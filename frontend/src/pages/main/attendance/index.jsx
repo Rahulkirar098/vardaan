@@ -6,7 +6,7 @@ import { TodayAttendanceCard } from '../../../components/features';
 import { attendanceService, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
 import { useFocusRefetch } from '../../../utils';
-import { getTodayDateStr } from '../../../utils/dateUtils';
+import { getTodayDateStr } from '../../../utils/date';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import {
   MonthlyAttendanceKpis,
@@ -21,7 +21,7 @@ import {
   RejectRegularizationModal,
   RequestRegularizationModal,
 } from './modal';
-import { attendanceStyles as sx } from './style';
+import { attendanceStyles as sx } from './styles';
 import {
   AppButton,
   AppTab,

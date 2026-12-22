@@ -31,7 +31,7 @@ import { useFocusRefetch } from '../../../utils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { KPIGrid } from '../../../layout';
 import { CreateHospitalModal, EditHospitalModal } from './modal';
-import { getTimezoneDisplay, hospitalStyles as sx } from './style';
+import { getTimezoneDisplay, hospitalStyles as sx } from './styles';
 
 const formatStatus = (status) => {
   if (!status) return 'Active';

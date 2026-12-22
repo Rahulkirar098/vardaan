@@ -7,8 +7,8 @@ import {
   formatDate,
   getTodayDateStr,
   parseLocalDateStr,
-} from '../../../../utils/dateUtils';
-import { leaveStyles as sx } from '../style';
+} from '../../../../utils/date';
+import { leaveStyles as sx } from '../styles';
 import { getLeaveTypeMeta } from './LeaveConstants';
 import {
   AppText,

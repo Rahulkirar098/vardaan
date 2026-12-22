@@ -82,16 +82,16 @@ frontend/src/
 │   ├── auth/                  # AcceptInvitation, DeleteAccount, ForgotPassword, Landing, Login, NotFoundPage, PrivacyPolicy, Register, ResetPassword
 │   └── main/                  # Authenticated application screens:
 │       ├── AdminDashboard.jsx
-│       ├── accessManagement/  # index.jsx, style.js, modal.jsx, components/
-│       ├── attendance/        # index.jsx, style.js, modal.jsx, components/
-│       ├── employees/         # index.jsx, style.js, modal.jsx, components/
-│       ├── hospital/          # index.jsx, style.js, modal.jsx
-│       ├── leave/             # index.jsx, style.js, modal.jsx, components/
-│       ├── positions/         # index.jsx, style.js, modal.jsx, components/
-│       ├── profile/           # index.jsx, style.js, modal.jsx
-│       ├── roster/            # index.jsx, style.js, modal.jsx, components/
-│       ├── structure/         # index.jsx, style.js, modal.jsx, components/
-│       └── superAdmin/        # SuperAdminDashboard, SuperAdminHospitalDetails, SuperAdminHospitals, style.js
+│       ├── accessManagement/  # index.jsx, styles.js, modal.jsx, components/
+│       ├── attendance/        # index.jsx, styles.js, modal.jsx, components/
+│       ├── employees/         # index.jsx, styles.js, modal.jsx, components/
+│       ├── hospital/          # index.jsx, styles.js, modal.jsx
+│       ├── leave/             # index.jsx, styles.js, modal.jsx, components/
+│       ├── positions/         # index.jsx, styles.js, modal.jsx, components/
+│       ├── profile/           # index.jsx, styles.js, modal.jsx
+│       ├── roster/            # index.jsx, styles.js, modal.jsx, components/
+│       ├── structure/         # index.jsx, styles.js, modal.jsx, components/
+│       └── superAdmin/        # SuperAdminDashboard, SuperAdminHospitalDetails, SuperAdminHospitals, styles.js
 ├── redux/
 │   ├── index.js               # Store + useAppDispatch / useAppSelector hooks
 │   ├── rootReducer.js
@@ -113,7 +113,7 @@ frontend/src/
 │   │   └── index.js           # Unified named exports matching mobile services
 │   └── storage/               # authTokenStorage.js, index.js
 ├── theme/                     # Unified Navy tokens, MUI themeProvider, SnackbarProvider, useSnackbar
-└── utils/                     # date.js, dateUtils.js, permissions.js, rosterPdfGenerator.js, scale.js, superAdminNavigation.js, useFocusRefetch.js
+└── utils/                     # date.js, permissions.js, rosterPdfGenerator.js, scale.js, superAdminNavigation.js, useFocusRefetch.js
 ```
 
 ---

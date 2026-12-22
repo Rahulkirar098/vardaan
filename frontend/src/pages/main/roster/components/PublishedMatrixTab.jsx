@@ -17,8 +17,8 @@ import {
 } from '@mui/icons-material';
 
 import { colors } from '../../../../theme/tokens';
-import { formatDate, formatTime12h } from '../../../../utils/dateUtils';
-import { rosterStyles as sx } from '../style';
+import { formatDate, formatTime12h } from '../../../../utils/date';
+import { rosterStyles as sx } from '../styles';
 import {
   AppAlert,
   AppButton,

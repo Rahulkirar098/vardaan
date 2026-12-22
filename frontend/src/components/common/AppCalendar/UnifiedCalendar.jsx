@@ -11,7 +11,7 @@ import {
   getTodayString,
   toDateString,
 } from './calendar.utils';
-import { parseLocalDateStr } from '../../../utils/dateUtils';
+import { parseLocalDateStr } from '../../../utils/date';
 import { colors, radius, shadows } from '../../../theme';
 
 /**

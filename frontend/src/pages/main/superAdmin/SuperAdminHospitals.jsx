@@ -22,7 +22,7 @@ import {
   PageHeader,
   StatusBadge,
 } from '../../../components/common';
-import { superAdminStyles as sx } from './style';
+import { superAdminStyles as sx } from './styles';
 
 const formatDate = (dateString) => {
   if (!dateString) return '—';

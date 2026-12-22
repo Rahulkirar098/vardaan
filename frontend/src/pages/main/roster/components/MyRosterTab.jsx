@@ -12,8 +12,8 @@ import {
   formatDate,
   formatTime12h,
   parseLocalDateStr,
-} from '../../../../utils/dateUtils';
-import { getRosterDateKey, rosterStyles as sx } from '../style';
+} from '../../../../utils/date';
+import { getRosterDateKey, rosterStyles as sx } from '../styles';
 import {
   AppLoader,
   AppText,

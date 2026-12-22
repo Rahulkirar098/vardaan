@@ -15,8 +15,8 @@ import {
 } from '@mui/icons-material';
 
 import { colors, uiStyles } from '../../../../theme/tokens';
-import { formatDate } from '../../../../utils/dateUtils';
-import { leaveStyles as sx } from '../style';
+import { formatDate } from '../../../../utils/date';
+import { leaveStyles as sx } from '../styles';
 import { getLeaveTypeMeta, LEAVE_TYPES } from './LeaveConstants';
 import {
   AppButton,

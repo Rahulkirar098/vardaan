@@ -13,7 +13,7 @@ import {
   DEFAULT_SCHEDULE,
   normalizeScheduleForState,
   positionStyles as sx,
-} from './style';
+} from './styles';
 import {
   AppCheckbox,
   AppInput,

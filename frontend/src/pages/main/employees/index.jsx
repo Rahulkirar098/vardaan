@@ -30,7 +30,7 @@ import {
   InviteEmployeeModal,
   ResendInvitationDialog,
 } from './modal';
-import { employeeStyles as sx } from './style';
+import { employeeStyles as sx } from './styles';
 import {
   AppButton,
   AppTab,

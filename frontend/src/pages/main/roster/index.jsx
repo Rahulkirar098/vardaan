@@ -10,7 +10,7 @@ import {
 } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
 import { useFocusRefetch } from '../../../utils';
-import { getTodayDateStr, parseLocalDateStr } from '../../../utils/dateUtils';
+import { getTodayDateStr, parseLocalDateStr } from '../../../utils/date';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { generateFrontendRosterPDF } from '../../../utils/rosterPdfGenerator';
 import {
@@ -38,7 +38,7 @@ import {
   DEFAULT_TEMPLATE_DUTY_AREAS,
   getRosterDateKey,
   rosterStyles as sx,
-} from './style';
+} from './styles';
 import {
   AppButton,
   AppTab,

@@ -2,7 +2,7 @@ import { Box, Chip, Stack } from '@mui/material';
 import { PeopleOutlineRounded, VpnKeyRounded } from '@mui/icons-material';
 
 import { colors } from '../../../../theme/tokens';
-import { accessStyles as sx } from '../style';
+import { accessStyles as sx } from '../styles';
 import {
   AppButton,
   AppText,

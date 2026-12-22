@@ -16,7 +16,7 @@ import {
   accessStyles as sx,
   MODULE_OPTIONS,
   PERMISSION_GROUPS,
-} from './style';
+} from './styles';
 import {
   AppButton,
   AppCheckbox,

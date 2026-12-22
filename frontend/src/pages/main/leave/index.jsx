@@ -18,7 +18,7 @@ import {
   LeaveDetailsModal,
   RejectLeaveModal,
 } from './modal';
-import { leaveStyles as sx } from './style';
+import { leaveStyles as sx } from './styles';
 import {
   AppButton,
   AppTab,

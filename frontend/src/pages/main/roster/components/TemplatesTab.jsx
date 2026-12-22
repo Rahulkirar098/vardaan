@@ -16,7 +16,7 @@ import {
 } from '@mui/icons-material';
 
 import { colors } from '../../../../theme/tokens';
-import { rosterStyles as sx } from '../style';
+import { rosterStyles as sx } from '../styles';
 import {
   AppButton,
   AppText,

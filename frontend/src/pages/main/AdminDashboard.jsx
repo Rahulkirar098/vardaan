@@ -33,7 +33,7 @@ import { useSnackbar } from '../../theme/useSnackbar';
 import { colors, uiStyles } from '../../theme/tokens';
 import { useFocusRefetch } from '../../utils';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
-import { formatTime12h as format12h, getTodayDateStr } from '../../utils/dateUtils';
+import { formatTime12h as format12h, getTodayDateStr } from '../../utils/date';
 import {
   AppButton,
   AppIconButton,

@@ -5,7 +5,7 @@ import {
   Stack,
 } from '@mui/material';
 
-import { DAYS, positionStyles as sx } from '../style';
+import { DAYS, positionStyles as sx } from '../styles';
 import { AppCheckbox, AppInput, AppText } from '../../../../components/common';
 
 export function ScheduleEditor({ value, onChange }) {

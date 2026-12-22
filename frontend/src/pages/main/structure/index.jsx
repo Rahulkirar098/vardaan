@@ -28,7 +28,7 @@ import {
   FloorFormModal,
   RoomFormModal,
 } from './modal';
-import { structureStyles as sx } from './style';
+import { structureStyles as sx } from './styles';
 import {
   AppButton,
   AppText,

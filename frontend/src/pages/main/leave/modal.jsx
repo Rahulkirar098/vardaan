@@ -18,9 +18,9 @@ import {
   formatDateTime,
   getTodayDateStr,
   parseLocalDateStr,
-} from '../../../utils/dateUtils';
+} from '../../../utils/date';
 import { getLeaveTypeMeta, LEAVE_TYPES } from './components';
-import { leaveStyles as sx } from './style';
+import { leaveStyles as sx } from './styles';
 import {
   AppAlert,
   AppDatePicker,

@@ -14,7 +14,7 @@ import {
 } from '@mui/icons-material';
 
 import { hasPermission, PERMISSIONS } from '../../../../utils/permissions';
-import { structureStyles as sx } from '../style';
+import { structureStyles as sx } from '../styles';
 import {
   AppButton,
   AppIconButton,

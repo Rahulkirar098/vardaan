@@ -16,7 +16,7 @@ import {
 } from '../../../services/api';
 
 import { useSnackbar } from '../../../theme/useSnackbar';
-import { profileStyles as sx } from './style';
+import { profileStyles as sx } from './styles';
 import {
   AppInput,
   AppTab,

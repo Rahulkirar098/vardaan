@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { formatTime12h, getTodayDateStr, parseLocalDateStr } from './dateUtils';
+import { formatTime12h, getTodayDateStr, parseLocalDateStr } from './date';
 
 export { formatTime12h };
 

@@ -1,18 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Box } from '@mui/material';
-
-import { ArrowBackRounded } from '@mui/icons-material';
+import { Box, Stack } from '@mui/material';
+import { ArrowBackRounded, RefreshRounded } from '@mui/icons-material';
 import { getHospitalById, normalizeApiError } from '../../services/api';
+import { useFocusRefetch } from '../../utils';
 import {
   AppAlert,
   AppButton,
+  ErrorState,
   InfoRow,
   MainContentLoader,
   PageHeader,
   SectionCard,
   StatusBadge,
 } from '../../components/common';
+import { superAdminStyles as sx } from './style';
 
 const formatStatus = (status) => {
   if (!status) return 'Active';
@@ -24,24 +26,39 @@ const HospitalDetails = () => {
   const { hospitalId } = useParams();
   const [hospital, setHospital] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const hasLoadedRef = useRef(false);
 
-  useEffect(() => {
-    const fetchHospital = async () => {
+  const fetchHospital = useCallback(
+    async (isRefresh = false) => {
       try {
+        if (isRefresh) {
+          setRefreshing(true);
+        } else if (!hasLoadedRef.current) {
+          setLoading(true);
+        }
         const response = await getHospitalById(hospitalId);
         setHospital(response?.data || null);
+        setError('');
+        hasLoadedRef.current = true;
       } catch (err) {
         setError(
           normalizeApiError(err).message || 'Unable to load hospital details.',
         );
       } finally {
         setLoading(false);
+        setRefreshing(false);
       }
-    };
+    },
+    [hospitalId],
+  );
 
-    fetchHospital();
-  }, [hospitalId]);
+  const refetchHospital = useCallback(() => {
+    fetchHospital(false);
+  }, [fetchHospital]);
+
+  useFocusRefetch(refetchHospital);
 
   const admin = hospital?.createdBy || {};
   const contact = hospital?.contact || {};
@@ -51,7 +68,7 @@ const HospitalDetails = () => {
     return <MainContentLoader />;
   }
   if (error) {
-    return <AppAlert severity="error">{error}</AppAlert>;
+    return <ErrorState message={error} onRetry={() => fetchHospital(true)} />;
   }
   if (!hospital) {
     return <AppAlert severity="warning">Hospital not found.</AppAlert>;
@@ -59,57 +76,75 @@ const HospitalDetails = () => {
 
   return (
     <>
-          <PageHeader
-            breadcrumb={
-              <AppButton
-                variant="text"
-                size="small"
-                startIcon={<ArrowBackRounded fontSize="small" />}
-                onClick={() => navigate('/super-admin/hospitals')}
-                sx={{ px: 0, mb: -0.5 }}
-              >
-                Back to Hospitals
-              </AppButton>
-            }
-            title={hospital.name}
-            description={`Hospital Code · ${hospital.code || 'N/A'}`}
-            actions={<StatusBadge status={hospital.status} />}
-          />
-
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' },
-              gap: 2.5,
-            }}
+      <PageHeader
+        breadcrumb={
+          <AppButton
+            variant="text"
+            size="small"
+            startIcon={<ArrowBackRounded fontSize="small" />}
+            onClick={() => navigate('/super-admin/hospitals')}
+            sx={sx.backButton}
           >
-            <SectionCard title="Hospital Details">
-              <InfoRow label="Hospital Name" value={hospital.name} />
-              <InfoRow label="Code" value={hospital.code} />
-              <InfoRow label="Registration Number" value={hospital.registrationNumber} />
-              <InfoRow label="Status" value={formatStatus(hospital.status)} />
-            </SectionCard>
+            Back to Hospitals
+          </AppButton>
+        }
+        title={hospital.name}
+        description={`Hospital Code · ${hospital.code || 'N/A'}`}
+        actions={
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <AppButton
+              variant="outlined"
+              size="small"
+              startIcon={<RefreshRounded />}
+              onClick={() => fetchHospital(true)}
+              loading={refreshing}
+            >
+              Refresh
+            </AppButton>
+            <StatusBadge status={hospital.status} />
+          </Stack>
+        }
+      />
 
-            <SectionCard title="Contact">
-              <InfoRow label="Phone" value={contact.phone} />
-              <InfoRow label="Email" value={contact.email} />
-              <InfoRow label="Website" value={contact.website} />
-            </SectionCard>
+      <Box sx={sx.detailsGrid}>
+        <SectionCard title="Hospital Details">
+          <InfoRow label="Hospital Name" value={hospital.name} />
+          <InfoRow label="Code" value={hospital.code} />
+          <InfoRow
+            label="Registration Number"
+            value={hospital.registrationNumber}
+          />
+          <InfoRow label="Status" value={formatStatus(hospital.status)} />
+        </SectionCard>
 
-            <SectionCard title="Address">
-              <InfoRow label="Address Line 1" value={address.addressLine1} />
-              <InfoRow label="Address Line 2" value={address.addressLine2} />
-              <InfoRow label="City / State" value={[address.city, address.state].filter(Boolean).join(', ')} />
-              <InfoRow label="Country / Pincode" value={[address.country || 'India', address.pincode].filter(Boolean).join(', ')} />
-            </SectionCard>
+        <SectionCard title="Contact">
+          <InfoRow label="Phone" value={contact.phone} />
+          <InfoRow label="Email" value={contact.email} />
+          <InfoRow label="Website" value={contact.website} />
+        </SectionCard>
 
-            <SectionCard title="Hospital Admin">
-              <InfoRow label="Name" value={admin.name} />
-              <InfoRow label="Email" value={admin.email} />
-              <InfoRow label="Phone" value={admin.phone} />
-              <InfoRow label="Status" value={formatStatus(admin.status)} />
-            </SectionCard>
-          </Box>
+        <SectionCard title="Address">
+          <InfoRow label="Address Line 1" value={address.addressLine1} />
+          <InfoRow label="Address Line 2" value={address.addressLine2} />
+          <InfoRow
+            label="City / State"
+            value={[address.city, address.state].filter(Boolean).join(', ')}
+          />
+          <InfoRow
+            label="Country / Pincode"
+            value={[address.country || 'India', address.pincode]
+              .filter(Boolean)
+              .join(', ')}
+          />
+        </SectionCard>
+
+        <SectionCard title="Hospital Admin">
+          <InfoRow label="Name" value={admin.name} />
+          <InfoRow label="Email" value={admin.email} />
+          <InfoRow label="Phone" value={admin.phone} />
+          <InfoRow label="Status" value={formatStatus(admin.status)} />
+        </SectionCard>
+      </Box>
     </>
   );
 };

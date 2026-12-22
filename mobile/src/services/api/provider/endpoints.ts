@@ -38,6 +38,10 @@ export const API_ENDPOINTS = {
     byId: (id: string) => `/positions/${id}`,
     status: (id: string) => `/positions/${id}/status`,
   },
+  superAdmin: {
+    hospitals: '/super-admin/hospitals',
+    hospitalById: (id: string) => `/super-admin/hospitals/${id}`,
+  },
   hrms: {
     attendance: {
       base: '/hrms/attendance',

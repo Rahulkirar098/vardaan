@@ -207,10 +207,11 @@ const SUPER_ADMIN_DRAWER_ITEMS: readonly DrawerSectionItem[] = [
     allowedRoles: ['super_admin'],
   },
   {
-    key: 'super-admin-hospitals',
+    key: routes.main.superAdminHospitals,
     label: 'Hospitals',
     section: 'HOSPITAL',
     icon: Building,
+    routeName: routes.main.superAdminHospitals,
     allowedRoles: ['super_admin'],
   },
   {

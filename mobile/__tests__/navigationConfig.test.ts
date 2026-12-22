@@ -34,6 +34,7 @@ describe('Navigation Config', () => {
       routes.main.roster,
       routes.main.accessManagement,
       routes.main.profile,
+      routes.main.superAdminHospitals,
     ]);
   });
 });

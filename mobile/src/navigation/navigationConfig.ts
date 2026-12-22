@@ -30,6 +30,7 @@ import {
   ProfileScreen,
   RosterScreen,
   StructureScreen,
+  SuperAdminHospitalsScreen,
 } from '../screen/main';
 import {
   routes,
@@ -134,5 +135,11 @@ export const drawerNavigation: readonly DrawerRouteConfig[] = [
     title: 'My Profile',
     icon: CircleUserRound,
     component: ProfileScreen,
+  },
+  {
+    name: routes.main.superAdminHospitals,
+    title: 'Hospitals',
+    icon: Building,
+    component: SuperAdminHospitalsScreen,
   },
 ];

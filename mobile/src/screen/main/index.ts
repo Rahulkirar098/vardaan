@@ -8,3 +8,4 @@ export { default as PositionsScreen } from './positions';
 export { default as ProfileScreen } from './profile';
 export { default as RosterScreen } from './roster';
 export { default as StructureScreen } from './structure';
+export { default as SuperAdminHospitalsScreen } from './superAdmin';

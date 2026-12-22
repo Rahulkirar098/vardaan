@@ -1,8 +1,11 @@
 import { API_ENDPOINTS, apiClient, normalizeApiError } from '../provider';
 
-export async function getHospitals() {
+export async function getHospitals(params) {
   try {
-    const response = await apiClient.get(API_ENDPOINTS.superAdmin.hospitals);
+    const response = await apiClient.get(
+      API_ENDPOINTS.superAdmin.hospitals,
+      params ? { params } : undefined,
+    );
     return response.data;
   } catch (error) {
     throw normalizeApiError(error);

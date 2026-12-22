@@ -1,20 +1,25 @@
-import { Box, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Stack, Tooltip } from '@mui/material';
 import {
   CloseRounded,
   EmailRounded,
   ReplayRounded,
 } from '@mui/icons-material';
-import { AppSelect } from '../../../../components/common';
-import { DataTable } from '../../../../components/common';
-import { EmptyState } from '../../../../components/common';
-import { GlassCard } from '../../../../components/common';
-import { StatusBadge } from '../../../../components/common';
+
 import { employeeStyles as sx } from '../style';
 import {
   formatEmployeeDate,
   getEffectiveInvitationStatus,
   INVITATION_STATUS_FILTER_OPTIONS,
 } from './EmployeeConstants';
+import {
+  AppIconButton,
+  AppSelect,
+  AppText,
+  DataTable,
+  EmptyState,
+  GlassCard,
+  StatusBadge,
+} from '../../../../components/common';
 
 const INVITATION_COLUMNS = [
   { key: 'name', label: 'NAME', minWidth: 160 },
@@ -58,33 +63,33 @@ export function InvitationsTab({
     switch (column.key) {
       case 'name':
         return (
-          <Typography variant="body2" fontWeight={600} sx={sx.nowrapText}>
+          <AppText variant="body2" fontWeight={600} sx={sx.nowrapText}>
             {fullName}
-          </Typography>
+          </AppText>
         );
       case 'email':
         return (
-          <Typography variant="body2" sx={sx.nowrapText}>
+          <AppText variant="body2" sx={sx.nowrapText}>
             {inv.email}
-          </Typography>
+          </AppText>
         );
       case 'position':
         return (
-          <Typography variant="body2" sx={sx.nowrapText}>
+          <AppText variant="body2" sx={sx.nowrapText}>
             {inv.positionId?.name || '—'}
-          </Typography>
+          </AppText>
         );
       case 'invitedDate':
         return (
-          <Typography variant="body2" sx={sx.nowrapText}>
+          <AppText variant="body2" sx={sx.nowrapText}>
             {inv.createdAt ? formatEmployeeDate(inv.createdAt) : '—'}
-          </Typography>
+          </AppText>
         );
       case 'expires':
         return (
-          <Typography variant="body2" sx={sx.nowrapText}>
+          <AppText variant="body2" sx={sx.nowrapText}>
             {inv.expiresAt ? formatEmployeeDate(inv.expiresAt) : '—'}
-          </Typography>
+          </AppText>
         );
       case 'status':
         return <StatusBadge status={effectiveStatus} />;
@@ -108,7 +113,7 @@ export function InvitationsTab({
       <Box sx={sx.actionsRow}>
         <Tooltip title={getResendTooltip(effectiveStatus)}>
           <span>
-            <IconButton
+            <AppIconButton
               size="small"
               color="primary"
               disabled={!canResend || isBusy || resending || cancelling}
@@ -118,7 +123,7 @@ export function InvitationsTab({
               }}
             >
               <ReplayRounded fontSize="small" />
-            </IconButton>
+            </AppIconButton>
           </span>
         </Tooltip>
         <Tooltip
@@ -129,7 +134,7 @@ export function InvitationsTab({
           }
         >
           <span>
-            <IconButton
+            <AppIconButton
               size="small"
               color="error"
               disabled={!canCancel || isBusy || resending || cancelling}
@@ -139,7 +144,7 @@ export function InvitationsTab({
               }}
             >
               <CloseRounded fontSize="small" />
-            </IconButton>
+            </AppIconButton>
           </span>
         </Tooltip>
       </Box>
@@ -155,11 +160,11 @@ export function InvitationsTab({
         justifyContent="space-between"
         sx={sx.filterRow}
       >
-        <Typography variant="body2" color="text.secondary" fontWeight={500}>
+        <AppText variant="body2" color="text.secondary" fontWeight={500}>
           {invitationStatusFilter === 'pending'
             ? `Showing ${invitations.length} pending employee invitation${invitations.length !== 1 ? 's' : ''}`
             : `Showing ${invitations.length} invitation${invitations.length !== 1 ? 's' : ''}`}
-        </Typography>
+        </AppText>
 
         <AppSelect
           size="small"

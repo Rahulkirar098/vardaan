@@ -1,9 +1,7 @@
 import { useMemo } from 'react';
-import { Box, Paper, Tooltip, Typography } from '@mui/material';
+import { Box, Paper, Tooltip } from '@mui/material';
 import { AddRounded } from '@mui/icons-material';
-import { AppButton } from '../../../../components/common';
-import { DataTable } from '../../../../components/common';
-import { StatusBadge } from '../../../../components/common';
+
 import {
   formatDate,
   formatDateTime,
@@ -11,6 +9,12 @@ import {
 } from '../../../../utils/dateUtils';
 import { colors } from '../../../../theme/tokens';
 import { attendanceStyles as sx } from '../style';
+import {
+  AppButton,
+  AppText,
+  DataTable,
+  StatusBadge,
+} from '../../../../components/common';
 
 export function MyRegularizationTab({
   myRegularizations,
@@ -24,9 +28,9 @@ export function MyRegularizationTab({
         key: 'date',
         label: 'Date',
         render: (row) => (
-          <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+          <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
             {formatDate(row.dateStr || row.date)}
-          </Typography>
+          </AppText>
         ),
       },
       {
@@ -38,18 +42,18 @@ export function MyRegularizationTab({
         key: 'requestedCheckIn',
         label: 'Check In',
         render: (row) => (
-          <Typography variant="body2" sx={{ color: colors.foreground }}>
+          <AppText variant="body2" sx={{ color: colors.foreground }}>
             {formatTime(row.requestedCheckIn)}
-          </Typography>
+          </AppText>
         ),
       },
       {
         key: 'requestedCheckOut',
         label: 'Check Out',
         render: (row) => (
-          <Typography variant="body2" sx={{ color: colors.foreground }}>
+          <AppText variant="body2" sx={{ color: colors.foreground }}>
             {formatTime(row.requestedCheckOut)}
-          </Typography>
+          </AppText>
         ),
       },
       {
@@ -57,7 +61,7 @@ export function MyRegularizationTab({
         label: 'Reason',
         render: (row) => (
           <Tooltip title={row.reason || ''} arrow placement="top">
-            <Typography
+            <AppText
               variant="body2"
               sx={{
                 color: colors.foreground,
@@ -68,7 +72,7 @@ export function MyRegularizationTab({
               }}
             >
               {row.reason || '—'}
-            </Typography>
+            </AppText>
           </Tooltip>
         ),
       },
@@ -81,9 +85,9 @@ export function MyRegularizationTab({
         key: 'submittedAt',
         label: 'Submitted',
         render: (row) => (
-          <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+          <AppText variant="caption" sx={{ color: colors.secondaryText }}>
             {formatDateTime(row.submittedAt || row.createdAt)}
-          </Typography>
+          </AppText>
         ),
       },
     ],
@@ -104,9 +108,9 @@ export function MyRegularizationTab({
       );
     }
     return (
-      <Typography variant="caption" sx={{ color: colors.mutedForeground }}>
+      <AppText variant="caption" sx={{ color: colors.mutedForeground }}>
         —
-      </Typography>
+      </AppText>
     );
   };
 
@@ -114,12 +118,12 @@ export function MyRegularizationTab({
     <Box sx={sx.sectionWrap}>
       <Paper variant="outlined" sx={sx.regularizationHeaderCard}>
         <Box>
-          <Typography variant="h6" sx={sx.cardTitle}>
+          <AppText variant="h6" sx={sx.cardTitle}>
             Regularization
-          </Typography>
-          <Typography variant="body2" sx={sx.sectionSubheading}>
+          </AppText>
+          <AppText variant="body2" sx={sx.sectionSubheading}>
             Request correction for attendance that was missing or incorrect.
-          </Typography>
+          </AppText>
         </Box>
 
         <AppButton

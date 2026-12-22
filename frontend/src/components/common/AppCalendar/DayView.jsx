@@ -1,7 +1,8 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { EventNoteRounded, ScheduleRounded } from '@mui/icons-material';
 import { formatDayFull } from './calendar.utils';
-import { colors, radius, shadows } from '../../../theme';
+import { colors, radius } from '../../../theme';
+import { calendarStyles } from './styles';
 
 const DayView = ({
   currentDate,
@@ -16,23 +17,7 @@ const DayView = ({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%', minWidth: 0, minHeight: 380 }}>
       {/* Day Header Banner */}
-      <Box
-        sx={{
-          p: 2,
-          mb: 2.5,
-          borderRadius: `${radius.md}px`,
-          backgroundColor: colors.surfaceGreen,
-          border: `1px solid ${colors.border}`,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 1,
-          width: '100%',
-          minWidth: 0,
-          boxSizing: 'border-box',
-        }}
-      >
+      <Box sx={calendarStyles.dayBanner}>
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ minWidth: 0 }}>
           <EventNoteRounded sx={{ color: colors.primary, flexShrink: 0 }} />
           <Box sx={{ minWidth: 0 }}>
@@ -51,23 +36,7 @@ const DayView = ({
       {/* Events / Timeline List */}
       <Box sx={{ flexGrow: 1, width: '100%', minWidth: 0 }}>
         {dayEvents.length === 0 ? (
-          <Box
-            sx={{
-              p: 6,
-              textAlign: 'center',
-              backgroundColor: colors.surface,
-              borderRadius: `${radius.md}px`,
-              border: `1px dashed ${colors.border}`,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minHeight: 240,
-              width: '100%',
-              minWidth: 0,
-              boxSizing: 'border-box',
-            }}
-          >
+          <Box sx={calendarStyles.emptyDayBox}>
             <ScheduleRounded sx={{ fontSize: 44, color: colors.textDisabled, mb: 1 }} />
             <Typography variant="body2" sx={{ fontWeight: 600, color: colors.textSecondary }}>
               No entries or requests for this date
@@ -82,22 +51,7 @@ const DayView = ({
               renderEventItem ? (
                 renderEventItem(evt, idx)
               ) : (
-                <Box
-                  key={evt._id || evt.id || idx}
-                  sx={{
-                    p: 2,
-                    borderRadius: `${radius.md}px`,
-                    border: `1px solid ${colors.border}`,
-                    backgroundColor: colors.surface,
-                    boxShadow: shadows.sm,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    width: '100%',
-                    minWidth: 0,
-                    boxSizing: 'border-box',
-                  }}
-                >
+                <Box key={evt._id || evt.id || idx} sx={calendarStyles.defaultEventCard}>
                   <Box sx={{ minWidth: 0, mr: 1 }}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 700, color: colors.textPrimary }} noWrap>
                       {evt.appliedBy?.name || evt.title || 'Leave Event'}

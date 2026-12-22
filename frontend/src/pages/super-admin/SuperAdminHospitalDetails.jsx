@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, Box } from '@mui/material';
-import { AppButton, MainContentLoader, PageHeader } from '../../components/common';
+import { Box } from '@mui/material';
+
 import { ArrowBackRounded } from '@mui/icons-material';
 import { getHospitalById, normalizeApiError } from '../../services/api';
-import { SectionCard } from '../../components/common';
-import { InfoRow } from '../../components/common';
-import { StatusBadge } from '../../components/common';
+import {
+  AppAlert,
+  AppButton,
+  InfoRow,
+  MainContentLoader,
+  PageHeader,
+  SectionCard,
+  StatusBadge,
+} from '../../components/common';
 
 const formatStatus = (status) => {
   if (!status) return 'Active';
@@ -45,10 +51,10 @@ const HospitalDetails = () => {
     return <MainContentLoader />;
   }
   if (error) {
-    return <Alert severity="error">{error}</Alert>;
+    return <AppAlert severity="error">{error}</AppAlert>;
   }
   if (!hospital) {
-    return <Alert severity="warning">Hospital not found.</Alert>;
+    return <AppAlert severity="warning">Hospital not found.</AppAlert>;
   }
 
   return (

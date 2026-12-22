@@ -1,7 +1,8 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { getTodayString, getWeekDays } from './calendar.utils';
-import { colors, radius } from '../../../theme';
+import { colors } from '../../../theme';
+import { calendarStyles } from './styles';
 
 const WeekView = ({
   currentDate,
@@ -16,16 +17,7 @@ const WeekView = ({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%', minWidth: 0 }}>
       {/* 7-Column Day Cards Grid */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-          gap: { xs: 0.5, sm: 1 },
-          minHeight: 380,
-          width: '100%',
-          minWidth: 0,
-        }}
-      >
+      <Box sx={{ ...calendarStyles.grid7Col, minHeight: 380 }}>
         {weekDays.map((day) => {
           const isSelected = day.dateStr === selectedDateStr;
           const isToday = day.dateStr === todayStr;
@@ -35,37 +27,10 @@ const WeekView = ({
             <Box
               key={day.dateStr}
               onClick={() => onDateSelect?.(day.dateStr, day.date)}
-              sx={{
-                borderRadius: `${radius.md}px`,
-                border: isSelected ? `2px solid ${colors.primary}` : `1px solid ${colors.border}`,
-                backgroundColor: isSelected ? colors.primaryLight : isToday ? colors.surfaceGreen : colors.surface,
-                p: { xs: 0.75, sm: 1 },
-                display: 'flex',
-                flexDirection: 'column',
-                transition: 'all 150ms ease',
-                cursor: 'pointer',
-                minHeight: { xs: 120, sm: 300 },
-                minWidth: 0,
-                width: '100%',
-                boxSizing: 'border-box',
-                overflow: 'hidden',
-                '&:hover': {
-                  borderColor: colors.primary,
-                  backgroundColor: isSelected ? colors.primaryLight : colors.surfaceGreen,
-                },
-              }}
+              sx={calendarStyles.weekDayCard(isSelected, isToday)}
             >
               {/* Day Header */}
-              <Box
-                sx={{
-                  pb: 0.75,
-                  mb: 0.75,
-                  borderBottom: `1px solid ${colors.borderSoft}`,
-                  textAlign: 'center',
-                  minWidth: 0,
-                  width: '100%',
-                }}
-              >
+              <Box sx={calendarStyles.weekDayHeader}>
                 <Typography
                   variant="caption"
                   sx={{

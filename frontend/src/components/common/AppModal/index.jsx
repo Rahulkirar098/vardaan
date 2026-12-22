@@ -11,8 +11,7 @@ import {
 } from '@mui/material';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import { colors, uiStyles } from '../../../theme/tokens';
-import { radius } from '../../../theme/radius';
-import { StyledDialog } from './styled';
+import { modalStyles, StyledDialog, StyledPanel } from './styles';
 import { AppButton } from '../AppButton';
 
 const Modal = forwardRef(
@@ -95,76 +94,54 @@ const Modal = forwardRef(
         {...rest}
         ref={ref}
       >
-        <Box
-          component="form"
-          onSubmit={handleSubmit}
-          noValidate
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            maxHeight: 'calc(100vh - 48px)',
-            overflow: 'hidden',
-          }}
-        >
-          <DialogTitle sx={{ px: 3, pt: 2.5, pb: 1.5, pr: 6.5 }}>
-            <Stack direction="row" sx={{ alignItems: 'center' }} spacing={1.5}>
-              {SubmitIcon && (
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: 42,
-                    height: 42,
-                    borderRadius: `${radius.md}px`,
-                    backgroundColor: colors.primary,
-                    color: colors.primaryForeground,
-                    flexShrink: 0,
-                  }}
-                >
-                  {renderSubmitIcon({ fontSize: 'small' })}
-                </Box>
-              )}
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="h6" sx={uiStyles.cardTitle}>
-                  {title}
-                </Typography>
-                {description && (
-                  <Typography
-                    variant="body2"
-                    sx={{ color: colors.secondaryText, mt: 0.25 }}
-                  >
-                    {description}
-                  </Typography>
+          <Box
+            component="form"
+            onSubmit={handleSubmit}
+            noValidate
+            sx={modalStyles.form}
+          >
+            <DialogTitle sx={modalStyles.title}>
+              <Stack direction="row" sx={{ alignItems: 'center' }} spacing={1.5}>
+                {SubmitIcon && (
+                  <Box sx={modalStyles.iconBox}>
+                    {renderSubmitIcon({ fontSize: 'small' })}
+                  </Box>
                 )}
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="h6" sx={uiStyles.cardTitle}>
+                    {title}
+                  </Typography>
+                  {description && (
+                    <Typography variant="body2" sx={modalStyles.description}>
+                      {description}
+                    </Typography>
+                  )}
+                </Box>
+              </Stack>
+            </DialogTitle>
+
+            <IconButton
+              onClick={onClose}
+              disabled={submitting}
+              aria-label="Close"
+              sx={modalStyles.closeButton}
+            >
+              <CloseRounded fontSize="small" />
+            </IconButton>
+
+            <DialogContent sx={modalStyles.content}>
+              <Box sx={{ pt: 0.5 }}>
+                {error && (
+                  <Alert severity="error" sx={modalStyles.errorAlert}>
+                    {error}
+                  </Alert>
+                )}
+                {children}
               </Box>
-            </Stack>
-          </DialogTitle>
+            </DialogContent>
 
-          <IconButton
-            onClick={onClose}
-            disabled={submitting}
-            aria-label="Close"
-            sx={{ position: 'absolute', top: 16, right: 16 }}
-          >
-            <CloseRounded fontSize="small" />
-          </IconButton>
-
-          <DialogContent
-            sx={{ px: 3, py: 2, overflowX: 'hidden', overflowY: 'auto', flex: 1, minHeight: 0 }}
-          >
-            <Box sx={{ pt: 0.5 }}>
-              {error && (
-                <Alert severity="error" sx={{ mb: 2, borderRadius: '10px' }}>
-                  {error}
-                </Alert>
-              )}
-              {children}
-            </Box>
-          </DialogContent>
-
-          {actions !== null && actions !== false && (
-            <DialogActions sx={{ px: 3, pb: 2.5, pt: 1.5, gap: 1 }}>
+            {actions !== null && actions !== false && (
+              <DialogActions sx={modalStyles.actions}>
               {actions !== undefined ? (
                 actions
               ) : hideSubmit ? (
@@ -203,4 +180,4 @@ export const AppModal = Modal;
 export { Modal };
 export default AppModal;
 
-export { StyledDialog, StyledPanel } from './styled';
+export { StyledDialog, StyledPanel };

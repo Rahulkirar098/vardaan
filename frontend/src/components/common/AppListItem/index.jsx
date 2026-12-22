@@ -1,26 +1,12 @@
 import { Box, Typography } from '@mui/material';
-import { colors } from '../../../theme/colors';
+import listItemStyles from './styles';
 
 export const AppListItem = ({ label, value, sx = {} }) => (
-  <Box
-    sx={{
-      display: 'grid',
-      gridTemplateColumns: { xs: '1fr', sm: '190px 1fr' },
-      gap: { xs: 0.25, sm: 2 },
-      alignItems: 'baseline',
-      py: '12px',
-      borderBottom: `1px solid ${colors.borderSoft}`,
-      '&:last-of-type': { borderBottom: 'none' },
-      ...sx,
-    }}
-  >
-    <Typography variant="body2" sx={{ color: colors.textSecondary, fontWeight: 500 }}>
+  <Box sx={{ ...listItemStyles.row, ...sx }}>
+    <Typography variant="body2" sx={listItemStyles.label}>
       {label}
     </Typography>
-    <Typography
-      variant="body2"
-      sx={{ fontWeight: 600, color: colors.textPrimary, wordBreak: 'break-word' }}
-    >
+    <Typography variant="body2" sx={listItemStyles.value}>
       {value === null || value === undefined || value === '' ? '—' : value}
     </Typography>
   </Box>

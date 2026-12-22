@@ -2,13 +2,10 @@ import { Link as RouterLink } from 'react-router-dom';
 import {
   AppBar,
   Box,
-  Container,
-  Divider,
   Grid,
   Paper,
   Stack,
   Toolbar,
-  Typography,
 } from '@mui/material';
 import {
   ChildCareRounded,
@@ -20,8 +17,14 @@ import {
   ShareRounded,
   StorageRounded,
 } from '@mui/icons-material';
-import { AppButton } from '../../components/common';
+
 import { colors } from '../../theme/tokens';
+import {
+  AppButton,
+  AppContainer,
+  AppDivider,
+  AppText,
+} from '../../components/common';
 
 const EFFECTIVE_DATE = 'December 16, 2026';
 
@@ -107,7 +110,7 @@ export default function PrivacyPolicy() {
           borderBottom: `1px solid ${colors.border}`,
         }}
       >
-        <Container maxWidth="lg">
+        <AppContainer maxWidth="lg">
           <Toolbar disableGutters sx={{ justifyContent: 'space-between', py: 0.75 }}>
             <Box
               component={RouterLink}
@@ -135,7 +138,7 @@ export default function PrivacyPolicy() {
                 V
               </Box>
               <Box>
-                <Typography
+                <AppText
                   sx={{
                     fontWeight: 800,
                     fontSize: '0.95rem',
@@ -145,15 +148,15 @@ export default function PrivacyPolicy() {
                   }}
                 >
                   VARDAAN
-                </Typography>
-                <Typography
+                </AppText>
+                <AppText
                   sx={{
                     fontSize: '0.7rem',
                     color: colors.secondaryText,
                   }}
                 >
                   Hospital Workforce Platform
-                </Typography>
+                </AppText>
               </Box>
             </Box>
 
@@ -179,10 +182,10 @@ export default function PrivacyPolicy() {
               </AppButton>
             </Stack>
           </Toolbar>
-        </Container>
+        </AppContainer>
       </AppBar>
 
-      <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
+      <AppContainer maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
         <Stack spacing={3.5}>
           <Paper
             variant="outlined"
@@ -210,7 +213,7 @@ export default function PrivacyPolicy() {
                   <PrivacyTipRounded />
                 </Box>
                 <Box>
-                  <Typography
+                  <AppText
                     variant="h4"
                     sx={{
                       fontWeight: 800,
@@ -219,15 +222,15 @@ export default function PrivacyPolicy() {
                     }}
                   >
                     Privacy Policy
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+                  </AppText>
+                  <AppText variant="body2" sx={{ color: colors.secondaryText }}>
                     Vardaan Mobile & Web Application • Effective Date:{' '}
                     {EFFECTIVE_DATE}
-                  </Typography>
+                  </AppText>
                 </Box>
               </Stack>
 
-              <Typography
+              <AppText
                 variant="body1"
                 sx={{ color: colors.secondaryText, maxWidth: 860, lineHeight: 1.75 }}
               >
@@ -235,7 +238,7 @@ export default function PrivacyPolicy() {
                 &ldquo;our&rdquo;, or &ldquo;us&rdquo;) collects, uses, protects,
                 and shares user and device data when you use the Vardaan Android,
                 iOS, and web workforce management applications.
-              </Typography>
+              </AppText>
             </Stack>
           </Paper>
 
@@ -269,7 +272,7 @@ export default function PrivacyPolicy() {
                         >
                           <IconComponent fontSize="small" />
                         </Box>
-                        <Typography
+                        <AppText
                           variant="h6"
                           sx={{
                             fontWeight: 700,
@@ -278,30 +281,30 @@ export default function PrivacyPolicy() {
                           }}
                         >
                           {section.title}
-                        </Typography>
+                        </AppText>
                       </Stack>
 
                       {section.paragraphs.map((p) => (
-                        <Typography
+                        <AppText
                           key={p}
                           variant="body2"
                           sx={{ color: colors.secondaryText, lineHeight: 1.7 }}
                         >
                           {p}
-                        </Typography>
+                        </AppText>
                       ))}
 
                       {section.bullets.length > 0 && (
                         <Stack component="ul" spacing={1} sx={{ pl: 2.5, m: 0 }}>
                           {section.bullets.map((bullet) => (
-                            <Typography
+                            <AppText
                               key={bullet}
                               component="li"
                               variant="body2"
                               sx={{ color: colors.secondaryText, lineHeight: 1.7 }}
                             >
                               {bullet}
-                            </Typography>
+                            </AppText>
                           ))}
                         </Stack>
                       )}
@@ -328,15 +331,15 @@ export default function PrivacyPolicy() {
               spacing={2}
             >
               <Box>
-                <Typography
+                <AppText
                   variant="subtitle1"
                   sx={{ fontWeight: 700, color: colors.foreground }}
                 >
                   Want to request account or personal data deletion?
-                </Typography>
-                <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+                </AppText>
+                <AppText variant="body2" sx={{ color: colors.secondaryText }}>
                   Submit a verified request on our Account Deletion portal.
-                </Typography>
+                </AppText>
               </Box>
               <AppButton
                 component={RouterLink}
@@ -349,7 +352,7 @@ export default function PrivacyPolicy() {
             </Stack>
           </Paper>
 
-          <Divider />
+          <AppDivider />
 
           <Stack
             direction={{ xs: 'column', sm: 'row' }}
@@ -357,9 +360,9 @@ export default function PrivacyPolicy() {
             alignItems={{ xs: 'flex-start', sm: 'center' }}
             spacing={1.5}
           >
-            <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+            <AppText variant="caption" sx={{ color: colors.secondaryText }}>
               © {new Date().getFullYear()} VARDAAN. All rights reserved.
-            </Typography>
+            </AppText>
             <Stack direction="row" spacing={2}>
               <RouterLink
                 to="/delete-account"
@@ -386,7 +389,7 @@ export default function PrivacyPolicy() {
             </Stack>
           </Stack>
         </Stack>
-      </Container>
+      </AppContainer>
     </Box>
   );
 }

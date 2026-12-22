@@ -1,16 +1,12 @@
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
-  Alert,
   AppBar,
   Box,
-  Container,
-  Divider,
   Grid,
   Paper,
   Stack,
   Toolbar,
-  Typography,
 } from '@mui/material';
 import {
   CheckCircleOutlineRounded,
@@ -20,17 +16,22 @@ import {
   ScheduleRounded,
   SecurityRounded,
 } from '@mui/icons-material';
-import {
-  AppButton,
-  AppCheckbox,
-  AppInput,
-  AppSelect,
-} from '../../components/common';
+
 import {
   normalizeApiError,
   requestAccountDeletion,
 } from '../../services/api';
 import { colors } from '../../theme/tokens';
+import {
+  AppAlert,
+  AppButton,
+  AppCheckbox,
+  AppContainer,
+  AppDivider,
+  AppInput,
+  AppSelect,
+  AppText,
+} from '../../components/common';
 
 const DELETION_REASONS = [
   {
@@ -171,7 +172,7 @@ export default function DeleteAccount() {
           borderBottom: `1px solid ${colors.border}`,
         }}
       >
-        <Container maxWidth="lg">
+        <AppContainer maxWidth="lg">
           <Toolbar disableGutters sx={{ justifyContent: 'space-between', py: 0.75 }}>
             <Box
               component={RouterLink}
@@ -199,7 +200,7 @@ export default function DeleteAccount() {
                 V
               </Box>
               <Box>
-                <Typography
+                <AppText
                   sx={{
                     fontWeight: 800,
                     fontSize: '0.95rem',
@@ -209,15 +210,15 @@ export default function DeleteAccount() {
                   }}
                 >
                   VARDAAN
-                </Typography>
-                <Typography
+                </AppText>
+                <AppText
                   sx={{
                     fontSize: '0.7rem',
                     color: colors.secondaryText,
                   }}
                 >
                   Hospital Workforce Platform
-                </Typography>
+                </AppText>
               </Box>
             </Box>
 
@@ -248,10 +249,10 @@ export default function DeleteAccount() {
               </AppButton>
             </Stack>
           </Toolbar>
-        </Container>
+        </AppContainer>
       </AppBar>
 
-      <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
+      <AppContainer maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
         <Stack spacing={4}>
           {/* Hero Header */}
           <Paper
@@ -279,7 +280,7 @@ export default function DeleteAccount() {
                   <DeleteForeverRounded />
                 </Box>
                 <Box>
-                  <Typography
+                  <AppText
                     variant="h4"
                     sx={{
                       fontWeight: 800,
@@ -288,14 +289,14 @@ export default function DeleteAccount() {
                     }}
                   >
                     Account & Data Deletion Request
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+                  </AppText>
+                  <AppText variant="body2" sx={{ color: colors.secondaryText }}>
                     Vardaan Mobile & Web Workforce Platform
-                  </Typography>
+                  </AppText>
                 </Box>
               </Stack>
 
-              <Typography
+              <AppText
                 variant="body1"
                 sx={{ color: colors.secondaryText, maxWidth: 820, lineHeight: 1.7 }}
               >
@@ -303,7 +304,7 @@ export default function DeleteAccount() {
                 Hospital Administrators. If you hold a Vardaan account and wish to
                 request deletion of your account and personal profile data, review
                 our deletion policy below and submit a verified request.
-              </Typography>
+              </AppText>
             </Stack>
           </Paper>
 
@@ -339,7 +340,7 @@ export default function DeleteAccount() {
                         >
                           <IconComponent fontSize="small" />
                         </Box>
-                        <Typography
+                        <AppText
                           variant="h6"
                           sx={{
                             fontWeight: 700,
@@ -348,19 +349,19 @@ export default function DeleteAccount() {
                           }}
                         >
                           {section.title}
-                        </Typography>
+                        </AppText>
                       </Stack>
 
                       <Stack component="ul" spacing={1} sx={{ pl: 2.25, m: 0 }}>
                         {section.items.map((item) => (
-                          <Typography
+                          <AppText
                             key={item}
                             component="li"
                             variant="body2"
                             sx={{ color: colors.secondaryText, lineHeight: 1.65 }}
                           >
                             {item}
-                          </Typography>
+                          </AppText>
                         ))}
                       </Stack>
                     </Stack>
@@ -382,54 +383,54 @@ export default function DeleteAccount() {
           >
             <Stack spacing={2.5}>
               <Box>
-                <Typography
+                <AppText
                   variant="h5"
                   sx={{ fontWeight: 700, color: colors.foreground }}
                 >
                   Submit Account Deletion Request
-                </Typography>
-                <Typography
+                </AppText>
+                <AppText
                   variant="body2"
                   sx={{ color: colors.secondaryText, mt: 0.5 }}
                 >
                   Submit this form to register your deletion request. A confirmation
                   with your Reference ID will be sent to your email address.
-                </Typography>
+                </AppText>
               </Box>
 
-              <Divider />
+              <AppDivider />
 
               {submittedResult ? (
-                <Alert
+                <AppAlert
                   severity="success"
                   variant="outlined"
                   icon={<CheckCircleOutlineRounded />}
                   sx={{ alignItems: 'flex-start', py: 1.5 }}
                 >
                   <Stack spacing={0.75}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    <AppText variant="subtitle2" sx={{ fontWeight: 700 }}>
                       Deletion Request Received
-                    </Typography>
-                    <Typography variant="body2">
+                    </AppText>
+                    <AppText variant="body2">
                       <strong>Reference ID:</strong> {submittedResult.referenceId}
-                    </Typography>
-                    <Typography variant="body2">
+                    </AppText>
+                    <AppText variant="body2">
                       <strong>Status:</strong> {submittedResult.status}
-                    </Typography>
-                    <Typography variant="body2">
+                    </AppText>
+                    <AppText variant="body2">
                       We will verify your request within 3–5 business days and
                       complete account removal within up to{' '}
                       {submittedResult.processingWindowDays || 30} days.
-                    </Typography>
+                    </AppText>
                   </Stack>
-                </Alert>
+                </AppAlert>
               ) : (
                 <Box component="form" onSubmit={handleSubmit} noValidate>
                   <Stack spacing={2.5}>
                     {error && (
-                      <Alert severity="error" variant="outlined">
+                      <AppAlert severity="error" variant="outlined">
                         {error}
-                      </Alert>
+                      </AppAlert>
                     )}
 
                     <Grid container spacing={2.5}>
@@ -549,7 +550,7 @@ export default function DeleteAccount() {
             </Stack>
           </Paper>
         </Stack>
-      </Container>
+      </AppContainer>
     </Box>
   );
 }

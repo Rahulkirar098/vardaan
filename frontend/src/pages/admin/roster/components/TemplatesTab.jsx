@@ -1,4 +1,9 @@
-import { Box, Chip, Grid, Stack, Typography } from '@mui/material';
+import {
+  Box,
+  Chip,
+  Grid,
+  Stack,
+} from '@mui/material';
 import {
   AddRounded,
   CalendarMonthRounded,
@@ -9,11 +14,15 @@ import {
   ToggleOffRounded,
   ToggleOnRounded,
 } from '@mui/icons-material';
-import { AppButton } from '../../../../components/common';
-import { EmptyState } from '../../../../components/common';
-import { GlassCard } from '../../../../components/common';
+
 import { colors } from '../../../../theme/tokens';
 import { rosterStyles as sx } from '../style';
+import {
+  AppButton,
+  AppText,
+  EmptyState,
+  GlassCard,
+} from '../../../../components/common';
 
 export function TemplatesTab({
   templateKind,
@@ -39,16 +48,16 @@ export function TemplatesTab({
         mb={2.5}
       >
         <Box>
-          <Typography variant="h6" sx={sx.sectionHeading}>
+          <AppText variant="h6" sx={sx.sectionHeading}>
             {templateKind === 'layouts'
               ? 'Roster Layout Templates'
               : 'Assigned Matrix Templates'}
-          </Typography>
-          <Typography variant="body2" sx={sx.sectionSubheading}>
+          </AppText>
+          <AppText variant="body2" sx={sx.sectionSubheading}>
             {templateKind === 'layouts'
               ? 'Save reusable shift columns and duty-area layouts.'
               : 'Choose a roster layout and assign staff in the matrix. The same assignments repeat across roster dates.'}
-          </Typography>
+          </AppText>
         </Box>
 
         <AppButton
@@ -109,16 +118,16 @@ export function TemplatesTab({
                     mb={1.5}
                   >
                     <Box sx={{ minWidth: 0, pr: 1 }}>
-                      <Typography variant="h6" sx={sx.cardTitle} noWrap>
+                      <AppText variant="h6" sx={sx.cardTitle} noWrap>
                         {t.name}
-                      </Typography>
+                      </AppText>
                       {t.description && (
-                        <Typography
+                        <AppText
                           variant="caption"
                           sx={{ color: colors.secondaryText, display: 'block', mt: 0.5 }}
                         >
                           {t.description}
-                        </Typography>
+                        </AppText>
                       )}
                     </Box>
                     <Chip
@@ -129,10 +138,10 @@ export function TemplatesTab({
                     />
                   </Stack>
 
-                  <Typography variant="body2" sx={{ color: colors.secondaryText, mb: 2 }}>
+                  <AppText variant="body2" sx={{ color: colors.secondaryText, mb: 2 }}>
                     Shift Columns: <strong>{t.columns?.length || 0}</strong> •
                     Duty Areas: <strong>{t.dutyAreas?.length || 0}</strong>
-                  </Typography>
+                  </AppText>
 
                   <Stack spacing={1} sx={{ mt: 'auto' }}>
                     <Stack direction="row" spacing={1}>
@@ -197,22 +206,22 @@ export function TemplatesTab({
           {matrixTemplates.map((matrix) => (
             <Grid xs={12} md={6} lg={4} key={matrix._id}>
               <GlassCard sx={sx.rosterCard}>
-                <Typography variant="h6" sx={sx.cardTitle}>
+                <AppText variant="h6" sx={sx.cardTitle}>
                   {matrix.name}
-                </Typography>
+                </AppText>
                 {matrix.description && (
-                  <Typography
+                  <AppText
                     variant="body2"
                     sx={{ color: colors.secondaryText, mt: 0.5 }}
                   >
                     {matrix.description}
-                  </Typography>
+                  </AppText>
                 )}
-                <Typography variant="body2" sx={{ color: colors.secondaryText, mt: 1.5, mb: 2 }}>
+                <AppText variant="body2" sx={{ color: colors.secondaryText, mt: 1.5, mb: 2 }}>
                   Layout: <strong>{matrix.rosterTemplateName}</strong>
                   <br />
                   Assigned duties: <strong>{matrix.assignments?.length || 0}</strong>
-                </Typography>
+                </AppText>
                 <Stack direction="row" spacing={1} sx={{ mt: 'auto' }}>
                   <AppButton
                     variant="outlined"

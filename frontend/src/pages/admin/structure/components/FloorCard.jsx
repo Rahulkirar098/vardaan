@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import {
   Box,
-  IconButton,
   ListItemIcon,
   ListItemText,
   Menu,
   MenuItem,
   Stack,
-  Typography,
 } from '@mui/material';
 import {
   ArrowForwardRounded,
@@ -16,11 +14,16 @@ import {
   MeetingRoomRounded,
   MoreVertRounded,
 } from '@mui/icons-material';
-import { AppButton } from '../../../../components/common';
-import { GlassCard } from '../../../../components/common';
-import { StatusBadge } from '../../../../components/common';
+
 import { hasPermission, PERMISSIONS } from '../../../../utils/permissions';
 import { structureStyles as sx } from '../style';
+import {
+  AppButton,
+  AppIconButton,
+  AppText,
+  GlassCard,
+  StatusBadge,
+} from '../../../../components/common';
 
 export function FloorCard({ floor, onEdit, onDeactivate, onViewRooms }) {
   const [anchorEl, setAnchorEl] = useState(null);
@@ -43,21 +46,21 @@ export function FloorCard({ floor, onEdit, onDeactivate, onViewRooms }) {
       <Box>
         <Stack direction="row" sx={sx.cardTopRow}>
           <Box sx={sx.cardTitleBox}>
-            <Typography variant="h6" sx={sx.cardTitle} noWrap>
+            <AppText variant="h6" sx={sx.cardTitle} noWrap>
               {floor.name}
-            </Typography>
+            </AppText>
             <Stack direction="row" spacing={1} sx={sx.floorMetaRow}>
-              <Typography variant="caption" sx={sx.floorNumberLabel}>
+              <AppText variant="caption" sx={sx.floorNumberLabel}>
                 Floor {floor.floorNumber}
-              </Typography>
+              </AppText>
               {floor.code && (
                 <>
-                  <Typography variant="caption" sx={sx.bulletDot}>
+                  <AppText variant="caption" sx={sx.bulletDot}>
                     •
-                  </Typography>
-                  <Typography variant="caption" sx={sx.codeChip}>
+                  </AppText>
+                  <AppText variant="caption" sx={sx.codeChip}>
                     {floor.code}
-                  </Typography>
+                  </AppText>
                 </>
               )}
             </Stack>
@@ -65,13 +68,13 @@ export function FloorCard({ floor, onEdit, onDeactivate, onViewRooms }) {
 
           {(canUpdate || canDelete) && (
             <>
-              <IconButton
+              <AppIconButton
                 size="small"
                 onClick={handleMenuClick}
                 aria-label="Floor actions"
               >
                 <MoreVertRounded fontSize="small" />
-              </IconButton>
+              </AppIconButton>
 
               <Menu
                 anchorEl={anchorEl}
@@ -113,19 +116,19 @@ export function FloorCard({ floor, onEdit, onDeactivate, onViewRooms }) {
         </Stack>
 
         {floor.description && (
-          <Typography variant="body2" color="text.secondary" sx={sx.descriptionText}>
+          <AppText variant="body2" color="text.secondary" sx={sx.descriptionText}>
             {floor.description}
-          </Typography>
+          </AppText>
         )}
 
         <Stack direction="row" spacing={1} sx={sx.statusRow}>
           <StatusBadge
             status={floor.status || (floor.isActive ? 'active' : 'inactive')}
           />
-          <Typography variant="caption" sx={sx.roomCountLabel}>
+          <AppText variant="caption" sx={sx.roomCountLabel}>
             <MeetingRoomRounded sx={sx.roomCountIcon} />
             {floor.roomCount !== undefined ? `${floor.roomCount} Rooms` : '0 Rooms'}
-          </Typography>
+          </AppText>
         </Stack>
       </Box>
 

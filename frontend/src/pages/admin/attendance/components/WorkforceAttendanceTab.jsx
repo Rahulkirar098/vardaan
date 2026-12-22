@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import { Box, Chip, Paper, Stack, Typography } from '@mui/material';
-import { CalendarMonthRounded, SearchRounded } from '@mui/icons-material';
-import { AppInput, MainContentLoader } from '../../../../components/common';
-import { DataTable } from '../../../../components/common';
-import { EmptyState } from '../../../../components/common';
-import { InitialsAvatar } from '../../../../components/common';
-import { StatusBadge } from '../../../../components/common';
+import {
+  Box,
+  Chip,
+  Paper,
+  Stack,
+} from '@mui/material';
+import { CalendarMonthRounded } from '@mui/icons-material';
+
 import {
   formatDate,
   formatDuration,
@@ -14,6 +15,16 @@ import {
 } from '../../../../utils/dateUtils';
 import { colors } from '../../../../theme/tokens';
 import { attendanceStyles as sx } from '../style';
+import {
+  AppDatePicker,
+  AppSearchInput,
+  AppText,
+  DataTable,
+  EmptyState,
+  InitialsAvatar,
+  MainContentLoader,
+  StatusBadge,
+} from '../../../../components/common';
 
 const WORKFORCE_COLUMNS = [
   {
@@ -28,20 +39,20 @@ const WORKFORCE_COLUMNS = [
         <Stack direction="row" spacing={1.5} alignItems="center">
           <InitialsAvatar name={name} size={34} src={emp.avatarUrl} />
           <Box>
-            <Typography
+            <AppText
               variant="body2"
               sx={{ fontWeight: 700, color: colors.foreground }}
               noWrap
             >
               {name}
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               variant="caption"
               sx={{ color: colors.secondaryText }}
               noWrap
             >
               {emp.employeeId || '—'} • {emp.positionId?.name || 'Staff'}
-            </Typography>
+            </AppText>
           </Box>
         </Stack>
       );
@@ -51,9 +62,9 @@ const WORKFORCE_COLUMNS = [
     key: 'dateStr',
     label: 'Date',
     render: (row) => (
-      <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+      <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
         {formatDate(row.dateStr || row.date)}
-      </Typography>
+      </AppText>
     ),
   },
   {
@@ -65,27 +76,27 @@ const WORKFORCE_COLUMNS = [
     key: 'checkIn',
     label: 'Check In',
     render: (row) => (
-      <Typography variant="body2" sx={{ color: colors.foreground }}>
+      <AppText variant="body2" sx={{ color: colors.foreground }}>
         {formatTime(row.checkIn)}
-      </Typography>
+      </AppText>
     ),
   },
   {
     key: 'checkOut',
     label: 'Check Out',
     render: (row) => (
-      <Typography variant="body2" sx={{ color: colors.foreground }}>
+      <AppText variant="body2" sx={{ color: colors.foreground }}>
         {formatTime(row.checkOut)}
-      </Typography>
+      </AppText>
     ),
   },
   {
     key: 'workingMinutes',
     label: 'Duration',
     render: (row) => (
-      <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+      <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
         {formatDuration(row.workingMinutes)}
-      </Typography>
+      </AppText>
     ),
   },
 ];
@@ -157,31 +168,28 @@ export function WorkforceAttendanceTab({
         sx={{ mb: 2.5 }}
       >
         <Box>
-          <Typography variant="h6" sx={sx.sectionHeading}>
+          <AppText variant="h6" sx={sx.sectionHeading}>
             Hospital Workforce Attendance
-          </Typography>
-          <Typography variant="body2" sx={sx.sectionSubheading}>
+          </AppText>
+          <AppText variant="body2" sx={sx.sectionSubheading}>
             Date-wise breakdown of attendance check-ins and working duration for
             hospital employees.
-          </Typography>
+          </AppText>
         </Box>
 
         <Stack direction="row" spacing={1.5} alignItems="center">
-          <AppInput
+          <AppSearchInput
             size="small"
             placeholder="Search employee or ID..."
             value={workforceSearch}
             onChange={(e) => onChangeSearch(e.target.value)}
-            startIcon={SearchRounded}
             sx={{ width: { xs: '100%', sm: 220 } }}
           />
-          <AppInput
-            type="date"
+          <AppDatePicker
             size="small"
             value={workforceDateFilter}
             onChange={(e) => onChangeDateFilter(e.target.value)}
             sx={{ width: { xs: '100%', sm: 170 } }}
-            InputLabelProps={{ shrink: true }}
           />
         </Stack>
       </Stack>
@@ -202,12 +210,12 @@ export function WorkforceAttendanceTab({
                   <CalendarMonthRounded
                     sx={{ color: colors.foreground, fontSize: 22 }}
                   />
-                  <Typography
+                  <AppText
                     variant="subtitle1"
                     sx={{ fontWeight: 800, color: colors.foreground }}
                   >
                     {group.formattedDate}
-                  </Typography>
+                  </AppText>
                 </Stack>
 
                 <Chip

@@ -1,10 +1,8 @@
 import {
   Box,
   Chip,
-  IconButton,
   Stack,
   Tooltip,
-  Typography,
 } from '@mui/material';
 import {
   CloseRounded,
@@ -12,14 +10,8 @@ import {
   GroupsRounded,
   PersonRounded,
   PowerSettingsNewRounded,
-  SearchRounded,
 } from '@mui/icons-material';
-import { AppInput, AppSelect } from '../../../../components/common';
-import { DataTable } from '../../../../components/common';
-import { EmptyState } from '../../../../components/common';
-import { GlassCard } from '../../../../components/common';
-import { InitialsAvatar } from '../../../../components/common';
-import { StatusBadge } from '../../../../components/common';
+
 import { colors } from '../../../../theme/tokens';
 import { employeeStyles as sx } from '../style';
 import {
@@ -27,6 +19,17 @@ import {
   formatEmployeeDate,
   isSelfEmployee,
 } from './EmployeeConstants';
+import {
+  AppIconButton,
+  AppSearchInput,
+  AppSelect,
+  AppText,
+  DataTable,
+  EmptyState,
+  GlassCard,
+  InitialsAvatar,
+  StatusBadge,
+} from '../../../../components/common';
 
 const EMPLOYEE_COLUMNS = [
   { key: 'employee', label: 'EMPLOYEE', minWidth: 200 },
@@ -82,39 +85,39 @@ export function EmployeesTab({
               size={34}
             />
             <Box sx={sx.employeeNameBlock}>
-              <Typography
+              <AppText
                 variant="body2"
                 sx={{ fontWeight: 700, color: colors.foreground, ...sx.nowrapText }}
               >
                 {fullName}
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="caption"
                 color="text.secondary"
                 sx={{ display: 'block', ...sx.nowrapText }}
               >
                 {emp.email}
-              </Typography>
+              </AppText>
             </Box>
           </Stack>
         );
       case 'employeeId':
         return (
-          <Typography variant="body2" sx={sx.monoIdText}>
+          <AppText variant="body2" sx={sx.monoIdText}>
             {emp.employeeId || '—'}
-          </Typography>
+          </AppText>
         );
       case 'position':
         return (
-          <Typography variant="body2" sx={sx.nowrapText}>
+          <AppText variant="body2" sx={sx.nowrapText}>
             {emp.positionId?.name || '—'}
-          </Typography>
+          </AppText>
         );
       case 'gender':
         return (
-          <Typography variant="body2" sx={sx.genderText}>
+          <AppText variant="body2" sx={sx.genderText}>
             {emp.gender || '—'}
-          </Typography>
+          </AppText>
         );
       case 'role':
         return (
@@ -127,13 +130,13 @@ export function EmployeesTab({
         );
       case 'joined':
         return (
-          <Typography variant="body2" sx={sx.nowrapText}>
+          <AppText variant="body2" sx={sx.nowrapText}>
             {formatEmployeeDate(emp.dateOfJoining)}
-          </Typography>
+          </AppText>
         );
       case 'lwd':
         return (
-          <Typography
+          <AppText
             variant="body2"
             color={emp.lastWorkingDay ? 'text.primary' : 'text.secondary'}
             sx={sx.nowrapText}
@@ -141,7 +144,7 @@ export function EmployeesTab({
             {emp.lastWorkingDay
               ? formatEmployeeDate(emp.lastWorkingDay)
               : 'Not Set'}
-          </Typography>
+          </AppText>
         );
       case 'status':
         return <StatusBadge status={isActive ? 'active' : 'inactive'} />;
@@ -157,7 +160,7 @@ export function EmployeesTab({
     return (
       <Box sx={sx.actionsRow}>
         <Tooltip title="View Details">
-          <IconButton
+          <AppIconButton
             size="small"
             onClick={(e) => {
               e.stopPropagation();
@@ -165,11 +168,11 @@ export function EmployeesTab({
             }}
           >
             <PersonRounded fontSize="small" />
-          </IconButton>
+          </AppIconButton>
         </Tooltip>
         {hasUpdate && isActive && !isSelf && (
           <Tooltip title="Edit Employee">
-            <IconButton
+            <AppIconButton
               size="small"
               onClick={(e) => {
                 e.stopPropagation();
@@ -177,14 +180,14 @@ export function EmployeesTab({
               }}
             >
               <EditRounded fontSize="small" />
-            </IconButton>
+            </AppIconButton>
           </Tooltip>
         )}
         {hasDeactivate && !isSelf && (
           <Tooltip
             title={isActive ? 'Deactivate Employee' : 'Activate Employee'}
           >
-            <IconButton
+            <AppIconButton
               size="small"
               color={isActive ? 'error' : 'success'}
               onClick={(e) => {
@@ -193,7 +196,7 @@ export function EmployeesTab({
               }}
             >
               <PowerSettingsNewRounded fontSize="small" />
-            </IconButton>
+            </AppIconButton>
           </Tooltip>
         )}
       </Box>
@@ -209,18 +212,17 @@ export function EmployeesTab({
         justifyContent="space-between"
         sx={sx.filterRow}
       >
-        <AppInput
+        <AppSearchInput
           placeholder="Search employees..."
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           size="small"
           sx={sx.searchInput}
-          startIcon={<SearchRounded fontSize="small" />}
           endIcon={
             search ? (
-              <IconButton size="small" onClick={onClearSearch}>
+              <AppIconButton size="small" onClick={onClearSearch}>
                 <CloseRounded fontSize="small" />
-              </IconButton>
+              </AppIconButton>
             ) : null
           }
         />

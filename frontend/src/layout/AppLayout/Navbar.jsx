@@ -1,9 +1,14 @@
-import { AppBar, Box, IconButton, Stack, Toolbar, Typography } from '@mui/material';
+import {
+  AppBar,
+  Box,
+  Stack,
+  Toolbar,
+} from '@mui/material';
 import { MenuRounded } from '@mui/icons-material';
 import { useLocation } from 'react-router-dom';
 import { getRoleDisplayName, PAGE_META } from '../../navigation/navigationConfig';
 import { colors } from '../../theme/colors';
-import { InitialsAvatar } from '../../components/common';
+import { AppIconButton, AppText, InitialsAvatar } from '../../components/common';
 
 export const NAVBAR_HEIGHT = 64;
 
@@ -33,35 +38,35 @@ const Navbar = ({ userName = 'User', userRole, userPosition, title, breadcrumb, 
       <Toolbar sx={{ minHeight: `${NAVBAR_HEIGHT}px !important`, px: { xs: 2, md: 4 } }}>
         <Stack direction="row" sx={{ flexGrow: 1, minWidth: 0, alignItems: 'center' }} spacing={1.5}>
           {showMenu && (
-            <IconButton edge="start" onClick={onMenuClick} aria-label="Open navigation">
+            <AppIconButton edge="start" onClick={onMenuClick} aria-label="Open navigation">
               <MenuRounded />
-            </IconButton>
+            </AppIconButton>
           )}
 
           <Box sx={{ minWidth: 0 }}>
             {resolvedBreadcrumb && (
-              <Typography
+              <AppText
                 variant="caption"
                 noWrap
                 sx={{ display: 'block', color: 'text.secondary', lineHeight: 1.2, fontWeight: 500 }}
               >
                 {resolvedBreadcrumb}
-              </Typography>
+              </AppText>
             )}
-            <Typography noWrap sx={{ fontWeight: 700, fontSize: 16, lineHeight: 1.3, letterSpacing: '-0.01em' }}>
+            <AppText noWrap sx={{ fontWeight: 700, fontSize: 16, lineHeight: 1.3, letterSpacing: '-0.01em' }}>
               {resolvedTitle}
-            </Typography>
+            </AppText>
           </Box>
         </Stack>
 
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexShrink: 0, minWidth: 0 }}>
           <Box sx={{ textAlign: 'right', minWidth: 0, display: { xs: 'none', sm: 'block' } }}>
-            <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.3 }} noWrap>
+            <AppText variant="body2" sx={{ fontWeight: 700, lineHeight: 1.3 }} noWrap>
               {userName}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.3, display: 'block' }}>
+            </AppText>
+            <AppText variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.3, display: 'block' }}>
               {displaySubtitle}
-            </Typography>
+            </AppText>
           </Box>
           <InitialsAvatar name={userName} size={36} />
         </Stack>

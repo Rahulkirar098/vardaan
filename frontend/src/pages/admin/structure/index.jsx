@@ -1,20 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Box, Grid, Stack, Typography } from '@mui/material';
+import { Box, Grid, Stack } from '@mui/material';
 import {
   AddRounded,
   ArrowBackRounded,
   LayersRounded,
   MeetingRoomRounded,
 } from '@mui/icons-material';
-import {
-  AppButton,
-  MainContentLoader,
-  PageHeader,
-} from '../../../components/common';
-import { EmptyState } from '../../../components/common';
-import { ErrorState } from '../../../components/common';
-import { GlassCard } from '../../../components/common';
+
 import { useAppSelector } from '../../../redux';
 import {
   deactivateFloor,
@@ -34,6 +27,15 @@ import {
   RoomFormModal,
 } from './modal';
 import { structureStyles as sx } from './style';
+import {
+  AppButton,
+  AppText,
+  EmptyState,
+  ErrorState,
+  GlassCard,
+  MainContentLoader,
+  PageHeader,
+} from '../../../components/common';
 
 const StructurePage = () => {
   const navigate = useNavigate();
@@ -201,16 +203,16 @@ const StructurePage = () => {
 
           <Box>
             <Stack direction="row" sx={sx.sectionHeader}>
-              <Typography variant="h6" sx={sx.sectionTitle}>
+              <AppText variant="h6" sx={sx.sectionTitle}>
                 Rooms & Spaces
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="body2"
                 color="text.secondary"
                 sx={sx.sectionCount}
               >
                 {loading ? '…' : `${rooms.length} active`}
-              </Typography>
+              </AppText>
             </Stack>
 
             {loading ? (
@@ -292,16 +294,16 @@ const StructurePage = () => {
 
           <Box>
             <Stack direction="row" sx={sx.sectionHeader}>
-              <Typography variant="h6" sx={sx.sectionTitle}>
+              <AppText variant="h6" sx={sx.sectionTitle}>
                 Hospital Floors
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="body2"
                 color="text.secondary"
                 sx={sx.sectionCount}
               >
                 {loading ? '…' : `${floors.length} total`}
-              </Typography>
+              </AppText>
             </Stack>
 
             {loading ? (

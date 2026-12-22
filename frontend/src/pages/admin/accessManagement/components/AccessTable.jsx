@@ -1,13 +1,17 @@
-import { Box, Chip, Stack, Typography } from '@mui/material';
+import { Box, Chip, Stack } from '@mui/material';
 import { PeopleOutlineRounded, VpnKeyRounded } from '@mui/icons-material';
-import { AppButton } from '../../../../components/common';
-import { DataTable } from '../../../../components/common';
-import { EmptyState } from '../../../../components/common';
-import { GlassCard } from '../../../../components/common';
-import { InitialsAvatar } from '../../../../components/common';
-import { StatusBadge } from '../../../../components/common';
+
 import { colors } from '../../../../theme/tokens';
 import { accessStyles as sx } from '../style';
+import {
+  AppButton,
+  AppText,
+  DataTable,
+  EmptyState,
+  GlassCard,
+  InitialsAvatar,
+  StatusBadge,
+} from '../../../../components/common';
 
 const ACCESS_COLUMNS = [
   { key: 'user', label: 'USER' },
@@ -26,15 +30,15 @@ export function AccessTable({ users, search, canManage, onManageUser }) {
           <Stack direction="row" spacing={1.5} alignItems="center">
             <InitialsAvatar name={u.name} size={34} />
             <Box>
-              <Typography
+              <AppText
                 variant="body2"
                 sx={{ fontWeight: 700, color: colors.foreground }}
               >
                 {u.name}
-              </Typography>
-              <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+              </AppText>
+              <AppText variant="caption" sx={{ color: colors.secondaryText }}>
                 {u.email}
-              </Typography>
+              </AppText>
             </Box>
           </Stack>
         );
@@ -49,9 +53,9 @@ export function AccessTable({ users, search, canManage, onManageUser }) {
         );
       case 'position':
         return (
-          <Typography variant="body2" sx={{ color: colors.foreground }}>
+          <AppText variant="body2" sx={{ color: colors.foreground }}>
             {u.positionName || '—'}
-          </Typography>
+          </AppText>
         );
       case 'modules':
         return (
@@ -69,11 +73,11 @@ export function AccessTable({ users, search, canManage, onManageUser }) {
         );
       case 'permissions':
         return (
-          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+          <AppText variant="body2" sx={{ fontWeight: 500 }}>
             {u.permissions?.length
               ? `${u.permissions.length} granted`
               : 'Default only'}
-          </Typography>
+          </AppText>
         );
       case 'status':
         return (

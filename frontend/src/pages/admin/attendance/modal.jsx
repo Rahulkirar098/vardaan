@@ -1,21 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Box,
   Grid,
   Paper,
   Stack,
-  Typography,
 } from '@mui/material';
 import {
   EditCalendarRounded,
   HighlightOffRounded,
   VisibilityRounded,
 } from '@mui/icons-material';
-import { Modal } from '../../../components/common';
-import { ConfirmDialog } from '../../../components/common';
-import { StatusBadge } from '../../../components/common';
-import { AppButton, AppInput, AppSelect, AppTimePicker } from '../../../components/common';
+
 import { createRegularization, normalizeApiError } from '../../../services/api';
 import {
   formatDate,
@@ -25,6 +20,18 @@ import {
 } from '../../../utils/dateUtils';
 import { colors } from '../../../theme/tokens';
 import { attendanceStyles as sx } from './style';
+import {
+  AppAlert,
+  AppButton,
+  AppDatePicker,
+  AppInput,
+  AppSelect,
+  AppText,
+  AppTimePicker,
+  ConfirmDialog,
+  Modal,
+  StatusBadge,
+} from '../../../components/common';
 
 const REQUESTED_STATUS_OPTIONS = [
   { value: 'PRESENT', label: 'Present' },
@@ -122,23 +129,21 @@ export function RequestRegularizationModal({
     >
       <Stack spacing={2.5} sx={{ mt: 1 }}>
         {error && (
-          <Alert
+          <AppAlert
             severity="error"
             onClose={() => setError('')}
             sx={{ borderRadius: '10px' }}
           >
             {error}
-          </Alert>
+          </AppAlert>
         )}
 
         <Grid container spacing={2}>
           <Grid xs={12} sm={6}>
-            <AppInput
+            <AppDatePicker
               label="Date"
-              type="date"
               fullWidth
               required
-              InputLabelProps={{ shrink: true }}
               slotProps={{ htmlInput: { max: todayStr } }}
               value={date}
               onChange={(e) => setDate(e.target.value)}
@@ -236,7 +241,7 @@ export function RegularizationDetailsModal({
       {request && (
         <Stack spacing={2.5} sx={{ pt: 1 }}>
           <Box sx={sx.modalInfoPanel}>
-            <Typography
+            <AppText
               variant="caption"
               sx={{
                 color: colors.secondaryText,
@@ -245,114 +250,114 @@ export function RegularizationDetailsModal({
               }}
             >
               Employee Information
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               variant="body1"
               sx={{ fontWeight: 700, color: colors.foreground, mt: 0.5 }}
             >
               {request.employeeId?.firstName
                 ? `${request.employeeId.firstName} ${request.employeeId.lastName}`
                 : 'Staff Employee'}
-            </Typography>
-            <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+            </AppText>
+            <AppText variant="body2" sx={{ color: colors.secondaryText }}>
               ID: {request.employeeId?.employeeId || '—'} • Position:{' '}
               {request.employeeId?.positionId?.name || 'Staff'}
-            </Typography>
+            </AppText>
             {request.employeeId?.email && (
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{ color: colors.mutedForeground, display: 'block' }}
               >
                 {request.employeeId.email}
-              </Typography>
+              </AppText>
             )}
           </Box>
 
           <Box sx={sx.modalGridTwoCol}>
             <Box>
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{ color: colors.secondaryText, fontWeight: 600 }}
               >
                 Attendance Date
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="body2"
                 sx={{ fontWeight: 700, color: colors.foreground }}
               >
                 {formatDate(request.dateStr || request.date)}
-              </Typography>
+              </AppText>
             </Box>
 
             <Box>
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{ color: colors.secondaryText, fontWeight: 600 }}
               >
                 Request Status
-              </Typography>
+              </AppText>
               <Box sx={{ mt: 0.25 }}>
                 <StatusBadge status={request.status} />
               </Box>
             </Box>
 
             <Box>
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{ color: colors.secondaryText, fontWeight: 600 }}
               >
                 Requested Status
-              </Typography>
+              </AppText>
               <Box sx={{ mt: 0.25 }}>
                 <StatusBadge status={request.requestedStatus} />
               </Box>
             </Box>
 
             <Box>
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{ color: colors.secondaryText, fontWeight: 600 }}
               >
                 Submitted At
-              </Typography>
-              <Typography variant="body2" sx={{ color: colors.foreground }}>
+              </AppText>
+              <AppText variant="body2" sx={{ color: colors.foreground }}>
                 {formatDateTime(request.submittedAt || request.createdAt)}
-              </Typography>
+              </AppText>
             </Box>
 
             <Box>
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{ color: colors.secondaryText, fontWeight: 600 }}
               >
                 Requested Check In
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="body2"
                 sx={{ fontWeight: 700, color: colors.foreground }}
               >
                 {formatTime(request.requestedCheckIn)}
-              </Typography>
+              </AppText>
             </Box>
 
             <Box>
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{ color: colors.secondaryText, fontWeight: 600 }}
               >
                 Requested Check Out
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="body2"
                 sx={{ fontWeight: 700, color: colors.foreground }}
               >
                 {formatTime(request.requestedCheckOut)}
-              </Typography>
+              </AppText>
             </Box>
           </Box>
 
           <Box>
-            <Typography
+            <AppText
               variant="caption"
               sx={{
                 color: colors.secondaryText,
@@ -362,13 +367,13 @@ export function RegularizationDetailsModal({
               }}
             >
               Current Attendance Record
-            </Typography>
+            </AppText>
             {request.attendanceId ? (
               <Paper variant="outlined" sx={sx.modalSubBox}>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                <AppText variant="body2" sx={{ fontWeight: 600 }}>
                   Status: <StatusBadge status={request.attendanceId.status} />
-                </Typography>
-                <Typography
+                </AppText>
+                <AppText
                   variant="caption"
                   sx={{
                     color: colors.secondaryText,
@@ -378,20 +383,20 @@ export function RegularizationDetailsModal({
                 >
                   Check In: {formatTime(request.attendanceId.checkIn)} • Check
                   Out: {formatTime(request.attendanceId.checkOut)}
-                </Typography>
+                </AppText>
               </Paper>
             ) : (
-              <Typography
+              <AppText
                 variant="body2"
                 sx={{ color: colors.mutedForeground, fontStyle: 'italic' }}
               >
                 No attendance record (Attendance missing for this date)
-              </Typography>
+              </AppText>
             )}
           </Box>
 
           <Box>
-            <Typography
+            <AppText
               variant="caption"
               sx={{
                 color: colors.secondaryText,
@@ -401,17 +406,17 @@ export function RegularizationDetailsModal({
               }}
             >
               Employee Reason
-            </Typography>
+            </AppText>
             <Paper variant="outlined" sx={sx.modalSubBox}>
-              <Typography variant="body2" sx={{ color: colors.foreground }}>
+              <AppText variant="body2" sx={{ color: colors.foreground }}>
                 {request.reason || 'No reason provided.'}
-              </Typography>
+              </AppText>
             </Paper>
           </Box>
 
           {request.reviewReason && (
             <Box>
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{
                   color: colors.status.danger.main,
@@ -421,14 +426,14 @@ export function RegularizationDetailsModal({
                 }}
               >
                 Rejection Reason
-              </Typography>
+              </AppText>
               <Paper variant="outlined" sx={sx.modalRejectionBox}>
-                <Typography
+                <AppText
                   variant="body2"
                   sx={{ color: colors.status.danger.text }}
                 >
                   {request.reviewReason}
-                </Typography>
+                </AppText>
               </Paper>
             </Box>
           )}
@@ -504,15 +509,15 @@ export function RejectRegularizationModal({
     >
       <Stack spacing={2} sx={{ mt: 1 }}>
         <Box sx={sx.modalInfoPanel}>
-          <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+          <AppText variant="caption" sx={{ color: colors.secondaryText }}>
             Employee Regularization Request
-          </Typography>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
+          </AppText>
+          <AppText variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
             {empName}
-          </Typography>
-          <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+          </AppText>
+          <AppText variant="body2" sx={{ color: colors.secondaryText }}>
             Date: {formatDate(request?.dateStr || request?.date)}
-          </Typography>
+          </AppText>
         </Box>
 
         <AppInput

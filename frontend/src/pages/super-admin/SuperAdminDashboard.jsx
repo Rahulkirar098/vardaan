@@ -4,18 +4,24 @@ import {
   Box,
   Chip,
   Stack,
-  Typography,
 } from '@mui/material';
 import { ArrowForwardRounded, LocalHospitalRounded, VisibilityRounded } from '@mui/icons-material';
 import { KPIGrid } from '../../layout';
 import { getHospitals, normalizeApiError } from '../../services/api';
-import { AppButton, MainContentLoader, PageHeader, KPICard } from '../../components/common';
-import { DataTable } from '../../components/common';
-import { StatusBadge } from '../../components/common';
-import { GlassCard } from '../../components/common';
-import { ErrorState } from '../../components/common';
+
 import { colors, uiStyles } from '../../theme/tokens';
 import { getSuperAdminHospitalDetailsPath } from '../../utils/superAdminNavigation';
+import {
+  AppButton,
+  AppText,
+  DataTable,
+  ErrorState,
+  GlassCard,
+  KPICard,
+  MainContentLoader,
+  PageHeader,
+  StatusBadge,
+} from '../../components/common';
 
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -109,12 +115,12 @@ const SuperAdminDashboard = () => {
                 spacing={1.5}
               >
                 <Box>
-                  <Typography variant="h6" sx={uiStyles.sectionHeading}>
+                  <AppText variant="h6" sx={uiStyles.sectionHeading}>
                     Registered Hospitals
-                  </Typography>
-                  <Typography variant="body2" sx={uiStyles.sectionSubheading}>
+                  </AppText>
+                  <AppText variant="body2" sx={uiStyles.sectionSubheading}>
                     Overview of hospitals configured on the platform.
-                  </Typography>
+                  </AppText>
                 </Box>
 
                 <AppButton
@@ -130,9 +136,9 @@ const SuperAdminDashboard = () => {
 
               {recentHospitals.length === 0 ? (
                 <GlassCard sx={{ p: { xs: 3, sm: 4 }, textAlign: 'center' }}>
-                  <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+                  <AppText variant="body2" sx={{ color: colors.secondaryText }}>
                     No hospitals registered yet.
-                  </Typography>
+                  </AppText>
                 </GlassCard>
               ) : (
                 <DataTable
@@ -141,9 +147,9 @@ const SuperAdminDashboard = () => {
                       key: 'name',
                       label: 'Hospital Name',
                       renderCell: (row) => (
-                        <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+                        <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
                           {row.name}
-                        </Typography>
+                        </AppText>
                       ),
                     },
                     {
@@ -162,9 +168,9 @@ const SuperAdminDashboard = () => {
                       key: 'createdAt',
                       label: 'Created Date',
                       renderCell: (row) => (
-                        <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+                        <AppText variant="body2" sx={{ color: colors.secondaryText }}>
                           {row.createdAt ? new Date(row.createdAt).toLocaleDateString() : 'N/A'}
-                        </Typography>
+                        </AppText>
                       ),
                     },
                   ]}

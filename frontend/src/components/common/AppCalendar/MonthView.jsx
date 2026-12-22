@@ -2,6 +2,7 @@ import { Box, Stack, Tooltip, Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { WEEKDAYS, getMonthGrid, getTodayString } from './calendar.utils';
 import { colors, radius } from '../../../theme';
+import { calendarStyles } from './styles';
 
 const MonthView = ({
   currentDate,
@@ -18,39 +19,17 @@ const MonthView = ({
       {/* 7-Column Weekday Headers */}
       <Box
         sx={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-          gap: { xs: 0.5, sm: 1 },
+          ...calendarStyles.grid7Col,
           mb: 1,
           textAlign: 'center',
-          width: '100%',
-          minWidth: 0,
         }}
       >
         {WEEKDAYS.map((d) => (
           <Box key={d.full} sx={{ py: 0.75, minWidth: 0 }}>
-            <Typography
-              variant="caption"
-              sx={{
-                fontWeight: 700,
-                color: colors.textSecondary,
-                letterSpacing: '0.04em',
-                textTransform: 'uppercase',
-                fontSize: { xs: '0.65rem', sm: '0.75rem' },
-                display: { xs: 'none', sm: 'block' },
-              }}
-            >
+            <Typography variant="caption" sx={calendarStyles.weekdayLabelShort}>
               {d.short}
             </Typography>
-            <Typography
-              variant="caption"
-              sx={{
-                fontWeight: 700,
-                color: colors.textSecondary,
-                fontSize: '0.75rem',
-                display: { xs: 'block', sm: 'none' },
-              }}
-            >
+            <Typography variant="caption" sx={calendarStyles.weekdayLabelLetter}>
               {d.letter}
             </Typography>
           </Box>
@@ -58,16 +37,7 @@ const MonthView = ({
       </Box>
 
       {/* 7-Column Date Grid */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-          gap: { xs: 0.5, sm: 1 },
-          flexGrow: 1,
-          width: '100%',
-          minWidth: 0,
-        }}
-      >
+      <Box sx={{ ...calendarStyles.grid7Col, flexGrow: 1 }}>
         {days.map((day) => {
           const isSelected = day.dateStr === selectedDateStr;
           const isToday = day.dateStr === todayStr;

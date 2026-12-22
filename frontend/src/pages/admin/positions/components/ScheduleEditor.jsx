@@ -3,10 +3,10 @@ import {
   FormControlLabel,
   Paper,
   Stack,
-  Typography,
 } from '@mui/material';
-import { AppCheckbox, AppInput } from '../../../../components/common';
+
 import { DAYS, positionStyles as sx } from '../style';
+import { AppCheckbox, AppInput, AppText } from '../../../../components/common';
 
 export function ScheduleEditor({ value, onChange }) {
   return (
@@ -61,14 +61,14 @@ export function ScheduleEditor({ value, onChange }) {
                   <AppCheckbox checked={isWorking} onChange={handleToggle} />
                 }
                 label={
-                  <Typography
+                  <AppText
                     variant="body2"
                     fontWeight={600}
                     color={isWorking ? 'text.primary' : 'text.secondary'}
                     sx={sx.scheduleDayLabel}
                   >
                     {day.label}
-                  </Typography>
+                  </AppText>
                 }
                 sx={{ mr: 0 }}
               />
@@ -85,9 +85,9 @@ export function ScheduleEditor({ value, onChange }) {
                     slotProps={{ htmlInput: { step: 300 } }}
                     sx={sx.timeInput}
                   />
-                  <Typography variant="caption" color="text.secondary">
+                  <AppText variant="caption" color="text.secondary">
                     to
-                  </Typography>
+                  </AppText>
                   <AppInput
                     type="time"
                     size="small"
@@ -100,13 +100,13 @@ export function ScheduleEditor({ value, onChange }) {
                   />
                 </Stack>
               ) : (
-                <Typography
+                <AppText
                   variant="caption"
                   color="text.disabled"
                   sx={sx.offText}
                 >
                   OFF
-                </Typography>
+                </AppText>
               )}
             </Box>
           );

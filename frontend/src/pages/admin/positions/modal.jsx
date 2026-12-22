@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Box, Paper, Stack, Typography } from '@mui/material';
+import { Box, Paper, Stack } from '@mui/material';
 import { CalendarMonthRounded } from '@mui/icons-material';
-import { AppCheckbox, AppInput } from '../../../components/common';
-import { ConfirmDialog } from '../../../components/common';
-import { Modal } from '../../../components/common';
+
 import {
   createPosition,
   normalizeApiError,
@@ -16,6 +14,13 @@ import {
   normalizeScheduleForState,
   positionStyles as sx,
 } from './style';
+import {
+  AppCheckbox,
+  AppInput,
+  AppText,
+  ConfirmDialog,
+  Modal,
+} from '../../../components/common';
 
 const buildInitialForm = (position) => ({
   name: position?.name || '',
@@ -136,17 +141,17 @@ function PositionFormModal({
         />
 
         <Box>
-          <Typography variant="subtitle2" fontWeight={700} gutterBottom>
+          <AppText variant="subtitle2" fontWeight={700} gutterBottom>
             Default Module Access
-          </Typography>
-          <Typography
+          </AppText>
+          <AppText
             variant="caption"
             color="text.secondary"
             sx={sx.scheduleSectionSubtitle}
           >
             Employees invited with this position will automatically receive
             access to these modules upon joining.
-          </Typography>
+          </AppText>
           <Stack spacing={1}>
             {AVAILABLE_MODULES.map((mod) => {
               const isChecked = formData.defaultModules?.includes(mod.key);
@@ -163,16 +168,16 @@ function PositionFormModal({
                     onClick={(e) => e.stopPropagation()}
                   />
                   <Box>
-                    <Typography
+                    <AppText
                       variant="body2"
                       fontWeight={600}
                       color="text.primary"
                     >
                       {mod.label}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    </AppText>
+                    <AppText variant="caption" color="text.secondary">
                       {mod.description}
-                    </Typography>
+                    </AppText>
                   </Box>
                 </Paper>
               );
@@ -191,13 +196,13 @@ function PositionFormModal({
             onClick={(e) => e.stopPropagation()}
           />
           <Box>
-            <Typography variant="body2" fontWeight={600} color="text.primary">
+            <AppText variant="body2" fontWeight={600} color="text.primary">
               Roster Eligible
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
+            </AppText>
+            <AppText variant="caption" color="text.secondary">
               Allow employees with this position to be assigned to hospital duty
               rosters.
-            </Typography>
+            </AppText>
           </Box>
         </Paper>
 
@@ -207,10 +212,10 @@ function PositionFormModal({
               <CalendarMonthRounded fontSize="small" />
             </Box>
             <Box>
-              <Typography variant="subtitle2" fontWeight={700} color="primary.main">
+              <AppText variant="subtitle2" fontWeight={700} color="primary.main">
                 Roster Employment Model Active
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="caption"
                 color="text.secondary"
                 sx={{ display: 'block', mt: 0.5, lineHeight: 1.4 }}
@@ -219,27 +224,27 @@ function PositionFormModal({
                 through hospital duty roster assignments. Normal employment
                 working days and shift timings are not applicable for this
                 position.
-              </Typography>
+              </AppText>
             </Box>
           </Paper>
         ) : (
           <Box>
-            <Typography
+            <AppText
               variant="subtitle2"
               fontWeight={700}
               gutterBottom
               sx={sx.scheduleSectionTitle}
             >
               Normal Employment Work Schedule & Shift Timing
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               variant="caption"
               color="text.secondary"
               sx={sx.scheduleSectionSubtitle}
             >
               Configure working days and shift timings (start and end times) for
               employees in this position when not assigned to duty rosters.
-            </Typography>
+            </AppText>
             <ScheduleEditor
               value={
                 formData.workSchedule ||

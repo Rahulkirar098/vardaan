@@ -1,28 +1,10 @@
 import { Box, Stack, Typography } from '@mui/material';
-import { styled } from '@mui/material/styles';
+import {
+  headerStyles,
+  StyledHeaderDescription,
+  StyledHeaderTitle,
+} from './styles';
 
-const StyledHeaderTitle = styled(Typography)(({ theme }) => ({
-  fontSize: '1.875rem', // 30px
-  fontWeight: 700,
-  color: theme.palette.text.primary,
-  letterSpacing: '-0.03em',
-  lineHeight: 1.2,
-  [theme.breakpoints.down('sm')]: {
-    fontSize: '1.5rem', // 24px on mobile
-  },
-}));
-
-const StyledHeaderDescription = styled(Typography)(({ theme }) => ({
-  marginTop: theme.spacing(1),
-  fontSize: '0.875rem', // 14px
-  color: theme.palette.text.secondary,
-  lineHeight: 1.5,
-  fontWeight: 400,
-}));
-
-/**
- * PageHeader standardizes page titles, descriptions/subtitles, and top page actions across the app.
- */
 export const PageHeader = ({
   title,
   description,
@@ -40,27 +22,12 @@ export const PageHeader = ({
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
       spacing={2}
-      sx={{
-        alignItems: { xs: 'flex-start', sm: 'flex-start' },
-        justifyContent: 'space-between',
-        width: '100%',
-        boxSizing: 'border-box',
-        ...sx,
-      }}
+      sx={{ ...headerStyles.root, ...sx }}
       {...props}
     >
-      <Box sx={{ minWidth: 0, flex: 1 }}>
+      <Box sx={headerStyles.titleBlock}>
         {breadcrumb && (
-          <Typography
-            variant="caption"
-            sx={{
-              display: 'block',
-              mb: 0.75,
-              color: 'text.secondary',
-              fontWeight: 600,
-              letterSpacing: '0.04em',
-            }}
-          >
+          <Typography variant="caption" sx={headerStyles.breadcrumb}>
             {breadcrumb}
           </Typography>
         )}
@@ -77,17 +44,7 @@ export const PageHeader = ({
       </Box>
 
       {headerActions && (
-        <Stack
-          direction="row"
-          spacing={1.5}
-          sx={{
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            flexShrink: 0,
-            width: { xs: '100%', sm: 'auto' },
-            pt: { xs: 0, sm: 0.25 },
-          }}
-        >
+        <Stack direction="row" spacing={1.5} sx={headerStyles.actions}>
           {headerActions}
         </Stack>
       )}
@@ -97,4 +54,3 @@ export const PageHeader = ({
 
 export const AppHeader = PageHeader;
 export default PageHeader;
-

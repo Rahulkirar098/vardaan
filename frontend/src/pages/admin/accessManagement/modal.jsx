@@ -2,18 +2,14 @@ import { useEffect, useState } from 'react';
 import {
   Box,
   Chip,
-  Divider,
   FormControlLabel,
   FormGroup,
   FormHelperText,
   Paper,
   Stack,
-  Typography,
 } from '@mui/material';
 import { CheckCircleOutlineRounded, SecurityRounded } from '@mui/icons-material';
-import { AppButton, AppCheckbox } from '../../../components/common';
-import { InitialsAvatar } from '../../../components/common';
-import { Modal } from '../../../components/common';
+
 import { normalizeApiError, updateUserAccess } from '../../../services/api';
 import { colors } from '../../../theme/tokens';
 import {
@@ -21,6 +17,14 @@ import {
   MODULE_OPTIONS,
   PERMISSION_GROUPS,
 } from './style';
+import {
+  AppButton,
+  AppCheckbox,
+  AppDivider,
+  AppText,
+  InitialsAvatar,
+  Modal,
+} from '../../../components/common';
 
 function PermissionOptionCard({ option, isChecked, onToggle }) {
   return (
@@ -39,9 +43,9 @@ function PermissionOptionCard({ option, isChecked, onToggle }) {
         }
         label={
           <Box sx={{ ml: 0.5 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600, color: colors.foreground }}>
+            <AppText variant="body2" sx={{ fontWeight: 600, color: colors.foreground }}>
               {option.label}
-            </Typography>
+            </AppText>
             <FormHelperText sx={{ m: 0 }}>{option.description}</FormHelperText>
           </Box>
         }
@@ -128,12 +132,12 @@ export function ManageAccessModal({ open, user, onClose, onSuccess }) {
           <Stack direction="row" spacing={2} alignItems="center">
             <InitialsAvatar name={user.name} sx={{ width: 44, height: 44 }} />
             <Box sx={{ flex: 1 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: colors.foreground }}>
+              <AppText variant="subtitle1" sx={{ fontWeight: 700, color: colors.foreground }}>
                 {user.name}
-              </Typography>
-              <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+              </AppText>
+              <AppText variant="body2" sx={{ color: colors.secondaryText }}>
                 {user.email} • {user.positionName || 'No Position'}
-              </Typography>
+              </AppText>
             </Box>
             <Chip label="Employee" size="small" sx={sx.roleChip} />
           </Stack>
@@ -141,12 +145,12 @@ export function ManageAccessModal({ open, user, onClose, onSuccess }) {
 
         {/* Module Access Section */}
         <Box>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }} gutterBottom>
+          <AppText variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }} gutterBottom>
             Module Access
-          </Typography>
-          <Typography variant="caption" sx={{ color: colors.secondaryText, mb: 1.5, display: 'block' }}>
+          </AppText>
+          <AppText variant="caption" sx={{ color: colors.secondaryText, mb: 1.5, display: 'block' }}>
             Grant this user access to business modules. Core Platform is automatically active.
-          </Typography>
+          </AppText>
           <Stack spacing={1}>
             {MODULE_OPTIONS.map((mod) => {
               const isChecked = selectedModules.includes(mod.key);
@@ -167,9 +171,9 @@ export function ManageAccessModal({ open, user, onClose, onSuccess }) {
                     }
                     label={
                       <Box sx={{ ml: 0.5 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: colors.foreground }}>
+                        <AppText variant="body2" sx={{ fontWeight: 600, color: colors.foreground }}>
                           {mod.label}
-                        </Typography>
+                        </AppText>
                         <FormHelperText sx={{ m: 0 }}>{mod.description}</FormHelperText>
                       </Box>
                     }
@@ -181,28 +185,28 @@ export function ManageAccessModal({ open, user, onClose, onSuccess }) {
           </Stack>
         </Box>
 
-        <Divider />
+        <AppDivider />
 
         {/* Grouped Permissions Section */}
         <Box>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }} gutterBottom>
+          <AppText variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }} gutterBottom>
             System Permissions
-          </Typography>
-          <Typography variant="caption" sx={{ color: colors.secondaryText, mb: 2, display: 'block' }}>
+          </AppText>
+          <AppText variant="caption" sx={{ color: colors.secondaryText, mb: 2, display: 'block' }}>
             Grant explicit granular permissions to this account.
-          </Typography>
+          </AppText>
 
           <Stack spacing={2.5}>
             {PERMISSION_GROUPS.map((group) => {
               if (group.subsections) {
                 return (
                   <Box key={group.title} sx={sx.groupBox}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
+                    <AppText variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
                       {group.title}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: colors.secondaryText, display: 'block', mb: 2 }}>
+                    </AppText>
+                    <AppText variant="caption" sx={{ color: colors.secondaryText, display: 'block', mb: 2 }}>
                       {group.description}
-                    </Typography>
+                    </AppText>
 
                     <Stack spacing={2}>
                       {group.subsections.map((sub) => {
@@ -221,13 +225,13 @@ export function ManageAccessModal({ open, user, onClose, onSuccess }) {
                             >
                               <Box>
                                 <Stack direction="row" spacing={1} alignItems="center">
-                                  <Typography
+                                  <AppText
                                     variant="caption"
                                     fontWeight={700}
                                     sx={sx.subsectionTitle(sub.isDefaultGroup)}
                                   >
                                     {sub.title}
-                                  </Typography>
+                                  </AppText>
                                   {sub.isDefaultGroup && (
                                     <Chip
                                       label="Default Active"
@@ -236,12 +240,12 @@ export function ManageAccessModal({ open, user, onClose, onSuccess }) {
                                     />
                                   )}
                                 </Stack>
-                                <Typography
+                                <AppText
                                   variant="caption"
                                   sx={{ color: colors.secondaryText, fontSize: '0.72rem' }}
                                 >
                                   {sub.subtitle}
-                                </Typography>
+                                </AppText>
                               </Box>
                               {!sub.isDefaultGroup && (
                                 <Stack direction="row" spacing={1}>
@@ -274,12 +278,12 @@ export function ManageAccessModal({ open, user, onClose, onSuccess }) {
                                     sx={sx.defaultPermissionCard}
                                   >
                                     <Box>
-                                      <Typography
+                                      <AppText
                                         variant="body2"
                                         sx={{ fontWeight: 600, color: colors.foreground }}
                                       >
                                         {option.label}
-                                      </Typography>
+                                      </AppText>
                                       <FormHelperText sx={{ m: 0 }}>
                                         {option.description}
                                       </FormHelperText>
@@ -325,12 +329,12 @@ export function ManageAccessModal({ open, user, onClose, onSuccess }) {
                     mb={1}
                   >
                     <Box>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
+                      <AppText variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
                         {group.title}
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+                      </AppText>
+                      <AppText variant="caption" sx={{ color: colors.secondaryText }}>
                         {group.description}
-                      </Typography>
+                      </AppText>
                     </Box>
                     <Stack direction="row" spacing={1}>
                       <AppButton

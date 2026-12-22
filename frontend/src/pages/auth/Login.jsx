@@ -1,19 +1,23 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-  Alert,
   Box,
-  Divider,
   Stack,
-  Typography,
 } from '@mui/material';
 import { useAppDispatch } from '../../redux';
 import { setAuthenticated } from '../../redux/reducer/auth';
 import { login, normalizeApiError } from '../../services/api';
 import { decodeTokenPayload, saveAuthSession } from '../../services/storage';
 import { AuthLayout } from '../../layout';
-import { AppInput, AppButton } from '../../components/common';
+
 import { colors } from '../../theme';
+import {
+  AppAlert,
+  AppButton,
+  AppDivider,
+  AppInput,
+  AppText,
+} from '../../components/common';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -86,9 +90,9 @@ const Login = () => {
     >
       <Stack spacing={2.5}>
         {error && (
-          <Alert severity="error" variant="outlined">
+          <AppAlert severity="error" variant="outlined">
             {error}
-          </Alert>
+          </AppAlert>
         )}
 
         <Box component="form" onSubmit={handleSubmit} noValidate>
@@ -130,9 +134,9 @@ const Login = () => {
           </Stack>
         </Box>
 
-        <Divider />
+        <AppDivider />
 
-        <Typography variant="body2" color="text.secondary" align="center">
+        <AppText variant="body2" color="text.secondary" align="center">
           Need to remove your account data?{' '}
           <Link
             to="/delete-account"
@@ -147,9 +151,9 @@ const Login = () => {
           >
             Privacy Policy
           </Link>
-        </Typography>
+        </AppText>
 
-        {/* <Typography variant="body2" color="text.secondary" align="center">
+        {/* <AppText variant="body2" color="text.secondary" align="center">
           Don&apos;t have an account?{' '}
           <Link
             to="/register"
@@ -157,7 +161,7 @@ const Login = () => {
           >
             Register
           </Link>
-        </Typography> */}
+        </AppText> */}
       </Stack>
     </AuthLayout>
   );

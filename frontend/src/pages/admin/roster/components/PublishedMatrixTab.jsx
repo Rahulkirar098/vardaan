@@ -1,11 +1,8 @@
 import {
-  Alert,
   Box,
   Chip,
-  IconButton,
   Paper,
   Stack,
-  Typography,
 } from '@mui/material';
 import {
   AddRounded,
@@ -18,14 +15,22 @@ import {
   PhoneOutlined,
   ShareOutlined,
 } from '@mui/icons-material';
-import { AppButton, AppDataTable, AppSelect } from '../../../../components/common';
-import { EmptyState } from '../../../../components/common';
-import { GlassCard } from '../../../../components/common';
-import { InitialsAvatar } from '../../../../components/common';
-import { StatusBadge } from '../../../../components/common';
+
 import { colors } from '../../../../theme/tokens';
 import { formatDate, formatTime12h } from '../../../../utils/dateUtils';
 import { rosterStyles as sx } from '../style';
+import {
+  AppAlert,
+  AppButton,
+  AppDataTable,
+  AppIconButton,
+  AppSelect,
+  AppText,
+  EmptyState,
+  GlassCard,
+  InitialsAvatar,
+  StatusBadge,
+} from '../../../../components/common';
 
 export function PublishedMatrixTab({
   activeRoster,
@@ -79,12 +84,12 @@ export function PublishedMatrixTab({
               alignItems="center"
               sx={{ flexWrap: 'wrap' }}
             >
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{ color: colors.secondaryText, fontWeight: 600 }}
               >
                 Select roster
-              </Typography>
+              </AppText>
               <AppSelect
                 size="small"
                 fullWidth={false}
@@ -122,21 +127,21 @@ export function PublishedMatrixTab({
               flexWrap="wrap"
               useFlexGap
             >
-              <Typography variant="h6" sx={sx.cardTitle}>
+              <AppText variant="h6" sx={sx.cardTitle}>
                 {headerMonthYearStr}
-              </Typography>
+              </AppText>
               {activeRoster.isHistorical ? (
                 <Chip label="Historical" size="small" variant="outlined" />
               ) : (
                 <StatusBadge status={activeRoster.status} />
               )}
             </Stack>
-            <Typography
+            <AppText
               variant="body2"
               sx={{ color: colors.secondaryText, mt: 0.5 }}
             >
               {activeRoster.title} · {headerPeriodStr}
-            </Typography>
+            </AppText>
           </Box>
 
           <Stack
@@ -211,7 +216,7 @@ export function PublishedMatrixTab({
 
       <Paper variant="outlined" sx={sx.dateSelectorCard}>
         <Stack spacing={1.25}>
-          <Typography
+          <AppText
             variant="caption"
             sx={{ color: colors.secondaryText, fontWeight: 600 }}
           >
@@ -222,7 +227,7 @@ export function PublishedMatrixTab({
               month: 'long',
               year: 'numeric',
             })}
-          </Typography>
+          </AppText>
           <Stack
             direction="row"
             spacing={0.75}
@@ -277,13 +282,13 @@ export function PublishedMatrixTab({
             },
             renderHeader: () => (
               <>
-                <Typography
+                <AppText
                   variant="subtitle1"
                   sx={{ fontWeight: 700, color: colors.foreground }}
                 >
                   {col.title}
-                </Typography>
-                <Typography
+                </AppText>
+                <AppText
                   variant="caption"
                   sx={{
                     color: colors.secondaryText,
@@ -294,7 +299,7 @@ export function PublishedMatrixTab({
                 >
                   {formatTime12h(col.startTime)} –{' '}
                   {formatTime12h(col.endTime)}
-                </Typography>
+                </AppText>
               </>
             ),
             render: (da) => {
@@ -304,7 +309,7 @@ export function PublishedMatrixTab({
               return (
                 <>
                   <Box sx={sx.dutyAreaBanner}>
-                    <Typography
+                    <AppText
                       variant="subtitle2"
                       sx={{
                         fontWeight: 700,
@@ -313,7 +318,7 @@ export function PublishedMatrixTab({
                       }}
                     >
                       {da.name}
-                    </Typography>
+                    </AppText>
                   </Box>
 
                   <Stack spacing={1}>
@@ -392,7 +397,7 @@ export function PublishedMatrixTab({
                                   spacing={0.5}
                                   alignItems="center"
                                 >
-                                  <Typography
+                                  <AppText
                                     variant="body2"
                                     noWrap
                                     sx={{
@@ -401,7 +406,7 @@ export function PublishedMatrixTab({
                                     }}
                                   >
                                     {fullName}
-                                  </Typography>
+                                  </AppText>
                                   {ass.isOverride && (
                                     <Chip
                                       label="Override"
@@ -428,7 +433,7 @@ export function PublishedMatrixTab({
                                         color: colors.secondaryText,
                                       }}
                                     />
-                                    <Typography
+                                    <AppText
                                       variant="caption"
                                       noWrap
                                       sx={{
@@ -439,11 +444,11 @@ export function PublishedMatrixTab({
                                       }}
                                     >
                                       {String(phone).trim()}
-                                    </Typography>
+                                    </AppText>
                                   </Stack>
                                 )}
                                 {isCustomTime && (
-                                  <Typography
+                                  <AppText
                                     variant="caption"
                                     sx={{
                                       display: 'block',
@@ -454,10 +459,10 @@ export function PublishedMatrixTab({
                                   >
                                     {formatTime12h(ass.startTime)} TO{' '}
                                     {formatTime12h(ass.endTime)}
-                                  </Typography>
+                                  </AppText>
                                 )}
                                 {ass.notes && (
-                                  <Typography
+                                  <AppText
                                     variant="caption"
                                     sx={{
                                       display: 'block',
@@ -467,20 +472,20 @@ export function PublishedMatrixTab({
                                     }}
                                   >
                                     Note: {ass.notes}
-                                  </Typography>
+                                  </AppText>
                                 )}
                               </Box>
                             </Stack>
 
                             {canManage && !activeRoster?.isHistorical && (
-                              <IconButton
+                              <AppIconButton
                                 size="small"
                                 color="error"
                                 onClick={() => onOpenRemoveDuty(ass)}
                                 sx={{ p: 0.25, ml: 0.5, flexShrink: 0 }}
                               >
                                 <CloseRounded fontSize="small" />
-                              </IconButton>
+                              </AppIconButton>
                             )}
                           </Stack>
                         </Box>
@@ -488,7 +493,7 @@ export function PublishedMatrixTab({
                     })}
 
                     {cellAssignments.length === 0 && (
-                      <Typography
+                      <AppText
                         variant="caption"
                         sx={{
                           color: colors.secondaryText,
@@ -498,7 +503,7 @@ export function PublishedMatrixTab({
                         }}
                       >
                         No Staff Assigned
-                      </Typography>
+                      </AppText>
                     )}
 
                     {canManage && !activeRoster?.isHistorical && (
@@ -523,9 +528,9 @@ export function PublishedMatrixTab({
           }))}
         />
       ) : (
-        <Alert severity="warning" sx={{ borderRadius: '10px' }}>
+        <AppAlert severity="warning" sx={{ borderRadius: '10px' }}>
           Roster shift matrix definition not found.
-        </Alert>
+        </AppAlert>
       )}
     </Box>
   );

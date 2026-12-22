@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Tab, Tabs } from '@mui/material';
+import { Box } from '@mui/material';
 import { AddRounded } from '@mui/icons-material';
-import {
-  AppButton,
-  MainContentLoader,
-  PageHeader,
-} from '../../../components/common';
+
 import { leaveService, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
@@ -22,6 +18,13 @@ import {
   RejectLeaveModal,
 } from './modal';
 import { leaveStyles as sx } from './style';
+import {
+  AppButton,
+  AppTab,
+  AppTabs,
+  MainContentLoader,
+  PageHeader,
+} from '../../../components/common';
 
 const DEFAULT_STATS = {
   pending: 0,
@@ -288,7 +291,7 @@ const LeaveManagementPage = () => {
 
       <Box>
         <Box sx={sx.tabsWrap}>
-          <Tabs
+          <AppTabs
             value={activeSection}
             onChange={(_, val) => {
               setActiveSection(val);
@@ -298,9 +301,9 @@ const LeaveManagementPage = () => {
             scrollButtons="auto"
             sx={sx.tabsSx}
           >
-            <Tab value="overview" label="Leave Overview" />
-            {canViewManagement && <Tab value="action" label="Action" />}
-          </Tabs>
+            <AppTab value="overview" label="Leave Overview" />
+            {canViewManagement && <AppTab value="action" label="Action" />}
+          </AppTabs>
         </Box>
 
         <Box sx={sx.subTabsWrap}>

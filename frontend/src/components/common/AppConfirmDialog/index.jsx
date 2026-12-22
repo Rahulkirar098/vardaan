@@ -6,9 +6,10 @@ import {
   Typography,
 } from '@mui/material';
 import WarningRounded from '@mui/icons-material/WarningRounded';
-import { colors, uiStyles } from '../../../theme/tokens';
-import { StyledDialog } from '../AppModal/styled';
+import { uiStyles } from '../../../theme/tokens';
+import { StyledDialog } from '../AppModal/styles';
 import { AppButton } from '../AppButton';
+import confirmDialogStyles from './styles';
 
 const ConfirmDialog = ({
   open,
@@ -69,41 +70,24 @@ const ConfirmDialog = ({
     >
       <DialogTitle
         id="confirm-dialog-title"
-        sx={{ px: 3, pt: 2.5, pb: 1.5, display: 'flex', alignItems: 'center', gap: 1.5 }}
+        sx={confirmDialogStyles.titleRow}
       >
-        <Box
-          sx={{
-            width: 36,
-            height: 36,
-            borderRadius: '10px',
-            backgroundColor: isDanger
-              ? colors.status.danger.light
-              : colors.lightGrayBg,
-            color: isDanger ? colors.status.danger.main : colors.primary,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-          }}
-        >
+        <Box sx={confirmDialogStyles.iconBox(isDanger)}>
           <WarningRounded fontSize="small" />
         </Box>
         <Typography variant="h6" component="span" sx={uiStyles.cardTitle}>
           {title}
         </Typography>
       </DialogTitle>
-      <DialogContent sx={{ px: 3, py: 1.5 }}>
+      <DialogContent sx={confirmDialogStyles.content}>
         {effectiveMessage && (
-          <Typography
-            variant="body2"
-            sx={{ color: colors.secondaryText, whiteSpace: 'pre-line' }}
-          >
+          <Typography variant="body2" sx={confirmDialogStyles.message}>
             {effectiveMessage}
           </Typography>
         )}
         {children}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5, pt: 1.5, gap: 1 }}>
+      <DialogActions sx={confirmDialogStyles.actions}>
         <AppButton
           onClick={effectiveOnClose}
           disabled={isSubmitting}

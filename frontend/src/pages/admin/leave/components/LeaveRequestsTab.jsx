@@ -2,10 +2,8 @@ import { useMemo } from 'react';
 import {
   Box,
   Chip,
-  IconButton,
   Stack,
   Tooltip,
-  Typography,
 } from '@mui/material';
 import {
   AddRounded,
@@ -13,20 +11,26 @@ import {
   CloseRounded,
   EventBusyRounded,
   HighlightOffRounded,
-  SearchRounded,
   VisibilityRounded,
 } from '@mui/icons-material';
-import { AppButton, AppInput, AppSelect } from '../../../../components/common';
-import { DataTable } from '../../../../components/common';
-import { EmptyState } from '../../../../components/common';
-import { ErrorState } from '../../../../components/common';
-import { GlassCard } from '../../../../components/common';
-import { InitialsAvatar } from '../../../../components/common';
-import { StatusBadge } from '../../../../components/common';
+
 import { colors, uiStyles } from '../../../../theme/tokens';
 import { formatDate } from '../../../../utils/dateUtils';
 import { leaveStyles as sx } from '../style';
 import { getLeaveTypeMeta, LEAVE_TYPES } from './LeaveConstants';
+import {
+  AppButton,
+  AppIconButton,
+  AppSearchInput,
+  AppSelect,
+  AppText,
+  DataTable,
+  EmptyState,
+  ErrorState,
+  GlassCard,
+  InitialsAvatar,
+  StatusBadge,
+} from '../../../../components/common';
 
 export function LeaveRequestsTab({
   activeTab,
@@ -84,7 +88,7 @@ export function LeaveRequestsTab({
           <Stack direction="row" spacing={1.5} alignItems="center">
             <InitialsAvatar name={name} size={34} src={emp.avatarUrl} />
             <Box sx={{ minWidth: 0 }}>
-              <Typography
+              <AppText
                 variant="body2"
                 sx={{ fontWeight: 700, color: colors.foreground }}
                 noWrap
@@ -102,14 +106,14 @@ export function LeaveRequestsTab({
                     }}
                   />
                 )}
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="caption"
                 sx={{ color: colors.secondaryText, display: 'block' }}
                 noWrap
               >
                 {emp.employeeId || '—'} • {emp.positionId?.name || emp.email || row.appliedBy?.email || 'Staff'}
-              </Typography>
+              </AppText>
             </Box>
           </Stack>
         );
@@ -133,22 +137,22 @@ export function LeaveRequestsTab({
       }
       case 'from':
         return (
-          <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+          <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
             {formatDate(row.startDate)}
-          </Typography>
+          </AppText>
         );
       case 'to':
         return (
-          <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+          <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
             {formatDate(row.endDate)}
-          </Typography>
+          </AppText>
         );
       case 'days':
         return (
           <Box>
-            <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+            <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
               {row.totalDays} {row.totalDays === 1 ? 'Day' : 'Days'}
-            </Typography>
+            </AppText>
             {row.isHalfDay && (
               <Chip
                 label={
@@ -163,18 +167,18 @@ export function LeaveRequestsTab({
       case 'reason':
         return (
           <Tooltip title={row.reason || ''} arrow placement="top-start">
-            <Typography variant="body2" sx={sx.reasonCell}>
+            <AppText variant="body2" sx={sx.reasonCell}>
               {row.reason || '—'}
-            </Typography>
+            </AppText>
           </Tooltip>
         );
       case 'status':
         return <StatusBadge status={row.status} />;
       case 'requested':
         return (
-          <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+          <AppText variant="caption" sx={{ color: colors.secondaryText }}>
             {formatDate(row.createdAt)}
-          </Typography>
+          </AppText>
         );
       default:
         return null;
@@ -189,47 +193,47 @@ export function LeaveRequestsTab({
     return (
       <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
         <Tooltip title="View Details">
-          <IconButton size="small" onClick={() => onInspectLeave(row)}>
+          <AppIconButton size="small" onClick={() => onInspectLeave(row)}>
             <VisibilityRounded fontSize="small" />
-          </IconButton>
+          </AppIconButton>
         </Tooltip>
 
         {isPending && !isOwn && activeTab !== 'my' && canApprove && (
           <Tooltip title="Approve Request">
-            <IconButton
+            <AppIconButton
               size="small"
               color="success"
               onClick={() => onApproveLeave(row)}
               sx={sx.iconActionSuccess}
             >
               <CheckCircleOutlineRounded fontSize="small" />
-            </IconButton>
+            </AppIconButton>
           </Tooltip>
         )}
 
         {isPending && !isOwn && activeTab !== 'my' && canReject && (
           <Tooltip title="Reject Request">
-            <IconButton
+            <AppIconButton
               size="small"
               color="error"
               onClick={() => onRejectLeave(row)}
               sx={sx.iconActionDanger}
             >
               <HighlightOffRounded fontSize="small" />
-            </IconButton>
+            </AppIconButton>
           </Tooltip>
         )}
 
         {isPending && (isOwn || canManage || activeTab === 'my') && (
           <Tooltip title="Cancel Request">
-            <IconButton
+            <AppIconButton
               size="small"
               color="warning"
               onClick={() => onCancelLeave(row)}
               sx={sx.iconActionWarning}
             >
               <CloseRounded fontSize="small" />
-            </IconButton>
+            </AppIconButton>
           </Tooltip>
         )}
       </Stack>
@@ -246,14 +250,14 @@ export function LeaveRequestsTab({
         sx={sx.filterBar}
       >
         <Box>
-          <Typography variant="h6" sx={uiStyles.sectionHeading}>
+          <AppText variant="h6" sx={uiStyles.sectionHeading}>
             {activeTab === 'my' ? 'My Leave History' : 'Workforce Leave Requests'}
-          </Typography>
-          <Typography variant="body2" sx={uiStyles.sectionSubheading}>
+          </AppText>
+          <AppText variant="body2" sx={uiStyles.sectionSubheading}>
             {activeTab === 'my'
               ? 'View your submitted leave applications and approval status.'
               : 'Review, approve, or reject leave requests from hospital staff.'}
-          </Typography>
+          </AppText>
         </Box>
 
         <Stack
@@ -261,7 +265,7 @@ export function LeaveRequestsTab({
           spacing={1.5}
           alignItems={{ xs: 'stretch', sm: 'center' }}
         >
-          <AppInput
+          <AppSearchInput
             size="small"
             placeholder={
               activeTab === 'my'
@@ -271,12 +275,11 @@ export function LeaveRequestsTab({
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             sx={{ width: { xs: '100%', sm: 240 } }}
-            startIcon={<SearchRounded fontSize="small" />}
             endIcon={
               search ? (
-                <IconButton size="small" onClick={() => onSearchChange('')}>
+                <AppIconButton size="small" onClick={() => onSearchChange('')}>
                   <CloseRounded fontSize="small" />
-                </IconButton>
+                </AppIconButton>
               ) : null
             }
           />

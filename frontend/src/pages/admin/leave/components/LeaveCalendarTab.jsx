@@ -1,11 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Box, Paper, Stack, Typography } from '@mui/material';
+import { Box, Paper, Stack } from '@mui/material';
 import { EventBusyRounded, PersonOutlineRounded } from '@mui/icons-material';
-import {
-  InitialsAvatar,
-  StatusBadge,
-  UnifiedCalendar,
-} from '../../../../components/common';
+
 import { colors } from '../../../../theme/tokens';
 import {
   formatDate,
@@ -14,6 +10,12 @@ import {
 } from '../../../../utils/dateUtils';
 import { leaveStyles as sx } from '../style';
 import { getLeaveTypeMeta } from './LeaveConstants';
+import {
+  AppText,
+  InitialsAvatar,
+  StatusBadge,
+  UnifiedCalendar,
+} from '../../../../components/common';
 
 function getLeavePersonName(leave) {
   const emp = leave?.employeeId;
@@ -117,7 +119,7 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
           );
         })}
         {remainingCount > 0 && (
-          <Typography
+          <AppText
             variant="caption"
             sx={{
               fontSize: '0.62rem',
@@ -127,7 +129,7 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
             }}
           >
             +{remainingCount} more
-          </Typography>
+          </AppText>
         )}
       </Stack>
     );
@@ -153,20 +155,20 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
           overflow: 'hidden',
         }}
       >
-        <Typography
+        <AppText
           variant="caption"
           sx={{ fontWeight: 700, fontSize: '0.7rem', display: 'block' }}
           noWrap
         >
           {personName}
-        </Typography>
-        <Typography
+        </AppText>
+        <AppText
           variant="caption"
           sx={{ fontSize: '0.62rem', opacity: 0.9, display: 'block' }}
           noWrap
         >
           {typeMeta.label}
-        </Typography>
+        </AppText>
       </Box>
     );
   };
@@ -197,21 +199,21 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
         >
           <InitialsAvatar name={displayName} size={38} />
           <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>
+            <AppText variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>
               {displayName}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" noWrap>
+            </AppText>
+            <AppText variant="caption" color="text.secondary" noWrap>
               {emp.positionId?.name || 'Staff'} • {typeMeta.label}
-            </Typography>
+            </AppText>
           </Box>
           <StatusBadge status={leave.status} />
         </Stack>
 
         <Box sx={sx.whosOnLeaveItemFooter}>
-          <Typography variant="caption" color="text.secondary" noWrap>
+          <AppText variant="caption" color="text.secondary" noWrap>
             {formatDate(leave.startDate)} → {formatDate(leave.endDate)}
-          </Typography>
-          <Typography
+          </AppText>
+          <AppText
             variant="caption"
             sx={{
               fontWeight: 700,
@@ -224,7 +226,7 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
             {leave.isHalfDay
               ? ` (${leave.halfDaySession === 'SECOND_HALF' ? '2nd Half' : '1st Half'})`
               : ''}
-          </Typography>
+          </AppText>
         </Box>
       </Box>
     );
@@ -255,9 +257,9 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
                     backgroundColor: colors.status.success.main,
                   }}
                 />
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                <AppText variant="caption" color="text.secondary" fontWeight={600}>
                   Approved Leave
-                </Typography>
+                </AppText>
               </Stack>
               {canViewPending ? (
                 <Stack direction="row" spacing={0.75} alignItems="center">
@@ -269,9 +271,9 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
                       backgroundColor: colors.status.warning.main,
                     }}
                   />
-                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                  <AppText variant="caption" color="text.secondary" fontWeight={600}>
                     Pending Leave
-                  </Typography>
+                  </AppText>
                 </Stack>
               ) : null}
               <Stack direction="row" spacing={0.75} alignItems="center">
@@ -283,9 +285,9 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
                     backgroundColor: colors.strongBlue,
                   }}
                 />
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                <AppText variant="caption" color="text.secondary" fontWeight={600}>
                   Today / Selected Date
-                </Typography>
+                </AppText>
               </Stack>
             </Stack>
           }
@@ -301,18 +303,18 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
             sx={{ mb: 0.5 }}
           >
             <PersonOutlineRounded color="primary" />
-            <Typography
+            <AppText
               variant="h6"
               sx={{ fontWeight: 800, fontSize: '1.15rem', color: colors.foreground }}
             >
               Who&apos;s On Leave
-            </Typography>
+            </AppText>
           </Stack>
 
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <AppText variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             People who are on leave for{' '}
             <strong>{formatDate(selectedDateStr)}</strong>.
-          </Typography>
+          </AppText>
 
           <Box sx={sx.whosOnLeaveListWrap}>
             {selectedDateLeaves.length === 0 ? (
@@ -321,17 +323,17 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
                   <EventBusyRounded
                     sx={{ fontSize: 42, color: colors.mutedForeground, mb: 1 }}
                   />
-                  <Typography
+                  <AppText
                     variant="body2"
                     sx={{ fontWeight: 600, color: 'text.secondary' }}
                   >
                     No one is on leave for this date.
-                  </Typography>
+                  </AppText>
                 </Box>
 
                 {activeLeaves.length > 0 && (
                   <Box>
-                    <Typography
+                    <AppText
                       variant="caption"
                       sx={{
                         fontWeight: 700,
@@ -343,7 +345,7 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
                       }}
                     >
                       Scheduled Leaves ({activeLeaves.length})
-                    </Typography>
+                    </AppText>
                     <Stack spacing={1.25}>
                       {activeLeaves.map((leave) => renderLeaveCard(leave, true))}
                     </Stack>

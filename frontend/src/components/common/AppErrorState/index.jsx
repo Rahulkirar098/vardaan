@@ -1,11 +1,11 @@
-import { Alert } from '@mui/material';
-import { radius } from '../../../theme';
+import { AppAlert } from '../AppAlert';
 import { AppButton } from '../AppButton';
+import errorStateStyles from './styles';
 
 export const AppErrorState = ({ message = 'Something went wrong.', onRetry, sx = {} }) => (
-  <Alert
+  <AppAlert
     severity="error"
-    sx={{ borderRadius: `${radius.md}px`, ...sx }}
+    sx={{ ...errorStateStyles.alert, ...sx }}
     action={
       onRetry ? (
         <AppButton variant="text" size="small" onClick={onRetry}>
@@ -15,7 +15,7 @@ export const AppErrorState = ({ message = 'Something went wrong.', onRetry, sx =
     }
   >
     {message}
-  </Alert>
+  </AppAlert>
 );
 
 export const ErrorState = AppErrorState;

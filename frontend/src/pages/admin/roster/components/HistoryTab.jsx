@@ -1,11 +1,20 @@
-import { Box, Chip, Grid, Stack, Typography } from '@mui/material';
+import {
+  Box,
+  Chip,
+  Grid,
+  Stack,
+} from '@mui/material';
 import { EventNoteRounded, VisibilityOutlined } from '@mui/icons-material';
-import { AppButton } from '../../../../components/common';
-import { EmptyState } from '../../../../components/common';
-import { GlassCard } from '../../../../components/common';
+
 import { colors } from '../../../../theme/tokens';
 import { formatDate } from '../../../../utils/dateUtils';
 import { rosterStyles as sx } from '../style';
+import {
+  AppButton,
+  AppText,
+  EmptyState,
+  GlassCard,
+} from '../../../../components/common';
 
 export function HistoryTab({ historyRosters, onViewRoster }) {
   if (historyRosters.length === 0) {
@@ -32,22 +41,22 @@ export function HistoryTab({ historyRosters, onViewRoster }) {
               mb={2}
             >
               <Box sx={{ minWidth: 0, pr: 1 }}>
-                <Typography variant="h6" sx={sx.cardTitle} noWrap>
+                <AppText variant="h6" sx={sx.cardTitle} noWrap>
                   {hr.title}
-                </Typography>
-                <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+                </AppText>
+                <AppText variant="caption" sx={{ color: colors.secondaryText }}>
                   Period: {formatDate(hr.startDate)} to {formatDate(hr.endDate)}
-                </Typography>
+                </AppText>
               </Box>
               <Chip label="Historical" size="small" variant="outlined" />
             </Stack>
 
-            <Typography variant="body2" sx={{ color: colors.secondaryText, mb: 2 }}>
+            <AppText variant="body2" sx={{ color: colors.secondaryText, mb: 2 }}>
               Published:{' '}
               <strong>
                 {hr.publishedAt ? formatDate(hr.publishedAt) : 'Previous Period'}
               </strong>
-            </Typography>
+            </AppText>
 
             <Stack spacing={1} sx={{ mt: 'auto' }}>
               <AppButton

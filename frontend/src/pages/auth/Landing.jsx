@@ -2,12 +2,10 @@ import { Link as RouterLink } from "react-router-dom";
 import {
   AppBar,
   Box,
-  Container,
   Stack,
   Toolbar,
-  Typography,
 } from "@mui/material";
-import { AppButton } from "../../components/common";
+
 import { colors, radius, shadows } from "../../theme";
 import {
   AssignmentTurnedInRounded,
@@ -20,6 +18,7 @@ import {
   ShieldRounded,
   TrendingUpRounded,
 } from "@mui/icons-material";
+import { AppButton, AppContainer, AppText } from '../../components/common';
 
 const capabilities = [
   {
@@ -96,7 +95,7 @@ const Brand = ({ inverse = false }) => (
       V
     </Box>
     <Stack spacing={0}>
-      <Typography
+      <AppText
         sx={{
           fontWeight: 700,
           fontSize: 18,
@@ -106,8 +105,8 @@ const Brand = ({ inverse = false }) => (
         }}
       >
         VARDAAN
-      </Typography>
-      <Typography
+      </AppText>
+      <AppText
         sx={{
           color: inverse ? "rgba(255,255,255,.58)" : colors.textSecondary,
           fontWeight: 700,
@@ -117,13 +116,13 @@ const Brand = ({ inverse = false }) => (
         }}
       >
         HOSPITAL MANAGEMENT
-      </Typography>
+      </AppText>
     </Stack>
   </Stack>
 );
 
 const SectionEyebrow = ({ children }) => (
-  <Typography
+  <AppText
     component="div"
     sx={{
       color: colors.info,
@@ -134,7 +133,7 @@ const SectionEyebrow = ({ children }) => (
     }}
   >
     {children}
-  </Typography>
+  </AppText>
 );
 
 const Landing = () => (
@@ -244,7 +243,7 @@ const Landing = () => (
           pointerEvents: "none",
         }}
       />
-      <Container
+      <AppContainer
         maxWidth="lg"
         sx={{
           pt: { xs: 8, md: 12 },
@@ -282,7 +281,7 @@ const Landing = () => (
                   bgcolor: colors.success,
                 }}
               />
-              <Typography
+              <AppText
                 sx={{
                   color: colors.primary,
                   fontSize: 10,
@@ -291,9 +290,9 @@ const Landing = () => (
                 }}
               >
                 ONE WORKSPACE. BETTER HOSPITAL OPERATIONS.
-              </Typography>
+              </AppText>
             </Box>
-            <Typography
+            <AppText
               component="h1"
               sx={{
                 fontSize: { xs: 39, sm: 50, md: 59 },
@@ -307,8 +306,8 @@ const Landing = () => (
               <Box component="span" sx={{ color: colors.info }}>
                 together.
               </Box>
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               sx={{
                 fontSize: { xs: 16, md: 18 },
                 lineHeight: 1.75,
@@ -318,7 +317,7 @@ const Landing = () => (
             >
               VARDAAN helps hospitals manage people, duty rosters, attendance,
               leave and hospital structure through one connected platform.
-            </Typography>
+            </AppText>
             <Stack
               direction={{ xs: "column", sm: "row" }}
               spacing={1.5}
@@ -367,11 +366,11 @@ const Landing = () => (
                   sx={{ alignItems: "center" }}
                 >
                   <CheckCircleRounded sx={{ fontSize: 16, color: colors.success }} />
-                  <Typography
+                  <AppText
                     sx={{ color: colors.textSecondary, fontSize: 11.5, fontWeight: 600 }}
                   >
                     {item}
-                  </Typography>
+                  </AppText>
                 </Stack>
               ))}
             </Stack>
@@ -425,14 +424,14 @@ const Landing = () => (
                     <LocalHospitalRounded sx={{ fontSize: 17 }} />
                   </Box>
                   <Box>
-                    <Typography
+                    <AppText
                       sx={{ fontSize: 12, fontWeight: 700, color: colors.textPrimary }}
                     >
                       Hospital workspace
-                    </Typography>
-                    <Typography sx={{ fontSize: 9.5, color: colors.textDisabled }}>
+                    </AppText>
+                    <AppText sx={{ fontSize: 9.5, color: colors.textDisabled }}>
                       Operations overview
-                    </Typography>
+                    </AppText>
                   </Box>
                 </Stack>
                 <Box
@@ -449,7 +448,7 @@ const Landing = () => (
                   LIVE OVERVIEW
                 </Box>
               </Stack>
-              <Typography
+              <AppText
                 sx={{
                   mt: 2.2,
                   mb: 1.3,
@@ -459,7 +458,7 @@ const Landing = () => (
                 }}
               >
                 Your workforce at a glance
-              </Typography>
+              </AppText>
               <Box
                 sx={{
                   display: "grid",
@@ -481,12 +480,12 @@ const Landing = () => (
                       border: `1px solid ${colors.borderSoft}`,
                     }}
                   >
-                    <Typography
+                    <AppText
                       sx={{ fontSize: 9.5, color: colors.textSecondary, fontWeight: 600 }}
                     >
                       {label}
-                    </Typography>
-                    <Typography
+                    </AppText>
+                    <AppText
                       sx={{
                         fontSize: 23,
                         lineHeight: 1.4,
@@ -495,10 +494,10 @@ const Landing = () => (
                       }}
                     >
                       {value}
-                    </Typography>
-                    <Typography sx={{ fontSize: 8.5, color: colors.textDisabled }}>
+                    </AppText>
+                    <AppText sx={{ fontSize: 8.5, color: colors.textDisabled }}>
                       {note}
-                    </Typography>
+                    </AppText>
                   </Box>
                 ))}
               </Box>
@@ -508,14 +507,14 @@ const Landing = () => (
                 alignItems="center"
                 sx={{ mt: 2.5, mb: 1.2 }}
               >
-                <Typography
+                <AppText
                   sx={{ fontSize: 11, fontWeight: 700, color: colors.primary }}
                 >
                   Today&apos;s shift coverage
-                </Typography>
-                <Typography sx={{ fontSize: 9, color: colors.textDisabled }}>
+                </AppText>
+                <AppText sx={{ fontSize: 9, color: colors.textDisabled }}>
                   Sample preview
-                </Typography>
+                </AppText>
               </Stack>
               {[
                 ["Morning shift", "18 staff", "75%", colors.primary],
@@ -528,14 +527,14 @@ const Landing = () => (
                     justifyContent="space-between"
                     sx={{ mb: 0.55 }}
                   >
-                    <Typography
+                    <AppText
                       sx={{ fontSize: 9.5, color: colors.textSecondary, fontWeight: 600 }}
                     >
                       {label}
-                    </Typography>
-                    <Typography sx={{ fontSize: 9.5, color: colors.textSecondary }}>
+                    </AppText>
+                    <AppText sx={{ fontSize: 9.5, color: colors.textSecondary }}>
                       {count}
-                    </Typography>
+                    </AppText>
                   </Stack>
                   <Box
                     sx={{
@@ -581,14 +580,14 @@ const Landing = () => (
                   <TrendingUpRounded sx={{ fontSize: 18 }} />
                 </Box>
                 <Box>
-                  <Typography
+                  <AppText
                     sx={{ fontSize: 10, color: colors.primary, fontWeight: 700 }}
                   >
                     A more connected workplace
-                  </Typography>
-                  <Typography sx={{ fontSize: 9, color: colors.textSecondary }}>
+                  </AppText>
+                  <AppText sx={{ fontSize: 9, color: colors.textSecondary }}>
                     People, schedules and operations in sync
-                  </Typography>
+                  </AppText>
                 </Box>
               </Box>
             </Box>
@@ -622,28 +621,28 @@ const Landing = () => (
                 <CheckCircleRounded sx={{ fontSize: 17 }} />
               </Box>
               <Box>
-                <Typography
+                <AppText
                   sx={{ fontSize: 10, fontWeight: 700, color: colors.textPrimary }}
                 >
                   One connected platform
-                </Typography>
-                <Typography sx={{ fontSize: 8.5, color: colors.textDisabled }}>
+                </AppText>
+                <AppText sx={{ fontSize: 8.5, color: colors.textDisabled }}>
                   Designed for care teams
-                </Typography>
+                </AppText>
               </Box>
             </Box>
           </Box>
         </Box>
-      </Container>
+      </AppContainer>
     </Box>
 
-    <Container id="platform" maxWidth="lg" sx={{ py: { xs: 8, md: 11 } }}>
+    <AppContainer id="platform" maxWidth="lg" sx={{ py: { xs: 8, md: 11 } }}>
       <Stack
         spacing={1.4}
         sx={{ textAlign: "center", maxWidth: 650, mx: "auto", mb: 5 }}
       >
         <SectionEyebrow>THE VARDAAN PLATFORM</SectionEyebrow>
-        <Typography
+        <AppText
           component="h2"
           sx={{
             fontSize: { xs: 28, md: 38 },
@@ -654,12 +653,12 @@ const Landing = () => (
           }}
         >
           The essentials of hospital workforce management, in one place.
-        </Typography>
-        <Typography sx={{ color: colors.textSecondary, fontSize: 14, lineHeight: 1.7 }}>
+        </AppText>
+        <AppText sx={{ color: colors.textSecondary, fontSize: 14, lineHeight: 1.7 }}>
           Bring your core administrative workflows into one organized
           workspace—so your teams can spend less time coordinating and more time
           supporting care.
-        </Typography>
+        </AppText>
       </Stack>
       <Box
         sx={{
@@ -702,20 +701,20 @@ const Landing = () => (
             >
               <Icon sx={{ fontSize: 22 }} />
             </Box>
-            <Typography
+            <AppText
               sx={{ fontSize: 16, fontWeight: 700, color: colors.textPrimary, mb: 0.8 }}
             >
               {title}
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               sx={{ fontSize: 12.5, lineHeight: 1.75, color: colors.textSecondary }}
             >
               {text}
-            </Typography>
+            </AppText>
           </Box>
         ))}
       </Box>
-    </Container>
+    </AppContainer>
 
     <Box
       id="how-it-works"
@@ -738,7 +737,7 @@ const Landing = () => (
           top: "-210px",
         }}
       />
-      <Container maxWidth="lg" sx={{ position: "relative" }}>
+      <AppContainer maxWidth="lg" sx={{ position: "relative" }}>
         <Box
           sx={{
             display: "grid",
@@ -747,7 +746,7 @@ const Landing = () => (
           }}
         >
           <Stack spacing={2}>
-            <Typography
+            <AppText
               sx={{
                 color: colors.primaryLight,
                 fontSize: 11,
@@ -756,8 +755,8 @@ const Landing = () => (
               }}
             >
               GETTING STARTED
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               component="h2"
               sx={{
                 fontSize: { xs: 29, md: 39 },
@@ -767,8 +766,8 @@ const Landing = () => (
               }}
             >
               A clear path from setup to smoother operations.
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               sx={{
                 color: "rgba(255,255,255,.65)",
                 fontSize: 14,
@@ -778,7 +777,7 @@ const Landing = () => (
             >
               Start with your hospital profile, bring in your team and build the
               workflows that support your day-to-day operations.
-            </Typography>
+            </AppText>
             <Box sx={{ pt: 1 }}>
               {/* <AppButton
                 component={RouterLink}
@@ -811,7 +810,7 @@ const Landing = () => (
                       : "1px solid rgba(255,255,255,.13)",
                 }}
               >
-                <Typography
+                <AppText
                   sx={{
                     fontSize: 12,
                     fontWeight: 700,
@@ -820,12 +819,12 @@ const Landing = () => (
                   }}
                 >
                   {number}
-                </Typography>
+                </AppText>
                 <Box>
-                  <Typography sx={{ fontSize: 16, fontWeight: 700, mb: 0.5 }}>
+                  <AppText sx={{ fontSize: 16, fontWeight: 700, mb: 0.5 }}>
                     {title}
-                  </Typography>
-                  <Typography
+                  </AppText>
+                  <AppText
                     sx={{
                       fontSize: 12.5,
                       color: "rgba(255,255,255,.65)",
@@ -833,16 +832,16 @@ const Landing = () => (
                     }}
                   >
                     {text}
-                  </Typography>
+                  </AppText>
                 </Box>
               </Box>
             ))}
           </Stack>
         </Box>
-      </Container>
+      </AppContainer>
     </Box>
 
-    <Container maxWidth="lg" sx={{ py: { xs: 7, md: 9 } }}>
+    <AppContainer maxWidth="lg" sx={{ py: { xs: 7, md: 9 } }}>
       <Box
         sx={{
           p: { xs: 3, md: 5 },
@@ -857,7 +856,7 @@ const Landing = () => (
       >
         <Box sx={{ maxWidth: 620 }}>
           <SectionEyebrow>READY WHEN YOU ARE</SectionEyebrow>
-          <Typography
+          <AppText
             component="h2"
             sx={{
               mt: 1,
@@ -869,13 +868,13 @@ const Landing = () => (
             }}
           >
             Make your hospital workflows work better together.
-          </Typography>
-          <Typography
+          </AppText>
+          <AppText
             sx={{ mt: 1, color: colors.textSecondary, fontSize: 13.5, lineHeight: 1.7 }}
           >
             Set up your VARDAAN workspace and bring your hospital team onto one
             platform.
-          </Typography>
+          </AppText>
         </Box>
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -905,10 +904,10 @@ const Landing = () => (
           </AppButton>
         </Stack>
       </Box>
-    </Container>
+    </AppContainer>
 
     <Box sx={{ borderTop: `1px solid ${colors.borderSoft}`, bgcolor: colors.surface }}>
-      <Container maxWidth="lg" sx={{ py: 3 }}>
+      <AppContainer maxWidth="lg" sx={{ py: 3 }}>
         <Stack
           direction={{ xs: "column", sm: "row" }}
           justifyContent="space-between"
@@ -916,10 +915,10 @@ const Landing = () => (
           spacing={2}
         >
           <Brand />
-          <Typography sx={{ fontSize: 11, color: colors.textDisabled }}>
+          <AppText sx={{ fontSize: 11, color: colors.textDisabled }}>
             © {new Date().getFullYear()} VARDAAN. Hospital management,
             connected.
-          </Typography>
+          </AppText>
           <Stack direction="row" spacing={2}>
             <Box
               component={RouterLink}
@@ -971,7 +970,7 @@ const Landing = () => (
             </Box> */}
           </Stack>
         </Stack>
-      </Container>
+      </AppContainer>
     </Box>
   </Box>
 );

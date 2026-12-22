@@ -4,16 +4,9 @@ import {
   Grid,
   Paper,
   Stack,
-  Typography,
 } from '@mui/material';
 import { CalendarMonthRounded, ScheduleRounded } from '@mui/icons-material';
-import {
-  AppLoader,
-  EmptyState,
-  ErrorState,
-  GlassCard,
-  UnifiedCalendar,
-} from '../../../../components/common';
+
 import { colors } from '../../../../theme/tokens';
 import {
   formatDate,
@@ -21,6 +14,15 @@ import {
   parseLocalDateStr,
 } from '../../../../utils/dateUtils';
 import { getRosterDateKey, rosterStyles as sx } from '../style';
+import {
+  AppLoader,
+  AppText,
+  EmptyState,
+  ErrorState,
+  GlassCard,
+  Loading,
+  UnifiedCalendar,
+} from '../../../../components/common';
 
 export function MyRosterTab({
   myRosterAssignments,
@@ -43,12 +45,12 @@ export function MyRosterTab({
         sx={{ mb: 2.5 }}
       >
         <Box>
-          <Typography variant="h6" sx={sx.sectionHeading}>
+          <AppText variant="h6" sx={sx.sectionHeading}>
             Your duty schedule
-          </Typography>
-          <Typography variant="body2" sx={sx.sectionSubheading}>
+          </AppText>
+          <AppText variant="body2" sx={sx.sectionSubheading}>
             Upcoming and past duties in one calendar. Select a date to see your shifts.
-          </Typography>
+          </AppText>
         </Box>
         <Chip
           label={`${myRosterAssignments.length} total ${myRosterAssignments.length === 1 ? 'duty' : 'duties'}`}
@@ -83,7 +85,7 @@ export function MyRosterTab({
         <Stack spacing={2.5}>
           {nextMyRosterAssignment && (
             <Paper variant="outlined" sx={sx.myRosterNextCard}>
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{
                   color: colors.status.info.text,
@@ -93,14 +95,14 @@ export function MyRosterTab({
                 }}
               >
                 Next Duty
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="h6"
                 sx={{ ...sx.cardTitle, mt: 0.5 }}
               >
                 {nextMyRosterAssignment.shiftTitle} · {nextMyRosterAssignment.dutyArea}
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="body2"
                 sx={{ color: colors.secondaryText, mt: 0.5 }}
               >
@@ -112,14 +114,14 @@ export function MyRosterTab({
                 })}{' '}
                 · {formatTime12h(nextMyRosterAssignment.startTime)} –{' '}
                 {formatTime12h(nextMyRosterAssignment.endTime)}
-              </Typography>
+              </AppText>
               {nextMyRosterAssignment.rosterTitle && (
-                <Typography
+                <AppText
                   variant="caption"
                   sx={{ color: colors.secondaryText, display: 'block', mt: 0.5 }}
                 >
                   {nextMyRosterAssignment.rosterTitle}
-                </Typography>
+                </AppText>
               )}
             </Paper>
           )}
@@ -134,7 +136,7 @@ export function MyRosterTab({
                   spacing={0.5}
                   sx={{ mb: 2 }}
                 >
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: colors.foreground }}>
+                  <AppText variant="subtitle1" sx={{ fontWeight: 700, color: colors.foreground }}>
                     {myRosterSelectedDate
                       ? formatDate(myRosterSelectedDate, {
                           weekday: 'long',
@@ -143,7 +145,7 @@ export function MyRosterTab({
                           year: 'numeric',
                         })
                       : 'Selected day'}
-                  </Typography>
+                  </AppText>
                   <Chip
                     size="small"
                     label={`${selectedMyRosterAssignments.length} ${selectedMyRosterAssignments.length === 1 ? 'duty' : 'duties'}`}
@@ -174,12 +176,12 @@ export function MyRosterTab({
                           spacing={1}
                         >
                           <Box>
-                            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
+                            <AppText variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
                               {assignment.shiftTitle}
-                            </Typography>
-                            <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+                            </AppText>
+                            <AppText variant="body2" sx={{ color: colors.secondaryText }}>
                               {assignment.dutyArea}
-                            </Typography>
+                            </AppText>
                           </Box>
                           <Chip
                             icon={<ScheduleRounded fontSize="small" />}
@@ -190,17 +192,17 @@ export function MyRosterTab({
                           />
                         </Stack>
                         {assignment.rosterTitle && (
-                          <Typography
+                          <AppText
                             variant="caption"
                             sx={{ color: colors.secondaryText, display: 'block', mt: 1 }}
                           >
                             {assignment.rosterTitle}
-                          </Typography>
+                          </AppText>
                         )}
                         {assignment.notes && (
-                          <Typography variant="body2" sx={{ mt: 1 }}>
+                          <AppText variant="body2" sx={{ mt: 1 }}>
                             {assignment.notes}
-                          </Typography>
+                          </AppText>
                         )}
                       </Paper>
                     ))}

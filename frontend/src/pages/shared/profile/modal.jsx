@@ -2,9 +2,6 @@ import { useState } from 'react';
 import {
   Box,
   Stack,
-  Tab,
-  Tabs,
-  Typography,
 } from '@mui/material';
 import {
   KeyRounded,
@@ -17,10 +14,16 @@ import {
   normalizeApiError,
   updateProfile,
 } from '../../../services/api';
-import { Modal } from '../../../components/common';
-import { AppInput } from '../../../components/common';
+
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { profileStyles as sx } from './style';
+import {
+  AppInput,
+  AppTab,
+  AppTabs,
+  AppText,
+  Modal,
+} from '../../../components/common';
 
 export function EditProfileModal({
   open,
@@ -158,7 +161,7 @@ export function EditProfileModal({
       maxWidth="sm"
     >
       <Box sx={sx.modalTabsWrap}>
-        <Tabs
+        <AppTabs
           value={modalTab}
           onChange={(_, v) => {
             if (!isSubmitting) {
@@ -167,25 +170,25 @@ export function EditProfileModal({
           }}
           sx={sx.modalTabs}
         >
-          <Tab
+          <AppTab
             icon={<PersonRounded sx={{ fontSize: 18 }} />}
             iconPosition="start"
             label="Personal Details"
           />
-          <Tab
+          <AppTab
             icon={<KeyRounded sx={{ fontSize: 18 }} />}
             iconPosition="start"
             label="Change Password"
           />
-        </Tabs>
+        </AppTabs>
       </Box>
 
       {modalTab === 0 ? (
         <Stack spacing={2.5} sx={{ mt: 2 }}>
           <Box>
-            <Typography variant="caption" sx={sx.modalLabel}>
+            <AppText variant="caption" sx={sx.modalLabel}>
               Full Name
-            </Typography>
+            </AppText>
             <AppInput
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
@@ -199,9 +202,9 @@ export function EditProfileModal({
           </Box>
 
           <Box>
-            <Typography variant="caption" sx={sx.modalLabel}>
+            <AppText variant="caption" sx={sx.modalLabel}>
               Phone Number
-            </Typography>
+            </AppText>
             <AppInput
               value={editPhone}
               onChange={(e) => setEditPhone(e.target.value)}
@@ -215,9 +218,9 @@ export function EditProfileModal({
       ) : (
         <Stack spacing={2.5} sx={{ mt: 2 }}>
           <Box>
-            <Typography variant="caption" sx={sx.modalLabel}>
+            <AppText variant="caption" sx={sx.modalLabel}>
               Current Password
-            </Typography>
+            </AppText>
             <AppInput
               type="password"
               name="currentPassword"
@@ -233,9 +236,9 @@ export function EditProfileModal({
           </Box>
 
           <Box>
-            <Typography variant="caption" sx={sx.modalLabel}>
+            <AppText variant="caption" sx={sx.modalLabel}>
               New Password
-            </Typography>
+            </AppText>
             <AppInput
               type="password"
               name="newPassword"
@@ -252,9 +255,9 @@ export function EditProfileModal({
           </Box>
 
           <Box>
-            <Typography variant="caption" sx={sx.modalLabel}>
+            <AppText variant="caption" sx={sx.modalLabel}>
               Confirm New Password
-            </Typography>
+            </AppText>
             <AppInput
               type="password"
               name="confirmPassword"

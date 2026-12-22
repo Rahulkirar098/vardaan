@@ -1,22 +1,25 @@
 import {
   Box,
   Chip,
-  IconButton,
   Stack,
   Tooltip,
-  Typography,
 } from '@mui/material';
 import {
   BusinessCenterRounded,
   EditRounded,
   PowerSettingsNewRounded,
 } from '@mui/icons-material';
-import { DataTable } from '../../../../components/common';
-import { EmptyState } from '../../../../components/common';
-import { GlassCard } from '../../../../components/common';
-import { StatusBadge } from '../../../../components/common';
+
 import { colors, uiStyles } from '../../../../theme/tokens';
 import { formatScheduleSummary, positionStyles as sx } from '../style';
+import {
+  AppIconButton,
+  AppText,
+  DataTable,
+  EmptyState,
+  GlassCard,
+  StatusBadge,
+} from '../../../../components/common';
 
 const POSITION_COLUMNS = [
   { key: 'name', label: 'Position Name', sortable: true },
@@ -52,24 +55,24 @@ export function PositionTable({
     if (column.key === 'workSchedule') {
       if (pos.rosterEligible) {
         return (
-          <Typography variant="caption" sx={sx.rosterScheduleHint}>
+          <AppText variant="caption" sx={sx.rosterScheduleHint}>
             Roster Assignments
-          </Typography>
+          </AppText>
         );
       }
       return (
-        <Typography variant="caption" sx={sx.scheduleSummaryText}>
+        <AppText variant="caption" sx={sx.scheduleSummaryText}>
           {formatScheduleSummary(pos.workSchedule)}
-        </Typography>
+        </AppText>
       );
     }
     if (column.key === 'defaultModules') {
       const mods = pos.defaultModules || [];
       if (mods.length === 0) {
         return (
-          <Typography variant="caption" color="text.secondary">
+          <AppText variant="caption" color="text.secondary">
             None
-          </Typography>
+          </AppText>
         );
       }
       return (
@@ -88,9 +91,9 @@ export function PositionTable({
       );
     }
     return (
-      <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+      <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
         {pos[column.key]}
-      </Typography>
+      </AppText>
     );
   };
 
@@ -99,7 +102,7 @@ export function PositionTable({
     return (
       <Box sx={sx.actionsRow}>
         <Tooltip title="Edit Position">
-          <IconButton
+          <AppIconButton
             size="small"
             onClick={(e) => {
               e.stopPropagation();
@@ -107,7 +110,7 @@ export function PositionTable({
             }}
           >
             <EditRounded fontSize="small" />
-          </IconButton>
+          </AppIconButton>
         </Tooltip>
         <Tooltip
           title={
@@ -116,7 +119,7 @@ export function PositionTable({
               : 'Activate Position'
           }
         >
-          <IconButton
+          <AppIconButton
             size="small"
             color={pos.status === 'active' ? 'error' : 'success'}
             onClick={(e) => {
@@ -125,7 +128,7 @@ export function PositionTable({
             }}
           >
             <PowerSettingsNewRounded fontSize="small" />
-          </IconButton>
+          </AppIconButton>
         </Tooltip>
       </Box>
     );
@@ -150,16 +153,16 @@ export function PositionTable({
         sx={{ mb: 2.5 }}
       >
         <Box>
-          <Typography variant="h6" sx={uiStyles.sectionHeading}>
+          <AppText variant="h6" sx={uiStyles.sectionHeading}>
             Hospital Positions
-          </Typography>
-          <Typography variant="body2" sx={uiStyles.sectionSubheading}>
+          </AppText>
+          <AppText variant="body2" sx={uiStyles.sectionSubheading}>
             Configured designations, default module access, and work schedule rules.
-          </Typography>
+          </AppText>
         </Box>
-        <Typography variant="body2" sx={{ fontWeight: 600, color: colors.secondaryText }}>
+        <AppText variant="body2" sx={{ fontWeight: 600, color: colors.secondaryText }}>
           {`${positions.length} total`}
-        </Typography>
+        </AppText>
       </Stack>
 
       <DataTable

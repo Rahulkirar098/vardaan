@@ -33,7 +33,30 @@ export const StyledDialog = styled(Dialog)(({ theme }) => {
   };
 });
 
-export default {
-  StyledPanel,
-  StyledDialog,
+export const modalStyles = {
+  form: {
+    display: 'flex',
+    flexDirection: 'column',
+    maxHeight: 'calc(100vh - 48px)',
+    overflow: 'hidden',
+  },
+  title: { px: 3, pt: 2.5, pb: 1.5, pr: 6.5 },
+  iconBox: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 42,
+    height: 42,
+    borderRadius: `${radius.md}px`,
+    backgroundColor: colors.primary,
+    color: colors.primaryForeground,
+    flexShrink: 0,
+  },
+  description: { color: colors.secondaryText, mt: 0.25 },
+  closeButton: { position: 'absolute', top: 16, right: 16 },
+  content: { px: 3, py: 2, overflowX: 'hidden', overflowY: 'auto', flex: 1, minHeight: 0 },
+  errorAlert: { mb: 2, borderRadius: `${radius.md}px` },
+  actions: { px: 3, pb: 2.5, pt: 1.5, gap: 1 },
 };
+
+export default { StyledPanel, StyledDialog, modalStyles };

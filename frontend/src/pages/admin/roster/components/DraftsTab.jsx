@@ -1,4 +1,4 @@
-import { Box, Grid, Stack, Typography } from '@mui/material';
+import { Box, Grid, Stack } from '@mui/material';
 import {
   DeleteOutlineRounded,
   EditOutlined,
@@ -6,13 +6,17 @@ import {
   ShareOutlined,
   VisibilityOutlined,
 } from '@mui/icons-material';
-import { AppButton } from '../../../../components/common';
-import { EmptyState } from '../../../../components/common';
-import { GlassCard } from '../../../../components/common';
-import { StatusBadge } from '../../../../components/common';
+
 import { colors } from '../../../../theme/tokens';
 import { formatDate } from '../../../../utils/dateUtils';
 import { rosterStyles as sx } from '../style';
+import {
+  AppButton,
+  AppText,
+  EmptyState,
+  GlassCard,
+  StatusBadge,
+} from '../../../../components/common';
 
 export function DraftsTab({
   draftsList,
@@ -54,20 +58,20 @@ export function DraftsTab({
               mb={2}
             >
               <Box sx={{ minWidth: 0, pr: 1 }}>
-                <Typography variant="h6" sx={sx.cardTitle} noWrap>
+                <AppText variant="h6" sx={sx.cardTitle} noWrap>
                   {r.title}
-                </Typography>
-                <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+                </AppText>
+                <AppText variant="caption" sx={{ color: colors.secondaryText }}>
                   Period: {formatDate(r.startDate)} to {formatDate(r.endDate)}
-                </Typography>
+                </AppText>
               </Box>
               <StatusBadge status={r.status} />
             </Stack>
 
-            <Typography variant="body2" sx={{ color: colors.secondaryText, mb: 2 }}>
+            <AppText variant="body2" sx={{ color: colors.secondaryText, mb: 2 }}>
               Assigned Entries: <strong>{r.assignments?.length || 0}</strong> •
               Shared Reviewers: <strong>{r.sharedWith?.length || 0}</strong>
-            </Typography>
+            </AppText>
 
             <Stack spacing={1} sx={{ mt: 'auto' }}>
               <AppButton

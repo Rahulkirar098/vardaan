@@ -4,9 +4,7 @@ import {
   Box,
   Chip,
   Grid,
-  IconButton,
   Stack,
-  Typography,
 } from '@mui/material';
 import {
   AccessTimeRounded,
@@ -17,7 +15,7 @@ import {
   FingerprintRounded,
   GroupRounded,
   MoreHorizRounded,
-  ScheduleRounded
+  ScheduleRounded,
 } from '@mui/icons-material';
 import {
   attendanceService,
@@ -28,20 +26,24 @@ import {
   rosterService,
 } from '../../services/api';
 import { KPIGrid } from '../../layout';
-import { ErrorState } from '../../components/common';
-import { GlassCard } from '../../components/common';
-import {
-  AppButton,
-  MainContentLoader,
-  PageHeader,
-  KPICard,
-  KPICardWithAction,
-} from '../../components/common';
+
 import { TodayAttendanceCard } from '../../components/features';
 import { useSnackbar } from '../../theme/SnackbarProvider';
 import { colors, uiStyles } from '../../theme/tokens';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import { formatTime12h as format12h, getTodayDateStr } from '../../utils/dateUtils';
+import {
+  AppButton,
+  AppIconButton,
+  AppText,
+  ErrorState,
+  GlassCard,
+  KPICard,
+  KPICardWithAction,
+  MainContentLoader,
+  PageHeader,
+  StyledPanel,
+} from '../../components/common';
 
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -68,7 +70,6 @@ const getUserRoleFromStorage = () => {
 
 
 
-import { StyledPanel } from '../../components/common';
 import { useTheme } from '@mui/material/styles';
 
 // ─── OPERATIONAL SECTION CARD ──────────────────────────────────────────────────
@@ -87,26 +88,26 @@ const SectionCard = ({ title, subtitle, value, valueLabel, icon: Icon, action })
       <Stack spacing={2} sx={{ height: '100%', justifyContent: 'space-between' }}>
         <Box>
           <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography sx={{ fontSize: '1rem', fontWeight: 800, color: theme.palette.text.primary }}>
+            <AppText sx={{ fontSize: '1rem', fontWeight: 800, color: theme.palette.text.primary }}>
               {title}
-            </Typography>
+            </AppText>
             {Icon && <Icon sx={{ fontSize: 20, color: theme.palette.text.secondary }} />}
           </Stack>
           {subtitle && (
-            <Typography sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, mt: 0.5 }}>
+            <AppText sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, mt: 0.5 }}>
               {subtitle}
-            </Typography>
+            </AppText>
           )}
         </Box>
 
         <Box sx={{ my: 1 }}>
-          <Typography sx={{ fontSize: '2rem', fontWeight: 800, color: theme.palette.text.primary, lineHeight: 1.1 }}>
+          <AppText sx={{ fontSize: '2rem', fontWeight: 800, color: theme.palette.text.primary, lineHeight: 1.1 }}>
             {value}
-          </Typography>
+          </AppText>
           {valueLabel && (
-            <Typography sx={{ fontSize: '0.775rem', color: theme.palette.text.secondary, mt: 0.5, fontWeight: 500 }}>
+            <AppText sx={{ fontSize: '0.775rem', color: theme.palette.text.secondary, mt: 0.5, fontWeight: 500 }}>
               {valueLabel}
-            </Typography>
+            </AppText>
           )}
         </Box>
 
@@ -135,18 +136,18 @@ const WorkforceOverviewGraph = ({ data = [] }) => {
       }}
     >
       <Box>
-        <Typography sx={{ fontSize: '1rem', fontWeight: 800, color: theme.palette.text.primary }}>
+        <AppText sx={{ fontSize: '1rem', fontWeight: 800, color: theme.palette.text.primary }}>
           WORKFORCE OVERVIEW
-        </Typography>
-        <Typography sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, mt: 0.2 }}>
+        </AppText>
+        <AppText sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, mt: 0.2 }}>
           Employees by position
-        </Typography>
+        </AppText>
 
         <Stack spacing={2} sx={{ mt: 3 }}>
           {data.length === 0 ? (
-            <Typography sx={{ fontSize: '0.875rem', color: theme.palette.text.secondary, py: 2 }}>
+            <AppText sx={{ fontSize: '0.875rem', color: theme.palette.text.secondary, py: 2 }}>
               No employee workforce data available.
-            </Typography>
+            </AppText>
           ) : (
             data.map((item, idx) => {
               const pct = Math.round((item.count / maxCount) * 100);
@@ -156,12 +157,12 @@ const WorkforceOverviewGraph = ({ data = [] }) => {
               return (
                 <Box key={item.position || idx}>
                   <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                    <Typography sx={{ fontSize: '0.8125rem', fontWeight: 700, color: theme.palette.text.primary }}>
+                    <AppText sx={{ fontSize: '0.8125rem', fontWeight: 700, color: theme.palette.text.primary }}>
                       {item.position}
-                    </Typography>
-                    <Typography sx={{ fontSize: '0.8125rem', fontWeight: 800, color: theme.palette.text.primary }}>
+                    </AppText>
+                    <AppText sx={{ fontSize: '0.8125rem', fontWeight: 800, color: theme.palette.text.primary }}>
                       {item.count}
-                    </Typography>
+                    </AppText>
                   </Stack>
                   <Box sx={{ width: '100%', height: 8, backgroundColor: theme.palette.action.hover, borderRadius: 4, overflow: 'hidden' }}>
                     <Box
@@ -233,12 +234,12 @@ const AttendanceDonutGraph = ({ data }) => {
     >
       <Box>
         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography sx={{ fontSize: '1rem', fontWeight: 800, color: theme.palette.text.primary }}>
+          <AppText sx={{ fontSize: '1rem', fontWeight: 800, color: theme.palette.text.primary }}>
             ATTENDANCE
-          </Typography>
-          <Typography sx={{ fontSize: '0.75rem', fontWeight: 600, color: theme.palette.text.secondary }}>
+          </AppText>
+          <AppText sx={{ fontSize: '0.75rem', fontWeight: 600, color: theme.palette.text.secondary }}>
             Today · {todayDateStr}
-          </Typography>
+          </AppText>
         </Stack>
 
         <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', my: 2.5 }}>
@@ -261,12 +262,12 @@ const AttendanceDonutGraph = ({ data }) => {
             </g>
           </svg>
           <Box sx={{ position: 'absolute', textAlign: 'center' }}>
-            <Typography sx={{ fontSize: '1.75rem', fontWeight: 800, color: theme.palette.text.primary, lineHeight: 1 }}>
+            <AppText sx={{ fontSize: '1.75rem', fontWeight: 800, color: theme.palette.text.primary, lineHeight: 1 }}>
               {total}
-            </Typography>
-            <Typography sx={{ fontSize: '0.75rem', color: theme.palette.text.secondary, fontWeight: 600, mt: 0.2 }}>
+            </AppText>
+            <AppText sx={{ fontSize: '0.75rem', color: theme.palette.text.secondary, fontWeight: 600, mt: 0.2 }}>
               Recorded
-            </Typography>
+            </AppText>
           </Box>
         </Box>
 
@@ -274,34 +275,34 @@ const AttendanceDonutGraph = ({ data }) => {
           <Grid xs={6}>
             <Stack direction="row" sx={{ alignItems: 'center' }} spacing={1}>
               <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: colors.success }} />
-              <Typography sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, fontWeight: 600 }}>
+              <AppText sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, fontWeight: 600 }}>
                 Present
-              </Typography>
-              <Typography sx={{ fontSize: '0.8125rem', fontWeight: 800, color: theme.palette.text.primary, ml: 'auto' }}>
+              </AppText>
+              <AppText sx={{ fontSize: '0.8125rem', fontWeight: 800, color: theme.palette.text.primary, ml: 'auto' }}>
                 {present}
-              </Typography>
+              </AppText>
             </Stack>
           </Grid>
           <Grid xs={6}>
             <Stack direction="row" sx={{ alignItems: 'center' }} spacing={1}>
               <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: colors.warning }} />
-              <Typography sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, fontWeight: 600 }}>
+              <AppText sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, fontWeight: 600 }}>
                 Late
-              </Typography>
-              <Typography sx={{ fontSize: '0.8125rem', fontWeight: 800, color: theme.palette.text.primary, ml: 'auto' }}>
+              </AppText>
+              <AppText sx={{ fontSize: '0.8125rem', fontWeight: 800, color: theme.palette.text.primary, ml: 'auto' }}>
                 {late}
-              </Typography>
+              </AppText>
             </Stack>
           </Grid>
           <Grid xs={6}>
             <Stack direction="row" sx={{ alignItems: 'center' }} spacing={1}>
               <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: colors.error }} />
-              <Typography sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, fontWeight: 600 }}>
+              <AppText sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, fontWeight: 600 }}>
                 Absent
-              </Typography>
-              <Typography sx={{ fontSize: '0.8125rem', fontWeight: 800, color: theme.palette.text.primary, ml: 'auto' }}>
+              </AppText>
+              <AppText sx={{ fontSize: '0.8125rem', fontWeight: 800, color: theme.palette.text.primary, ml: 'auto' }}>
                 {absent}
-              </Typography>
+              </AppText>
             </Stack>
           </Grid>
         </Grid>
@@ -356,16 +357,16 @@ const LeaveOverviewGraph = ({ data }) => {
       <Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
           <Box>
-            <Typography sx={{ fontSize: '0.95rem', fontWeight: 800, color: theme.palette.text.primary, letterSpacing: '0.02em' }}>
+            <AppText sx={{ fontSize: '0.95rem', fontWeight: 800, color: theme.palette.text.primary, letterSpacing: '0.02em' }}>
               LEAVE OVERVIEW
-            </Typography>
-            <Typography sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, mt: 0.3, fontWeight: 500 }}>
+            </AppText>
+            <AppText sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, mt: 0.3, fontWeight: 500 }}>
               {currentMonthYear}
-            </Typography>
+            </AppText>
           </Box>
-          <IconButton size="small" sx={{ color: theme.palette.text.secondary, p: 0.5 }}>
+          <AppIconButton size="small" sx={{ color: theme.palette.text.secondary, p: 0.5 }}>
             <MoreHorizRounded />
-          </IconButton>
+          </AppIconButton>
         </Box>
 
         <Stack spacing={1.5} sx={{ mt: 1 }}>
@@ -382,9 +383,9 @@ const LeaveOverviewGraph = ({ data }) => {
                 justifyContent: 'space-between',
               }}
             >
-              <Typography sx={{ fontSize: '0.875rem', fontWeight: 600, color: colors.textPrimary }}>
+              <AppText sx={{ fontSize: '0.875rem', fontWeight: 600, color: colors.textPrimary }}>
                 {item.label}
-              </Typography>
+              </AppText>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <Box
                   sx={{
@@ -402,9 +403,9 @@ const LeaveOverviewGraph = ({ data }) => {
                 >
                   {item.tag}
                 </Box>
-                <Typography sx={{ fontSize: '1rem', fontWeight: 700, color: colors.textPrimary, minWidth: 16, textAlign: 'right' }}>
+                <AppText sx={{ fontSize: '1rem', fontWeight: 700, color: colors.textPrimary, minWidth: 16, textAlign: 'right' }}>
                   {item.count}
-                </Typography>
+                </AppText>
               </Box>
             </Box>
           ))}
@@ -783,34 +784,34 @@ const AdminDashboard = () => {
                         <Stack spacing={2} sx={{ height: '100%', justifyContent: 'space-between' }}>
                           <Box>
                             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: colors.secondaryText, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                              <AppText sx={{ fontSize: '0.75rem', fontWeight: 700, color: colors.secondaryText, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                                 Today&apos;s Roster Duty
-                              </Typography>
+                              </AppText>
                               <ScheduleRounded sx={{ color: colors.secondaryText, fontSize: 20 }} />
                             </Stack>
 
                             {todayRosterDuty ? (
                               <>
-                                <Typography sx={{ fontSize: '1.5rem', fontWeight: 800, color: colors.foreground, mt: 1 }}>
+                                <AppText sx={{ fontSize: '1.5rem', fontWeight: 800, color: colors.foreground, mt: 1 }}>
                                   {todayRosterDuty.dutyArea}
-                                </Typography>
-                                <Typography sx={{ fontSize: '0.85rem', color: colors.secondaryText, mt: 0.5 }}>
+                                </AppText>
+                                <AppText sx={{ fontSize: '0.85rem', color: colors.secondaryText, mt: 0.5 }}>
                                   Shift: <strong>{todayRosterDuty.shiftTitle}</strong> ({format12h(todayRosterDuty.startTime)} – {format12h(todayRosterDuty.endTime)})
-                                </Typography>
+                                </AppText>
                                 {todayRosterDuty.notes && (
-                                  <Typography sx={{ fontSize: '0.75rem', color: colors.secondaryText, display: 'block', mt: 1 }}>
+                                  <AppText sx={{ fontSize: '0.75rem', color: colors.secondaryText, display: 'block', mt: 1 }}>
                                     Notes: {todayRosterDuty.notes}
-                                  </Typography>
+                                  </AppText>
                                 )}
                               </>
                             ) : (
                               <>
-                                <Typography sx={{ fontSize: '1.25rem', fontWeight: 700, color: colors.secondaryText, mt: 1 }}>
+                                <AppText sx={{ fontSize: '1.25rem', fontWeight: 700, color: colors.secondaryText, mt: 1 }}>
                                   No Roster Assigned
-                                </Typography>
-                                <Typography sx={{ fontSize: '0.85rem', color: colors.mutedForeground, mt: 0.5 }}>
+                                </AppText>
+                                <AppText sx={{ fontSize: '0.85rem', color: colors.mutedForeground, mt: 0.5 }}>
                                   No roster assigned for today.
-                                </Typography>
+                                </AppText>
                               </>
                             )}
                           </Box>

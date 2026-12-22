@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Alert,
   Box,
-  Divider,
   Stack,
-  Typography,
 } from '@mui/material';
 import { normalizeApiError, resetPassword } from '../../services/api';
 import { AuthLayout } from '../../layout';
 import { useSnackbar } from '../../theme/SnackbarProvider';
 import { colors } from '../../theme';
-import { AppInput, AppButton } from '../../components/common';
+import {
+  AppAlert,
+  AppButton,
+  AppDivider,
+  AppInput,
+  AppText,
+} from '../../components/common';
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -82,9 +85,9 @@ const ResetPassword = () => {
     >
       <Stack spacing={2.5}>
         {error && (
-          <Alert severity="error" variant="outlined">
+          <AppAlert severity="error" variant="outlined">
             {error}
-          </Alert>
+          </AppAlert>
         )}
 
         <Box component="form" onSubmit={handleSubmit} noValidate>
@@ -119,14 +122,14 @@ const ResetPassword = () => {
           </Stack>
         </Box>
 
-        <Divider />
+        <AppDivider />
 
-        <Typography variant="body2" color="text.secondary" align="center">
+        <AppText variant="body2" color="text.secondary" align="center">
           Remembered your password?{' '}
           <Link to="/login" style={{ color: colors.primary, fontWeight: 700 }}>
             Login
           </Link>
-        </Typography>
+        </AppText>
       </Stack>
     </AuthLayout>
   );

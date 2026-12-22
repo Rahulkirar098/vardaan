@@ -1,21 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Box,
   Chip,
   Paper,
   Stack,
-  Typography,
 } from '@mui/material';
 import {
   EventNoteRounded,
   HighlightOffRounded,
   VisibilityRounded,
 } from '@mui/icons-material';
-import { ConfirmDialog } from '../../../components/common';
-import { Modal } from '../../../components/common';
-import { StatusBadge } from '../../../components/common';
-import { AppInput, AppSelect } from '../../../components/common';
+
 import { leaveService, normalizeApiError } from '../../../services/api';
 import { colors } from '../../../theme/tokens';
 import {
@@ -26,6 +21,16 @@ import {
 } from '../../../utils/dateUtils';
 import { getLeaveTypeMeta, LEAVE_TYPES } from './components';
 import { leaveStyles as sx } from './style';
+import {
+  AppAlert,
+  AppDatePicker,
+  AppInput,
+  AppSelect,
+  AppText,
+  ConfirmDialog,
+  Modal,
+  StatusBadge,
+} from '../../../components/common';
 
 export function ApplyLeaveModal({ open, onClose, onSuccess }) {
   const [leaveType, setLeaveType] = useState('CASUAL');
@@ -130,13 +135,13 @@ export function ApplyLeaveModal({ open, onClose, onSuccess }) {
     >
       <Stack spacing={2.5} sx={sx.modalStack}>
         {error && (
-          <Alert
+          <AppAlert
             severity="error"
             onClose={() => setError('')}
             sx={sx.alertRadius}
           >
             {error}
-          </Alert>
+          </AppAlert>
         )}
 
         <AppSelect
@@ -150,9 +155,8 @@ export function ApplyLeaveModal({ open, onClose, onSuccess }) {
         />
 
         <Box sx={sx.twoColGrid}>
-          <AppInput
+          <AppDatePicker
             label="Start Date"
-            type="date"
             fullWidth
             required
             slotProps={{ htmlInput: { min: todayStr } }}
@@ -165,9 +169,8 @@ export function ApplyLeaveModal({ open, onClose, onSuccess }) {
               }
             }}
           />
-          <AppInput
+          <AppDatePicker
             label="End Date"
-            type="date"
             fullWidth
             required
             slotProps={{ htmlInput: { min: startDate || todayStr } }}
@@ -213,7 +216,7 @@ export function ApplyLeaveModal({ open, onClose, onSuccess }) {
 
         <Box sx={sx.durationBanner(totalDays > 0)}>
           <Box>
-            <Typography
+            <AppText
               variant="body2"
               sx={{
                 fontWeight: 600,
@@ -224,9 +227,9 @@ export function ApplyLeaveModal({ open, onClose, onSuccess }) {
               }}
             >
               Calculated Duration
-            </Typography>
+            </AppText>
             {dayType === 'HALF_DAY' && totalDays > 0 && (
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{
                   color: colors.status.success.text,
@@ -237,7 +240,7 @@ export function ApplyLeaveModal({ open, onClose, onSuccess }) {
                 {startDate === endDate
                   ? `Half Day: ${halfDaySession === 'FIRST_HALF' ? 'First Half (Morning)' : 'Second Half (Afternoon)'}`
                   : `Includes half-day session on end date (${formatDate(endDate)})`}
-              </Typography>
+              </AppText>
             )}
           </Box>
           <Chip
@@ -325,27 +328,27 @@ export function RejectLeaveModal({ open, leave, onClose, onSuccess }) {
     >
       <Stack spacing={2} sx={sx.modalStack}>
         {error && (
-          <Alert
+          <AppAlert
             severity="error"
             onClose={() => setError('')}
             sx={sx.alertRadius}
           >
             {error}
-          </Alert>
+          </AppAlert>
         )}
 
         <Box sx={sx.summaryBox}>
-          <Typography variant="caption" color="text.secondary">
+          <AppText variant="caption" color="text.secondary">
             Employee Leave Request
-          </Typography>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+          </AppText>
+          <AppText variant="subtitle2" sx={{ fontWeight: 600 }}>
             {leave?.employeeId?.firstName} {leave?.employeeId?.lastName} (
             {getLeaveTypeMeta(leave?.leaveType).label})
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
+          </AppText>
+          <AppText variant="body2" color="text.secondary">
             {formatDate(leave?.startDate)} → {formatDate(leave?.endDate)} (
             {leave?.totalDays} {leave?.totalDays === 1 ? 'Day' : 'Days'})
-          </Typography>
+          </AppText>
         </Box>
 
         <AppInput
@@ -384,13 +387,13 @@ export function LeaveDetailsModal({ open, leave, onClose }) {
       <Stack spacing={2.5} sx={sx.modalStack}>
         <Box sx={sx.statusHeaderCard}>
           <Box>
-            <Typography
+            <AppText
               variant="caption"
               color="text.secondary"
               sx={sx.statusLabel}
             >
               Leave Status
-            </Typography>
+            </AppText>
             <Box sx={{ mt: 0.5 }}>
               <StatusBadge status={leave.status} />
             </Box>
@@ -408,25 +411,25 @@ export function LeaveDetailsModal({ open, leave, onClose }) {
 
         <Box sx={sx.twoColGrid}>
           <Paper variant="outlined" sx={sx.detailPaper}>
-            <Typography variant="caption" color="text.secondary">
+            <AppText variant="caption" color="text.secondary">
               Employee
-            </Typography>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, mt: 0.25 }}>
+            </AppText>
+            <AppText variant="subtitle2" sx={{ fontWeight: 700, mt: 0.25 }}>
               {emp.firstName
                 ? `${emp.firstName} ${emp.lastName}`
                 : leave.appliedBy?.name || '—'}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
+            </AppText>
+            <AppText variant="caption" color="text.secondary">
               ID: {emp.employeeId || '—'}{' '}
               {emp.positionId?.name ? `• ${emp.positionId.name}` : ''}
-            </Typography>
+            </AppText>
           </Paper>
 
           <Paper variant="outlined" sx={sx.detailPaper}>
-            <Typography variant="caption" color="text.secondary">
+            <AppText variant="caption" color="text.secondary">
               Duration
-            </Typography>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, mt: 0.25 }}>
+            </AppText>
+            <AppText variant="subtitle2" sx={{ fontWeight: 700, mt: 0.25 }}>
               {leave.totalDays} {leave.totalDays === 1 ? 'Day' : 'Days'}
               {leave.isHalfDay && (
                 <Chip
@@ -439,58 +442,58 @@ export function LeaveDetailsModal({ open, leave, onClose }) {
                   sx={{ ml: 1, height: 20, fontSize: 10, fontWeight: 700 }}
                 />
               )}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
+            </AppText>
+            <AppText variant="caption" color="text.secondary">
               {formatDate(leave.startDate)} → {formatDate(leave.endDate)}
-            </Typography>
+            </AppText>
           </Paper>
         </Box>
 
         <Paper variant="outlined" sx={sx.detailPaper}>
-          <Typography variant="caption" color="text.secondary">
+          <AppText variant="caption" color="text.secondary">
             Reason for Leave
-          </Typography>
-          <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap' }}>
+          </AppText>
+          <AppText variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap' }}>
             {leave.reason || '—'}
-          </Typography>
+          </AppText>
         </Paper>
 
         {statusLower === 'approved' && (
           <Box sx={sx.auditBox(colors.status.success)}>
-            <Typography
+            <AppText
               variant="caption"
               sx={sx.auditTitle(colors.status.success)}
             >
               Approval Details
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               variant="body2"
               sx={sx.auditText(colors.status.success)}
             >
               Approved by{' '}
               <strong>{leave.approvedBy?.name || 'Administrator'}</strong> on{' '}
               {formatDateTime(leave.approvedAt)}
-            </Typography>
+            </AppText>
           </Box>
         )}
 
         {statusLower === 'rejected' && (
           <Box sx={sx.auditBox(colors.status.danger)}>
-            <Typography
+            <AppText
               variant="caption"
               sx={sx.auditTitle(colors.status.danger)}
             >
               Rejection Details
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               variant="body2"
               sx={sx.auditText(colors.status.danger)}
             >
               Rejected by{' '}
               <strong>{leave.rejectedBy?.name || 'Authorized Approver'}</strong>{' '}
               on {formatDateTime(leave.rejectedAt)}
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               variant="body2"
               sx={{
                 color: colors.status.danger.text,
@@ -500,36 +503,36 @@ export function LeaveDetailsModal({ open, leave, onClose }) {
             >
               Reason: &ldquo;{leave.rejectionReason || 'No reason provided'}
               &rdquo;
-            </Typography>
+            </AppText>
           </Box>
         )}
 
         {statusLower === 'cancelled' && (
           <Box sx={sx.auditBox(colors.status.neutral)}>
-            <Typography
+            <AppText
               variant="caption"
               sx={sx.auditTitle(colors.status.neutral)}
             >
               Cancellation Details
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               variant="body2"
               sx={sx.auditText(colors.status.neutral)}
             >
               Cancelled by{' '}
               <strong>{leave.cancelledBy?.name || 'Requester'}</strong> on{' '}
               {formatDateTime(leave.cancelledAt)}
-            </Typography>
+            </AppText>
           </Box>
         )}
 
         <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 1 }}>
-          <Typography variant="caption" color="text.secondary">
+          <AppText variant="caption" color="text.secondary">
             Requested on: {formatDateTime(leave.createdAt)}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
+          </AppText>
+          <AppText variant="caption" color="text.secondary">
             Ref: {leave._id}
-          </Typography>
+          </AppText>
         </Box>
       </Stack>
     </Modal>

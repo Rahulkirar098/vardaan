@@ -1,26 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Box,
-  Divider,
   Paper,
   Stack,
-  Typography,
 } from '@mui/material';
 import { EditRounded } from '@mui/icons-material';
 import { useAppDispatch, useAppSelector } from '../../../redux';
 import { updateAuthUser } from '../../../redux/reducer/auth';
 import { getCurrentUser, normalizeApiError } from '../../../services/api';
-import {
-  AppButton,
-  AppInput,
-  MainContentLoader,
-  PageHeader,
-} from '../../../components/common';
-import { InitialsAvatar } from '../../../components/common';
+
 import { getAccessibleModules } from '../../../utils/permissions';
 import { EditProfileModal } from './modal';
 import { profileStyles as sx } from './style';
+import {
+  AppAlert,
+  AppButton,
+  AppDivider,
+  AppInput,
+  AppText,
+  InitialsAvatar,
+  MainContentLoader,
+  PageHeader,
+} from '../../../components/common';
 
 /**
  * Formats ISO date to readable string (e.g., '12 Jan 2022')
@@ -145,19 +146,19 @@ const Profile = () => {
       />
 
       {error && !profile && (
-        <Alert severity="error" sx={sx.pageAlert}>
+        <AppAlert severity="error" sx={sx.pageAlert}>
           {error}
-        </Alert>
+        </AppAlert>
       )}
 
       {successBanner && (
-        <Alert
+        <AppAlert
           severity="success"
           onClose={() => setSuccessBanner('')}
           sx={sx.pageAlert}
         >
           {successBanner}
-        </Alert>
+        </AppAlert>
       )}
 
       <Box sx={sx.gridContainer}>
@@ -165,13 +166,13 @@ const Profile = () => {
           <Box sx={sx.avatarHeader}>
             <InitialsAvatar name={profile?.name} size={88} sx={sx.avatar} />
 
-            <Typography variant="h6" sx={sx.displayName}>
+            <AppText variant="h6" sx={sx.displayName}>
               {profile?.name || 'User'}
-            </Typography>
+            </AppText>
 
-            <Typography variant="body2" sx={sx.positionText}>
+            <AppText variant="body2" sx={sx.positionText}>
               {displayPosition}
-            </Typography>
+            </AppText>
 
             <Box sx={sx.statusPill}>
               {profile?.status
@@ -181,51 +182,51 @@ const Profile = () => {
             </Box>
           </Box>
 
-          <Divider sx={sx.divider} />
+          <AppDivider sx={sx.divider} />
 
           <Stack spacing={2} sx={{ width: '100%' }}>
             <Box sx={sx.metaRow}>
-              <Typography variant="body2" sx={sx.metaLabel}>
+              <AppText variant="body2" sx={sx.metaLabel}>
                 Employee ID
-              </Typography>
-              <Typography variant="body2" sx={sx.metaValue}>
+              </AppText>
+              <AppText variant="body2" sx={sx.metaValue}>
                 {profile?.employeeCode ||
                   (profile?.employeeId
                     ? String(profile.employeeId).slice(-6).toUpperCase()
                     : 'VHM-1000')}
-              </Typography>
+              </AppText>
             </Box>
 
             <Box sx={sx.metaRow}>
-              <Typography variant="body2" sx={sx.metaLabel}>
+              <AppText variant="body2" sx={sx.metaLabel}>
                 System role
-              </Typography>
-              <Typography variant="body2" sx={sx.metaValue}>
+              </AppText>
+              <AppText variant="body2" sx={sx.metaValue}>
                 {profile?.role || 'admin'}
-              </Typography>
+              </AppText>
             </Box>
 
             <Box sx={sx.metaRow}>
-              <Typography variant="body2" sx={sx.metaLabel}>
+              <AppText variant="body2" sx={sx.metaLabel}>
                 Joined
-              </Typography>
-              <Typography variant="body2" sx={sx.metaValue}>
+              </AppText>
+              <AppText variant="body2" sx={sx.metaValue}>
                 {formatJoinedDate(profile?.dateOfJoining || profile?.createdAt)}
-              </Typography>
+              </AppText>
             </Box>
           </Stack>
         </Paper>
 
         <Paper elevation={0} sx={sx.detailsCard}>
-          <Typography variant="h6" sx={sx.sectionHeading}>
+          <AppText variant="h6" sx={sx.sectionHeading}>
             Personal details
-          </Typography>
+          </AppText>
 
           <Box sx={sx.detailsGrid}>
             <Box>
-              <Typography variant="caption" sx={sx.fieldLabel}>
+              <AppText variant="caption" sx={sx.fieldLabel}>
                 Full name
-              </Typography>
+              </AppText>
               <AppInput
                 value={profile?.name || ''}
                 disabled
@@ -235,9 +236,9 @@ const Profile = () => {
             </Box>
 
             <Box>
-              <Typography variant="caption" sx={sx.fieldLabel}>
+              <AppText variant="caption" sx={sx.fieldLabel}>
                 Email
-              </Typography>
+              </AppText>
               <AppInput
                 value={profile?.email || ''}
                 disabled
@@ -247,9 +248,9 @@ const Profile = () => {
             </Box>
 
             <Box>
-              <Typography variant="caption" sx={sx.fieldLabel}>
+              <AppText variant="caption" sx={sx.fieldLabel}>
                 Phone
-              </Typography>
+              </AppText>
               <AppInput
                 value={profile?.phone || '—'}
                 disabled
@@ -259,9 +260,9 @@ const Profile = () => {
             </Box>
 
             <Box>
-              <Typography variant="caption" sx={sx.fieldLabel}>
+              <AppText variant="caption" sx={sx.fieldLabel}>
                 Gender
-              </Typography>
+              </AppText>
               <AppInput
                 value={
                   profile?.gender
@@ -277,15 +278,15 @@ const Profile = () => {
           </Box>
 
           <Box sx={sx.modulesSection}>
-            <Typography variant="h6" sx={sx.modulesHeading}>
+            <AppText variant="h6" sx={sx.modulesHeading}>
               Module access
-            </Typography>
+            </AppText>
 
             <Box sx={sx.modulesGrid}>
               {accessibleModules.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">
+                <AppText variant="body2" color="text.secondary">
                   No module access assigned.
-                </Typography>
+                </AppText>
               ) : (
                 accessibleModules.map((mod) => (
                   <Box key={mod} sx={sx.moduleBadge}>

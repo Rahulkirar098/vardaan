@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { Box, Stack, Typography } from '@mui/material';
-import { DataTable, StatusBadge, UnifiedCalendar } from '../../../../components/common';
+import { Box, Stack } from '@mui/material';
+
 import {
   formatDate,
   formatDuration,
@@ -8,15 +8,21 @@ import {
 } from '../../../../utils/dateUtils';
 import { colors } from '../../../../theme/tokens';
 import { attendanceStyles as sx } from '../style';
+import {
+  AppText,
+  DataTable,
+  StatusBadge,
+  UnifiedCalendar,
+} from '../../../../components/common';
 
 const MY_COLUMNS = [
   {
     key: 'dateStr',
     label: 'Date',
     render: (row) => (
-      <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+      <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
         {formatDate(row.dateStr || row.date)}
-      </Typography>
+      </AppText>
     ),
   },
   {
@@ -28,36 +34,36 @@ const MY_COLUMNS = [
     key: 'checkIn',
     label: 'Check In',
     render: (row) => (
-      <Typography variant="body2" sx={{ color: colors.foreground }}>
+      <AppText variant="body2" sx={{ color: colors.foreground }}>
         {formatTime(row.checkIn)}
-      </Typography>
+      </AppText>
     ),
   },
   {
     key: 'checkOut',
     label: 'Check Out',
     render: (row) => (
-      <Typography variant="body2" sx={{ color: colors.foreground }}>
+      <AppText variant="body2" sx={{ color: colors.foreground }}>
         {formatTime(row.checkOut)}
-      </Typography>
+      </AppText>
     ),
   },
   {
     key: 'workingMinutes',
     label: 'Working Hours',
     render: (row) => (
-      <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+      <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
         {formatDuration(row.workingMinutes)}
-      </Typography>
+      </AppText>
     ),
   },
   {
     key: 'notes',
     label: 'Notes',
     render: (row) => (
-      <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+      <AppText variant="caption" sx={{ color: colors.secondaryText }}>
         {row.notes || '—'}
-      </Typography>
+      </AppText>
     ),
   },
 ];
@@ -100,27 +106,27 @@ export function MyAttendanceTab({
             <Stack direction="row" spacing={{ xs: 1.5, sm: 2.5 }} sx={sx.legendStack}>
               <Stack direction="row" spacing={0.75} alignItems="center">
                 <Box sx={sx.legendDot(colors.success)} />
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                <AppText variant="caption" color="text.secondary" fontWeight={600}>
                   Present
-                </Typography>
+                </AppText>
               </Stack>
               <Stack direction="row" spacing={0.75} alignItems="center">
                 <Box sx={sx.legendDot(colors.warning)} />
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                <AppText variant="caption" color="text.secondary" fontWeight={600}>
                   Half Day
-                </Typography>
+                </AppText>
               </Stack>
               <Stack direction="row" spacing={0.75} alignItems="center">
                 <Box sx={sx.legendDot(colors.error)} />
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                <AppText variant="caption" color="text.secondary" fontWeight={600}>
                   Absent
-                </Typography>
+                </AppText>
               </Stack>
               <Stack direction="row" spacing={0.75} alignItems="center">
                 <Box sx={sx.legendDot(colors.primary)} />
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                <AppText variant="caption" color="text.secondary" fontWeight={600}>
                   Today / Selected
-                </Typography>
+                </AppText>
               </Stack>
             </Stack>
           }
@@ -128,9 +134,9 @@ export function MyAttendanceTab({
       </Box>
 
       <Box sx={{ mt: 3 }}>
-        <Typography variant="h6" sx={{ ...sx.sectionHeading, mb: 2 }}>
+        <AppText variant="h6" sx={{ ...sx.sectionHeading, mb: 2 }}>
           Attendance History
-        </Typography>
+        </AppText>
         <DataTable
           columns={MY_COLUMNS}
           rows={myHistory}

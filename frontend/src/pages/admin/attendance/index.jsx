@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Tab, Tabs } from '@mui/material';
+import { Box } from '@mui/material';
 import { RefreshRounded } from '@mui/icons-material';
-import {
-  AppButton,
-  MainContentLoader,
-  PageHeader,
-} from '../../../components/common';
+
 import { TodayAttendanceCard } from '../../../components/features';
 import { attendanceService, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
@@ -25,6 +21,13 @@ import {
   RequestRegularizationModal,
 } from './modal';
 import { attendanceStyles as sx } from './style';
+import {
+  AppButton,
+  AppTab,
+  AppTabs,
+  MainContentLoader,
+  PageHeader,
+} from '../../../components/common';
 
 const AttendancePage = () => {
   const currentRole = localStorage.getItem('role') || 'employee';
@@ -325,16 +328,16 @@ const AttendancePage = () => {
 
       <Box>
         <Box sx={sx.tabsBarWrap}>
-          <Tabs
+          <AppTabs
             value={activeSection}
             onChange={(_e, val) => setActiveSection(val)}
             sx={sx.tabsSx}
           >
             {(canUseSelfAttendance || canViewWorkforce) && (
-              <Tab value="overview" label="Attendance" />
+              <AppTab value="overview" label="Attendance" />
             )}
-            {canManageRegularization && <Tab value="action" label="Action" />}
-          </Tabs>
+            {canManageRegularization && <AppTab value="action" label="Action" />}
+          </AppTabs>
         </Box>
 
         {activeSection === 'overview' &&

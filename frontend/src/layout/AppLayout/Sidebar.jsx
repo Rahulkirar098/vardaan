@@ -1,4 +1,11 @@
-import { Box, Drawer, IconButton, List, Tooltip, Typography, useMediaQuery, useTheme } from '@mui/material';
+import {
+  Box,
+  Drawer,
+  List,
+  Tooltip,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
 import { ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
 import { LogoutRounded } from '@mui/icons-material';
 import { useEffect, useMemo, useState } from 'react';
@@ -12,7 +19,12 @@ import {
   getSidebarSectionsForRole,
 } from '../../navigation/navigationConfig';
 import { colors, radius, shadows, sizing } from '../../theme';
-import { InitialsAvatar, Loading } from '../../components/common';
+import {
+  AppIconButton,
+  AppText,
+  InitialsAvatar,
+  Loading,
+} from '../../components/common';
 
 export const SIDEBAR_WIDTH = 250;
 
@@ -81,7 +93,7 @@ const Section = ({ title, isFirst, children }) => {
   return (
     <Box sx={{ mb: 1.5 }}>
       {title && (
-        <Typography
+        <AppText
           variant="caption"
           sx={{
             display: 'block',
@@ -96,7 +108,7 @@ const Section = ({ title, isFirst, children }) => {
           }}
         >
           {title}
-        </Typography>
+        </AppText>
       )}
       {children}
     </Box>
@@ -179,7 +191,7 @@ const UserCard = ({ user, role, onLogout }) => (
         }}
       />
       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-        <Typography
+        <AppText
           variant="body2"
           sx={{
             fontWeight: 700,
@@ -190,8 +202,8 @@ const UserCard = ({ user, role, onLogout }) => (
           noWrap
         >
           {user?.name || 'User'}
-        </Typography>
-        <Typography
+        </AppText>
+        <AppText
           variant="caption"
           sx={{
             color: colors.textSecondary,
@@ -203,10 +215,10 @@ const UserCard = ({ user, role, onLogout }) => (
           noWrap
         >
           {user?.positionName || getRoleDisplayName(role)}
-        </Typography>
+        </AppText>
       </Box>
       <Tooltip title="Logout">
-        <IconButton
+        <AppIconButton
           size="small"
           onClick={onLogout}
           aria-label="Logout"
@@ -221,7 +233,7 @@ const UserCard = ({ user, role, onLogout }) => (
           }}
         >
           <LogoutRounded fontSize="small" />
-        </IconButton>
+        </AppIconButton>
       </Tooltip>
     </Box>
   </Box>
@@ -248,7 +260,7 @@ const Brand = ({ hospitalName, role }) => {
         }}
       />
       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-        <Typography
+        <AppText
           sx={{
             fontWeight: 700,
             fontSize: '1rem',
@@ -260,7 +272,7 @@ const Brand = ({ hospitalName, role }) => {
           title={displayName}
         >
           {displayName}
-        </Typography>
+        </AppText>
       </Box>
     </Box>
   );

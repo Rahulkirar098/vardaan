@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Paper, Stack, Typography } from '@mui/material';
+import { Box, Paper, Stack } from '@mui/material';
 import {
   AccessTimeRounded,
   LoginRounded,
@@ -7,7 +7,7 @@ import {
 } from '@mui/icons-material';
 import { colors } from '../../../theme/tokens';
 import { formatDayFull, formatDuration, formatTime12h } from '../../../utils/dateUtils';
-import { AppButton } from '../../common';
+import { AppButton, AppText } from '../../common';
 
 const pad2 = (value) => String(value).padStart(2, '0');
 
@@ -200,7 +200,7 @@ export function TodayAttendanceCard({
               <AccessTimeRounded fontSize="small" />
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography
+              <AppText
                 variant="h6"
                 sx={{
                   fontWeight: 800,
@@ -210,13 +210,13 @@ export function TodayAttendanceCard({
                 }}
               >
                 Today&apos;s Attendance
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="caption"
                 sx={{ color: colors.secondaryText, fontWeight: 500 }}
               >
                 {formatDayFull(new Date())}
-              </Typography>
+              </AppText>
             </Box>
           </Stack>
 
@@ -241,7 +241,7 @@ export function TodayAttendanceCard({
                 backgroundColor: badge.dotColor,
               }}
             />
-            <Typography
+            <AppText
               variant="caption"
               sx={{
                 fontWeight: 700,
@@ -250,7 +250,7 @@ export function TodayAttendanceCard({
               }}
             >
               {badge.label}
-            </Typography>
+            </AppText>
           </Box>
         </Box>
 
@@ -265,7 +265,7 @@ export function TodayAttendanceCard({
             textAlign: 'center',
           }}
         >
-          <Typography
+          <AppText
             variant="caption"
             sx={{
               color: colors.secondaryText,
@@ -279,8 +279,8 @@ export function TodayAttendanceCard({
               : isCheckedOut
                 ? 'TOTAL WORKING TIME'
                 : 'WORKING TIMER'}
-          </Typography>
-          <Typography
+          </AppText>
+          <AppText
             sx={{
               mt: 0.5,
               fontWeight: 800,
@@ -291,7 +291,7 @@ export function TodayAttendanceCard({
             }}
           >
             {timerDisplay}
-          </Typography>
+          </AppText>
         </Box>
 
         {/* Check-in, Check-out & Working Duration Grid */}
@@ -315,18 +315,18 @@ export function TodayAttendanceCard({
               py: 1.25,
             }}
           >
-            <Typography
+            <AppText
               variant="caption"
               sx={{ color: colors.secondaryText, display: 'block' }}
             >
               Check-in Time
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               variant="body1"
               sx={{ fontWeight: 700, color: colors.foreground, mt: 0.25 }}
             >
               {checkInVal ? formatTime12h(checkInVal) : '—'}
-            </Typography>
+            </AppText>
           </Box>
 
           <Box
@@ -337,18 +337,18 @@ export function TodayAttendanceCard({
               py: 1.25,
             }}
           >
-            <Typography
+            <AppText
               variant="caption"
               sx={{ color: colors.secondaryText, display: 'block' }}
             >
               Check-out Time
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               variant="body1"
               sx={{ fontWeight: 700, color: colors.foreground, mt: 0.25 }}
             >
               {checkOutVal ? formatTime12h(checkOutVal) : '—'}
-            </Typography>
+            </AppText>
           </Box>
 
           {isCheckedOut && (
@@ -360,18 +360,18 @@ export function TodayAttendanceCard({
                 py: 1.25,
               }}
             >
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{ color: colors.secondaryText, display: 'block' }}
               >
                 Working Duration
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="body1"
                 sx={{ fontWeight: 700, color: colors.foreground, mt: 0.25 }}
               >
                 {resolvedWorkingMinutes > 0 ? formatDuration(resolvedWorkingMinutes) : '0m'}
-              </Typography>
+              </AppText>
             </Box>
           )}
         </Box>

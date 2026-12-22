@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Box, Divider, Stack, Typography } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import { AddRounded, EditRounded, PersonRounded } from '@mui/icons-material';
-import { AppButton, AppInput, AppSelect } from '../../../components/common';
-import { ConfirmDialog } from '../../../components/common';
-import { InitialsAvatar } from '../../../components/common';
-import { Modal } from '../../../components/common';
-import { StatusBadge } from '../../../components/common';
+
 import {
   inviteEmployee,
   normalizeApiError,
@@ -19,6 +15,18 @@ import {
   GENDER_OPTIONS,
 } from './components';
 import { employeeStyles as sx } from './style';
+import {
+  AppButton,
+  AppDatePicker,
+  AppDivider,
+  AppInput,
+  AppSelect,
+  AppText,
+  ConfirmDialog,
+  InitialsAvatar,
+  Modal,
+  StatusBadge,
+} from '../../../components/common';
 
 export function InviteEmployeeModal({ open, onClose, onSuccess, positions = [] }) {
   const [form, setForm] = useState({
@@ -195,10 +203,9 @@ export function InviteEmployeeModal({ open, onClose, onSuccess, positions = [] }
             options={GENDER_OPTIONS}
           />
         </Stack>
-        <AppInput
+        <AppDatePicker
           label="Date of Joining (optional)"
           name="dateOfJoining"
-          type="date"
           value={form.dateOfJoining}
           onChange={handleChange}
           fullWidth
@@ -403,10 +410,9 @@ export function EditEmployeeModal({
           )}
         </Stack>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <AppInput
+          <AppDatePicker
             label="Date of Joining"
             name="dateOfJoining"
-            type="date"
             value={form.dateOfJoining}
             onChange={handleChange}
             fullWidth
@@ -428,10 +434,9 @@ export function EditEmployeeModal({
             alignItems="center"
             sx={{ flex: 1 }}
           >
-            <AppInput
+            <AppDatePicker
               label="Last Working Day (LWD)"
               name="lastWorkingDay"
-              type="date"
               value={form.lastWorkingDay}
               onChange={handleChange}
               fullWidth
@@ -540,9 +545,9 @@ export function EmployeeDetailsModal({ open, employee, onClose }) {
             sx={sx.detailsAvatar}
           />
           <Box>
-            <Typography variant="h6" fontWeight={700}>
+            <AppText variant="h6" fontWeight={700}>
               {fullName}
-            </Typography>
+            </AppText>
             <StatusBadge
               status={
                 employee.employmentStatus === 'ACTIVE' ? 'active' : 'inactive'
@@ -550,7 +555,7 @@ export function EmployeeDetailsModal({ open, employee, onClose }) {
             />
           </Box>
         </Stack>
-        <Divider />
+        <AppDivider />
         {detailRows.map(({ label, value }) => (
           <Stack
             key={label}
@@ -558,21 +563,21 @@ export function EmployeeDetailsModal({ open, employee, onClose }) {
             justifyContent="space-between"
             alignItems="center"
           >
-            <Typography
+            <AppText
               variant="body2"
               color="text.secondary"
               sx={sx.detailsLabel}
             >
               {label}
-            </Typography>
-            <Typography
+            </AppText>
+            <AppText
               variant="body2"
               fontWeight={500}
               textAlign="right"
               color={value === 'Disabled' ? 'error' : 'text.primary'}
             >
               {value}
-            </Typography>
+            </AppText>
           </Stack>
         ))}
       </Stack>

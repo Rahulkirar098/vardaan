@@ -1,21 +1,13 @@
 import {
-  Alert,
   Box,
   Chip,
-  Divider,
   FormControlLabel,
   Grid,
-  IconButton,
   List,
   ListItemButton,
   ListItemText,
   Paper,
-  Radio,
-  RadioGroup,
   Stack,
-  Tab,
-  Tabs,
-  Typography,
 } from '@mui/material';
 import {
   AddRounded,
@@ -28,18 +20,34 @@ import {
   PersonAddRounded,
   PhoneOutlined,
   ScheduleRounded,
-  SearchRounded,
   ShareOutlined,
   WarningAmberRounded,
 } from '@mui/icons-material';
-import { AppButton, AppCheckbox, AppDataTable, AppInput, AppSelect } from '../../../components/common';
-import { ConfirmDialog } from '../../../components/common';
-import { InitialsAvatar } from '../../../components/common';
-import { Modal } from '../../../components/common';
+
 import { RosterEmployeeDropdown } from '../../../components/features';
 import { colors, uiStyles } from '../../../theme/tokens';
 import { formatDate, getTodayDateStr } from '../../../utils/dateUtils';
 import { createRosterItemId, rosterStyles as sx } from './style';
+import {
+  AppAlert,
+  AppButton,
+  AppCheckbox,
+  AppDataTable,
+  AppDatePicker,
+  AppDivider,
+  AppIconButton,
+  AppInput,
+  AppRadio,
+  AppRadioGroup,
+  AppSearchInput,
+  AppSelect,
+  AppTab,
+  AppTabs,
+  AppText,
+  ConfirmDialog,
+  InitialsAvatar,
+  Modal,
+} from '../../../components/common';
 
 export function RosterBuilderModal({
   open,
@@ -85,11 +93,9 @@ export function RosterBuilderModal({
 
         <Grid container spacing={2}>
           <Grid xs={6}>
-            <AppInput
+            <AppDatePicker
               label="Start Date"
-              type="date"
               fullWidth
-              InputLabelProps={{ shrink: true }}
               value={rosterForm.startDate}
               onChange={(e) =>
                 onChangeForm((p) => ({ ...p, startDate: e.target.value }))
@@ -98,11 +104,9 @@ export function RosterBuilderModal({
             />
           </Grid>
           <Grid xs={6}>
-            <AppInput
+            <AppDatePicker
               label="End Date"
-              type="date"
               fullWidth
-              InputLabelProps={{ shrink: true }}
               value={rosterForm.endDate}
               onChange={(e) =>
                 onChangeForm((p) => ({ ...p, endDate: e.target.value }))
@@ -140,15 +144,15 @@ export function RosterBuilderModal({
               spacing={2}
             >
               <Box>
-                <Typography variant="subtitle2" fontWeight={700}>
+                <AppText variant="subtitle2" fontWeight={700}>
                   {selectedMatrixTemplate.name}
-                </Typography>
-                <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+                </AppText>
+                <AppText variant="body2" sx={{ color: colors.secondaryText }}>
                   {selectedMatrixTemplate.rosterTemplateName} ·{' '}
                   {selectedMatrixTemplate.columns?.length || 0} shifts ·{' '}
                   {selectedMatrixTemplate.dutyAreas?.length || 0} duty areas ·{' '}
                   {selectedMatrixTemplate.assignments?.length || 0} assigned duties
-                </Typography>
+                </AppText>
               </Box>
               <AppButton
                 size="small"
@@ -170,9 +174,9 @@ export function RosterBuilderModal({
                 alignItems="center"
                 mb={1}
               >
-                <Typography variant="subtitle1" fontWeight={700}>
+                <AppText variant="subtitle1" fontWeight={700}>
                   Configurable Shift Columns
-                </Typography>
+                </AppText>
                 <AppButton
                   size="small"
                   variant="text"
@@ -244,7 +248,7 @@ export function RosterBuilderModal({
                         />
                       </Grid>
                       <Grid xs={2} sm={2} sx={{ textAlign: 'right' }}>
-                        <IconButton
+                        <AppIconButton
                           color="error"
                           size="small"
                           disabled={rosterForm.columns.length <= 1}
@@ -256,7 +260,7 @@ export function RosterBuilderModal({
                           }
                         >
                           <DeleteOutlineRounded fontSize="small" />
-                        </IconButton>
+                        </AppIconButton>
                       </Grid>
                     </Grid>
                   </Paper>
@@ -271,9 +275,9 @@ export function RosterBuilderModal({
                 alignItems="center"
                 mb={1}
               >
-                <Typography variant="subtitle1" fontWeight={700}>
+                <AppText variant="subtitle1" fontWeight={700}>
                   Duty Area Rows
-                </Typography>
+                </AppText>
                 <AppButton
                   size="small"
                   variant="text"
@@ -313,7 +317,7 @@ export function RosterBuilderModal({
                         />
                       </Grid>
                       <Grid xs={2} sx={{ textAlign: 'right' }}>
-                        <IconButton
+                        <AppIconButton
                           color="error"
                           size="small"
                           disabled={rosterForm.dutyAreas.length <= 1}
@@ -325,7 +329,7 @@ export function RosterBuilderModal({
                           }
                         >
                           <DeleteOutlineRounded fontSize="small" />
-                        </IconButton>
+                        </AppIconButton>
                       </Grid>
                     </Grid>
                   </Paper>
@@ -410,23 +414,23 @@ export function MatrixTemplateModal({
         />
 
         {!templates.some((item) => item.isActive) && (
-          <Alert severity="warning" sx={{ borderRadius: '10px' }}>
+          <AppAlert severity="warning" sx={{ borderRadius: '10px' }}>
             Create and activate a roster layout template before creating a
             matrix template.
-          </Alert>
+          </AppAlert>
         )}
 
-        <Alert severity="info" sx={{ borderRadius: '10px' }}>
+        <AppAlert severity="info" sx={{ borderRadius: '10px' }}>
           This assigned matrix has no expiration dates. Its duties are copied
           to every date in the roster range you enter when creating a roster. You
           can change individual dates in the roster matrix afterward.
-        </Alert>
+        </AppAlert>
 
-        <Divider />
+        <AppDivider />
 
-        <Typography variant="subtitle1" fontWeight={700}>
+        <AppText variant="subtitle1" fontWeight={700}>
           Assigned Duties ({matrixForm.assignments.length})
-        </Typography>
+        </AppText>
 
         {matrixLayout ? (
           <AppDataTable
@@ -458,13 +462,13 @@ export function MatrixTemplateModal({
                 renderHeader: () => (
                   <>
                     {column.title}
-                    <Typography
+                    <AppText
                       variant="caption"
                       display="block"
                       sx={{ color: colors.secondaryText }}
                     >
                       {column.startTime}–{column.endTime}
-                    </Typography>
+                    </AppText>
                   </>
                 ),
                 render: (area) => {
@@ -506,7 +510,7 @@ export function MatrixTemplateModal({
                               required
                             />
                           </Box>
-                          <IconButton
+                          <AppIconButton
                             size="small"
                             color="error"
                             aria-label="Remove assignment"
@@ -521,7 +525,7 @@ export function MatrixTemplateModal({
                             }
                           >
                             <CloseRounded fontSize="small" />
-                          </IconButton>
+                          </AppIconButton>
                         </Stack>
                       ))}
                       <AppButton
@@ -556,9 +560,9 @@ export function MatrixTemplateModal({
             ]}
           />
         ) : (
-          <Alert severity="warning" sx={{ borderRadius: '10px' }}>
+          <AppAlert severity="warning" sx={{ borderRadius: '10px' }}>
             Select a roster layout template to load its duty matrix.
-          </Alert>
+          </AppAlert>
         )}
       </Stack>
     </Modal>
@@ -621,9 +625,9 @@ export function TemplateBuilderModal({
             alignItems="center"
             mb={1}
           >
-            <Typography variant="subtitle1" fontWeight={700}>
+            <AppText variant="subtitle1" fontWeight={700}>
               Template Shift Columns
-            </Typography>
+            </AppText>
             <AppButton
               size="small"
               variant="text"
@@ -695,7 +699,7 @@ export function TemplateBuilderModal({
                     />
                   </Grid>
                   <Grid xs={2} sm={2} sx={{ textAlign: 'right' }}>
-                    <IconButton
+                    <AppIconButton
                       color="error"
                       size="small"
                       disabled={templateForm.columns.length <= 1}
@@ -707,7 +711,7 @@ export function TemplateBuilderModal({
                       }
                     >
                       <DeleteOutlineRounded fontSize="small" />
-                    </IconButton>
+                    </AppIconButton>
                   </Grid>
                 </Grid>
               </Paper>
@@ -722,9 +726,9 @@ export function TemplateBuilderModal({
             alignItems="center"
             mb={1}
           >
-            <Typography variant="subtitle1" fontWeight={700}>
+            <AppText variant="subtitle1" fontWeight={700}>
               Template Duty Areas
-            </Typography>
+            </AppText>
             <AppButton
               size="small"
               variant="text"
@@ -764,7 +768,7 @@ export function TemplateBuilderModal({
                     />
                   </Grid>
                   <Grid xs={2} sx={{ textAlign: 'right' }}>
-                    <IconButton
+                    <AppIconButton
                       color="error"
                       size="small"
                       disabled={templateForm.dutyAreas.length <= 1}
@@ -776,7 +780,7 @@ export function TemplateBuilderModal({
                       }
                     >
                       <DeleteOutlineRounded fontSize="small" />
-                    </IconButton>
+                    </AppIconButton>
                   </Grid>
                 </Grid>
               </Paper>
@@ -842,15 +846,15 @@ export function AssignmentModal({
       <Stack spacing={2.5} sx={{ pt: 1 }}>
         {!assignmentTarget.editingAssignment && (
           <Box sx={sx.tabsBarWrap}>
-            <Tabs
+            <AppTabs
               value={assignmentMode}
               onChange={(_, val) => onChangeMode(val)}
               variant="fullWidth"
               sx={sx.tabsSx}
             >
-              <Tab label="Apply Date Range (Auto-Assign)" value="range" />
-              <Tab label="Single Date Only" value="single" />
-            </Tabs>
+              <AppTab label="Apply Date Range (Auto-Assign)" value="range" />
+              <AppTab label="Single Date Only" value="single" />
+            </AppTabs>
           </Box>
         )}
 
@@ -885,9 +889,9 @@ export function AssignmentModal({
             />
             <Box sx={{ flexGrow: 1, minWidth: 0 }}>
               <Stack direction="row" spacing={1} alignItems="center">
-                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                <AppText variant="subtitle2" sx={{ fontWeight: 700 }}>
                   {selectedEmployeeInfo.firstName} {selectedEmployeeInfo.lastName}
-                </Typography>
+                </AppText>
                 <Chip
                   label={selectedEmployeeInfo.employeeId || 'Staff'}
                   size="small"
@@ -900,15 +904,15 @@ export function AssignmentModal({
                 />
               </Stack>
               <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mt: 0.3 }}>
-                <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+                <AppText variant="caption" sx={{ color: colors.secondaryText }}>
                   Position: <strong>{selectedEmployeeInfo.positionId?.name || 'Staff'}</strong>
-                </Typography>
+                </AppText>
                 {selectedEmployeeInfo.phone && (
                   <Stack direction="row" spacing={0.5} alignItems="center">
                     <PhoneOutlined sx={{ fontSize: 13, color: colors.secondaryText }} />
-                    <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+                    <AppText variant="caption" sx={{ color: colors.secondaryText }}>
                       {selectedEmployeeInfo.phone}
-                    </Typography>
+                    </AppText>
                   </Stack>
                 )}
               </Stack>
@@ -929,11 +933,11 @@ export function AssignmentModal({
             <Stack spacing={1}>
               <Stack direction="row" alignItems="center" spacing={1}>
                 <ScheduleRounded sx={{ fontSize: 18, color: colors.status.success.main }} />
-                <Typography variant="caption" sx={{ fontWeight: 700, color: colors.status.success.text }}>
+                <AppText variant="caption" sx={{ fontWeight: 700, color: colors.status.success.text }}>
                   Already assigned on {assignmentForm.date || activeRosterDate} (
                   {selectedEmpExistingShifts.length} shift
                   {selectedEmpExistingShifts.length > 1 ? 's' : ''}):
-                </Typography>
+                </AppText>
               </Stack>
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 {selectedEmpExistingShifts.map((s, idx) => (
@@ -947,10 +951,10 @@ export function AssignmentModal({
                   />
                 ))}
               </Stack>
-              <Typography variant="caption" sx={{ color: colors.secondaryText, fontSize: '0.72rem' }}>
+              <AppText variant="caption" sx={{ color: colors.secondaryText, fontSize: '0.72rem' }}>
                 Multi-shift assignment supported. Non-overlapping shifts can be
                 assigned; overlapping times will be rejected.
-              </Typography>
+              </AppText>
             </Stack>
           </Paper>
         )}
@@ -964,12 +968,12 @@ export function AssignmentModal({
                 justifyContent="space-between"
                 sx={{ mb: 1 }}
               >
-                <Typography
+                <AppText
                   variant="caption"
                   sx={{ fontWeight: 600, color: colors.secondaryText }}
                 >
                   Date Range
-                </Typography>
+                </AppText>
                 {activeRoster?.startDate && activeRoster?.endDate && (
                   <AppButton
                     size="small"
@@ -988,11 +992,9 @@ export function AssignmentModal({
               </Stack>
               <Grid container spacing={2}>
                 <Grid xs={6}>
-                  <AppInput
+                  <AppDatePicker
                     label="From Date"
-                    type="date"
                     fullWidth
-                    InputLabelProps={{ shrink: true }}
                     value={rangeForm.startDate}
                     onChange={(e) =>
                       onChangeRangeForm((p) => ({ ...p, startDate: e.target.value }))
@@ -1001,11 +1003,9 @@ export function AssignmentModal({
                   />
                 </Grid>
                 <Grid xs={6}>
-                  <AppInput
+                  <AppDatePicker
                     label="To Date"
-                    type="date"
                     fullWidth
-                    InputLabelProps={{ shrink: true }}
                     value={rangeForm.endDate}
                     onChange={(e) =>
                       onChangeRangeForm((p) => ({ ...p, endDate: e.target.value }))
@@ -1017,7 +1017,7 @@ export function AssignmentModal({
             </Box>
 
             <Box>
-              <Typography
+              <AppText
                 variant="caption"
                 sx={{
                   fontWeight: 600,
@@ -1027,7 +1027,7 @@ export function AssignmentModal({
                 }}
               >
                 Select Shift Columns ({selectedShiftColumnIds.length} selected)
-              </Typography>
+              </AppText>
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 {(activeRoster?.columns || []).map((col) => {
                   const colId = col.id || col._id;
@@ -1046,22 +1046,22 @@ export function AssignmentModal({
                 })}
               </Stack>
               {selectedShiftColumnIds.length === 0 && (
-                <Typography
+                <AppText
                   variant="caption"
                   color="error.main"
                   sx={{ mt: 0.5, display: 'block' }}
                 >
                   Please select at least one shift column.
-                </Typography>
+                </AppText>
               )}
             </Box>
 
             <Paper variant="outlined" sx={uiStyles.modalInfoPanel}>
               <Stack spacing={1}>
                 <Stack direction="row" alignItems="center" justifyContent="space-between">
-                  <Typography variant="subtitle2" fontWeight={700}>
+                  <AppText variant="subtitle2" fontWeight={700}>
                     Bulk Multi-Shift Assignment Live Preview
-                  </Typography>
+                  </AppText>
                   <Chip
                     label={`${totalAssignmentsCount} Duty Slot${totalAssignmentsCount !== 1 ? 's' : ''}`}
                     color={totalAssignmentsCount > 0 ? 'primary' : 'default'}
@@ -1069,57 +1069,57 @@ export function AssignmentModal({
                     sx={{ fontWeight: 700 }}
                   />
                 </Stack>
-                <Divider />
+                <AppDivider />
                 <Grid container spacing={1}>
                   <Grid xs={6}>
-                    <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+                    <AppText variant="caption" sx={{ color: colors.secondaryText }}>
                       Staff:
-                    </Typography>
-                    <Typography variant="body2" fontWeight={600}>
+                    </AppText>
+                    <AppText variant="body2" fontWeight={600}>
                       {selectedEmployeeInfo
                         ? `${selectedEmployeeInfo.firstName} ${selectedEmployeeInfo.lastName}`
                         : 'Select staff above'}
-                    </Typography>
+                    </AppText>
                   </Grid>
                   <Grid xs={6}>
-                    <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+                    <AppText variant="caption" sx={{ color: colors.secondaryText }}>
                       Duty Area:
-                    </Typography>
-                    <Typography variant="body2" fontWeight={600}>
+                    </AppText>
+                    <AppText variant="body2" fontWeight={600}>
                       {assignmentForm.dutyArea || assignmentTarget.dutyArea || 'Default Area'}
-                    </Typography>
+                    </AppText>
                   </Grid>
                   <Grid xs={6}>
-                    <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+                    <AppText variant="caption" sx={{ color: colors.secondaryText }}>
                       Date Span:
-                    </Typography>
-                    <Typography variant="body2" fontWeight={600}>
+                    </AppText>
+                    <AppText variant="body2" fontWeight={600}>
                       {rangeForm.startDate && rangeForm.endDate
                         ? `${rangeForm.startDate} to ${rangeForm.endDate} (${selectedDaysCount} day${selectedDaysCount !== 1 ? 's' : ''})`
                         : '—'}
-                    </Typography>
+                    </AppText>
                   </Grid>
                   <Grid xs={6}>
-                    <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+                    <AppText variant="caption" sx={{ color: colors.secondaryText }}>
                       Selected Shifts:
-                    </Typography>
-                    <Typography variant="body2" fontWeight={600}>
+                    </AppText>
+                    <AppText variant="body2" fontWeight={600}>
                       {selectedShiftColumnIds.length > 0
                         ? (activeRoster?.columns || [])
                             .filter((c) => selectedShiftColumnIds.includes(c.id || c._id))
                             .map((c) => c.title)
                             .join(', ')
                         : 'None'}
-                    </Typography>
+                    </AppText>
                   </Grid>
                 </Grid>
-                <Typography
+                <AppText
                   variant="caption"
                   sx={{ color: colors.secondaryText, fontSize: '0.72rem', fontStyle: 'italic' }}
                 >
                   Strict All-or-Nothing check: Employment-date issues, duplicate
                   assignments, or overlapping shifts reject the entire batch.
-                </Typography>
+                </AppText>
               </Stack>
             </Paper>
           </Stack>
@@ -1199,15 +1199,15 @@ export function ConflictConfirmModal({ conflictPrompt, onOverwrite, onClose }) {
             borderColor: colors.status.danger.border,
           }}
         >
-          <Typography
+          <AppText
             variant="subtitle2"
             sx={{ fontWeight: 700, color: colors.status.danger.main }}
             gutterBottom
           >
             Conflicting Dates:
-          </Typography>
+          </AppText>
           {conflictPrompt.existingAssignments?.map((item, i) => (
-            <Typography
+            <AppText
               key={i}
               variant="caption"
               sx={{
@@ -1218,13 +1218,13 @@ export function ConflictConfirmModal({ conflictPrompt, onOverwrite, onClose }) {
             >
               • {item.date ? getTodayDateStr(item.date) : item}:{' '}
               {item.shiftTitle || 'Assigned'} in {item.dutyArea || 'Duty Area'}
-            </Typography>
+            </AppText>
           ))}
         </Paper>
-        <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+        <AppText variant="body2" sx={{ color: colors.secondaryText }}>
           Choose whether to keep existing assignments or overwrite all
           conflicting dates with the new shift assignment.
-        </Typography>
+        </AppText>
       </Stack>
     </Modal>
   );
@@ -1260,16 +1260,15 @@ export function ShareReviewModal({
       }
     >
       <Stack spacing={2} sx={{ pt: 1 }}>
-        <Typography variant="body2" sx={{ color: colors.secondaryText }}>
+        <AppText variant="body2" sx={{ color: colors.secondaryText }}>
           Select active employees who have permission to create or modify rosters.
-        </Typography>
+        </AppText>
 
-        <AppInput
+        <AppSearchInput
           size="small"
           placeholder="Search employee..."
           value={reviewerSearch}
           onChange={(e) => onChangeSearch(e.target.value)}
-          startIcon={SearchRounded}
         />
 
         <Paper variant="outlined" sx={{ maxHeight: 260, overflowY: 'auto', borderRadius: '10px' }}>
@@ -1342,12 +1341,12 @@ export function FeedbackModal({
       <Stack spacing={2} sx={{ pt: 1 }}>
         <Box sx={{ maxHeight: 260, overflowY: 'auto' }}>
           {activeRoster?.comments?.length === 0 ? (
-            <Typography
+            <AppText
               variant="body2"
               sx={{ color: colors.secondaryText, fontStyle: 'italic', py: 2, textAlign: 'center' }}
             >
               No feedback comments yet.
-            </Typography>
+            </AppText>
           ) : (
             <Stack spacing={1.5}>
               {activeRoster?.comments?.map((c) => (
@@ -1363,13 +1362,13 @@ export function FeedbackModal({
                 >
                   <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
                     <Box>
-                      <Typography variant="subtitle2" fontWeight={700}>
+                      <AppText variant="subtitle2" fontWeight={700}>
                         {c.userId?.name || 'Reviewer'}
-                      </Typography>
-                      <Typography variant="body2">{c.comment}</Typography>
-                      <Typography variant="caption" sx={{ color: colors.secondaryText }}>
+                      </AppText>
+                      <AppText variant="body2">{c.comment}</AppText>
+                      <AppText variant="caption" sx={{ color: colors.secondaryText }}>
                         {new Date(c.createdAt).toLocaleString()}
-                      </Typography>
+                      </AppText>
                     </Box>
                     {canManage && !c.resolved && (
                       <AppButton
@@ -1391,7 +1390,7 @@ export function FeedbackModal({
           )}
         </Box>
 
-        <Divider />
+        <AppDivider />
 
         <AppInput
           label="Add Review Feedback"
@@ -1434,50 +1433,50 @@ export function RemoveDutyModal({
       {removeDutyModal.assignment && (
         <Stack spacing={2}>
           <Box sx={uiStyles.modalInfoPanel}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
+            <AppText variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
               {removeDutyModal.assignment.employeeId?.name ||
                 removeDutyModal.assignment.employeeName ||
                 'Employee'}
-            </Typography>
-            <Typography variant="body2" sx={{ color: colors.secondaryText, mt: 0.5 }}>
+            </AppText>
+            <AppText variant="body2" sx={{ color: colors.secondaryText, mt: 0.5 }}>
               <strong>Duty:</strong> {removeDutyModal.assignment.shiftTitle} →{' '}
               {removeDutyModal.assignment.dutyArea}
-            </Typography>
-            <Typography variant="body2" sx={{ color: colors.secondaryText, mt: 0.25 }}>
+            </AppText>
+            <AppText variant="body2" sx={{ color: colors.secondaryText, mt: 0.25 }}>
               <strong>Date:</strong>{' '}
               {removeDutyModal.assignment.date
                 ? formatDate(removeDutyModal.assignment.date)
                 : '—'}
-            </Typography>
+            </AppText>
           </Box>
 
-          <Typography variant="body2" sx={{ fontWeight: 600, color: colors.foreground }}>
+          <AppText variant="body2" sx={{ fontWeight: 600, color: colors.foreground }}>
             How would you like to remove this duty?
-          </Typography>
+          </AppText>
 
-          <RadioGroup
+          <AppRadioGroup
             value={removeDutyModal.scope}
             onChange={(e) => onChangeScope(e.target.value)}
           >
             <FormControlLabel
               value="THIS_DATE"
-              control={<Radio size="small" color="primary" />}
+              control={<AppRadio size="small" color="primary" />}
               label={
-                <Typography variant="body2" sx={{ fontWeight: 500, color: colors.foreground }}>
+                <AppText variant="body2" sx={{ fontWeight: 500, color: colors.foreground }}>
                   This date only
-                </Typography>
+                </AppText>
               }
             />
             <FormControlLabel
               value="ALL_APPLICABLE_DATES"
-              control={<Radio size="small" color="primary" />}
+              control={<AppRadio size="small" color="primary" />}
               label={
-                <Typography variant="body2" sx={{ fontWeight: 500, color: colors.foreground }}>
+                <AppText variant="body2" sx={{ fontWeight: 500, color: colors.foreground }}>
                   This duty for all applicable dates
-                </Typography>
+                </AppText>
               }
             />
-          </RadioGroup>
+          </AppRadioGroup>
         </Stack>
       )}
     </Modal>

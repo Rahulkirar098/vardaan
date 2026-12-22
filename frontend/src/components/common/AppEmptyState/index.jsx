@@ -1,8 +1,8 @@
 import { isValidElement } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
 import InboxRounded from '@mui/icons-material/InboxRounded';
-import { colors, radius } from '../../../theme';
 import { AppButton } from '../AppButton';
+import emptyStateStyles from './styles';
 
 export const AppEmptyState = ({
   icon: Icon = InboxRounded,
@@ -12,41 +12,23 @@ export const AppEmptyState = ({
   onAction,
   sx = {},
 }) => (
-  <Stack
-    spacing={1.25}
-    sx={{ alignItems: 'center', textAlign: 'center', py: 5, px: 2, ...sx }}
-  >
-    <Box
-      sx={{
-        width: 44,
-        height: 44,
-        borderRadius: `${radius.md}px`,
-        border: `1px solid ${colors.border}`,
-        backgroundColor: colors.background,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: colors.textSecondary,
-      }}
-    >
+  <Stack spacing={1.25} sx={{ ...emptyStateStyles.container, ...sx }}>
+    <Box sx={emptyStateStyles.iconBox}>
       {isValidElement(Icon) ? Icon : <Icon />}
     </Box>
 
-    <Typography
-      variant="h6"
-      sx={{ fontWeight: 700, fontSize: '1.05rem', color: colors.textPrimary }}
-    >
+    <Typography variant="h6" sx={emptyStateStyles.title}>
       {title}
     </Typography>
 
     {description && (
-      <Typography variant="body2" sx={{ color: colors.textSecondary, maxWidth: 420 }}>
+      <Typography variant="body2" sx={emptyStateStyles.description}>
         {description}
       </Typography>
     )}
 
     {actionLabel && onAction && (
-      <AppButton variant="primary" size="small" onClick={onAction} sx={{ mt: 0.5 }}>
+      <AppButton variant="primary" size="small" onClick={onAction} sx={emptyStateStyles.actionBtn}>
         {actionLabel}
       </AppButton>
     )}

@@ -7,7 +7,7 @@ import {
   WarningAmberRounded as WarningAmberIcon,
   InfoOutlined as InfoOutlinedIcon,
 } from '@mui/icons-material';
-import { colors as themeColors, radius, shadows } from '../../../theme';
+import { getSeverityColors, toastStyles } from './styles';
 
 const getSeverityIcon = (severity) => {
   switch (severity) {
@@ -23,42 +23,8 @@ const getSeverityIcon = (severity) => {
   }
 };
 
-const getSeverityColors = (severity) => {
-  switch (severity) {
-    case 'success':
-      return {
-        border: themeColors.status.success.border,
-        icon: themeColors.success,
-        accent: themeColors.success,
-      };
-    case 'error':
-      return {
-        border: themeColors.status.danger.border,
-        icon: themeColors.error,
-        accent: themeColors.error,
-      };
-    case 'warning':
-      return {
-        border: themeColors.status.warning.border,
-        icon: themeColors.warning,
-        accent: themeColors.warning,
-      };
-    case 'info':
-    default:
-      return {
-        border: themeColors.status.info.border,
-        icon: themeColors.info,
-        accent: themeColors.info,
-      };
-  }
-};
-
-/**
- * AppSnackbar Component
- * Vardaan design system top-right clean toast notification.
- */
 export const AppSnackbar = ({ open, message, severity = 'info', duration = 4000, onClose }) => {
-  const colors = getSeverityColors(severity);
+  const severityColors = getSeverityColors(severity);
 
   return (
     <Snackbar
@@ -66,12 +32,7 @@ export const AppSnackbar = ({ open, message, severity = 'info', duration = 4000,
       autoHideDuration={duration}
       onClose={onClose}
       anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-      sx={{
-        top: { xs: 16, sm: 24 } + ' !important',
-        right: { xs: 16, sm: 24 } + ' !important',
-        zIndex: (theme) => theme.zIndex.modal + 2000,
-        maxWidth: { xs: 'calc(100vw - 32px)', sm: 420 },
-      }}
+      sx={toastStyles.snackbar}
     >
       <Alert
         severity={severity}
@@ -82,40 +43,12 @@ export const AppSnackbar = ({ open, message, severity = 'info', duration = 4000,
             aria-label="close notification"
             color="inherit"
             onClick={onClose}
-            sx={{ p: 0.5, color: themeColors.textSecondary, '&:hover': { color: themeColors.textPrimary, backgroundColor: themeColors.primaryLight } }}
+            sx={toastStyles.closeButton}
           >
             <CloseIcon fontSize="small" />
           </IconButton>
         }
-        sx={{
-          width: '100%',
-          backgroundColor: themeColors.surface,
-          color: themeColors.textPrimary,
-          borderRadius: `${radius.md}px`,
-          border: `1px solid ${colors.border}`,
-          boxShadow: shadows.lg,
-          alignItems: 'center',
-          py: 1,
-          px: 2,
-          '& .MuiAlert-icon': {
-            color: colors.icon,
-            fontSize: 22,
-            mr: 1.5,
-            py: 0,
-          },
-          '& .MuiAlert-message': {
-            fontSize: '0.875rem',
-            fontWeight: 500,
-            color: themeColors.textPrimary,
-            lineHeight: 1.4,
-            py: 0.25,
-          },
-          '& .MuiAlert-action': {
-            pt: 0,
-            mr: -0.5,
-            alignSelf: 'center',
-          },
-        }}
+        sx={toastStyles.alert(severityColors)}
       >
         {message}
       </Alert>
@@ -125,4 +58,3 @@ export const AppSnackbar = ({ open, message, severity = 'info', duration = 4000,
 
 export const AppToast = AppSnackbar;
 export default AppSnackbar;
-

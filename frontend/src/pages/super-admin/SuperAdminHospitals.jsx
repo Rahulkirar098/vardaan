@@ -1,14 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Box, Stack, Typography } from '@mui/material';
-import { AppInput, AppButton, MainContentLoader, PageHeader, KPICard } from '../../components/common';
+import { Box, Stack } from '@mui/material';
+
 import { LocalHospitalRounded, VisibilityRounded } from '@mui/icons-material';
 import { KPIGrid } from '../../layout';
 import { getHospitals, normalizeApiError } from '../../services/api';
-import { StatusBadge } from '../../components/common';
-import { DataTable } from '../../components/common';
+
 import { colors, uiStyles } from '../../theme/tokens';
 import { getSuperAdminHospitalDetailsPath } from '../../utils/superAdminNavigation';
+import {
+  AppAlert,
+  AppButton,
+  AppSearchInput,
+  AppText,
+  DataTable,
+  KPICard,
+  MainContentLoader,
+  PageHeader,
+  StatusBadge,
+} from '../../components/common';
 
 const formatDate = (dateString) => {
   if (!dateString) return '—';
@@ -67,18 +77,18 @@ const Hospitals = () => {
       key: 'name',
       label: 'Hospital',
       renderCell: (row) => (
-        <Typography variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+        <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
           {row?.name || '—'}
-        </Typography>
+        </AppText>
       ),
     },
     {
       key: 'code',
       label: 'Code',
       renderCell: (row) => (
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        <AppText variant="body2" sx={{ fontWeight: 600 }}>
           {row?.code || '—'}
-        </Typography>
+        </AppText>
       ),
     },
     {
@@ -91,13 +101,13 @@ const Hospitals = () => {
 
         return (
           <Box>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            <AppText variant="body2" sx={{ fontWeight: 600 }}>
               {admin?.name || 'Unknown Admin'}
-            </Typography>
+            </AppText>
             {admin?.email && (
-              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+              <AppText variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
                 {admin.email}
-              </Typography>
+              </AppText>
             )}
           </Box>
         );
@@ -112,9 +122,9 @@ const Hospitals = () => {
       key: 'createdAt',
       label: 'Created',
       renderCell: (row) => (
-        <Typography variant="body2" color="text.secondary">
+        <AppText variant="body2" color="text.secondary">
           {formatDate(row?.createdAt)}
-        </Typography>
+        </AppText>
       ),
     },
   ];
@@ -141,8 +151,7 @@ const Hospitals = () => {
         </KPIGrid>
 
         <Box sx={{ maxWidth: 420 }}>
-          <AppInput
-            type="search"
+          <AppSearchInput
             size="small"
             placeholder="Search hospitals, codes or admin"
             value={search}
@@ -150,16 +159,16 @@ const Hospitals = () => {
           />
         </Box>
 
-        {error && <Alert severity="error">{error}</Alert>}
+        {error && <AppAlert severity="error">{error}</AppAlert>}
 
         <Stack spacing={2}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="h6" sx={uiStyles.sectionHeading}>
+            <AppText variant="h6" sx={uiStyles.sectionHeading}>
               All Hospitals
-            </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600, color: colors.secondaryText }}>
+            </AppText>
+            <AppText variant="body2" sx={{ fontWeight: 600, color: colors.secondaryText }}>
               {loading ? '…' : `${filteredHospitals.length} of ${hospitals.length}`}
-            </Typography>
+            </AppText>
           </Stack>
 
           <DataTable

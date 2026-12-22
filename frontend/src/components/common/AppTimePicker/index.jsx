@@ -13,6 +13,7 @@ import { colors } from '../../../theme/tokens';
 import { formatTime12h } from '../../../utils/dateUtils';
 import { AppInput } from '../AppInput';
 import { AppButton } from '../AppButton';
+import { timePickerStyles } from './styles';
 
 const HOURS_12 = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -144,75 +145,22 @@ export function AppTimePicker({
         onClose={handleClose}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
         transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-        slotProps={{
-          paper: {
-            sx: {
-              mt: 0.75,
-              p: 2,
-              width: { xs: 280, sm: 312 },
-              borderRadius: '14px',
-              border: `1px solid ${colors.border}`,
-              boxShadow: '0 12px 32px rgba(15, 23, 42, 0.14)',
-            },
-          },
-        }}
+        slotProps={{ paper: { sx: timePickerStyles.popoverPaper } }}
       >
         <Stack spacing={1.75}>
-          <Box
-            sx={{
-              p: 1,
-              borderRadius: '10px',
-              backgroundColor: colors.background,
-              border: `1px solid ${colors.border}`,
-              textAlign: 'center',
-            }}
-          >
-            <Typography
-              variant="subtitle1"
-              sx={{
-                fontWeight: 800,
-                color: colors.foreground,
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
+          <Box sx={timePickerStyles.previewBox}>
+            <Typography variant="subtitle1" sx={timePickerStyles.previewText}>
               {draftPreview}
             </Typography>
           </Box>
 
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-              gap: 1,
-            }}
-          >
+          <Box sx={timePickerStyles.grid}>
             {/* Hour Column */}
             <Box>
-              <Typography
-                variant="caption"
-                sx={{
-                  display: 'block',
-                  textAlign: 'center',
-                  fontWeight: 700,
-                  color: colors.secondaryText,
-                  mb: 0.5,
-                }}
-              >
+              <Typography variant="caption" sx={timePickerStyles.colLabel}>
                 Hour
               </Typography>
-              <Box
-                sx={{
-                  maxHeight: 190,
-                  overflowY: 'auto',
-                  p: 0.5,
-                  borderRadius: '10px',
-                  border: `1px solid ${colors.border}`,
-                  backgroundColor: colors.background,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 0.25,
-                }}
-              >
+              <Box sx={timePickerStyles.scrollCol}>
                 {HOURS_12.map((hr) => {
                   const selected = draft.hour12 === hr;
                   return (
@@ -220,19 +168,7 @@ export function AppTimePicker({
                       key={hr}
                       size="small"
                       onClick={() => setDraft((prev) => ({ ...prev, hour12: hr }))}
-                      sx={{
-                        minWidth: 0,
-                        py: 0.5,
-                        borderRadius: '8px',
-                        fontWeight: selected ? 700 : 500,
-                        backgroundColor: selected ? colors.primary : 'transparent',
-                        color: selected ? colors.primaryForeground : colors.foreground,
-                        '&:hover': {
-                          backgroundColor: selected
-                            ? colors.primaryHover
-                            : colors.lightGrayBg,
-                        },
-                      }}
+                      sx={timePickerStyles.optionButton(selected)}
                     >
                       {pad2(hr)}
                     </Button>
@@ -243,31 +179,10 @@ export function AppTimePicker({
 
             {/* Minute Column */}
             <Box>
-              <Typography
-                variant="caption"
-                sx={{
-                  display: 'block',
-                  textAlign: 'center',
-                  fontWeight: 700,
-                  color: colors.secondaryText,
-                  mb: 0.5,
-                }}
-              >
+              <Typography variant="caption" sx={timePickerStyles.colLabel}>
                 Min
               </Typography>
-              <Box
-                sx={{
-                  maxHeight: 190,
-                  overflowY: 'auto',
-                  p: 0.5,
-                  borderRadius: '10px',
-                  border: `1px solid ${colors.border}`,
-                  backgroundColor: colors.background,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 0.25,
-                }}
-              >
+              <Box sx={timePickerStyles.scrollCol}>
                 {minutesList.map((min) => {
                   const selected = draft.minute === min;
                   return (
@@ -275,19 +190,7 @@ export function AppTimePicker({
                       key={min}
                       size="small"
                       onClick={() => setDraft((prev) => ({ ...prev, minute: min }))}
-                      sx={{
-                        minWidth: 0,
-                        py: 0.5,
-                        borderRadius: '8px',
-                        fontWeight: selected ? 700 : 500,
-                        backgroundColor: selected ? colors.primary : 'transparent',
-                        color: selected ? colors.primaryForeground : colors.foreground,
-                        '&:hover': {
-                          backgroundColor: selected
-                            ? colors.primaryHover
-                            : colors.lightGrayBg,
-                        },
-                      }}
+                      sx={timePickerStyles.optionButton(selected)}
                     >
                       {pad2(min)}
                     </Button>
@@ -298,29 +201,10 @@ export function AppTimePicker({
 
             {/* AM / PM Column */}
             <Box>
-              <Typography
-                variant="caption"
-                sx={{
-                  display: 'block',
-                  textAlign: 'center',
-                  fontWeight: 700,
-                  color: colors.secondaryText,
-                  mb: 0.5,
-                }}
-              >
+              <Typography variant="caption" sx={timePickerStyles.colLabel}>
                 AM / PM
               </Typography>
-              <Stack
-                spacing={1}
-                justifyContent="center"
-                sx={{
-                  height: 190,
-                  p: 0.5,
-                  borderRadius: '10px',
-                  border: `1px solid ${colors.border}`,
-                  backgroundColor: colors.background,
-                }}
-              >
+              <Stack spacing={1} justifyContent="center" sx={timePickerStyles.periodCol}>
                 {['AM', 'PM'].map((periodOption) => {
                   const selected = draft.period === periodOption;
                   return (
@@ -330,19 +214,7 @@ export function AppTimePicker({
                       onClick={() =>
                         setDraft((prev) => ({ ...prev, period: periodOption }))
                       }
-                      sx={{
-                        minWidth: 0,
-                        py: 0.75,
-                        borderRadius: '8px',
-                        fontWeight: selected ? 700 : 500,
-                        backgroundColor: selected ? colors.primary : 'transparent',
-                        color: selected ? colors.primaryForeground : colors.foreground,
-                        '&:hover': {
-                          backgroundColor: selected
-                            ? colors.primaryHover
-                            : colors.lightGrayBg,
-                        },
-                      }}
+                      sx={timePickerStyles.optionButton(selected, 0.75)}
                     >
                       {periodOption}
                     </Button>

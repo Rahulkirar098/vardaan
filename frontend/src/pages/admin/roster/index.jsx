@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Stack, Tab, Tabs } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import { AddRounded, RefreshRounded, ScheduleRounded } from '@mui/icons-material';
-import {
-  AppButton,
-  MainContentLoader,
-  PageHeader,
-} from '../../../components/common';
+
 import {
   employeeService,
   getCurrentUser,
@@ -42,6 +38,13 @@ import {
   getRosterDateKey,
   rosterStyles as sx,
 } from './style';
+import {
+  AppButton,
+  AppTab,
+  AppTabs,
+  MainContentLoader,
+  PageHeader,
+} from '../../../components/common';
 
 export default function RosterManagementPage() {
   const canManage = useMemo(() => hasPermission(PERMISSIONS.ROSTER_MANAGE), []);
@@ -1285,7 +1288,7 @@ export default function RosterManagementPage() {
       />
 
       <Box sx={sx.tabsBarWrap}>
-        <Tabs
+        <AppTabs
           value={activeTab}
           onChange={(_, val) => {
             setActiveTab(val);
@@ -1313,25 +1316,25 @@ export default function RosterManagementPage() {
           sx={sx.tabsSx}
         >
           {canViewWorkforce && (
-            <Tab label="Roster Matrix" value="published-matrix" />
+            <AppTab label="Roster Matrix" value="published-matrix" />
           )}
           {(canManage || canViewWorkforce) && (
-            <Tab label={`Draft Rosters (${draftsList.length})`} value="drafts" />
+            <AppTab label={`Draft Rosters (${draftsList.length})`} value="drafts" />
           )}
           {canViewWorkforce && (
-            <Tab
+            <AppTab
               label={`Roster History (${historyRosters.length})`}
               value="history"
             />
           )}
           {canManage && (
-            <Tab
+            <AppTab
               label={`Templates (${templates.length + matrixTemplates.length})`}
               value="templates"
             />
           )}
-          {isRosterEligible && <Tab label="My Roster" value="my-roster" />}
-        </Tabs>
+          {isRosterEligible && <AppTab label="My Roster" value="my-roster" />}
+        </AppTabs>
       </Box>
 
       {activeTab === 'published-matrix' && (

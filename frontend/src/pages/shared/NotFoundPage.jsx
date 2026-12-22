@@ -1,10 +1,11 @@
-import { Box, Container, Paper, Stack, Typography } from '@mui/material';
+import { Box, Paper, Stack } from '@mui/material';
 import HomeRounded from '@mui/icons-material/HomeRounded';
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
 import { useNavigate } from 'react-router-dom';
-import { AppButton } from '../../components/common';
+
 import { colors, shadows } from '../../theme';
+import { AppButton, AppContainer, AppText } from '../../components/common';
 
 export default function NotFoundPage() {
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ export default function NotFoundPage() {
         p: 3,
       }}
     >
-      <Container maxWidth="sm">
+      <AppContainer maxWidth="sm">
         <Paper
           elevation={0}
           sx={{
@@ -67,7 +68,7 @@ export default function NotFoundPage() {
             <ErrorOutlineRounded sx={{ fontSize: 48 }} />
           </Box>
 
-          <Typography
+          <AppText
             variant="h1"
             sx={{
               fontSize: { xs: '4rem', sm: '5.5rem' },
@@ -81,15 +82,15 @@ export default function NotFoundPage() {
             }}
           >
             404
-          </Typography>
+          </AppText>
 
-          <Typography variant="h5" fontWeight={700} color="text.primary" gutterBottom>
+          <AppText variant="h5" fontWeight={700} color="text.primary" gutterBottom>
             Page Not Found
-          </Typography>
+          </AppText>
 
-          <Typography color="text.secondary" variant="body1" sx={{ maxWidth: 420, mx: 'auto', mb: 4 }}>
+          <AppText color="text.secondary" variant="body1" sx={{ maxWidth: 420, mx: 'auto', mb: 4 }}>
             The page you are looking for doesn't exist, has been removed, or you don't have permission to access it.
-          </Typography>
+          </AppText>
 
           <Stack
             direction={{ xs: 'column', sm: 'row' }}
@@ -116,7 +117,7 @@ export default function NotFoundPage() {
             </AppButton>
           </Stack>
         </Paper>
-      </Container>
+      </AppContainer>
     </Box>
   );
 }

@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
-  Alert,
   Box,
-  Divider,
   Stack,
-  Typography,
 } from '@mui/material';
 import {
   BadgeRounded,
@@ -19,8 +16,15 @@ import {
 } from '../../services/api';
 import { AuthLayout } from '../../layout';
 import { colors, radius } from '../../theme';
-import { StatusBadge } from '../../components/common';
-import { AppInput, AppButton, MainContentLoader } from '../../components/common';
+import {
+  AppAlert,
+  AppButton,
+  AppDivider,
+  AppInput,
+  AppText,
+  MainContentLoader,
+  StatusBadge,
+} from '../../components/common';
 
 const AcceptInvitation = () => {
   const { token } = useParams();
@@ -128,7 +132,7 @@ const AcceptInvitation = () => {
         title="Invitation Unavailable"
         subtitle="Your invitation could not be verified."
       >
-        <Alert severity="error">{error}</Alert>
+        <AppAlert severity="error">{error}</AppAlert>
       </AuthLayout>
     );
   }
@@ -152,14 +156,14 @@ const AcceptInvitation = () => {
             <CheckCircleRounded
               sx={{ fontSize: 56, color: 'success.main', mb: 1 }}
             />
-            <Typography variant="h6" fontWeight={700} gutterBottom>
+            <AppText variant="h6" fontWeight={700} gutterBottom>
               Onboarding Complete
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            </AppText>
+            <AppText variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               Your account has been activated at{' '}
               <strong>{invitation?.hospitalName || 'your hospital'}</strong>.
               You can now sign in using your email and password.
-            </Typography>
+            </AppText>
             <AppButton
               variant="primary"
               fullWidth
@@ -181,7 +185,7 @@ const AcceptInvitation = () => {
       subtitle="Set your account password to get started."
     >
       <Stack spacing={2.5}>
-        {error && <Alert severity="error">{error}</Alert>}
+        {error && <AppAlert severity="error">{error}</AppAlert>}
 
         {invitation && (
           <Box
@@ -198,24 +202,24 @@ const AcceptInvitation = () => {
                   fontSize="small"
                   sx={{ color: 'text.secondary' }}
                 />
-                <Typography variant="body2" fontWeight={600}>
+                <AppText variant="body2" fontWeight={600}>
                   {invitation.hospitalName || 'Hospital'}
-                </Typography>
+                </AppText>
               </Stack>
 
-              <Divider />
+              <AppDivider />
 
               <Stack
                 direction="row"
                 justifyContent="space-between"
                 alignItems="center"
               >
-                <Typography variant="caption" color="text.secondary">
+                <AppText variant="caption" color="text.secondary">
                   Staff Member
-                </Typography>
-                <Typography variant="body2" fontWeight={600}>
+                </AppText>
+                <AppText variant="body2" fontWeight={600}>
                   {invitation.firstName} {invitation.lastName}
-                </Typography>
+                </AppText>
               </Stack>
 
               <Stack
@@ -223,10 +227,10 @@ const AcceptInvitation = () => {
                 justifyContent="space-between"
                 alignItems="center"
               >
-                <Typography variant="caption" color="text.secondary">
+                <AppText variant="caption" color="text.secondary">
                   Email
-                </Typography>
-                <Typography variant="body2">{invitation.email}</Typography>
+                </AppText>
+                <AppText variant="body2">{invitation.email}</AppText>
               </Stack>
 
               {invitation.positionName && (
@@ -235,17 +239,17 @@ const AcceptInvitation = () => {
                   justifyContent="space-between"
                   alignItems="center"
                 >
-                  <Typography variant="caption" color="text.secondary">
+                  <AppText variant="caption" color="text.secondary">
                     Designation / Position
-                  </Typography>
+                  </AppText>
                   <Stack direction="row" spacing={0.5} alignItems="center">
                     <BadgeRounded
                       fontSize="small"
                       sx={{ color: 'text.secondary' }}
                     />
-                    <Typography variant="body2" fontWeight={600}>
+                    <AppText variant="body2" fontWeight={600}>
                       {invitation.positionName}
-                    </Typography>
+                    </AppText>
                   </Stack>
                 </Stack>
               )}
@@ -256,15 +260,15 @@ const AcceptInvitation = () => {
                   justifyContent="space-between"
                   alignItems="center"
                 >
-                  <Typography variant="caption" color="text.secondary">
+                  <AppText variant="caption" color="text.secondary">
                     Staff Code
-                  </Typography>
-                  <Typography
+                  </AppText>
+                  <AppText
                     variant="body2"
                     sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}
                   >
                     {invitation.employeeId}
-                  </Typography>
+                  </AppText>
                 </Stack>
               )}
 
@@ -273,9 +277,9 @@ const AcceptInvitation = () => {
                 justifyContent="space-between"
                 alignItems="center"
               >
-                <Typography variant="caption" color="text.secondary">
+                <AppText variant="caption" color="text.secondary">
                   Account Status
-                </Typography>
+                </AppText>
                 <StatusBadge status="pending" label="Pending Activation" />
               </Stack>
             </Stack>

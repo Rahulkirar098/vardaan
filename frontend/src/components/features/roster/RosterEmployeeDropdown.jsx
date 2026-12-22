@@ -2,13 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Box,
   Chip,
-  IconButton,
-  InputAdornment,
   List,
   ListItem,
   Popover,
   Stack,
-  Typography,
 } from "@mui/material";
 import {
   CheckRounded,
@@ -18,11 +15,17 @@ import {
   NavigateNextRounded,
   PersonOutlineRounded,
   PhoneOutlined,
-  SearchRounded,
 } from "@mui/icons-material";
 import { employeeService } from "../../../services/api";
 import { colors, radius, shadows, sizing } from "../../../theme";
-import { AppInput, AppLoader, InitialsAvatar } from "../../common";
+import {
+  AppIconButton,
+  AppLoader,
+  AppSearchInput,
+  AppText,
+  InitialsAvatar,
+  Loading,
+} from '../../common';
 
 /**
  * RosterEmployeeDropdown
@@ -222,7 +225,7 @@ export default function RosterEmployeeDropdown({
     <Box sx={{ width: "100%" }}>
       {/* Label */}
       {label && (
-        <Typography
+        <AppText
           variant="caption"
           sx={{
             fontWeight: 600,
@@ -233,7 +236,7 @@ export default function RosterEmployeeDropdown({
           }}
         >
           {label} {required && <span style={{ color: colors.error }}>*</span>}
-        </Typography>
+        </AppText>
       )}
 
       {/* Trigger Box */}
@@ -285,38 +288,38 @@ export default function RosterEmployeeDropdown({
               sx={{ bgcolor: colors.primary, flexShrink: 0 }}
             />
             <Box sx={{ minWidth: 0, overflow: "hidden" }}>
-              <Typography
+              <AppText
                 variant="body2"
                 noWrap
                 sx={{ fontWeight: 600, color: "text.primary", lineHeight: 1.25 }}
               >
                 {selectedEmp.firstName} {selectedEmp.lastName}{" "}
-                <Typography
+                <AppText
                   component="span"
                   variant="caption"
                   sx={{ color: "text.secondary", fontWeight: 500 }}
                 >
                   ({selectedEmp.employeeId || "Staff"})
-                </Typography>
-              </Typography>
-              <Typography
+                </AppText>
+              </AppText>
+              <AppText
                 variant="caption"
                 noWrap
                 sx={{ color: "text.secondary", display: "block", fontSize: "0.75rem" }}
               >
                 {selectedEmp.positionId?.name || "Staff"}
                 {selectedEmp.phone ? ` • ${selectedEmp.phone}` : ""}
-              </Typography>
+              </AppText>
             </Box>
           </Stack>
         ) : (
-          <Typography
+          <AppText
             variant="body2"
             noWrap
             sx={{ color: "text.secondary", fontSize: "0.875rem", minWidth: 0, mr: 1 }}
           >
             Select Employee / Nurse
-          </Typography>
+          </AppText>
         )}
 
         <KeyboardArrowDownRounded
@@ -332,7 +335,7 @@ export default function RosterEmployeeDropdown({
 
       {/* Helper text if error */}
       {helperText && (
-        <Typography
+        <AppText
           variant="caption"
           sx={{
             color: error ? "error.main" : "text.secondary",
@@ -342,7 +345,7 @@ export default function RosterEmployeeDropdown({
           }}
         >
           {helperText}
-        </Typography>
+        </AppText>
       )}
 
       {/* Dropdown Popover */}
@@ -383,31 +386,24 @@ export default function RosterEmployeeDropdown({
             borderBottom: `1px solid ${colors.borderSoft}`,
           }}
         >
-          <AppInput
+          <AppSearchInput
             size="small"
             fullWidth
             placeholder="Search by name, ID, position, phone..."
             value={searchQuery}
             onChange={handleSearchChange}
             autoFocus
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchRounded sx={{ fontSize: 18, color: "text.secondary" }} />
-                </InputAdornment>
-              ),
-              endAdornment: searchQuery ? (
-                <InputAdornment position="end">
-                  <IconButton
-                    size="small"
-                    onClick={() => handleSearchChange({ target: { value: "" } })}
-                    sx={{ p: "3px" }}
-                  >
-                    <CloseRounded sx={{ fontSize: 16 }} />
-                  </IconButton>
-                </InputAdornment>
-              ) : null,
-            }}
+            endIcon={
+              searchQuery ? (
+                <AppIconButton
+                  size="small"
+                  onClick={() => handleSearchChange({ target: { value: "" } })}
+                  sx={{ p: "3px" }}
+                >
+                  <CloseRounded sx={{ fontSize: 16 }} />
+                </AppIconButton>
+              ) : null
+            }
             sx={{
               "& .MuiOutlinedInput-root:not(.MuiInputBase-multiline)": {
                 height: 38,
@@ -438,10 +434,10 @@ export default function RosterEmployeeDropdown({
             />
           ) : fetchError ? (
             <Box sx={{ py: 3, px: 2, textAlign: "center" }}>
-              <Typography variant="body2" color="error" sx={{ mb: 1 }}>
+              <AppText variant="body2" color="error" sx={{ mb: 1 }}>
                 {fetchError}
-              </Typography>
-              <Typography
+              </AppText>
+              <AppText
                 variant="caption"
                 sx={{
                   color: "primary.main",
@@ -452,7 +448,7 @@ export default function RosterEmployeeDropdown({
                 onClick={fetchEmployees}
               >
                 Retry
-              </Typography>
+              </AppText>
             </Box>
           ) : employees.length === 0 ? (
             <Box
@@ -469,11 +465,11 @@ export default function RosterEmployeeDropdown({
               <PersonOutlineRounded
                 sx={{ fontSize: 32, color: "text.disabled", mb: 0.5 }}
               />
-              <Typography variant="body2" color="text.secondary" fontWeight={500}>
+              <AppText variant="body2" color="text.secondary" fontWeight={500}>
                 {searchQuery
                   ? `No employees matching "${searchQuery}"`
                   : "No roster-eligible employees found"}
-              </Typography>
+              </AppText>
             </Box>
           ) : (
             <List disablePadding sx={{ py: 0.5 }}>
@@ -513,13 +509,13 @@ export default function RosterEmployeeDropdown({
                       />
                       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                         <Stack direction="row" spacing={0.75} alignItems="center">
-                          <Typography
+                          <AppText
                             variant="body2"
                             noWrap
                             sx={{ fontWeight: isSelected ? 700 : 600 }}
                           >
                             {fullName}
-                          </Typography>
+                          </AppText>
                           <Chip
                             label={emp.employeeId || "Staff"}
                             size="small"
@@ -549,18 +545,18 @@ export default function RosterEmployeeDropdown({
                           alignItems="center"
                           sx={{ mt: 0.25 }}
                         >
-                          <Typography
+                          <AppText
                             variant="caption"
                             color="text.secondary"
                             noWrap
                           >
                             {emp.positionId?.name || "Staff"}
-                          </Typography>
+                          </AppText>
                           {emp.phone && (
                             <>
-                              <Typography variant="caption" color="text.disabled">
+                              <AppText variant="caption" color="text.disabled">
                                 •
-                              </Typography>
+                              </AppText>
                               <Stack
                                 direction="row"
                                 spacing={0.25}
@@ -569,13 +565,13 @@ export default function RosterEmployeeDropdown({
                                 <PhoneOutlined
                                   sx={{ fontSize: 12, color: "text.secondary" }}
                                 />
-                                <Typography
+                                <AppText
                                   variant="caption"
                                   color="text.secondary"
                                   noWrap
                                 >
                                   {emp.phone}
-                                </Typography>
+                                </AppText>
                               </Stack>
                             </>
                           )}
@@ -620,7 +616,7 @@ export default function RosterEmployeeDropdown({
             flexShrink: 0,
           }}
         >
-          <Typography
+          <AppText
             variant="caption"
             sx={{
               color: "text.secondary",
@@ -629,10 +625,10 @@ export default function RosterEmployeeDropdown({
             }}
           >
             {countDisplay}
-          </Typography>
+          </AppText>
 
           <Stack direction="row" spacing={0.5} alignItems="center">
-            <Typography
+            <AppText
               variant="caption"
               sx={{
                 color: "text.secondary",
@@ -642,8 +638,8 @@ export default function RosterEmployeeDropdown({
               }}
             >
               Page {page} of {Math.max(1, totalPages)}
-            </Typography>
-            <IconButton
+            </AppText>
+            <AppIconButton
               size="small"
               disabled={page <= 1 || loading}
               onClick={handlePrevPage}
@@ -661,8 +657,8 @@ export default function RosterEmployeeDropdown({
               }}
             >
               <NavigateBeforeRounded fontSize="small" />
-            </IconButton>
-            <IconButton
+            </AppIconButton>
+            <AppIconButton
               size="small"
               disabled={page >= totalPages || loading}
               onClick={handleNextPage}
@@ -680,7 +676,7 @@ export default function RosterEmployeeDropdown({
               }}
             >
               <NavigateNextRounded fontSize="small" />
-            </IconButton>
+            </AppIconButton>
           </Stack>
         </Box>
       </Popover>

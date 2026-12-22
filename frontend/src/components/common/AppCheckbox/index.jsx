@@ -1,45 +1,10 @@
 import {
-  Checkbox,
   FormControl,
   FormControlLabel,
   FormHelperText,
 } from '@mui/material';
-import { styled } from '@mui/material/styles';
+import { StyledCheckbox } from './styles';
 
-const StyledCheckbox = styled(Checkbox)(({ theme }) => {
-  const custom = theme.custom || {};
-  const tokens = custom.tokens || {};
-  const colors = tokens.colors || {};
-
-  return {
-    color: theme.palette.text.secondary || colors.textSecondary,
-    padding: '6px',
-    borderRadius: '8px',
-    transition: 'all 150ms ease',
-
-    '&:hover': {
-      backgroundColor: colors.primaryLight,
-    },
-
-    '&.Mui-checked': {
-      color: theme.palette.primary.main || colors.primary,
-    },
-
-    '&.Mui-disabled': {
-      color: theme.palette.divider || colors.border,
-    },
-
-    '&.Mui-focusVisible': {
-      outline: `2px solid ${colors.primary}`,
-      outlineOffset: '2px',
-    },
-  };
-});
-
-/**
- * Reusable AppCheckbox Component for Vardaan SaaS Application.
- * Supports label, controlled checked state, disabled, required, error, helperText, and indeterminate states.
- */
 export const AppCheckbox = ({
   label,
   checked = false,
@@ -78,12 +43,17 @@ export const AppCheckbox = ({
           typography: {
             fontSize: '0.875rem',
             fontWeight: 500,
-            color: error ? 'error.main' : disabled ? 'text.secondary' : 'text.primary',
+            color: disabled ? 'text.disabled' : 'text.primary',
           },
         }}
       />
-      {helperText && <FormHelperText sx={{ mt: 0, ml: 3.5 }}>{helperText}</FormHelperText>}
+      {helperText && (
+        <FormHelperText sx={{ fontSize: '0.75rem', mt: 0 }}>
+          {helperText}
+        </FormHelperText>
+      )}
     </FormControl>
   );
 };
 
+export default AppCheckbox;

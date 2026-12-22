@@ -1,24 +1,27 @@
 import { useState } from 'react';
 import {
   Box,
-  IconButton,
   ListItemIcon,
   ListItemText,
   Menu,
   MenuItem,
   Stack,
-  Typography,
 } from '@mui/material';
 import {
   DeleteOutlineRounded,
   EditRounded,
   MoreVertRounded,
 } from '@mui/icons-material';
-import { AppButton } from '../../../../components/common';
-import { GlassCard } from '../../../../components/common';
-import { StatusBadge } from '../../../../components/common';
+
 import { hasPermission, PERMISSIONS } from '../../../../utils/permissions';
 import { structureStyles as sx } from '../style';
+import {
+  AppButton,
+  AppIconButton,
+  AppText,
+  GlassCard,
+  StatusBadge,
+} from '../../../../components/common';
 
 export function RoomCard({ room, onEdit, onDeactivate }) {
   const [anchorEl, setAnchorEl] = useState(null);
@@ -41,25 +44,25 @@ export function RoomCard({ room, onEdit, onDeactivate }) {
       <Box>
         <Stack direction="row" sx={sx.cardTopRow}>
           <Box sx={sx.cardTitleBox}>
-            <Typography variant="h6" sx={sx.cardTitle} noWrap>
+            <AppText variant="h6" sx={sx.cardTitle} noWrap>
               {room.name}
-            </Typography>
+            </AppText>
             {room.code && (
-              <Typography variant="caption" color="text.secondary" sx={sx.roomCodeText}>
+              <AppText variant="caption" color="text.secondary" sx={sx.roomCodeText}>
                 Code: {room.code}
-              </Typography>
+              </AppText>
             )}
           </Box>
 
           {(canUpdate || canDelete) && (
             <>
-              <IconButton
+              <AppIconButton
                 size="small"
                 onClick={handleMenuClick}
                 aria-label="Room actions"
               >
                 <MoreVertRounded fontSize="small" />
-              </IconButton>
+              </AppIconButton>
 
               <Menu
                 anchorEl={anchorEl}
@@ -101,9 +104,9 @@ export function RoomCard({ room, onEdit, onDeactivate }) {
         </Stack>
 
         {room.description && (
-          <Typography variant="body2" color="text.secondary" sx={sx.descriptionText}>
+          <AppText variant="body2" color="text.secondary" sx={sx.descriptionText}>
             {room.description}
-          </Typography>
+          </AppText>
         )}
 
         <Stack direction="row" spacing={1} sx={sx.roomStatusRow}>

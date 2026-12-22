@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, IconButton, Stack, Typography } from '@mui/material';
-import { CloseRounded, SearchRounded } from '@mui/icons-material';
-import {
-  AppInput,
-  MainContentLoader,
-  PageHeader,
-} from '../../../components/common';
-import { ErrorState } from '../../../components/common';
+import { Box, Stack } from '@mui/material';
+import { CloseRounded } from '@mui/icons-material';
+
 import { useAppSelector } from '../../../redux';
 import { listWorkforceUsers, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
@@ -14,6 +9,14 @@ import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { AccessKpis, AccessTable } from './components';
 import { ManageAccessModal } from './modal';
 import { accessStyles as sx } from './style';
+import {
+  AppIconButton,
+  AppSearchInput,
+  AppText,
+  ErrorState,
+  MainContentLoader,
+  PageHeader,
+} from '../../../components/common';
 
 const AccessManagementPage = () => {
   const [users, setUsers] = useState([]);
@@ -89,26 +92,25 @@ const AccessManagementPage = () => {
         justifyContent="space-between"
       >
         <Box>
-          <Typography variant="h6" sx={sx.sectionHeading}>
+          <AppText variant="h6" sx={sx.sectionHeading}>
             Workforce Permissions
-          </Typography>
-          <Typography variant="body2" sx={sx.sectionSubheading}>
+          </AppText>
+          <AppText variant="body2" sx={sx.sectionSubheading}>
             Manage module visibility and capability grants per staff account.
-          </Typography>
+          </AppText>
         </Box>
 
-        <AppInput
+        <AppSearchInput
           placeholder="Search by name, email, or position..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           size="small"
           sx={sx.searchInput}
-          startIcon={<SearchRounded fontSize="small" />}
           endIcon={
             search ? (
-              <IconButton size="small" onClick={() => setSearch('')}>
+              <AppIconButton size="small" onClick={() => setSearch('')}>
                 <CloseRounded fontSize="small" />
-              </IconButton>
+              </AppIconButton>
             ) : null
           }
         />

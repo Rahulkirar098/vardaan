@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Tab, Tabs } from '@mui/material';
+import { Box } from '@mui/material';
 import { AddRounded, EmailRounded, GroupsRounded } from '@mui/icons-material';
-import {
-  AppButton,
-  MainContentLoader,
-  PageHeader,
-} from '../../../components/common';
-import { ErrorState } from '../../../components/common';
+
 import { useAppSelector } from '../../../redux';
 import {
   cancelInvitation,
@@ -35,6 +30,14 @@ import {
   ResendInvitationDialog,
 } from './modal';
 import { employeeStyles as sx } from './style';
+import {
+  AppButton,
+  AppTab,
+  AppTabs,
+  ErrorState,
+  MainContentLoader,
+  PageHeader,
+} from '../../../components/common';
 
 const DEFAULT_STATS = {
   total: 0,
@@ -265,22 +268,22 @@ const EmployeesPage = () => {
 
       <Box>
         <Box sx={sx.tabsContainer}>
-          <Tabs
+          <AppTabs
             value={tabIndex}
             onChange={(_, v) => setTabIndex(v)}
             sx={sx.tabs}
           >
-            <Tab
+            <AppTab
               label={`Employees (${totalEmployees || stats.total || employees.length})`}
               icon={<GroupsRounded fontSize="small" />}
               iconPosition="start"
             />
-            <Tab
+            <AppTab
               label={`Pending Invitations (${pendingInvitationsCount})`}
               icon={<EmailRounded fontSize="small" />}
               iconPosition="start"
             />
-          </Tabs>
+          </AppTabs>
         </Box>
 
         {tabIndex === 0 && (

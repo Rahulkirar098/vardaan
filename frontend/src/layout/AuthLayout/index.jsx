@@ -1,4 +1,4 @@
-import { Box, IconButton, Stack, Typography } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import { ArrowBackRounded, CheckRounded } from '@mui/icons-material';
 import {
   AuthPageContainer,
@@ -17,6 +17,7 @@ import {
   AuthTitle,
   AuthSubtitle,
 } from './styles';
+import { AppIconButton, AppText } from '../../components/common';
 
 const highlights = [
   'Manage hospitals, structure and HR teams',
@@ -28,7 +29,7 @@ const BrandMark = () => (
   <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
     <BrandMarkBox>V</BrandMarkBox>
     <Box>
-      <Typography
+      <AppText
         sx={{
           fontWeight: 800,
           fontSize: 18,
@@ -37,7 +38,7 @@ const BrandMark = () => (
         }}
       >
         VARDAAN
-      </Typography>
+      </AppText>
       <BrandSubtitleText variant="caption">
         HOSPITAL WORKFORCE PLATFORM
       </BrandSubtitleText>
@@ -102,14 +103,14 @@ const AuthLayout = ({
 
         {showBackButton && onBackPress && (
           <Box sx={{ mb: 1.5 }}>
-            <IconButton
+            <AppIconButton
               onClick={onBackPress}
               size="small"
               aria-label="Go back"
               edge="start"
             >
               <ArrowBackRounded fontSize="small" />
-            </IconButton>
+            </AppIconButton>
           </Box>
         )}
 

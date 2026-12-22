@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Stack } from '@mui/material';
 import { AddRounded, EditRounded } from '@mui/icons-material';
 import { AppInput } from '../../../components/common';
@@ -25,21 +25,16 @@ const initialRoomForm = {
   description: '',
 };
 
-export function FloorFormModal({
+function FloorFormModalContent({
   open,
   onClose,
   onSuccess,
   hospitalId,
   editFloor = null,
 }) {
-  const [form, setForm] = useState(initialFloorForm);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (open) {
-      if (editFloor) {
-        setForm({
+  const [form, setForm] = useState(() =>
+    editFloor
+      ? {
           name: editFloor.name || '',
           floorNumber:
             editFloor.floorNumber !== undefined
@@ -47,14 +42,11 @@ export function FloorFormModal({
               : '',
           code: editFloor.code || '',
           description: editFloor.description || '',
-        });
-      } else {
-        setForm(initialFloorForm);
-      }
-      setError('');
-      setSubmitting(false);
-    }
-  }, [open, editFloor]);
+        }
+      : initialFloorForm,
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -160,7 +152,17 @@ export function FloorFormModal({
   );
 }
 
-export function RoomFormModal({
+export function FloorFormModal(props) {
+  if (!props.open) return null;
+  return (
+    <FloorFormModalContent
+      key={props.editFloor?._id || 'new'}
+      {...props}
+    />
+  );
+}
+
+function RoomFormModalContent({
   open,
   onClose,
   onSuccess,
@@ -168,25 +170,17 @@ export function RoomFormModal({
   floorId,
   editRoom = null,
 }) {
-  const [form, setForm] = useState(initialRoomForm);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (open) {
-      if (editRoom) {
-        setForm({
+  const [form, setForm] = useState(() =>
+    editRoom
+      ? {
           name: editRoom.name || '',
           code: editRoom.code || '',
           description: editRoom.description || '',
-        });
-      } else {
-        setForm(initialRoomForm);
-      }
-      setError('');
-      setSubmitting(false);
-    }
-  }, [open, editRoom]);
+        }
+      : initialRoomForm,
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -273,6 +267,16 @@ export function RoomFormModal({
         />
       </Stack>
     </Modal>
+  );
+}
+
+export function RoomFormModal(props) {
+  if (!props.open) return null;
+  return (
+    <RoomFormModalContent
+      key={props.editRoom?._id || 'new'}
+      {...props}
+    />
   );
 }
 

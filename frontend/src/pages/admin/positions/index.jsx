@@ -12,7 +12,7 @@ import {
   normalizeApiError,
   updatePositionStatus,
 } from '../../../services/api';
-import { useSnackbar } from '../../../theme/SnackbarProvider';
+import { useSnackbar } from '../../../theme/useSnackbar';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { PositionKpis, PositionTable } from './components';
 import {
@@ -74,7 +74,15 @@ const PositionsPage = () => {
   }, []);
 
   useEffect(() => {
-    fetchPositions();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        fetchPositions();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchPositions]);
 
   const handleToggleStatusConfirm = async () => {

@@ -10,9 +10,6 @@ import {
 import { hasPermission } from '../utils/permissions';
 import { getDefaultRedirectForRole, routes } from './routes';
 
-export const selectCanAccessMainRoutes = (state) =>
-  state.auth.status === 'authenticated';
-
 const clearSession = () => {
   clearAuthSession();
   store.dispatch(setUnauthenticated());

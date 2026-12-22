@@ -8,7 +8,7 @@ import { fontFamily, fontWeight, fontStyle, typography as typographyStyles } fro
 import { spacing, screenPadding, sizing as sizingTokens } from './spacing';
 import { radius } from './radius';
 import { shadows } from './shadows';
-import { animationDuration, animationDelay, animationEasing, animations } from './animations';
+import { animationDuration, animationEasing, animations } from './animations';
 import { iconSize, iconDefaults } from './icons';
 
 export { colors };

@@ -38,15 +38,8 @@ const AppLayout = ({ children, onLogout, title, breadcrumb }) => {
   const dispatch = useAppDispatch();
   const reduxUser = useAppSelector((state) => state.auth.user);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [userProfile, setUserProfile] = useState(
-    () => reduxUser || getInitialUser(),
-  );
-
-  useEffect(() => {
-    if (reduxUser) {
-      setUserProfile(reduxUser);
-    }
-  }, [reduxUser]);
+  const [fetchedProfile, setFetchedProfile] = useState(null);
+  const userProfile = reduxUser || fetchedProfile || getInitialUser();
 
   useEffect(() => {
     let isMounted = true;
@@ -79,7 +72,7 @@ const AppLayout = ({ children, onLogout, title, breadcrumb }) => {
               accessToken: getAuthToken(),
             }),
           );
-          setUserProfile(hydratedUser);
+          setFetchedProfile(hydratedUser);
         }
       } catch {
         // ignore

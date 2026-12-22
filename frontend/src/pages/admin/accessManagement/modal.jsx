@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Box,
   Chip,
@@ -55,20 +55,15 @@ function PermissionOptionCard({ option, isChecked, onToggle }) {
   );
 }
 
-export function ManageAccessModal({ open, user, onClose, onSuccess }) {
-  const [selectedPermissions, setSelectedPermissions] = useState([]);
-  const [selectedModules, setSelectedModules] = useState([]);
+function ManageAccessModalContent({ open, user, onClose, onSuccess }) {
+  const [selectedPermissions, setSelectedPermissions] = useState(
+    () => user?.permissions || [],
+  );
+  const [selectedModules, setSelectedModules] = useState(
+    () => user?.modules || ['core'],
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (open && user) {
-      setSelectedPermissions(user.permissions || []);
-      setSelectedModules(user.modules || ['core']);
-      setError('');
-      setSubmitting(false);
-    }
-  }, [open, user]);
 
   const togglePermission = (key) => {
     setSelectedPermissions((prev) =>
@@ -373,5 +368,15 @@ export function ManageAccessModal({ open, user, onClose, onSuccess }) {
         </Box>
       </Stack>
     </Modal>
+  );
+}
+
+export function ManageAccessModal(props) {
+  if (!props.open || !props.user) return null;
+  return (
+    <ManageAccessModalContent
+      key={props.user._id || props.user.id || 'user'}
+      {...props}
+    />
   );
 }

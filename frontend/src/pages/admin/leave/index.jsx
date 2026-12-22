@@ -3,7 +3,7 @@ import { Box } from '@mui/material';
 import { AddRounded } from '@mui/icons-material';
 
 import { leaveService, normalizeApiError } from '../../../services/api';
-import { useSnackbar } from '../../../theme/SnackbarProvider';
+import { useSnackbar } from '../../../theme/useSnackbar';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import {
   LeaveCalendarTab,
@@ -75,14 +75,18 @@ const LeaveManagementPage = () => {
   const canManage =
     currentUserRole === 'admin' || hasPermission(PERMISSIONS.LEAVE_MANAGE);
 
-  const [activeSection, setActiveSection] = useState(() =>
+  const [sectionState, setActiveSection] = useState(() =>
     !canViewOwn && canViewManagement ? 'action' : 'overview',
   );
-  const [overviewTab, setOverviewTab] = useState(() =>
+  const [overviewTabState, setOverviewTab] = useState(() =>
     canViewOwn ? 'my' : 'calendar',
   );
   const [actionTab, setActionTab] = useState('all');
 
+  const activeSection =
+    !canViewManagement && sectionState === 'action' ? 'overview' : sectionState;
+  const overviewTab =
+    !canViewOwn && overviewTabState === 'my' ? 'calendar' : overviewTabState;
   const activeTab =
     activeSection === 'action' && canViewManagement ? actionTab : overviewTab;
 
@@ -108,15 +112,6 @@ const LeaveManagementPage = () => {
   const [approvingLeave, setApprovingLeave] = useState(null);
   const [cancellingLeave, setCancellingLeave] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
-
-  useEffect(() => {
-    if (!canViewManagement && activeSection === 'action') {
-      setActiveSection('overview');
-    }
-    if (!canViewOwn && overviewTab === 'my') {
-      setOverviewTab('calendar');
-    }
-  }, [canViewManagement, canViewOwn, activeSection, overviewTab]);
 
   const loadStats = useCallback(async () => {
     try {
@@ -215,7 +210,15 @@ const LeaveManagementPage = () => {
   ]);
 
   useEffect(() => {
-    loadStats();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        loadStats();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadStats]);
 
   useEffect(() => {

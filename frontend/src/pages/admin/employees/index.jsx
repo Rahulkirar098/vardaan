@@ -13,7 +13,7 @@ import {
   resendInvitation,
   updateEmployeeStatus,
 } from '../../../services/api';
-import { useSnackbar } from '../../../theme/SnackbarProvider';
+import { useSnackbar } from '../../../theme/useSnackbar';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import {
   EmployeeKpis,
@@ -152,7 +152,15 @@ const EmployeesPage = () => {
   }, [loadEmployees, loadMetadata]);
 
   useEffect(() => {
-    loadMetadata();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        loadMetadata();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadMetadata]);
 
   useEffect(() => {

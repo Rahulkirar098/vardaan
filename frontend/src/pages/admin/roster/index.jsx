@@ -8,7 +8,7 @@ import {
   normalizeApiError,
   rosterService,
 } from '../../../services/api';
-import { useSnackbar } from '../../../theme/SnackbarProvider';
+import { useSnackbar } from '../../../theme/useSnackbar';
 import { getTodayDateStr, parseLocalDateStr } from '../../../utils/dateUtils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { generateFrontendRosterPDF } from '../../../utils/rosterPdfGenerator';
@@ -1124,7 +1124,7 @@ export default function RosterManagementPage() {
       return getTodayDateStr(ass.date) === targetDateStr;
     });
   }, [
-    activeRoster?.assignments,
+    activeRoster,
     assignmentForm.employeeId,
     assignmentForm.date,
     activeRosterDate,

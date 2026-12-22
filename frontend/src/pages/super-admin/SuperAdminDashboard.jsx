@@ -54,7 +54,15 @@ const SuperAdminDashboard = () => {
   };
 
   useEffect(() => {
-    fetchHospitals();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        fetchHospitals();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const activeCount = useMemo(

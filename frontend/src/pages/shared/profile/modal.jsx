@@ -15,7 +15,7 @@ import {
   updateProfile,
 } from '../../../services/api';
 
-import { useSnackbar } from '../../../theme/SnackbarProvider';
+import { useSnackbar } from '../../../theme/useSnackbar';
 import { profileStyles as sx } from './style';
 import {
   AppInput,

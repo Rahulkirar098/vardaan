@@ -1,7 +1,6 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import { AppSnackbar } from "../components/common";
-
-const SnackbarContext = createContext(null);
+import { SnackbarContext } from "./useSnackbar";
 
 export const SnackbarProvider = ({ children }) => {
   const [snackbarState, setSnackbarState] = useState({
@@ -60,14 +59,6 @@ export const SnackbarProvider = ({ children }) => {
       />
     </SnackbarContext.Provider>
   );
-};
-
-export const useSnackbar = () => {
-  const context = useContext(SnackbarContext);
-  if (!context) {
-    throw new Error("useSnackbar must be used within a SnackbarProvider");
-  }
-  return context;
 };
 
 export default SnackbarProvider;

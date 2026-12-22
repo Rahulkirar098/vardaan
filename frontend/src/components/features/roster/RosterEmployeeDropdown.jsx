@@ -24,7 +24,6 @@ import {
   AppSearchInput,
   AppText,
   InitialsAvatar,
-  Loading,
 } from '../../common';
 
 /**
@@ -66,48 +65,30 @@ export default function RosterEmployeeDropdown({
   const [fetchError, setFetchError] = useState(null);
 
   // Selected Employee representation
-  const [selectedEmp, setSelectedEmp] = useState(initialSelectedEmployee);
+  const [fetchedEmp, setFetchedEmp] = useState(initialSelectedEmployee);
 
-  // Keep selectedEmp updated if prop changes
-  useEffect(() => {
-    if (initialSelectedEmployee) {
-      setSelectedEmp(initialSelectedEmployee);
-    }
-  }, [initialSelectedEmployee]);
-
-  // If value is set but selectedEmp details are missing, resolve from list or API
-  useEffect(() => {
-    let isMounted = true;
-    if (!value) {
-      setSelectedEmp(null);
-      return;
-    }
-
-    if (
-      initialSelectedEmployee &&
+  const selectedEmp = !value
+    ? null
+    : initialSelectedEmployee &&
       String(initialSelectedEmployee._id) === String(value)
-    ) {
+    ? initialSelectedEmployee
+    : fetchedEmp && String(fetchedEmp._id) === String(value)
+    ? fetchedEmp
+    : employees.find((e) => String(e._id) === String(value)) || null;
+
+  // If value is set but selectedEmp details are missing, resolve from API
+  useEffect(() => {
+    if (!value || selectedEmp) {
       return;
     }
 
-    if (selectedEmp && String(selectedEmp._id) === String(value)) {
-      return;
-    }
-
-    // Check currently loaded employees
-    const found = employees.find((e) => String(e._id) === String(value));
-    if (found) {
-      setSelectedEmp(found);
-      return;
-    }
-
-    // Fetch employee details from API
+    let isMounted = true;
     employeeService
       .getEmployee(value)
       .then((res) => {
         if (!isMounted) return;
         const emp = res?.data || null;
-        if (emp) setSelectedEmp(emp);
+        if (emp) setFetchedEmp(emp);
       })
       .catch((err) => {
         console.warn("Could not load employee details for ID:", value, err);
@@ -116,7 +97,7 @@ export default function RosterEmployeeDropdown({
     return () => {
       isMounted = false;
     };
-  }, [value, employees, selectedEmp, initialSelectedEmployee]);
+  }, [value, selectedEmp]);
 
   // Debounce search query
   useEffect(() => {
@@ -168,9 +149,16 @@ export default function RosterEmployeeDropdown({
 
   // Trigger fetch when dropdown is open or search/page changes
   useEffect(() => {
-    if (open) {
-      fetchEmployees();
-    }
+    if (!open) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        fetchEmployees();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [open, fetchEmployees]);
 
   const handleOpenDropdown = (event) => {
@@ -187,7 +175,7 @@ export default function RosterEmployeeDropdown({
   };
 
   const handleSelectEmployee = (emp) => {
-    setSelectedEmp(emp);
+    setFetchedEmp(emp);
     if (onChange) {
       onChange(emp._id, emp);
     }

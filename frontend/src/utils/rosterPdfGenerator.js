@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { formatDate, formatTime12h, getTodayDateStr, parseLocalDateStr } from './dateUtils';
+import { formatTime12h, getTodayDateStr, parseLocalDateStr } from './dateUtils';
 
 export { formatTime12h };
 
@@ -366,7 +366,7 @@ export function generateFrontendRosterPDF(activeRoster) {
         });
       }
     },
-    didDrawPage: (data) => {
+    didDrawPage: (_data) => {
       // Draw Main Header Banner at top of page
       doc.setFont('helvetica', 'bold');
 

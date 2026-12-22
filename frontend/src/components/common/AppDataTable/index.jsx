@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Table,
   TableBody,
@@ -97,15 +97,11 @@ const DataTable = ({
   const [clientPage, setClientPage] = useState(0);
   const [clientRowsPerPage, setClientRowsPerPage] = useState(initialRowsPerPage);
 
-  // Auto-reset page if filtering/search reduced rows count below current page
-  useEffect(() => {
-    if (!isServerPagination && clientPage > 0 && clientPage * clientRowsPerPage >= rows.length) {
-      setClientPage(0);
-    }
-  }, [rows.length, clientPage, clientRowsPerPage, isServerPagination]);
-
+  const maxClientPage = Math.max(0, Math.ceil(rows.length / clientRowsPerPage) - 1);
   const activePage = isServerPagination
     ? Math.max(0, (paginationConfig.page || 1) - 1)
+    : clientPage > maxClientPage
+    ? 0
     : clientPage;
 
   const activeRowsPerPage = isServerPagination

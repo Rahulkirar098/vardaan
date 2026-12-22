@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Box,
   Chip,
@@ -32,30 +32,16 @@ import {
   StatusBadge,
 } from '../../../components/common';
 
-export function ApplyLeaveModal({ open, onClose, onSuccess }) {
+function ApplyLeaveModalContent({ open, onClose, onSuccess }) {
+  const todayStr = useMemo(() => getTodayDateStr(), []);
   const [leaveType, setLeaveType] = useState('CASUAL');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState(todayStr);
+  const [endDate, setEndDate] = useState(todayStr);
   const [dayType, setDayType] = useState('FULL_DAY');
   const [halfDaySession, setHalfDaySession] = useState('FIRST_HALF');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-
-  const todayStr = useMemo(() => getTodayDateStr(), []);
-
-  useEffect(() => {
-    if (open) {
-      setLeaveType('CASUAL');
-      setStartDate(todayStr);
-      setEndDate(todayStr);
-      setDayType('FULL_DAY');
-      setHalfDaySession('FIRST_HALF');
-      setReason('');
-      setError('');
-      setSubmitting(false);
-    }
-  }, [open, todayStr]);
 
   const totalDays = useMemo(() => {
     if (!startDate || !endDate) return 0;
@@ -276,18 +262,15 @@ export function ApplyLeaveModal({ open, onClose, onSuccess }) {
   );
 }
 
-export function RejectLeaveModal({ open, leave, onClose, onSuccess }) {
+export function ApplyLeaveModal(props) {
+  if (!props.open) return null;
+  return <ApplyLeaveModalContent {...props} />;
+}
+
+function RejectLeaveModalContent({ open, leave, onClose, onSuccess }) {
   const [rejectionReason, setRejectionReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (open) {
-      setRejectionReason('');
-      setError('');
-      setSubmitting(false);
-    }
-  }, [open]);
 
   const handleSubmit = async (e) => {
     if (e?.preventDefault) e.preventDefault();
@@ -363,6 +346,16 @@ export function RejectLeaveModal({ open, leave, onClose, onSuccess }) {
         />
       </Stack>
     </Modal>
+  );
+}
+
+export function RejectLeaveModal(props) {
+  if (!props.open) return null;
+  return (
+    <RejectLeaveModalContent
+      key={props.leave?._id || 'reject'}
+      {...props}
+    />
   );
 }
 

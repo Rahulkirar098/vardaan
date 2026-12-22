@@ -28,7 +28,7 @@ import {
 import { KPIGrid } from '../../layout';
 
 import { TodayAttendanceCard } from '../../components/features';
-import { useSnackbar } from '../../theme/SnackbarProvider';
+import { useSnackbar } from '../../theme/useSnackbar';
 import { colors, uiStyles } from '../../theme/tokens';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import { formatTime12h as format12h, getTodayDateStr } from '../../utils/dateUtils';
@@ -220,7 +220,7 @@ const AttendanceDonutGraph = ({ data }) => {
       currentOffset += segmentLen;
       return res;
     });
-  }, [present, late, absent, total, circumference, theme]);
+  }, [present, late, absent, total, circumference]);
 
   return (
     <StyledPanel
@@ -536,8 +536,6 @@ const AdminDashboard = () => {
   const canViewRoster = hasPermission(PERMISSIONS.ROSTER_VIEW) || canManageRoster;
   const canViewLeaves = hasPermission(PERMISSIONS.LEAVE_VIEW) || hasPermission(PERMISSIONS.LEAVE_VIEW_WORKFORCE) || userRole === 'admin';
   const canViewAttendance = hasPermission(PERMISSIONS.ATTENDANCE_VIEW) || hasPermission(PERMISSIONS.ATTENDANCE_VIEW_WORKFORCE) || userRole === 'admin';
-  const canAccessManagement = hasPermission(PERMISSIONS.ACCESS_VIEW) || userRole === 'admin';
-  const canViewStructure = hasPermission(PERMISSIONS.STRUCTURE_VIEW) || userRole === 'admin';
 
   // Permission-Based Graph Visibility Checks
   const canViewWorkforceGraph = hasPermission(PERMISSIONS.EMPLOYEE_VIEW);
@@ -689,7 +687,15 @@ const AdminDashboard = () => {
   ]);
 
   useEffect(() => {
-    fetchOverview();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        fetchOverview();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchOverview]);
 
   const handleCheckIn = async () => {

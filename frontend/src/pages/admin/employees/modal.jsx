@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Box, Stack } from '@mui/material';
 import { AddRounded, EditRounded, PersonRounded } from '@mui/icons-material';
 
@@ -28,7 +28,7 @@ import {
   StatusBadge,
 } from '../../../components/common';
 
-export function InviteEmployeeModal({ open, onClose, onSuccess, positions = [] }) {
+function InviteEmployeeModalContent({ open, onClose, onSuccess, positions = [] }) {
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
@@ -42,29 +42,7 @@ export function InviteEmployeeModal({ open, onClose, onSuccess, positions = [] }
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const resetForm = () => {
-    setForm({
-      firstName: '',
-      lastName: '',
-      email: '',
-      phone: '',
-      gender: '',
-      positionId: '',
-      dateOfJoining: '',
-      employeeId: '',
-    });
-    setError('');
-    setSubmitting(false);
-  };
-
-  useEffect(() => {
-    if (open) {
-      resetForm();
-    }
-  }, [open]);
-
   const handleClose = () => {
-    resetForm();
     onClose();
   };
 
@@ -216,7 +194,12 @@ export function InviteEmployeeModal({ open, onClose, onSuccess, positions = [] }
   );
 }
 
-export function EditEmployeeModal({
+export function InviteEmployeeModal(props) {
+  if (!props.open) return null;
+  return <InviteEmployeeModalContent {...props} />;
+}
+
+function EditEmployeeModalContent({
   open,
   employee,
   onClose,
@@ -224,16 +207,20 @@ export function EditEmployeeModal({
   positions,
   currentUser,
 }) {
-  const [form, setForm] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    gender: '',
-    positionId: '',
-    dateOfJoining: '',
-    lastWorkingDay: '',
-  });
+  const [form, setForm] = useState(() => ({
+    firstName: employee?.firstName || '',
+    lastName: employee?.lastName || '',
+    email: employee?.email || '',
+    phone: employee?.phone || '',
+    gender: employee?.gender || '',
+    positionId: employee?.positionId?._id || employee?.positionId || '',
+    dateOfJoining: employee?.dateOfJoining
+      ? getTodayDateStr(employee.dateOfJoining)
+      : '',
+    lastWorkingDay: employee?.lastWorkingDay
+      ? getTodayDateStr(employee.lastWorkingDay)
+      : '',
+  }));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -242,27 +229,6 @@ export function EditEmployeeModal({
     currentUser?.role,
     currentUser?.permissions,
   );
-
-  useEffect(() => {
-    if (open && employee) {
-      setForm({
-        firstName: employee.firstName || '',
-        lastName: employee.lastName || '',
-        email: employee.email || '',
-        phone: employee.phone || '',
-        gender: employee.gender || '',
-        positionId: employee.positionId?._id || employee.positionId || '',
-        dateOfJoining: employee.dateOfJoining
-          ? getTodayDateStr(employee.dateOfJoining)
-          : '',
-        lastWorkingDay: employee.lastWorkingDay
-          ? getTodayDateStr(employee.lastWorkingDay)
-          : '',
-      });
-      setError('');
-      setSubmitting(false);
-    }
-  }, [open, employee]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -463,6 +429,16 @@ export function EditEmployeeModal({
         </Stack>
       </Stack>
     </Modal>
+  );
+}
+
+export function EditEmployeeModal(props) {
+  if (!props.open || !props.employee) return null;
+  return (
+    <EditEmployeeModalContent
+      key={props.employee._id || 'edit'}
+      {...props}
+    />
   );
 }
 

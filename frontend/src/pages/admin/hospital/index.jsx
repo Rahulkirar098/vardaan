@@ -25,7 +25,7 @@ import {
   getMyHospital,
   normalizeApiError,
 } from '../../../services/api';
-import { useSnackbar } from '../../../theme/SnackbarProvider';
+import { useSnackbar } from '../../../theme/useSnackbar';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { KPIGrid } from '../../../layout';
 import { CreateHospitalModal, EditHospitalModal } from './modal';
@@ -95,7 +95,15 @@ const Hospital = () => {
   }, [dispatch, isAdmin]);
 
   useEffect(() => {
-    fetchHospital();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        fetchHospital();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchHospital]);
 
   const handleModalSuccess = async (_res, successMessage) => {

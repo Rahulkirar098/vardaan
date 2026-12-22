@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Box,
   Grid,
@@ -38,32 +38,20 @@ const REQUESTED_STATUS_OPTIONS = [
   { value: 'HALF_DAY', label: 'Half Day' },
 ];
 
-export function RequestRegularizationModal({
+function RequestRegularizationModalContent({
   open,
   onClose,
   onSuccess,
   initialDate,
 }) {
   const todayStr = useMemo(() => getTodayDateStr(), []);
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(() => initialDate || todayStr);
   const [requestedStatus, setRequestedStatus] = useState('PRESENT');
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (open) {
-      setDate(initialDate || todayStr);
-      setRequestedStatus('PRESENT');
-      setCheckIn('');
-      setCheckOut('');
-      setReason('');
-      setError('');
-      setSubmitting(false);
-    }
-  }, [open, initialDate, todayStr]);
 
   const handleSubmit = async (e) => {
     if (e && e.preventDefault) {
@@ -197,6 +185,16 @@ export function RequestRegularizationModal({
         />
       </Stack>
     </Modal>
+  );
+}
+
+export function RequestRegularizationModal(props) {
+  if (!props.open) return null;
+  return (
+    <RequestRegularizationModalContent
+      key={props.initialDate || 'today'}
+      {...props}
+    />
   );
 }
 

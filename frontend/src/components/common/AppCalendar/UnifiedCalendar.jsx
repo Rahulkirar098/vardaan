@@ -38,8 +38,19 @@ const UnifiedCalendar = ({
 
   // Internal state when uncontrolled
   const [internalDate, setInternalDate] = useState(() => (initialDate ? new Date(initialDate) : new Date()));
+  const [prevControlledDate, setPrevControlledDate] = useState(controlledSelectedDate);
   const [internalView, setInternalView] = useState(initialView || 'month');
   const [internalSelectedDateStr, setInternalSelectedDateStr] = useState(() => getTodayString());
+
+  if (controlledSelectedDate !== prevControlledDate) {
+    setPrevControlledDate(controlledSelectedDate);
+    if (controlledSelectedDate) {
+      const parsed = parseLocalDateStr(controlledSelectedDate);
+      if (parsed && !isNaN(parsed.getTime())) {
+        setInternalDate(parsed);
+      }
+    }
+  }
 
   const activeView = controlledView || internalView;
   const setView = controlledOnViewChange || setInternalView;
@@ -62,15 +73,6 @@ const UnifiedCalendar = ({
       onMonthChange?.(nextYear, nextMonth);
     }
   }, [currentDate, onMonthChange]);
-
-  useEffect(() => {
-    if (controlledSelectedDate) {
-      const parsed = parseLocalDateStr(controlledSelectedDate);
-      if (parsed && !isNaN(parsed.getTime())) {
-        setInternalDate(parsed);
-      }
-    }
-  }, [controlledSelectedDate]);
 
   // Map events to date strings (YYYY-MM-DD)
   const eventsByDate = useMemo(() => {

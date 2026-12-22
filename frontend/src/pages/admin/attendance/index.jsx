@@ -4,7 +4,7 @@ import { RefreshRounded } from '@mui/icons-material';
 
 import { TodayAttendanceCard } from '../../../components/features';
 import { attendanceService, normalizeApiError } from '../../../services/api';
-import { useSnackbar } from '../../../theme/SnackbarProvider';
+import { useSnackbar } from '../../../theme/useSnackbar';
 import { getTodayDateStr } from '../../../utils/dateUtils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import {
@@ -169,7 +169,15 @@ const AttendancePage = () => {
   }, [canUseSelfAttendance, canViewWorkforce, canManageRegularization, setToast]);
 
   useEffect(() => {
-    loadData();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        loadData();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadData]);
 
   const handleCheckIn = async () => {

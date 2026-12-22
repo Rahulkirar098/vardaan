@@ -10,7 +10,7 @@ import {
   Typography,
 } from '@mui/material';
 import CloseRounded from '@mui/icons-material/CloseRounded';
-import { colors, uiStyles } from '../../../theme/tokens';
+import { uiStyles } from '../../../theme/tokens';
 import { modalStyles, StyledDialog, StyledPanel } from './styles';
 import { AppButton } from '../AppButton';
 

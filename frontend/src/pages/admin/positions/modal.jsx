@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Box, Paper, Stack } from '@mui/material';
 import { CalendarMonthRounded } from '@mui/icons-material';
 
@@ -44,14 +44,6 @@ function PositionFormModal({
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (open) {
-      setFormData(buildInitialForm(isCreate ? null : position));
-      setSubmitting(false);
-      setError('');
-    }
-  }, [open, position, isCreate]);
 
   const toggleModuleSelection = (modKey) => {
     setFormData((prev) => {
@@ -262,11 +254,19 @@ function PositionFormModal({
 }
 
 export function CreatePositionModal(props) {
-  return <PositionFormModal {...props} mode="create" />;
+  if (!props.open) return null;
+  return <PositionFormModal key="create" {...props} mode="create" />;
 }
 
 export function EditPositionModal(props) {
-  return <PositionFormModal {...props} mode="edit" />;
+  if (!props.open) return null;
+  return (
+    <PositionFormModal
+      key={props.position?._id || 'edit'}
+      {...props}
+      mode="edit"
+    />
+  );
 }
 
 export function PositionStatusConfirmDialog({

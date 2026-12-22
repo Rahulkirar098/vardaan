@@ -4,7 +4,7 @@ import { CloseRounded } from '@mui/icons-material';
 
 import { useAppSelector } from '../../../redux';
 import { listWorkforceUsers, normalizeApiError } from '../../../services/api';
-import { useSnackbar } from '../../../theme/SnackbarProvider';
+import { useSnackbar } from '../../../theme/useSnackbar';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { AccessKpis, AccessTable } from './components';
 import { ManageAccessModal } from './modal';
@@ -49,7 +49,15 @@ const AccessManagementPage = () => {
   }, []);
 
   useEffect(() => {
-    loadUsers();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        loadUsers();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadUsers]);
 
   const filteredUsers = users.filter((u) => {

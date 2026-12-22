@@ -7,4 +7,5 @@ export * from './animations';
 export * from './icons';
 export { designTokens, uiStyles, transitions } from './tokens';
 export { createAppTheme, default as theme } from './themeProvider';
-export { SnackbarProvider, useSnackbar } from './SnackbarProvider';
+export { SnackbarProvider } from './SnackbarProvider';
+export { useSnackbar } from './useSnackbar';

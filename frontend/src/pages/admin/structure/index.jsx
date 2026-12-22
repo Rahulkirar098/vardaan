@@ -18,7 +18,7 @@ import {
   getRooms,
   normalizeApiError,
 } from '../../../services/api';
-import { useSnackbar } from '../../../theme/SnackbarProvider';
+import { useSnackbar } from '../../../theme/useSnackbar';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { FloorCard, RoomCard, StructureKpis } from './components';
 import {
@@ -44,8 +44,9 @@ const StructurePage = () => {
   const isFloorView = Boolean(floorId);
   const { showSnackbar } = useSnackbar();
 
-  const [hospitalId, setHospitalId] = useState(user?.hospitalId || '');
-  const hospitalIdRef = useRef(user?.hospitalId || '');
+  const userHospitalId = user?.hospitalId || '';
+  const [fetchedHospitalId, setFetchedHospitalId] = useState('');
+  const hospitalIdRef = useRef(userHospitalId);
   const [floors, setFloors] = useState([]);
   const [selectedFloorDetails, setSelectedFloorDetails] = useState(null);
   const [rooms, setRooms] = useState([]);
@@ -64,14 +65,13 @@ const StructurePage = () => {
     user?.permissions,
   );
 
-  useEffect(() => {
-    if (user?.hospitalId) {
-      hospitalIdRef.current = user.hospitalId;
-      setHospitalId(user.hospitalId);
-    }
-  }, [user?.hospitalId]);
+  const hospitalId = userHospitalId || fetchedHospitalId;
 
   const resolveHospitalId = useCallback(async () => {
+    if (userHospitalId) {
+      hospitalIdRef.current = userHospitalId;
+      return userHospitalId;
+    }
     if (hospitalIdRef.current) {
       return hospitalIdRef.current;
     }
@@ -81,9 +81,9 @@ const StructurePage = () => {
       throw new Error('No hospital associated with this account.');
     }
     hospitalIdRef.current = resolvedId;
-    setHospitalId(resolvedId);
+    setFetchedHospitalId(resolvedId);
     return resolvedId;
-  }, []);
+  }, [userHospitalId]);
 
   const setToastMessage = (msg) => {
     if (!msg) return;
@@ -126,7 +126,15 @@ const StructurePage = () => {
   }, [floorId, resolveHospitalId]);
 
   useEffect(() => {
-    fetchStructure();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        fetchStructure();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchStructure]);
 
   const stats = useMemo(() => {

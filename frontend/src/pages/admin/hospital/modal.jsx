@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Stack } from '@mui/material';
 import { AddBusinessRounded, EditRounded } from '@mui/icons-material';
 import { AppInput, AppSelect } from '../../../components/common';
@@ -57,7 +57,6 @@ function HospitalFormModal({
   onClose,
   onSuccess,
   hospital = null,
-  resetKey = 0,
 }) {
   const isCreate = mode === 'create';
   const [form, setForm] = useState(() =>
@@ -65,14 +64,6 @@ function HospitalFormModal({
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (open) {
-      setForm(buildInitialForm(isCreate ? null : hospital));
-      setSubmitting(false);
-      setError('');
-    }
-  }, [open, hospital, isCreate, resetKey]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -255,9 +246,23 @@ function HospitalFormModal({
 }
 
 export function CreateHospitalModal(props) {
-  return <HospitalFormModal {...props} mode="create" />;
+  if (!props.open) return null;
+  return (
+    <HospitalFormModal
+      key={`create-${props.resetKey || 0}`}
+      {...props}
+      mode="create"
+    />
+  );
 }
 
 export function EditHospitalModal(props) {
-  return <HospitalFormModal {...props} mode="edit" />;
+  if (!props.open) return null;
+  return (
+    <HospitalFormModal
+      key={`${props.hospital?._id || 'edit'}-${props.resetKey || 0}`}
+      {...props}
+      mode="edit"
+    />
+  );
 }

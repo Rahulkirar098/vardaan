@@ -8,7 +8,7 @@ import {
 } from '@mui/material';
 import { ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
 import { LogoutRounded } from '@mui/icons-material';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../redux';
 import { setUnauthenticated } from '../../redux/reducer/auth';
@@ -285,7 +285,7 @@ const Sidebar = ({ role: forcedRole, user: userProp, onLogout, mobileOpen = fals
   const location = useLocation();
   const dispatch = useAppDispatch();
   const reduxUser = useAppSelector((state) => state.auth.user);
-  const [loading, setLoading] = useState(true);
+  const loading = !getAuthToken();
   const effectiveUser = userProp || reduxUser || getCurrentUser();
   const resolvedRole = forcedRole || effectiveUser?.role || getCurrentRole();
   const currentUser = effectiveUser;
@@ -298,11 +298,6 @@ const Sidebar = ({ role: forcedRole, user: userProp, onLogout, mobileOpen = fals
       ),
     [resolvedRole, effectiveUser?.permissions, effectiveUser?.modules]
   );
-
-  useEffect(() => {
-    const token = getAuthToken();
-    setLoading(!token);
-  }, [resolvedRole]);
 
   const handleLogout = async () => {
     if (onLogout) {

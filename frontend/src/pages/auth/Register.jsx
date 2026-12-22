@@ -6,7 +6,7 @@ import {
 } from '@mui/material';
 import { normalizeApiError, register } from '../../services/api';
 import { AuthLayout } from '../../layout';
-import { useSnackbar } from '../../theme/SnackbarProvider';
+import { useSnackbar } from '../../theme/useSnackbar';
 import { colors } from '../../theme';
 import {
   AppAlert,

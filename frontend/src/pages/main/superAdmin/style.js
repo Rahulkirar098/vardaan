@@ -1,4 +1,4 @@
-import { colors } from '../../theme/tokens';
+import { colors } from '../../../theme/tokens';
 
 export const superAdminStyles = {
   searchBox: {

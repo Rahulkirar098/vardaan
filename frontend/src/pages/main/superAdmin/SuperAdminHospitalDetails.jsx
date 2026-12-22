@@ -2,8 +2,8 @@ import { useCallback, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Box, Stack } from '@mui/material';
 import { ArrowBackRounded, RefreshRounded } from '@mui/icons-material';
-import { getHospitalById, normalizeApiError } from '../../services/api';
-import { useFocusRefetch } from '../../utils';
+import { getHospitalById, normalizeApiError } from '../../../services/api';
+import { useFocusRefetch } from '../../../utils';
 import {
   AppAlert,
   AppButton,
@@ -13,7 +13,7 @@ import {
   PageHeader,
   SectionCard,
   StatusBadge,
-} from '../../components/common';
+} from '../../../components/common';
 import { superAdminStyles as sx } from './style';
 
 const formatStatus = (status) => {

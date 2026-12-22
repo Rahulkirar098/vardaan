@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import AdminDashboard from '../pages/admin/AdminDashboard';
+import AdminDashboard from '../pages/main/AdminDashboard';
 import { store } from '../redux';
 import { setUnauthenticated } from '../redux/reducer/auth';
 import {

@@ -243,11 +243,9 @@ VARDAAN SaaS
     `AppAlert`, `AppAvatar` (`InitialsAvatar`), `AppBadge` (`StatusBadge`), `AppButton`, `AppCalendar` (`UnifiedCalendar`), `AppCard` (`GlassCard`, `SectionCard`), `AppCheckbox`, `AppConfirmDialog` (`ConfirmDialog`), `AppContainer`, `AppDataTable` (`DataTable`), `AppDatePicker`, `AppDivider`, `AppEmptyState` (`EmptyState`), `AppErrorState` (`ErrorState`), `AppHeader` (`PageHeader`), `AppIconButton`, `AppInput`, `AppListItem` (`InfoRow`), `AppLoader` (`Loading`, `MainContentLoader`), `AppModal` (`Modal`, `StyledDialog`, `StyledPanel`), `AppRadio` (`AppRadioGroup`), `AppSearchInput`, `AppSelect`, `AppStatCard` (`KPICard`, `KPICardWithAction`), `AppTabs` (`AppTab`), `AppText`, `AppTimePicker`, `AppToast` (`AppSnackbar`).
   - `AppDataTable` renders uniform left alignment (`serialNumberAlign = 'left'`, data columns left, `Actions` header/body left) alongside client-side and server-side pagination anchored inside `<TableWrapper>`.
 - **Feature Components (`components/features/`):** Cross-screen domain cards (`attendance/TodayAttendanceCard.jsx`, `roster/RosterEmployeeDropdown.jsx`).
-- **Pages (`pages/`):**
-  - `pages/auth/` (`Landing`, `Login`, `Register`, `ForgotPassword`, `ResetPassword`, `AcceptInvitation`, `PrivacyPolicy`, `DeleteAccount`)
-  - `pages/admin/` (`AdminDashboard`, `accessManagement/`, `attendance/`, `employees/`, `hospital/`, `leave/`, `positions/`, `roster/`, `structure/`)
-  - `pages/shared/` (`NotFoundPage`, `profile/`)
-  - `pages/super-admin/` (`SuperAdminDashboard`, `SuperAdminHospitals`, `SuperAdminHospitalDetails`)
+- **Pages (`pages/`, aligned with `mobile/src/screen/`):**
+  - `pages/auth/` (`Landing`, `Login`, `Register`, `ForgotPassword`, `ResetPassword`, `AcceptInvitation`, `PrivacyPolicy`, `DeleteAccount`, `NotFoundPage`)
+  - `pages/main/` (`AdminDashboard`, `accessManagement/`, `attendance/`, `employees/`, `hospital/`, `leave/`, `positions/`, `profile/`, `roster/`, `structure/`, `superAdmin/`)
   - **Loading & Refresh Lifecycle Parity:** All 10 matching feature pages share Mobile's `useFocusRefetch` + `hasLoadedRef` initial-only loader + silent background refresh + header `Refresh` button (`refreshing` state) with `latestQueryRef` pagination/filter synchronization.
   - **Mobile App (`mobile/`):** React Native TypeScript client documented in [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md).
 

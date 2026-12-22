@@ -78,20 +78,20 @@ frontend/src/
 │   ├── drawer.jsx             # Main authenticated layout + drawer navigation
 │   ├── stack.jsx              # Public auth/legal & protected route registration
 │   └── index.jsx              # BrowserRouter entry wrapper
-├── pages/
-│   ├── admin/                 # Admin & permitted workforce screens:
-│   │   ├── AdminDashboard.jsx
-│   │   ├── accessManagement/  # index.jsx, style.js, modal.jsx, components/
-│   │   ├── attendance/        # index.jsx, style.js, modal.jsx, components/
-│   │   ├── employees/         # index.jsx, style.js, modal.jsx, components/
-│   │   ├── hospital/          # index.jsx, style.js, modal.jsx
-│   │   ├── leave/             # index.jsx, style.js, modal.jsx, components/
-│   │   ├── positions/         # index.jsx, style.js, modal.jsx, components/
-│   │   ├── roster/            # index.jsx, style.js, modal.jsx, components/
-│   │   └── structure/         # index.jsx, style.js, modal.jsx, components/
-│   ├── auth/                  # AcceptInvitation, DeleteAccount, ForgotPassword, Landing, Login, PrivacyPolicy, Register, ResetPassword
-│   ├── shared/                # NotFoundPage, profile/ (index.jsx, style.js, modal.jsx)
-│   └── super-admin/           # SuperAdminDashboard, SuperAdminHospitalDetails, SuperAdminHospitals
+├── pages/                     # Aligned with mobile/src/screen/ (auth/ & main/)
+│   ├── auth/                  # AcceptInvitation, DeleteAccount, ForgotPassword, Landing, Login, NotFoundPage, PrivacyPolicy, Register, ResetPassword
+│   └── main/                  # Authenticated application screens:
+│       ├── AdminDashboard.jsx
+│       ├── accessManagement/  # index.jsx, style.js, modal.jsx, components/
+│       ├── attendance/        # index.jsx, style.js, modal.jsx, components/
+│       ├── employees/         # index.jsx, style.js, modal.jsx, components/
+│       ├── hospital/          # index.jsx, style.js, modal.jsx
+│       ├── leave/             # index.jsx, style.js, modal.jsx, components/
+│       ├── positions/         # index.jsx, style.js, modal.jsx, components/
+│       ├── profile/           # index.jsx, style.js, modal.jsx
+│       ├── roster/            # index.jsx, style.js, modal.jsx, components/
+│       ├── structure/         # index.jsx, style.js, modal.jsx, components/
+│       └── superAdmin/        # SuperAdminDashboard, SuperAdminHospitalDetails, SuperAdminHospitals, style.js
 ├── redux/
 │   ├── index.js               # Store + useAppDispatch / useAppSelector hooks
 │   ├── rootReducer.js

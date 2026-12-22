@@ -7,11 +7,11 @@ import {
   RefreshRounded,
   VisibilityRounded,
 } from '@mui/icons-material';
-import { KPIGrid } from '../../layout';
-import { getHospitals, normalizeApiError } from '../../services/api';
-import { colors, uiStyles } from '../../theme/tokens';
-import { useFocusRefetch } from '../../utils';
-import { getSuperAdminHospitalDetailsPath } from '../../utils/superAdminNavigation';
+import { KPIGrid } from '../../../layout';
+import { getHospitals, normalizeApiError } from '../../../services/api';
+import { colors, uiStyles } from '../../../theme/tokens';
+import { useFocusRefetch } from '../../../utils';
+import { getSuperAdminHospitalDetailsPath } from '../../../utils/superAdminNavigation';
 import {
   AppButton,
   AppText,
@@ -22,7 +22,7 @@ import {
   MainContentLoader,
   PageHeader,
   StatusBadge,
-} from '../../components/common';
+} from '../../../components/common';
 import { superAdminStyles as sx } from './style';
 
 const getGreeting = () => {

@@ -1,7 +1,7 @@
 import { useMediaQuery, useTheme } from '@mui/material';
 import { useState, useEffect } from 'react';
-import AppNavbar, { NAVBAR_HEIGHT } from '../../components/Navbar';
-import AppSidebar, { SIDEBAR_WIDTH } from '../../components/Sidebar';
+import AppNavbar, { NAVBAR_HEIGHT } from './Navbar';
+import AppSidebar, { SIDEBAR_WIDTH } from './Sidebar';
 import { useAppDispatch, useAppSelector } from '../../redux';
 import { setAuthenticated } from '../../redux/reducer/auth';
 import { getCurrentUser } from '../../services/api';

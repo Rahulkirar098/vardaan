@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
-import { DataTable } from '../../../../components/common';
-import { StatusBadge } from '../../../../components/common';
-import { UnifiedCalendar } from '../../../../components/calendar';
+import { DataTable, StatusBadge, UnifiedCalendar } from '../../../../components/common';
 import {
   formatDate,
   formatDuration,

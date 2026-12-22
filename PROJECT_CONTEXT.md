@@ -1,7 +1,7 @@
 # Vardaan — Project Context
 
 Status: Standardized Target Architecture  
-Updated: 2026-12-15  
+Updated: 2026-12-23  
 Purpose: Single source of truth for developers and coding agents (`backend/`, `frontend/`, and `mobile/`).
 
 ---
@@ -224,61 +224,56 @@ VARDAAN SaaS
 
 ## 5. FRONTEND STRUCTURE & DESIGN SYSTEM
 
-- **Design System & Tokens (`theme/tokens.js`, `theme/themeProvider.js`):**
-  - Brand Palette: Charcoal (`#252525`), Strong Blue (`#0284C7`), Light Blue (`#E0F2FE`), Light Gray (`#F3F4F6` / `#F9FAFB`).
-  - Semantic Status Colors: Success (`#1C985A`), Warning (`#DA950B`), Danger (`#DF2225`), Info (`#0080CC`), Neutral (`#6B7280`).
-  - Global Notifications: `SnackbarProvider` toast context provider.
-- **Layout & Wrapper Layer (`wrapper/`):**
-  - `AppLayout.jsx`: Responsive layout shell with mobile drawer, collapsible sidebar, user session resolution, and automatic logout.
-  - `AuthLayout.jsx`: Dedicated layout wrapper for authentication and onboarding views.
-  - `KPIGrid.jsx`: Standardized CSS Grid wrapper for high-density metric summary cards.
+- **Unified Design System (`theme/`):**
+  - Modular token files aligned 1:1 with `mobile/src/theme/`: `colors.js`, `typography.js`, `spacing.js`, `radius.js`, `shadows.js`, `animations.js`, `icons.js`, `tokens.js`, `themeProvider.js`.
+  - Brand Palette: Primary Navy (`#20263D`), Soft Ice (`#E8EAF0`), Primary Bright (`#343B56`), Primary Dark (`#171C30`), Background (`#F4F5F9`), Surface (`#FFFFFF`), Border (`#C7CCDA`), `@fontsource/inter`.
+  - Semantic Status Colors: Success (`#16845B`), Warning (`#D99027`), Error (`#D64545`), Info (`#426B9B`).
+  - Global Notifications: `SnackbarProvider` + `AppToast`.
+- **Layout Layer (`layout/`):**
+  - `AppLayout/`: Responsive authenticated shell with mobile drawer, collapsible sidebar, and user session handling.
+  - `AuthLayout/`: Dedicated wrapper for authentication, invitation onboarding, and legal pages.
+  - `KPIGrid/`: Standardized responsive CSS Grid wrapper for metric summary cards.
+- **Navigation Layer (`navigation/`):**
+  - Aligned with `mobile/src/navigation/`: `routes.js`, `navigationConfig.js`, `guards.jsx`, `drawer.jsx`, `stack.jsx`, `index.jsx`.
+- **Redux & Services Layer (`redux/`, `services/`):**
+  - `redux/`: Store (`index.js`), `rootReducer.js`, slices (`reducer/auth/`, `reducer/common/`), `types/`.
+  - `services/api/`: Unified provider (`apiConfig.js`, `apiError.js`, `apiInterceptor.js`, `axios.js`, `endpoints.js`) plus feature directories (`accessManagement/`, `attendance/`, `auth/`, `employee/`, `hospital/`, `leave/`, `module/`, `position/`, `roster/`, `structure/`, `superAdmin/`) and `services/storage/authTokenStorage.js`.
 - **Common UI Primitives (`components/common/`):**
-  - `AppInput.jsx` & `AppSelect.jsx`: Custom-styled inputs with consistent focus rings, label states, and error handling.
-  - `AppButton.jsx`: Standardized branded buttons (`primary`, `secondary`, `outlined`, `danger`, `text`) with loading indicators and consistent hover transitions.
-  - `AppCheckbox.jsx`: Custom styled checkbox control.
-  - `KPICard.jsx` & `KPICardWithAction.jsx`: Metric cards with micro-trends and quick actions.
-  - `PageHeader.jsx`: Unified page title bar with breadcrumbs and action button slot.
-  - `MainContentLoader.jsx`: Standard loading indicator for asynchronous data transitions.
-  - `AppSnackbar.jsx`: Branded toast notification UI.
-- **Shared Components (`components/`):**
-  - `styled/index.js`: Standardized styled primitives (`StyledPanel`, `StyledDialog`), with redundant button, textfield, and tabs primitives refactored into canonical common components.
-  - `DataTable.jsx`: Responsive data table featuring:
-    - Built-in **Serial Number (`S.No.`)** column with tabular numeric styling and automatic page-offset calculation across pages.
-    - **Dual-Mode Pagination:** Automatic client-side slicing by default (`pagination = true`, rows-per-page `[10, 25, 50, 100]`, auto-reset on filtering) and controlled server-side pagination via `pagination={{ server: true, page, pageSize, total, onPageChange, onRowsPerPageChange }}`.
-    - Pinned bottom `<StyledPagination>` bar anchored within an outer `<TableWrapper>` card.
-  - `InitialsAvatar.jsx`: Deterministic color avatar from employee name initials.
-  - `Modal.jsx` & `ConfirmDialog.jsx`: Standardized modal shells with responsive action bars.
-  - `UnifiedCalendar.jsx`: Calendar matrix for leave and attendance visualization.
-  - `StatusBadge.jsx`: Color-coded pill badge for status display.
-- **Pages & Feature Folders (`frontend/src/pages/`):**
-  - `pages/auth/` (Landing, Login, Register, ForgotPassword, ResetPassword, AcceptInvitation)
-  - `pages/admin/` (AdminDashboard, `accessManagement/`, `attendance/`, `employees/`, `hospital/`, `leave/`, `positions/`, `roster/`, `structure/`)
-  - `pages/shared/` (NotFoundPage, `profile/`)
-  - `pages/super-admin/` (SuperAdminDashboard, SuperAdminHospitals, SuperAdminHospitalDetails)
+  - `28` modular `App*` folders each following `{ index.jsx, styles.js }`, exported via `components/common/index.js`:
+    `AppAlert`, `AppAvatar` (`InitialsAvatar`), `AppBadge` (`StatusBadge`), `AppButton`, `AppCalendar` (`UnifiedCalendar`), `AppCard` (`GlassCard`, `SectionCard`), `AppCheckbox`, `AppConfirmDialog` (`ConfirmDialog`), `AppContainer`, `AppDataTable` (`DataTable`), `AppDatePicker`, `AppDivider`, `AppEmptyState` (`EmptyState`), `AppErrorState` (`ErrorState`), `AppHeader` (`PageHeader`), `AppIconButton`, `AppInput`, `AppListItem` (`InfoRow`), `AppLoader` (`Loading`, `MainContentLoader`), `AppModal` (`Modal`, `StyledDialog`, `StyledPanel`), `AppRadio` (`AppRadioGroup`), `AppSearchInput`, `AppSelect`, `AppStatCard` (`KPICard`, `KPICardWithAction`), `AppTabs` (`AppTab`), `AppText`, `AppTimePicker`, `AppToast` (`AppSnackbar`).
+  - `AppDataTable` renders uniform left alignment (`serialNumberAlign = 'left'`, data columns left, `Actions` header/body left) alongside client-side and server-side pagination anchored inside `<TableWrapper>`.
+- **Feature Components (`components/features/`):** Cross-screen domain cards (`attendance/TodayAttendanceCard.jsx`, `roster/RosterEmployeeDropdown.jsx`).
+- **Pages (`pages/`):**
+  - `pages/auth/` (`Landing`, `Login`, `Register`, `ForgotPassword`, `ResetPassword`, `AcceptInvitation`, `PrivacyPolicy`, `DeleteAccount`)
+  - `pages/admin/` (`AdminDashboard`, `accessManagement/`, `attendance/`, `employees/`, `hospital/`, `leave/`, `positions/`, `roster/`, `structure/`)
+  - `pages/shared/` (`NotFoundPage`, `profile/`)
+  - `pages/super-admin/` (`SuperAdminDashboard`, `SuperAdminHospitals`, `SuperAdminHospitalDetails`)
   - **Mobile App (`mobile/`):** React Native TypeScript client documented in [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md).
 
 ---
 
 ## 6. VERIFICATION & TESTING
 
-The test suite in `backend/tests/` covers complete end-to-end functionality, security boundaries, and regression testing:
-- `pagination.test.js` (Unit tests for backend query parsing, parameter sanitization, limit clamping, and pagination metadata generation)
-- `schema.test.js` (Database schema validation and constraints)
-- `auth-foundation.test.js` (JWT issuance, password hashing, and token revocation)
-- `structure.test.js` (Hospital floor and room hierarchy isolation)
-- `permission.test.js` (Capability enforcement and authorization middleware)
-- `core-platform.test.js` (Auth, profile, passwords, module catalog)
-- `unified-employees.test.js` (Full employee lifecycle, invitation creation, resend, cancel, cross-tenant email uniqueness, and self-protection rules)
-- `employee-lwd.test.js` (Employee Last Working Day [LWD] inclusive boundaries, post-LWD auth/JWT blocking, roster assignment blocking, leave suppression, automatic absence suppression, and multi-hospital timezone isolation)
-- `datetime-policy.test.js` (Hospital IANA timezone validation, UTC instant resolution, shift timing boundary cutoffs, and timezone policy enforcement)
-- `access-management.test.js` (Workforce access management, tenant isolation, and privilege escalation protection)
-- `leave-management.test.js` (40 scenarios: leave lifecycle, server-side day calculation, self-service applications, Who's On Leave visibility & coworker privacy, hospital TZ & date validation, and workforce manager approvals)
-- `attendance.test.js` (Clock-in/out, workforce logs, tenant isolation)
-- `attendance-regularization.test.js` (Atomic regularization approval transactions & rollbacks)
-- `attendance-leave-integration.test.js` (7 regression cases verifying leave pagination envelope, hospital isolation, date ranges, and status filtering)
-- `attendance-normal-schedule.test.js` (Normal employment working-day scheduling, per-day shift timing persistence, position `workSchedule` regression checks, and automatic absence evaluation)
-- `roster.test.js` & `roster-r2.test.js` (Roster creation, draft updates, review comments, shift assignments, single-assignment date rules, delete draft roster scenarios, roster history & read-only immutability, roster templates lifecycle, bulk-range assignment, dedicated Leave ↔ Roster assignment blocking)
-- `roster-history.test.js` (Hospital-timezone roster history & `my-roster` cutoff regression checks)
-- `roster-multishift.test.js` (Phase 1 Multi-Shift: same nurse multiple non-overlapping shifts on one date, shift overlap detection, duplicate prevention, independent shift deletion, attendance protection, and concurrent assignment safety)
-- `roster-bulk-multishift.test.js` (Phase 2 Bulk Multi-Shift: multi-shift assignment across date ranges or entire roster, atomic all-or-nothing conflict checking, overnight shifts across adjacent dates, leave conflict blocking, and concurrent safety)
-- `full-qa-audit.test.js` (Complete Access Management permissions matrix audit across all system modules)
+- **Backend Integration & Unit Tests (`backend/tests/`, 23 files):**
+  - `pagination.test.js` (Unit tests for backend query parsing, parameter sanitization, limit clamping, and pagination metadata generation)
+  - `schema.test.js` (Database schema validation and constraints)
+  - `auth-foundation.test.js` (JWT issuance, password hashing, and token revocation)
+  - `structure.test.js` (Hospital floor and room hierarchy isolation)
+  - `permission.test.js` (Capability enforcement and authorization middleware)
+  - `core-platform.test.js` (Auth, profile, passwords, module catalog)
+  - `unified-employees.test.js` & `invitation-resend.test.js` (Full employee lifecycle, invitation creation, resend, cancel, cross-tenant email uniqueness, and self-protection rules)
+  - `employee-lwd.test.js` (Employee Last Working Day [LWD] inclusive boundaries, post-LWD auth/JWT blocking, roster assignment blocking, leave suppression, automatic absence suppression, and multi-hospital timezone isolation)
+  - `datetime-policy.test.js` (Hospital IANA timezone validation, UTC instant resolution, shift timing boundary cutoffs, and timezone policy enforcement)
+  - `access-management.test.js` (Workforce access management, tenant isolation, and privilege escalation protection)
+  - `leave-management.test.js` (40 scenarios: leave lifecycle, server-side day calculation, self-service applications, Who's On Leave visibility & coworker privacy, hospital TZ & date validation, and workforce manager approvals)
+  - `attendance.test.js` (Clock-in/out, workforce logs, tenant isolation)
+  - `attendance-regularization.test.js` (Atomic regularization approval transactions & rollbacks)
+  - `attendance-leave-integration.test.js` (7 regression cases verifying leave pagination envelope, hospital isolation, date ranges, and status filtering)
+  - `attendance-normal-schedule.test.js` (Normal employment working-day scheduling, per-day shift timing persistence, position `workSchedule` regression checks, and automatic absence evaluation)
+  - `roster.test.js`, `roster-r2.test.js`, & `roster-dropdown-pagination.test.js` (Roster creation, draft updates, review comments, paginated employee dropdown search, shift assignments, single-assignment date rules, delete draft roster scenarios, roster history & read-only immutability, roster templates lifecycle, bulk-range assignment, dedicated Leave ↔ Roster assignment blocking)
+  - `roster-history.test.js` (Hospital-timezone roster history & `my-roster` cutoff regression checks)
+  - `roster-multishift.test.js` (Phase 1 Multi-Shift: same nurse multiple non-overlapping shifts on one date, shift overlap detection, duplicate prevention, independent shift deletion, attendance protection, and concurrent assignment safety)
+  - `roster-bulk-multishift.test.js` (Phase 2 Bulk Multi-Shift: multi-shift assignment across date ranges or entire roster, atomic all-or-nothing conflict checking, overnight shifts across adjacent dates, leave conflict blocking, and concurrent safety)
+  - `full-qa-audit.test.js` (Complete Access Management permissions matrix audit across all system modules)
+- **Frontend Verification (`frontend/`):** `npm run lint` (`oxlint`) and `npm run build` (`vite build`).
+- **Mobile Verification (`mobile/`):** `npx tsc --noEmit`, `npm run lint` (`eslint .`), and `npm test` (`28` Jest test files in `mobile/__tests__/`).

@@ -167,11 +167,13 @@ Exported from `src/theme/index.ts`:
 ## 6. Reusable UI Components & Layouts
 
 ### 6.1 Common Component Library (`src/components/common/`)
-Always compose screens using these 43 primitives (exported via `src/components/common/index.ts`):
-- **Foundation:** `AppText`, `AppIcon`, `AppButton`, `AppIconButton`, `AppContainer`, `AppCard`, `AppHeader`, `AppDivider`
-- **Form Inputs & Pickers:** `AppInput`, `AppPhoneInput`, `AppOtpInput`, `AppSearchInput`, `AppSelect`, `AppDatePicker`, `AppDateRangePicker`, `AppTimePicker`, `AppFilePicker`, `AppImagePicker`, `AppCheckbox`, `AppRadio`, `AppRadioGroup`, `AppSwitch`
-- **Data Display:** `AppAvatar`, `AppBadge`, `AppCalendar`, `AppChip`, `AppListItem`, `AppDataTable`, `AppAccordion`, `AppTabs`, `AppStatCard`, `AppTimeline`, `AppPagination`, `AppStepper`
-- **Feedback & Overlays:** `AppAlert`, `AppLoader`, `AppSkeleton`, `AppEmptyState`, `AppErrorState`, `AppProgress`, `AppToast` (`AppToastProvider`, `useToast`), `AppModal`, `AppBottomSheet`, `AppActionSheet`, `AppMenu`, `AppTooltip`
+Always compose screens using these 29 modular primitives (`App*/{index.tsx,styles.ts,types.ts}` exported via `src/components/common/index.ts`):
+- **Foundation & Layout:** `AppText`, `AppIcon`, `AppButton`, `AppIconButton`, `AppContainer`, `AppCard`, `AppHeader`, `AppDivider`
+- **Form Inputs & Pickers:** `AppInput`, `AppSearchInput`, `AppSelect`, `AppDatePicker`, `AppTimePicker`, `AppCheckbox`, `AppRadio` (`AppRadioGroup`), `AppSwitch`
+- **Data Display:** `AppAvatar`, `AppBadge`, `AppCalendar`, `AppListItem`, `AppStatCard`, `AppTabs`, `AppPagination`
+- **Feedback & Overlays:** `AppAlert`, `AppLoader`, `AppSkeleton`, `AppEmptyState`, `AppErrorState`, `AppToast` (`AppToastProvider`, `useToast`), `AppModal`
+
+Unused boilerplate wrappers were removed and `AppCalendar` (standardized with `frontend/src/components/common/AppCalendar`) is exported cleanly through `src/components/common/index.ts`.
 
 ### 6.2 Layouts (`src/layout/`)
 - **`AuthLayout`:** Provides the white/background SVG wave backdrop, `StatusBar`, `KeyboardAvoidingView`, scrollable `AppContainer`, centered width-clamped `AppCard`, optional `showBackButton`/`onBackPress`, `title`, `subtitle`, and optional `footer`.

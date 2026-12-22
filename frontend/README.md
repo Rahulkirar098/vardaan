@@ -1,8 +1,8 @@
 # Vardaan — Frontend
 
-The React 19 + Vite + Material UI web application for the Vardaan Hospital SaaS Platform. Designed for high-density clinical and administrative workflows with modern design tokens, custom components, responsive layouts, and granular role/permission-based access control.
+The React 19 + Vite + Material UI web application for the Vardaan Hospital SaaS Platform. Engineered to share unified Navy design tokens, Redux state structure, API provider/service conventions, and modular `App*` UI components with `mobile/`.
 
-See the [root README](../README.md) for full project architecture, backend setup, and comprehensive operational guidelines.
+See the [root README](../README.md) for full project architecture, backend setup, and comprehensive operational guidelines, and [`../PROJECT_CONTEXT.md`](../PROJECT_CONTEXT.md) for canonical API contracts.
 
 ---
 
@@ -11,11 +11,12 @@ See the [root README](../README.md) for full project architecture, backend setup
 - **Framework:** React 19 (`react`, `react-dom`)
 - **Build Tool:** Vite 8.x
 - **UI & Component System:** Material UI 9.x (`@mui/material`, `@mui/icons-material`), Emotion (`@emotion/react`, `@emotion/styled`)
+- **State Management:** Redux Toolkit (`@reduxjs/toolkit`), React Redux (`react-redux`)
 - **Routing:** React Router DOM (v7)
-- **HTTP Client:** Axios (configured with token injection interceptor & automated 401 handling)
+- **HTTP Client:** Axios (shared provider layer with token injection interceptor & automated 401 handling)
 - **Document Export:** jsPDF (`jspdf`, `jspdf-autotable`) for single-page client-side roster PDF summaries
-- **Typography:** Self-hosted Roboto (`@fontsource/roboto` 400, 500, 700)
-- **Linter:** oxlint
+- **Typography:** Self-hosted Inter (`@fontsource/inter`)
+- **Linter:** `oxlint`
 
 ---
 
@@ -30,29 +31,29 @@ npm run preview  # Local preview of the production build
 
 ---
 
-## 🎨 Design System & Tokens
+## 🎨 Unified Design System & Tokens
 
-The frontend uses a centralized design token architecture (`src/theme/tokens.js`) coupled with custom styled components and standard brand tokens.
+The frontend shares the exact Navy brand palette and semantic token structure with `mobile/src/theme/`:
+- **Tokens (`src/theme/`):** Modularized into `colors.js`, `typography.js`, `spacing.js`, `radius.js`, `shadows.js`, `animations.js`, `icons.js`, `tokens.js`, `themeProvider.js`, and `SnackbarProvider.jsx`.
 
 ### Brand Color Palette
-- **Primary Charcoal (`#252525`):** Primary branding, key action buttons, and prominent headings.
-- **Strong Blue (`#0284C7`):** Focus rings, interactive highlights, active links, and accent elements.
-- **Light Blue (`#E0F2FE`):** Active sidebar navigation backgrounds, selected row highlights, and subtle pill badges.
-- **Light Gray Canvas (`#F9FAFB` / `#F3F4F6`):** Clean page backgrounds, card borders (`#E5E7EB`), and soft neutral panels.
+- **Primary Navy (`#20263D`):** Primary branding, key action buttons, and prominent headings (`primaryBright: '#343B56'`, `primaryDark: '#171C30'`).
+- **Soft Ice (`#E8EAF0`):** Active sidebar highlights, selected state backgrounds, and subtle surfaces (`surfaceGreen: '#F8F9FC'`).
+- **Neutral Canvas (`#F4F5F9` / `#FFFFFF`):** App background canvas (`#F4F5F9`), elevated card surfaces (`#FFFFFF`), borders (`#C7CCDA`), primary text (`#151925`), secondary text (`#555D70`), disabled (`#A0A5B2`).
 - **Status Palettes:**
-  - **Success:** `#1C985A` (Light: `#F0FDF4`, Border: `#BBF7D0`, Text: `#166534`)
-  - **Warning:** `#DA950B` (Light: `#FEF3C7`, Border: `#FDE68A`, Text: `#92400E`)
-  - **Danger:** `#DF2225` (Light: `#FEF2F2`, Border: `#FECACA`, Text: `#991B1B`)
-  - **Info:** `#0080CC` (Light: `#F0F9FF`, Border: `#BAE6FD`, Text: `#075985`)
-  - **Neutral:** `#6B7280` (Light: `#F3F4F6`, Border: `#E5E7EB`, Text: `#374151`)
+  - **Success:** `#16845B` (Light: `#E8F5E9`, Border: `#B7E1D1`)
+  - **Warning:** `#D99027` (Light: `#FFF3E0`, Border: `#F5D29E`)
+  - **Error / Danger:** `#D64545` (Light: `#FFEBEE`, Border: `#F3BABA`)
+  - **Info:** `#426B9B` (Light: `#E3F2FD`, Border: `#BED6F4`)
 
-### Component Primitives & Styling Guidelines
-- **Custom Inputs (`AppInput` & `AppSelect`):** Built on brand design tokens, replacing standard MUI input fields across pages and modals. Features consistent height, custom focus borders, integrated adornments, and error states.
-- **Action Buttons (`AppButton`):** Standardized canonical action button component supporting variants (`primary`, `secondary`, `outlined`, `danger`, `text`) with loading spinner, disabled states, custom icons, and consistent hover transitions.
-- **Metric Cards (`KPIGrid`, `KPICard`, `KPICardWithAction`):** High-density KPI cards with micro-trend indicators, contextual actions, and responsive grid layouts.
-- **Initials Avatar (`InitialsAvatar`):** Generates deterministic brand avatar colors derived from staff names with consistent contrast.
-- **Global Toast Feedback (`SnackbarProvider`):** Context provider (`useSnackbar`) powering unified snackbar notifications across asynchronous actions.
-- **Explicit Corner Radii:** 6px small controls, 10px standard inputs/buttons, 12px cards/tables, 14px modals and dialogs.
+### Common UI Primitives (`src/components/common/`)
+Every folder in `src/components/common/` follows `{ index.jsx, styles.js }` (exported cleanly via `src/components/common/index.js`):
+- **Foundation & Typography:** `AppText`, `AppButton`, `AppIconButton`, `AppContainer`, `AppCard` (`GlassCard`, `SectionCard`), `AppHeader` (`PageHeader`), `AppDivider`
+- **Inputs & Pickers:** `AppInput`, `AppSearchInput`, `AppSelect`, `AppDatePicker`, `AppTimePicker`, `AppCheckbox`, `AppRadio` (`AppRadioGroup`)
+- **Data Display:** `AppAvatar` (`InitialsAvatar`), `AppBadge` (`StatusBadge`), `AppCalendar` (`UnifiedCalendar`), `AppDataTable` (`DataTable`, uniform left-aligned `S.No.`, data columns, and `Actions`), `AppListItem` (`InfoRow`), `AppStatCard` (`KPICard`, `KPICardWithAction`), `AppTabs` (`AppTab`)
+- **Feedback & Overlays:** `AppAlert`, `AppLoader` (`Loading`, `MainContentLoader`), `AppEmptyState` (`EmptyState`), `AppErrorState` (`ErrorState`), `AppModal` (`Modal`, `StyledDialog`, `StyledPanel`), `AppConfirmDialog` (`ConfirmDialog`), `AppToast` (`AppSnackbar`, powered by `SnackbarProvider` / `useSnackbar`)
+
+Pages, layouts, and feature modules compose exclusively from `components/common/` without raw HTML form tags or un-wrapped MUI controls.
 
 ---
 
@@ -60,101 +61,71 @@ The frontend uses a centralized design token architecture (`src/theme/tokens.js`
 
 ```
 frontend/src/
-├── api/
-│   ├── client.js              # Central Axios instance with baseUrl
-│   └── interceptors.js        # Auth token injection & 401 redirect interceptor
+├── App.jsx                    # Provider tree (ThemeProvider, Redux, SnackbarProvider, AppNavigation)
+├── main.jsx                   # Vite ReactDOM root mount
 ├── components/
-│   ├── calendar/              # UnifiedCalendar for monthly attendance/leaves (with onMonthChange)
-│   ├── common/                # Shared custom primitives:
-│   │   ├── AppButton.jsx      # Branded action button
-│   │   ├── AppCheckbox.jsx    # Custom checkbox
-│   │   ├── AppInput.jsx       # Custom styled text field & floating labels
-│   │   ├── AppSelect.jsx      # Custom select dropdown
-│   │   ├── AppSnackbar.jsx    # Toast notification component
-│   │   ├── AppTimePicker.jsx  # Time picker input control
-│   │   ├── KPICard.jsx        # High-density metric card
-│   │   ├── KPICardWithAction.jsx # Metric card with contextual quick-action
-│   │   ├── MainContentLoader.jsx # Page loading spinner & skeleton
-│   │   └── PageHeader.jsx     # Consistent header with breadcrumbs and action buttons
-│   ├── styled/                # Emotion/MUI styled component primitives (StyledPanel, StyledDialog)
-│   ├── ConfirmDialog.jsx      # Reusable confirmation dialog
-│   ├── DataTable.jsx          # Responsive data table with card collapse on mobile
-│   ├── EmptyState.jsx         # Visual empty state illustration & action
-│   ├── ErrorState.jsx         # Graceful error fallback
-│   ├── GlassCard.jsx          # Frosted/elevated surface card wrapper
-│   ├── InfoRow.jsx            # Label/value row display
-│   ├── InitialsAvatar.jsx     # Staff name initials avatar generator
-│   ├── Loading.jsx            # Loading indicator
-│   ├── Modal.jsx              # Reusable modal shell with actions prop support
-│   ├── Navbar.jsx             # Top bar with hospital info, role badge, user menu
-│   ├── RosterEmployeeDropdown.jsx # Eligible employee selector for rosters
-│   ├── SectionCard.jsx        # Grouped section container
-│   ├── Sidebar.jsx            # Dynamic collapsible sidebar driven by sidebar.config.js
-│   ├── StatusBadge.jsx        # Standardized status pill badge (active, draft, absent, etc.)
-│   └── sidebar.config.js      # Navigation menu definition by role & module
+│   ├── common/                # 28 modular App* UI folders ({ index.jsx, styles.js }) + index.js
+│   └── features/              # Cross-screen domain components (attendance/, roster/) + index.js
+├── layout/
+│   ├── AppLayout/             # Responsive shell with Navbar & collapsible Sidebar
+│   ├── AuthLayout/            # Centered auth & onboarding wrapper
+│   ├── KPIGrid/               # Responsive KPI card grid wrapper
+│   └── index.js
+├── navigation/
+│   ├── routes.js              # Canonical route key registry
+│   ├── navigationConfig.js    # Route & role-gated drawer/menu configuration
+│   ├── guards.jsx             # Auth & role/module/permission guards
+│   ├── drawer.jsx             # Main authenticated layout + drawer navigation
+│   ├── stack.jsx              # Public auth/legal & protected route registration
+│   └── index.jsx              # BrowserRouter entry wrapper
 ├── pages/
-│   ├── admin/                 # Hospital admin & HR manager views:
-│   │   ├── AdminDashboard.jsx       # Admin analytics & metric overview
-│   │   ├── accessManagement/        # Access Management feature folder (index.jsx, style.js, modal.jsx, components/)
-│   │   ├── attendance/              # Attendance feature folder (index.jsx, style.js, modal.jsx, components/)
-│   │   ├── employees/               # Employees feature folder (index.jsx, style.js, modal.jsx, components/)
-│   │   ├── hospital/                # Hospital feature folder (index.jsx, style.js, modal.jsx)
-│   │   ├── leave/                   # Leave feature folder (index.jsx, style.js, modal.jsx, components/)
-│   │   ├── positions/               # Positions feature folder (index.jsx, style.js, modal.jsx, components/)
-│   │   ├── roster/                  # Multi-shift roster feature folder (index.jsx, style.js, modal.jsx, components/)
-│   │   └── structure/               # Hospital structure & floor/room hierarchy folder (index.jsx, style.js, modal.jsx, components/)
-│   ├── auth/                  # Authentication flows:
-│   │   ├── AcceptInvitation.jsx     # Staff onboarding & invitation acceptance
-│   │   ├── ForgotPassword.jsx       # Password recovery request
-│   │   ├── Landing.jsx              # Platform landing page
-│   │   ├── Login.jsx                # Multi-role authentication
-│   │   ├── Register.jsx             # Admin hospital registration
-│   │   └── ResetPassword.jsx        # Token-based password reset
-│   ├── shared/                # Shared views:
-│   │   ├── NotFoundPage.jsx         # 404 fallback page
-│   │   └── profile/                 # Profile feature folder (index.jsx, style.js, modal.jsx)
-│   └── super-admin/           # Platform super-admin views:
-│       ├── SuperAdminDashboard.jsx
-│       ├── SuperAdminHospitalDetails.jsx
-│       └── SuperAdminHospitals.jsx
-├── routes/
-│   └── index.jsx              # Protected routes with role & permission guards
-├── services/                  # Backend API service layers:
-│   ├── accessManagement.service.js
-│   ├── attendance.service.js
-│   ├── auth.service.js
-│   ├── employee.service.js
-│   ├── hospital.service.js
-│   ├── leave.service.js
-│   ├── module.service.js
-│   ├── position.service.js
-│   ├── roster.service.js
-│   ├── structure.service.js
-│   └── superAdmin.service.js
-├── theme/
-│   ├── SnackbarProvider.jsx   # Global toast notifications context
-│   ├── themeProvider.js       # MUI theme configured with custom tokens
-│   └── tokens.js              # Central brand token definitions
-├── utils/
-│   ├── dateUtils.js           # Date formatting, 12h/24h time, duration computations
-│   ├── permissions.js         # Client-side permission constants & checking utilities
-│   └── rosterPdfGenerator.js  # Client-side single-page roster PDF export
-└── wrapper/
-    ├── AppLayout.jsx          # Authenticated app shell layout
-    ├── AuthLayout.jsx         # Authentication screens layout wrapper
-    ├── KPIGrid.jsx            # High-density responsive metric card grid wrapper
-    └── styles/                # Layout style declarations
+│   ├── admin/                 # Admin & permitted workforce screens:
+│   │   ├── AdminDashboard.jsx
+│   │   ├── accessManagement/  # index.jsx, style.js, modal.jsx, components/
+│   │   ├── attendance/        # index.jsx, style.js, modal.jsx, components/
+│   │   ├── employees/         # index.jsx, style.js, modal.jsx, components/
+│   │   ├── hospital/          # index.jsx, style.js, modal.jsx
+│   │   ├── leave/             # index.jsx, style.js, modal.jsx, components/
+│   │   ├── positions/         # index.jsx, style.js, modal.jsx, components/
+│   │   ├── roster/            # index.jsx, style.js, modal.jsx, components/
+│   │   └── structure/         # index.jsx, style.js, modal.jsx, components/
+│   ├── auth/                  # AcceptInvitation, DeleteAccount, ForgotPassword, Landing, Login, PrivacyPolicy, Register, ResetPassword
+│   ├── shared/                # NotFoundPage, profile/ (index.jsx, style.js, modal.jsx)
+│   └── super-admin/           # SuperAdminDashboard, SuperAdminHospitalDetails, SuperAdminHospitals
+├── redux/
+│   ├── index.js               # Store + useAppDispatch / useAppSelector hooks
+│   ├── rootReducer.js
+│   ├── reducer/               # auth/, common/, index.js
+│   └── types/
+├── services/
+│   ├── api/
+│   │   ├── provider/          # apiConfig.js, apiError.js, apiInterceptor.js, axios.js, endpoints.js
+│   │   ├── accessManagement/
+│   │   ├── attendance/
+│   │   ├── auth/
+│   │   ├── employee/
+│   │   ├── hospital/
+│   │   ├── leave/
+│   │   ├── module/
+│   │   ├── position/
+│   │   ├── roster/
+│   │   ├── structure/
+│   │   ├── superAdmin/
+│   │   └── index.js           # Unified named exports matching mobile services
+│   └── storage/               # authTokenStorage.js, index.js
+├── theme/                     # Unified Navy tokens, MUI themeProvider, SnackbarProvider
+└── utils/                     # date.js, dateUtils.js, permissions.js, rosterPdfGenerator.js, scale.js, superAdminNavigation.js, useFocusRefetch.js
 ```
 
 ---
 
 ## 🔒 Security & Route Protection
 
-All private routes in `src/routes/index.jsx` are wrapped in `<ProtectedRoute>`:
-- **Token Validation & Expiry:** Checks JWT presence and expiration timestamp; auto-purges expired sessions and redirects to `/login`.
+Private routes in `src/navigation/` (`guards.jsx`, `stack.jsx`, `drawer.jsx`) enforce:
+- **Token Validation & Expiry:** Checks persisted token presence & expiration; auto-clears expired sessions and redirects to `/login`.
 - **Role Verification:** Restricts routes to allowed roles (`admin`, `employee`, `super_admin`).
-- **Granular Capability Guards:** Checks required module access (`hrms`, `hospital_structure`) and explicit capabilities (e.g. `attendance.view`, `roster.manage`).
-- **Role Default Redirection:** Authenticated users navigating to root or unauthorized paths are redirected to their designated dashboard.
+- **Granular Capability Guards:** Enforces required module access (`hrms`, `hospital_structure`) and explicit capabilities (e.g. `attendance.view`, `roster.manage`, `leave.view_workforce`).
+- **Public Compliance Routes:** Unauthenticated access to `/`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/invite/:token`, `/privacy-policy`, and `/delete-account`.
 
 ---
 
@@ -166,6 +137,4 @@ Create a `.env` file in the `frontend` directory:
 VITE_API_URL=http://localhost:3000/api
 ```
 
-Defaults to `http://localhost:3000/api` if unspecified. The value is the API base through `/api`; service paths add `/v1/...` (for example, `/v1/auth/login` becomes `/api/v1/auth/login`). Do not include `/v1` in `VITE_API_URL`.
-
-Frontend services use canonical `/api/v1/` endpoints. All HRMS services use `/api/v1/hrms/`. See [`../PROJECT_CONTEXT.md`](../PROJECT_CONTEXT.md) for the canonical backend route table.
+Defaults to `http://localhost:3000/api` if unspecified. The value is the API base through `/api`; `services/api/provider/apiConfig.js` and `endpoints.js` resolve canonical `/api/v1/...` routes (for example `/api/v1/auth/login` and `/api/v1/hrms/*`). Do not include `/v1` in `VITE_API_URL`.

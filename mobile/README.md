@@ -8,9 +8,10 @@ React Native CLI (`0.88.1`, TypeScript) mobile client for the Vardaan Hospital W
 
 - **Auth (`src/screen/auth/`):** Splash, Login, Forgot Password (Keychain token storage via `react-native-keychain`).
 - **Main Drawer Screens (`src/screen/main/`):** Overview, Hospital, Hospital Structure, Positions, Employees, Attendance, Leave Management, Roster, Access Management, My Profile.
+- **Shared Parity Layer:** Shares unified Navy design tokens (`src/theme/`), `29` modular `App*` UI components (`src/components/common/`), Redux slice layout (`src/redux/`), and provider/feature API contracts (`src/services/api/`) with `frontend/`.
 - **Checks (run inside `mobile/`):**
   ```sh
-  npx tsc --noEmit && npm run lint && npm test
+  npx tsc --noEmit && npm run lint && npm test   # 28 Jest test files in __tests__/
   ```
 
 This is a [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).

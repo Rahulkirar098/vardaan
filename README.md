@@ -115,19 +115,14 @@ VARDAAN SaaS
 - Privilege escalation protections preventing ordinary administrators from altering system-level admin accounts or self-modifying access.
 
 ### 9. Centralized Pagination & Reusable DataTable
-- **Backend Standardized Pagination (`pagination.util.js`):** Unified pagination parameter parsing, limit clamping, and metadata generation (`total`, `page`, `limit`, `totalPages`, `hasNextPage`, `hasPrevPage`) across Employee, Leave, Attendance, and Super Admin listing endpoints.
-- **Dual-Mode Frontend DataTable (`DataTable.jsx`):**
-  - Integrated **Serial Number (`S.No.`)** column with tabular numeric styling and automatic page-offset calculation across pages.
-  - Built-in automatic client-side pagination (`pagination = true`, rows-per-page options `[10, 25, 50, 100]`) with automatic reset on search or filter updates.
+- **Backend Standardized Pagination (`pagination.util.js`):** Unified pagination parameter parsing, limit clamping, and metadata generation (`total`, `page`, `limit`, `totalPages`, `hasNextPage`, `hasPrevPage`) across Employee, Leave, Attendance, Roster Dropdown, and Super Admin listing endpoints.
+- **Dual-Mode Frontend DataTable (`components/common/AppDataTable`):**
+  - Integrated **Serial Number (`S.No.`)** column with tabular numeric styling, left-aligned alongside data columns and `Actions` (`serialNumberAlign = 'left'`).
+  - Built-in automatic client-side pagination (`pagination = true`, rows-per-page options `[10, 20, 25, 50, 100]`) with automatic reset on search or filter updates.
   - Controlled server-side pagination mode for high-volume datasets.
   - Pinned bottom `<StyledPagination>` bar anchored within an outer `<TableWrapper>` card.
 
-- `Pinned bottom <StyledPagination>` -> keep? No, only lines 133-139 below:
-### Mobile App (`mobile/`)
-- **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
-- **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
-- **Implemented Screens:** Overview, Hospital, Hospital Structure, Positions, Employees, Attendance, Leave Management, Roster, Access Management, My Profile
-- **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
+## 🧱 Tech Stack
 
 ### Backend
 - **Runtime & Framework:** Node.js (18+), Express.js (v5)
@@ -138,18 +133,22 @@ VARDAAN SaaS
 
 ### Frontend
 - **Framework & Build:** React 19, Vite (v8)
-- **UI Library & Components:** Material UI (v9), Emotion (`@emotion/react`, `@emotion/styled`), Material Icons, `@fontsource/roboto`
-- **Routing & Networking:** React Router DOM (v7), Axios
+- **UI Library & Styling:** Material UI (v9), Emotion (`@emotion/react`, `@emotion/styled`), Material Icons, `@fontsource/inter`
+- **Routing, State & Networking:** React Router DOM (v7), Redux Toolkit, Axios (`services/api/provider/`)
+- **Navigation & Layout Architecture:** React Router stack + drawer navigation layer (`src/navigation/`), layout shells (`AppLayout`, `AuthLayout`, `KPIGrid`)
 - **Document Generation:** jsPDF (`jspdf`, `jspdf-autotable`)
-- **Centralized Design System:**
-  - Finalized Brand Color System: Charcoal (`#252525`), Strong Blue (`#0284C7`), Light Blue (`#E0F2FE`), Light Gray (`#F3F4F6` / `#F9FAFB`).
-  - Layout & wrapper layer (`AppLayout`, `AuthLayout`, `KPIGrid`).
-  - Custom UI primitives (`AppInput`, `AppSelect`, `AppButton`, `AppCheckbox`, `KPICard`, `KPICardWithAction`, `MainContentLoader`, `PageHeader`, `InitialsAvatar`).
-  - Global toast notification system (`SnackbarProvider`).
+- **Unified Design System (`src/theme/`):**
+  - Unified Brand Color Palette (aligned with Mobile): Navy Primary (`#20263D`), Soft Ice (`#E8EAF0`), Primary Bright (`#343B56`), Canvas (`#F4F5F9`), Surface (`#FFFFFF`), Border (`#C7CCDA`).
+  - Semantic Status Colors: Success (`#16845B`), Warning (`#D99027`), Error (`#D64545`), Info (`#426B9B`).
+  - `28` modular `App*` common primitives (`src/components/common/App*/{index.jsx,styles.js}`): `AppAlert`, `AppAvatar`, `AppBadge`, `AppButton`, `AppCalendar`, `AppCard`, `AppCheckbox`, `AppConfirmDialog`, `AppContainer`, `AppDataTable`, `AppDatePicker`, `AppDivider`, `AppEmptyState`, `AppErrorState`, `AppHeader`, `AppIconButton`, `AppInput`, `AppListItem`, `AppLoader`, `AppModal`, `AppRadio`, `AppSearchInput`, `AppSelect`, `AppStatCard`, `AppTabs`, `AppText`, `AppTimePicker`, `AppToast`.
+  - Global toast notification system (`SnackbarProvider` + `AppToast`).
+- **Public Compliance Routes:** Privacy Policy (`/privacy-policy`) and Account Deletion (`/delete-account`).
 
 ### Mobile (`mobile/`)
 - **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
 - **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
+- **Design & Common UI:** Matching Navy tokens (`src/theme/`), responsive scaling (`src/utils/scale.ts`), shared API provider/feature structure (`src/services/api/`), and `29` modular `App*` common primitives (`src/components/common/App*/{index.tsx,styles.ts,types.ts}`).
+- **Implemented Screens:** Overview, Hospital, Hospital Structure, Positions, Employees, Attendance, Leave Management, Roster, Access Management, My Profile
 - **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
 
 ## ⚙️ Setup & Running Locally
@@ -190,25 +189,29 @@ npm install
 npm run dev
 ```
 
-### 3. Running Automated Tests
+### 3. Running Automated Tests & Checks
 ```bash
 # Backend integration tests
 cd backend
 npm test
 
-# Mobile static checks & Jest suite
+# Frontend lint & production build
+cd frontend
+npm run lint && npm run build
+
+# Mobile static checks & Jest suite (28 test files)
 cd mobile
 npx tsc --noEmit && npm run lint && npm test
 ```
 
-The backend test suite includes:
+The backend test suite (`backend/tests/`, 23 test files) includes:
 - `pagination.test.js`: Unit tests for backend query parsing, parameter sanitization, limit clamping, and pagination metadata generation.
 - `schema.test.js`: MongoDB schema definition and constraint validation.
 - `auth-foundation.test.js`: JWT lifecycle, password hashing, and token revocation.
 - `structure.test.js`: Hospital floor and room hierarchy and multi-tenant isolation.
 - `permission.test.js`: Capability authorization middleware and role enforcement.
 - `core-platform.test.js`: Auth, user profile, password changes, and module catalog.
-- `unified-employees.test.js`: Complete workforce employee lifecycle, invitations (invite, resend, cancel), cross-tenant email uniqueness, and self-protection rules.
+- `unified-employees.test.js` & `invitation-resend.test.js`: Complete workforce employee lifecycle, invitations (invite, resend, cancel), cross-tenant email uniqueness, and self-protection rules.
 - `employee-lwd.test.js`: Last Working Day (LWD) inclusive boundary rules, post-LWD auth/JWT blocking, roster assignment blocking, leave suppression, and automatic absence suppression.
 - `datetime-policy.test.js`: IANA timezone parsing, UTC conversion, shift timing cutoffs, and timezone policy checks.
 - `access-management.test.js`: Access management, tenant isolation, and privilege protection.
@@ -217,7 +220,7 @@ The backend test suite includes:
 - `attendance-regularization.test.js`: Atomic regularization approval transactions and rollback guarantees.
 - `attendance-leave-integration.test.js`: Leave pagination envelope, tenant isolation, date-range boundaries, and status filtering (`TC-ATT-LEAVE-001`–`008`).
 - `attendance-normal-schedule.test.js`: Normal employment per-day work schedule timing persistence and automatic absence evaluation.
-- `roster.test.js` & `roster-r2.test.js`: Roster builder, draft updates, review comments, double-booking prevention, delete draft roster, roster history immutability, approved leave conflict blocking, and contact details display.
+- `roster.test.js`, `roster-r2.test.js`, & `roster-dropdown-pagination.test.js`: Roster builder, draft updates, review comments, paginated employee dropdown search, double-booking prevention, delete draft roster, roster history immutability, approved leave conflict blocking, and contact details display.
 - `roster-history.test.js`: Hospital-timezone roster history & personal roster history cutoff regression tests.
 - `roster-multishift.test.js`: Phase 1 multi-shift tests (same nurse assigned to multiple non-overlapping shifts on one date, overlap rejection, duplicate prevention, independent shift deletion, and concurrent safety).
 - `roster-bulk-multishift.test.js`: Phase 2 bulk multi-shift tests (date range and whole roster assignment, all-or-nothing conflict checking, overnight shift boundary detection, leave conflicts, and concurrent requests).

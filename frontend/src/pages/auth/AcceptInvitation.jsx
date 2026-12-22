@@ -18,6 +18,7 @@ import {
   normalizeApiError,
 } from '../../services/api';
 import { AuthLayout } from '../../layout';
+import { colors, radius } from '../../theme';
 import StatusBadge from '../../components/StatusBadge';
 import { AppInput, AppButton, MainContentLoader } from '../../components/common';
 
@@ -141,9 +142,9 @@ const AcceptInvitation = () => {
         <Stack spacing={2.5}>
           <Box
             sx={{
-              border: '1px solid #BBF7D0',
-              borderRadius: '10px',
-              backgroundColor: '#F0FDF4',
+              border: `1px solid ${colors.status.success.border}`,
+              borderRadius: `${radius.md}px`,
+              backgroundColor: colors.successLight,
               p: 3,
               textAlign: 'center',
             }}
@@ -185,9 +186,9 @@ const AcceptInvitation = () => {
         {invitation && (
           <Box
             sx={{
-              border: '1px solid #E2E8F0',
-              borderRadius: '10px',
-              backgroundColor: '#FFFFFF',
+              border: `1px solid ${colors.border}`,
+              borderRadius: `${radius.md}px`,
+              backgroundColor: colors.surface,
               p: 2.5,
             }}
           >

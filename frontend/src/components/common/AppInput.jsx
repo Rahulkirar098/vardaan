@@ -10,27 +10,29 @@ import {
   Search,
 } from '@mui/icons-material';
 import { styled } from '@mui/material/styles';
+import { colors as themeColors, radius, sizing } from '../../theme';
 
 const StyledAppInput = styled(TextField)(({ theme }) => {
   const custom = theme.custom || {};
   const tokens = custom.tokens || {};
-  const colors = tokens.colors || {};
-  const primaryColor = colors.primary || '#252525';
+  const colors = tokens.colors || themeColors;
+  const primaryColor = colors.primary || themeColors.primary;
 
   return {
     '& .MuiOutlinedInput-root:not(.MuiInputBase-multiline)': {
-      height: '50px',
-      borderRadius: theme.shape.borderRadius || 10,
-      backgroundColor: theme.palette.background.paper || '#FFFFFF',
-      fontSize: '0.875rem',
-      transition: 'all 180ms ease',
+      height: `${sizing.inputHeight}px`,
+      borderRadius: theme.shape.borderRadius || radius.md,
+      backgroundColor: theme.palette.background.paper || themeColors.surface,
+      fontSize: '1rem', // 16px (mobile body)
+      transition: 'all 150ms ease',
 
       '&.MuiInputBase-sizeSmall': {
-        height: '42px',
+        height: '40px',
+        fontSize: '0.875rem',
       },
 
       '& fieldset': {
-        borderColor: theme.palette.divider || '#E5E7EB',
+        borderColor: theme.palette.divider || themeColors.border,
       },
 
       '&:hover fieldset': {
@@ -43,27 +45,27 @@ const StyledAppInput = styled(TextField)(({ theme }) => {
       },
 
       '&.Mui-error fieldset': {
-        borderColor: theme.palette.error?.main || '#DF2225',
+        borderColor: theme.palette.error?.main || themeColors.error,
       },
 
       '&.Mui-disabled fieldset': {
-        borderColor: theme.palette.divider || '#E5E7EB',
+        borderColor: theme.palette.divider || themeColors.border,
       },
     },
 
     '& .MuiOutlinedInput-root.MuiInputBase-multiline': {
       minHeight: '96px',
       height: 'auto',
-      borderRadius: theme.shape.borderRadius || 10,
-      backgroundColor: theme.palette.background.paper || '#FFFFFF',
-      fontSize: '0.875rem',
+      borderRadius: theme.shape.borderRadius || radius.md,
+      backgroundColor: theme.palette.background.paper || themeColors.surface,
+      fontSize: '1rem', // 16px (mobile body)
       padding: '12px 14px',
       alignItems: 'flex-start',
       boxSizing: 'border-box',
-      transition: 'all 180ms ease',
+      transition: 'all 150ms ease',
 
       '& fieldset': {
-        borderColor: theme.palette.divider || '#E5E7EB',
+        borderColor: theme.palette.divider || themeColors.border,
       },
 
       '&:hover fieldset': {
@@ -76,18 +78,18 @@ const StyledAppInput = styled(TextField)(({ theme }) => {
       },
 
       '&.Mui-error fieldset': {
-        borderColor: theme.palette.error?.main || '#DF2225',
+        borderColor: theme.palette.error?.main || themeColors.error,
       },
 
       '&.Mui-disabled fieldset': {
-        borderColor: theme.palette.divider || '#E5E7EB',
+        borderColor: theme.palette.divider || themeColors.border,
       },
 
       '& .MuiInputBase-inputMultiline': {
         padding: 0,
         margin: 0,
         boxSizing: 'border-box',
-        fontSize: '0.875rem',
+        fontSize: '1rem',
         lineHeight: '1.5',
       },
     },
@@ -95,22 +97,22 @@ const StyledAppInput = styled(TextField)(({ theme }) => {
     '& .MuiInputLabel-root': {
       fontSize: '0.875rem',
       fontWeight: 500,
-      color: theme.palette.text.secondary || '#6B7280',
+      color: theme.palette.text.secondary || themeColors.textSecondary,
 
       '&.Mui-focused': {
         color: primaryColor,
       },
 
       '&.Mui-error': {
-        color: theme.palette.error?.main || '#DF2225',
+        color: theme.palette.error?.main || themeColors.error,
       },
 
       '&:not(.MuiInputLabel-shrink)': {
-        transform: 'translate(14px, 15px) scale(1)',
+        transform: 'translate(14px, 13px) scale(1)',
       },
 
       '&.MuiInputLabel-sizeSmall:not(.MuiInputLabel-shrink)': {
-        transform: 'translate(14px, 11px) scale(1)',
+        transform: 'translate(14px, 10px) scale(1)',
       },
 
       '&.MuiInputLabel-shrink': {

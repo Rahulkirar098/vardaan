@@ -8,6 +8,7 @@ import {
   Typography,
 } from "@mui/material";
 import { AppButton } from "../../components/common";
+import { colors, radius, shadows } from "../../theme";
 import {
   AssignmentTurnedInRounded,
   CalendarMonthRounded,
@@ -82,12 +83,12 @@ const Brand = ({ inverse = false }) => (
       sx={{
         width: 38,
         height: 38,
-        borderRadius: "12px",
-        background: inverse ? "#FFFFFF" : "#153E36",
-        color: inverse ? "#153E36" : "#FFFFFF",
+        borderRadius: `${radius.md}px`,
+        background: inverse ? colors.white : colors.primary,
+        color: inverse ? colors.primary : colors.white,
         display: "grid",
         placeItems: "center",
-        fontWeight: 900,
+        fontWeight: 700,
         fontSize: 19,
         letterSpacing: "-0.06em",
       }}
@@ -97,18 +98,18 @@ const Brand = ({ inverse = false }) => (
     <Stack spacing={0}>
       <Typography
         sx={{
-          fontWeight: 850,
+          fontWeight: 700,
           fontSize: 18,
           letterSpacing: "-0.035em",
           lineHeight: 1.1,
-          color: inverse ? "#FFFFFF" : "#142B27",
+          color: inverse ? colors.white : colors.textPrimary,
         }}
       >
         VARDAAN
       </Typography>
       <Typography
         sx={{
-          color: inverse ? "rgba(255,255,255,.58)" : "#71817C",
+          color: inverse ? "rgba(255,255,255,.58)" : colors.textSecondary,
           fontWeight: 700,
           letterSpacing: 1.05,
           fontSize: 8.5,
@@ -125,8 +126,8 @@ const SectionEyebrow = ({ children }) => (
   <Typography
     component="div"
     sx={{
-      color: "#397A69",
-      fontWeight: 800,
+      color: colors.info,
+      fontWeight: 700,
       fontSize: 11,
       letterSpacing: 1.55,
       textTransform: "uppercase",
@@ -140,8 +141,8 @@ const Landing = () => (
   <Box
     sx={{
       minHeight: "100vh",
-      bgcolor: "#F7F9F7",
-      color: "#172B26",
+      bgcolor: colors.surfaceGreen,
+      color: colors.textPrimary,
       overflow: "hidden",
     }}
   >
@@ -150,9 +151,9 @@ const Landing = () => (
       color="transparent"
       elevation={0}
       sx={{
-        bgcolor: "rgba(247,249,247,.92)",
+        bgcolor: "rgba(248, 249, 252, 0.92)",
         backdropFilter: "blur(16px)",
-        borderBottom: "1px solid #E7ECE8",
+        borderBottom: `1px solid ${colors.borderSoft}`,
       }}
     >
       <Toolbar
@@ -177,11 +178,11 @@ const Landing = () => (
             href="#platform"
             sx={{
               display: { xs: "none", sm: "block" },
-              color: "#52635D",
+              color: colors.textSecondary,
               textDecoration: "none",
               fontSize: 13,
-              fontWeight: 650,
-              "&:hover": { color: "#153E36" },
+              fontWeight: 600,
+              "&:hover": { color: colors.primary },
             }}
           >
             Platform
@@ -191,11 +192,11 @@ const Landing = () => (
             href="#how-it-works"
             sx={{
               display: { xs: "none", sm: "block" },
-              color: "#52635D",
+              color: colors.textSecondary,
               textDecoration: "none",
               fontSize: 13,
-              fontWeight: 650,
-              "&:hover": { color: "#153E36" },
+              fontWeight: 600,
+              "&:hover": { color: colors.primary },
             }}
           >
             How it works
@@ -204,7 +205,7 @@ const Landing = () => (
             component={RouterLink}
             to="/login"
             variant="text"
-            sx={{ color: "#24483F", minWidth: 0 }}
+            sx={{ color: colors.primary, minWidth: 0 }}
           >
             Sign in
           </AppButton>
@@ -228,8 +229,7 @@ const Landing = () => (
     <Box
       sx={{
         position: "relative",
-        background:
-          "radial-gradient(circle at 82% 30%, rgba(192,224,207,.42), transparent 34%), linear-gradient(180deg,#F7F9F7 0%,#F2F7F3 100%)",
+        background: `radial-gradient(circle at 82% 30%, rgba(66, 107, 155, 0.14), transparent 34%), linear-gradient(180deg, ${colors.gradientTop} 0%, ${colors.gradientBottom} 100%)`,
       }}
     >
       <Box
@@ -238,7 +238,7 @@ const Landing = () => (
           width: 440,
           height: 440,
           borderRadius: "50%",
-          border: "1px solid rgba(68,126,103,.10)",
+          border: `1px solid ${colors.primaryLight}`,
           right: "-180px",
           top: "-170px",
           pointerEvents: "none",
@@ -269,9 +269,9 @@ const Landing = () => (
                 width: "fit-content",
                 px: 1.5,
                 py: 0.8,
-                border: "1px solid #DCE8DF",
+                border: `1px solid ${colors.border}`,
                 borderRadius: 99,
-                bgcolor: "rgba(255,255,255,.72)",
+                bgcolor: "rgba(255,255,255,.78)",
               }}
             >
               <Box
@@ -279,14 +279,14 @@ const Landing = () => (
                   width: 7,
                   height: 7,
                   borderRadius: "50%",
-                  bgcolor: "#4B9B77",
+                  bgcolor: colors.success,
                 }}
               />
               <Typography
                 sx={{
-                  color: "#477362",
+                  color: colors.primary,
                   fontSize: 10,
-                  fontWeight: 800,
+                  fontWeight: 700,
                   letterSpacing: 1.1,
                 }}
               >
@@ -299,12 +299,12 @@ const Landing = () => (
                 fontSize: { xs: 39, sm: 50, md: 59 },
                 lineHeight: 1.06,
                 letterSpacing: "-.055em",
-                fontWeight: 800,
-                color: "#16372F",
+                fontWeight: 700,
+                color: colors.primary,
               }}
             >
               Bring your hospital team and operations{" "}
-              <Box component="span" sx={{ color: "#4B8B70" }}>
+              <Box component="span" sx={{ color: colors.info }}>
                 together.
               </Box>
             </Typography>
@@ -312,7 +312,7 @@ const Landing = () => (
               sx={{
                 fontSize: { xs: 16, md: 18 },
                 lineHeight: 1.75,
-                color: "#64756E",
+                color: colors.textSecondary,
                 maxWidth: 540,
               }}
             >
@@ -340,11 +340,11 @@ const Landing = () => (
                 variant="outlined"
                 size="large"
                 sx={{
-                  borderRadius: "11px",
+                  borderRadius: `${radius.md}px`,
                   px: 2.7,
                   py: 1.35,
-                  borderColor: "#C9D8CF",
-                  color: "#24483F",
+                  borderColor: colors.primary,
+                  color: colors.primary,
                 }}
               >
                 Sign in to VARDAAN
@@ -366,9 +366,9 @@ const Landing = () => (
                   spacing={0.7}
                   sx={{ alignItems: "center" }}
                 >
-                  <CheckCircleRounded sx={{ fontSize: 16, color: "#4B8B70" }} />
+                  <CheckCircleRounded sx={{ fontSize: 16, color: colors.success }} />
                   <Typography
-                    sx={{ color: "#66766F", fontSize: 11.5, fontWeight: 650 }}
+                    sx={{ color: colors.textSecondary, fontSize: 11.5, fontWeight: 600 }}
                   >
                     {item}
                   </Typography>
@@ -390,34 +390,34 @@ const Landing = () => (
                 position: "absolute",
                 inset: "9% -5% -7% 9%",
                 borderRadius: "30px",
-                bgcolor: "#DDEBE1",
+                bgcolor: colors.primaryLight,
                 transform: "rotate(4deg)",
               }}
             />
             <Box
               sx={{
                 position: "relative",
-                bgcolor: "#FFFFFF",
-                border: "1px solid #E3EBE5",
-                borderRadius: "22px",
+                bgcolor: colors.surface,
+                border: `1px solid ${colors.border}`,
+                borderRadius: `${radius.xl}px`,
                 p: { xs: 2, sm: 2.6 },
-                boxShadow: "0 28px 70px rgba(30,75,55,.13)",
+                boxShadow: shadows.lg,
               }}
             >
               <Stack
                 direction="row"
                 justifyContent="space-between"
                 alignItems="center"
-                sx={{ pb: 2.2, borderBottom: "1px solid #EEF2EF" }}
+                sx={{ pb: 2.2, borderBottom: `1px solid ${colors.borderSoft}` }}
               >
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Box
                     sx={{
                       width: 29,
                       height: 29,
-                      borderRadius: "9px",
-                      bgcolor: "#E8F2EB",
-                      color: "#397A60",
+                      borderRadius: `${radius.sm}px`,
+                      bgcolor: colors.primaryLight,
+                      color: colors.primary,
                       display: "grid",
                       placeItems: "center",
                     }}
@@ -426,11 +426,11 @@ const Landing = () => (
                   </Box>
                   <Box>
                     <Typography
-                      sx={{ fontSize: 12, fontWeight: 800, color: "#263B33" }}
+                      sx={{ fontSize: 12, fontWeight: 700, color: colors.textPrimary }}
                     >
                       Hospital workspace
                     </Typography>
-                    <Typography sx={{ fontSize: 9.5, color: "#91A098" }}>
+                    <Typography sx={{ fontSize: 9.5, color: colors.textDisabled }}>
                       Operations overview
                     </Typography>
                   </Box>
@@ -440,10 +440,10 @@ const Landing = () => (
                     px: 1.1,
                     py: 0.5,
                     borderRadius: 99,
-                    bgcolor: "#EAF5ED",
-                    color: "#43805D",
+                    bgcolor: colors.successLight,
+                    color: colors.success,
                     fontSize: 9,
-                    fontWeight: 800,
+                    fontWeight: 700,
                   }}
                 >
                   LIVE OVERVIEW
@@ -454,8 +454,8 @@ const Landing = () => (
                   mt: 2.2,
                   mb: 1.3,
                   fontSize: 12,
-                  fontWeight: 800,
-                  color: "#344A40",
+                  fontWeight: 700,
+                  color: colors.primary,
                 }}
               >
                 Your workforce at a glance
@@ -476,13 +476,13 @@ const Landing = () => (
                     key={label}
                     sx={{
                       p: 1.3,
-                      borderRadius: "11px",
-                      bgcolor: "#F6F9F6",
-                      border: "1px solid #EDF2ED",
+                      borderRadius: `${radius.md}px`,
+                      bgcolor: colors.surfaceGreen,
+                      border: `1px solid ${colors.borderSoft}`,
                     }}
                   >
                     <Typography
-                      sx={{ fontSize: 9.5, color: "#84938B", fontWeight: 650 }}
+                      sx={{ fontSize: 9.5, color: colors.textSecondary, fontWeight: 600 }}
                     >
                       {label}
                     </Typography>
@@ -490,13 +490,13 @@ const Landing = () => (
                       sx={{
                         fontSize: 23,
                         lineHeight: 1.4,
-                        fontWeight: 800,
-                        color: "#24483B",
+                        fontWeight: 700,
+                        color: colors.primary,
                       }}
                     >
                       {value}
                     </Typography>
-                    <Typography sx={{ fontSize: 8.5, color: "#91A097" }}>
+                    <Typography sx={{ fontSize: 8.5, color: colors.textDisabled }}>
                       {note}
                     </Typography>
                   </Box>
@@ -509,18 +509,18 @@ const Landing = () => (
                 sx={{ mt: 2.5, mb: 1.2 }}
               >
                 <Typography
-                  sx={{ fontSize: 11, fontWeight: 800, color: "#344A40" }}
+                  sx={{ fontSize: 11, fontWeight: 700, color: colors.primary }}
                 >
-                  Today's shift coverage
+                  Today&apos;s shift coverage
                 </Typography>
-                <Typography sx={{ fontSize: 9, color: "#829188" }}>
+                <Typography sx={{ fontSize: 9, color: colors.textDisabled }}>
                   Sample preview
                 </Typography>
               </Stack>
               {[
-                ["Morning shift", "18 staff", "75%", "#75A88A"],
-                ["Evening shift", "12 staff", "55%", "#92B9A0"],
-                ["Night shift", "06 staff", "35%", "#B3CDBA"],
+                ["Morning shift", "18 staff", "75%", colors.primary],
+                ["Evening shift", "12 staff", "55%", colors.info],
+                ["Night shift", "06 staff", "35%", colors.success],
               ].map(([label, count, width, color]) => (
                 <Box key={label} sx={{ mb: 1.45 }}>
                   <Stack
@@ -529,11 +529,11 @@ const Landing = () => (
                     sx={{ mb: 0.55 }}
                   >
                     <Typography
-                      sx={{ fontSize: 9.5, color: "#66766D", fontWeight: 650 }}
+                      sx={{ fontSize: 9.5, color: colors.textSecondary, fontWeight: 600 }}
                     >
                       {label}
                     </Typography>
-                    <Typography sx={{ fontSize: 9.5, color: "#66766D" }}>
+                    <Typography sx={{ fontSize: 9.5, color: colors.textSecondary }}>
                       {count}
                     </Typography>
                   </Stack>
@@ -541,7 +541,7 @@ const Landing = () => (
                     sx={{
                       height: 6,
                       borderRadius: 99,
-                      bgcolor: "#EDF2EE",
+                      bgcolor: colors.primaryLight,
                       overflow: "hidden",
                     }}
                   >
@@ -560,8 +560,8 @@ const Landing = () => (
                 sx={{
                   mt: 2,
                   p: 1.4,
-                  borderRadius: "12px",
-                  bgcolor: "#F0F6F1",
+                  borderRadius: `${radius.md}px`,
+                  bgcolor: colors.surfaceGreen,
                   display: "flex",
                   alignItems: "center",
                   gap: 1.2,
@@ -571,9 +571,9 @@ const Landing = () => (
                   sx={{
                     width: 31,
                     height: 31,
-                    borderRadius: "9px",
-                    bgcolor: "#DCECE0",
-                    color: "#397A60",
+                    borderRadius: `${radius.sm}px`,
+                    bgcolor: colors.primaryLight,
+                    color: colors.primary,
                     display: "grid",
                     placeItems: "center",
                   }}
@@ -582,11 +582,11 @@ const Landing = () => (
                 </Box>
                 <Box>
                   <Typography
-                    sx={{ fontSize: 10, color: "#355D49", fontWeight: 800 }}
+                    sx={{ fontSize: 10, color: colors.primary, fontWeight: 700 }}
                   >
                     A more connected workplace
                   </Typography>
-                  <Typography sx={{ fontSize: 9, color: "#7A8D80" }}>
+                  <Typography sx={{ fontSize: 9, color: colors.textSecondary }}>
                     People, schedules and operations in sync
                   </Typography>
                 </Box>
@@ -602,19 +602,19 @@ const Landing = () => (
                 left: -28,
                 px: 1.7,
                 py: 1.2,
-                borderRadius: "13px",
-                bgcolor: "#FFFFFF",
-                boxShadow: "0 12px 32px rgba(30,75,55,.12)",
-                border: "1px solid #E8EFE9",
+                borderRadius: `${radius.md}px`,
+                bgcolor: colors.surface,
+                boxShadow: shadows.lg,
+                border: `1px solid ${colors.borderSoft}`,
               }}
             >
               <Box
                 sx={{
                   width: 29,
                   height: 29,
-                  borderRadius: "9px",
-                  bgcolor: "#EAF4EC",
-                  color: "#43805D",
+                  borderRadius: `${radius.sm}px`,
+                  bgcolor: colors.successLight,
+                  color: colors.success,
                   display: "grid",
                   placeItems: "center",
                 }}
@@ -623,11 +623,11 @@ const Landing = () => (
               </Box>
               <Box>
                 <Typography
-                  sx={{ fontSize: 10, fontWeight: 800, color: "#345143" }}
+                  sx={{ fontSize: 10, fontWeight: 700, color: colors.textPrimary }}
                 >
                   One connected platform
                 </Typography>
-                <Typography sx={{ fontSize: 8.5, color: "#89988F" }}>
+                <Typography sx={{ fontSize: 8.5, color: colors.textDisabled }}>
                   Designed for care teams
                 </Typography>
               </Box>
@@ -649,13 +649,13 @@ const Landing = () => (
             fontSize: { xs: 28, md: 38 },
             lineHeight: 1.15,
             letterSpacing: "-.04em",
-            fontWeight: 800,
-            color: "#183B31",
+            fontWeight: 700,
+            color: colors.primary,
           }}
         >
           The essentials of hospital workforce management, in one place.
         </Typography>
-        <Typography sx={{ color: "#718078", fontSize: 14, lineHeight: 1.7 }}>
+        <Typography sx={{ color: colors.textSecondary, fontSize: 14, lineHeight: 1.7 }}>
           Bring your core administrative workflows into one organized
           workspace—so your teams can spend less time coordinating and more time
           supporting care.
@@ -678,13 +678,13 @@ const Landing = () => (
             sx={{
               p: 2.7,
               minHeight: 190,
-              borderRadius: "16px",
-              border: "1px solid #E5ECE6",
-              bgcolor: "#FFFFFF",
+              borderRadius: `${radius.lg}px`,
+              border: `1px solid ${colors.borderSoft}`,
+              bgcolor: colors.surface,
               transition: "transform .2s ease, box-shadow .2s ease",
               "&:hover": {
                 transform: "translateY(-4px)",
-                boxShadow: "0 16px 36px rgba(35,73,52,.08)",
+                boxShadow: shadows.lg,
               },
             }}
           >
@@ -692,9 +692,9 @@ const Landing = () => (
               sx={{
                 width: 43,
                 height: 43,
-                borderRadius: "12px",
-                bgcolor: "#EAF3EC",
-                color: "#397A60",
+                borderRadius: `${radius.md}px`,
+                bgcolor: colors.primaryLight,
+                color: colors.primary,
                 display: "grid",
                 placeItems: "center",
                 mb: 2,
@@ -703,12 +703,12 @@ const Landing = () => (
               <Icon sx={{ fontSize: 22 }} />
             </Box>
             <Typography
-              sx={{ fontSize: 16, fontWeight: 800, color: "#27483A", mb: 0.8 }}
+              sx={{ fontSize: 16, fontWeight: 700, color: colors.textPrimary, mb: 0.8 }}
             >
               {title}
             </Typography>
             <Typography
-              sx={{ fontSize: 12.5, lineHeight: 1.75, color: "#78867E" }}
+              sx={{ fontSize: 12.5, lineHeight: 1.75, color: colors.textSecondary }}
             >
               {text}
             </Typography>
@@ -720,8 +720,8 @@ const Landing = () => (
     <Box
       id="how-it-works"
       sx={{
-        bgcolor: "#173D33",
-        color: "#FFFFFF",
+        bgcolor: colors.primary,
+        color: colors.white,
         py: { xs: 8, md: 10 },
         position: "relative",
         overflow: "hidden",
@@ -749,9 +749,9 @@ const Landing = () => (
           <Stack spacing={2}>
             <Typography
               sx={{
-                color: "#A7CFB3",
+                color: colors.primaryLight,
                 fontSize: 11,
-                fontWeight: 800,
+                fontWeight: 700,
                 letterSpacing: 1.5,
               }}
             >
@@ -762,7 +762,7 @@ const Landing = () => (
               sx={{
                 fontSize: { xs: 29, md: 39 },
                 lineHeight: 1.14,
-                fontWeight: 800,
+                fontWeight: 700,
                 letterSpacing: "-.04em",
               }}
             >
@@ -786,9 +786,9 @@ const Landing = () => (
                 variant="primary"
                 endIcon={<ArrowOutwardRounded />}
                 sx={{
-                  bgcolor: "#E0F0E3",
-                  color: "#173D33",
-                  "&:hover": { bgcolor: "#CDE5D2" },
+                  bgcolor: colors.primaryLight,
+                  color: colors.primaryDark,
+                  "&:hover": { bgcolor: colors.border },
                   borderRadius: "10px",
                 }}
               >
@@ -814,21 +814,21 @@ const Landing = () => (
                 <Typography
                   sx={{
                     fontSize: 12,
-                    fontWeight: 800,
-                    color: "#A7CFB3",
+                    fontWeight: 700,
+                    color: colors.primaryLight,
                     pt: 0.3,
                   }}
                 >
                   {number}
                 </Typography>
                 <Box>
-                  <Typography sx={{ fontSize: 16, fontWeight: 800, mb: 0.5 }}>
+                  <Typography sx={{ fontSize: 16, fontWeight: 700, mb: 0.5 }}>
                     {title}
                   </Typography>
                   <Typography
                     sx={{
                       fontSize: 12.5,
-                      color: "rgba(255,255,255,.62)",
+                      color: "rgba(255,255,255,.65)",
                       lineHeight: 1.7,
                     }}
                   >
@@ -846,8 +846,8 @@ const Landing = () => (
       <Box
         sx={{
           p: { xs: 3, md: 5 },
-          borderRadius: "20px",
-          bgcolor: "#EAF3EC",
+          borderRadius: `${radius.xl}px`,
+          bgcolor: colors.primaryLight,
           display: "flex",
           flexDirection: { xs: "column", md: "row" },
           alignItems: { xs: "flex-start", md: "center" },
@@ -863,15 +863,15 @@ const Landing = () => (
               mt: 1,
               fontSize: { xs: 25, md: 32 },
               lineHeight: 1.2,
-              fontWeight: 800,
+              fontWeight: 700,
               letterSpacing: "-.035em",
-              color: "#183B31",
+              color: colors.primary,
             }}
           >
             Make your hospital workflows work better together.
           </Typography>
           <Typography
-            sx={{ mt: 1, color: "#6F8076", fontSize: 13.5, lineHeight: 1.7 }}
+            sx={{ mt: 1, color: colors.textSecondary, fontSize: 13.5, lineHeight: 1.7 }}
           >
             Set up your VARDAAN workspace and bring your hospital team onto one
             platform.
@@ -896,9 +896,9 @@ const Landing = () => (
             to="/login"
             variant="outlined"
             sx={{
-              borderRadius: "10px",
-              borderColor: "#BFD2C3",
-              color: "#24483F",
+              borderRadius: `${radius.md}px`,
+              borderColor: colors.primary,
+              color: colors.primary,
             }}
           >
             Sign in
@@ -907,7 +907,7 @@ const Landing = () => (
       </Box>
     </Container>
 
-    <Box sx={{ borderTop: "1px solid #E5ECE6", bgcolor: "#FFFFFF" }}>
+    <Box sx={{ borderTop: `1px solid ${colors.borderSoft}`, bgcolor: colors.surface }}>
       <Container maxWidth="lg" sx={{ py: 3 }}>
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -916,7 +916,7 @@ const Landing = () => (
           spacing={2}
         >
           <Brand />
-          <Typography sx={{ fontSize: 11, color: "#89958E" }}>
+          <Typography sx={{ fontSize: 11, color: colors.textDisabled }}>
             © {new Date().getFullYear()} VARDAAN. Hospital management,
             connected.
           </Typography>
@@ -925,7 +925,7 @@ const Landing = () => (
               component={RouterLink}
               to="/privacy"
               sx={{
-                color: "#607168",
+                color: colors.textSecondary,
                 fontSize: 11,
                 textDecoration: "none",
                 fontWeight: 700,
@@ -937,7 +937,7 @@ const Landing = () => (
               component={RouterLink}
               to="/delete-account"
               sx={{
-                color: "#607168",
+                color: colors.textSecondary,
                 fontSize: 11,
                 textDecoration: "none",
                 fontWeight: 700,
@@ -949,7 +949,7 @@ const Landing = () => (
               component={RouterLink}
               to="/login"
               sx={{
-                color: "#607168",
+                color: colors.textSecondary,
                 fontSize: 11,
                 textDecoration: "none",
                 fontWeight: 700,
@@ -961,7 +961,7 @@ const Landing = () => (
               component={RouterLink}
               to="/register"
               sx={{
-                color: "#607168",
+                color: colors.textSecondary,
                 fontSize: 11,
                 textDecoration: "none",
                 fontWeight: 700,

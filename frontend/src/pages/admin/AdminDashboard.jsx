@@ -143,7 +143,7 @@ const WorkforceOverviewGraph = ({ data = [] }) => {
           ) : (
             data.map((item, idx) => {
               const pct = Math.round((item.count / maxCount) * 100);
-              const barColors = ['#0EA5E9', '#3B82F6', '#6366F1', '#8B5CF6', '#EC4899', '#14B8A6'];
+              const barColors = colors.charts;
               const color = barColors[idx % barColors.length];
 
               return (
@@ -194,12 +194,12 @@ const AttendanceDonutGraph = ({ data }) => {
 
   const segments = useMemo(() => {
     if (total === 0) {
-      return [{ color: '#CBD5E1', dasharray: `${circumference} 0`, dashoffset: 0 }];
+      return [{ color: colors.border, dasharray: `${circumference} 0`, dashoffset: 0 }];
     }
     const items = [
-      { count: present, color: theme.palette.status?.success || '#10B981', label: 'Present' },
-      { count: late, color: theme.palette.status?.warning || '#F59E0B', label: 'Late' },
-      { count: absent, color: theme.palette.status?.danger || '#EF4444', label: 'Absent' },
+      { count: present, color: colors.success, label: 'Present' },
+      { count: late, color: colors.warning, label: 'Late' },
+      { count: absent, color: colors.error, label: 'Absent' },
     ];
     let currentOffset = 0;
     return items.map((item) => {
@@ -266,7 +266,7 @@ const AttendanceDonutGraph = ({ data }) => {
         <Grid container spacing={1.5} sx={{ mt: 1 }}>
           <Grid xs={6}>
             <Stack direction="row" sx={{ alignItems: 'center' }} spacing={1}>
-              <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: theme.palette.status?.success || '#10B981' }} />
+              <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: colors.success }} />
               <Typography sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, fontWeight: 600 }}>
                 Present
               </Typography>
@@ -277,7 +277,7 @@ const AttendanceDonutGraph = ({ data }) => {
           </Grid>
           <Grid xs={6}>
             <Stack direction="row" sx={{ alignItems: 'center' }} spacing={1}>
-              <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: theme.palette.status?.warning || '#F59E0B' }} />
+              <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: colors.warning }} />
               <Typography sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, fontWeight: 600 }}>
                 Late
               </Typography>
@@ -288,7 +288,7 @@ const AttendanceDonutGraph = ({ data }) => {
           </Grid>
           <Grid xs={6}>
             <Stack direction="row" sx={{ alignItems: 'center' }} spacing={1}>
-              <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: theme.palette.status?.danger || '#EF4444' }} />
+              <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: colors.error }} />
               <Typography sx={{ fontSize: '0.8125rem', color: theme.palette.text.secondary, fontWeight: 600 }}>
                 Absent
               </Typography>
@@ -315,22 +315,22 @@ const LeaveOverviewGraph = ({ data }) => {
       label: 'Pending requests',
       tag: 'Pending',
       count: pending,
-      bg: theme.palette.status?.warning ? `${theme.palette.status.warning}1A` : '#FEF3C7',
-      color: theme.palette.status?.warning || '#92400E',
+      bg: colors.warningLight,
+      color: colors.warning,
     },
     {
       label: 'Approved requests',
       tag: 'Approved',
       count: approved,
-      bg: theme.palette.status?.success ? `${theme.palette.status.success}1A` : '#DCFCE7',
-      color: theme.palette.status?.success || '#15803D',
+      bg: colors.successLight,
+      color: colors.success,
     },
     {
       label: 'Rejected requests',
       tag: 'Rejected',
       count: rejected,
-      bg: theme.palette.status?.danger ? `${theme.palette.status.danger}1A` : '#FEE2E2',
-      color: theme.palette.status?.danger || '#B91C1C',
+      bg: colors.errorLight,
+      color: colors.error,
     },
   ];
 
@@ -369,13 +369,13 @@ const LeaveOverviewGraph = ({ data }) => {
                 p: 1.5,
                 px: 2,
                 borderRadius: '12px',
-                backgroundColor: '#F8FAFC',
+                backgroundColor: colors.surfaceGreen,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
               }}
             >
-              <Typography sx={{ fontSize: '0.875rem', fontWeight: 600, color: '#0F172A' }}>
+              <Typography sx={{ fontSize: '0.875rem', fontWeight: 600, color: colors.textPrimary }}>
                 {item.label}
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -395,7 +395,7 @@ const LeaveOverviewGraph = ({ data }) => {
                 >
                   {item.tag}
                 </Box>
-                <Typography sx={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A', minWidth: 16, textAlign: 'right' }}>
+                <Typography sx={{ fontSize: '1rem', fontWeight: 700, color: colors.textPrimary, minWidth: 16, textAlign: 'right' }}>
                   {item.count}
                 </Typography>
               </Box>
@@ -971,7 +971,7 @@ const AdminDashboard = () => {
               <KPICard
                 title="Pending Leave Requests"
                 value={stats.pendingLeaves}
-                footer={<Chip label={stats.pendingLeaves > 0 ? 'Action Required' : 'Up to date'} size="small" sx={{ fontSize: '0.7rem', fontWeight: 700, height: 22, borderRadius: '6px', backgroundColor: stats.pendingLeaves > 0 ? '#FEF3C7' : '#F1F5F9', color: stats.pendingLeaves > 0 ? '#D97706' : '#475569' }} />}
+                footer={<Chip label={stats.pendingLeaves > 0 ? 'Action Required' : 'Up to date'} size="small" sx={{ fontSize: '0.75rem', fontWeight: 700, height: 22, borderRadius: '8px', backgroundColor: stats.pendingLeaves > 0 ? colors.warningLight : colors.primaryLight, color: stats.pendingLeaves > 0 ? colors.warning : colors.textSecondary }} />}
                 icon={EventNoteRounded}
               />
 
@@ -987,7 +987,7 @@ const AdminDashboard = () => {
               <KPICard
                 title="Pending Regularization"
                 value={stats.pendingRegularizations}
-                footer={<Chip label={stats.pendingRegularizations > 0 ? 'Action Required' : 'None'} size="small" sx={{ fontSize: '0.7rem', fontWeight: 700, height: 22, borderRadius: '6px', backgroundColor: stats.pendingRegularizations > 0 ? '#FEF3C7' : '#F1F5F9', color: stats.pendingRegularizations > 0 ? '#D97706' : '#475569' }} />}
+                footer={<Chip label={stats.pendingRegularizations > 0 ? 'Action Required' : 'None'} size="small" sx={{ fontSize: '0.75rem', fontWeight: 700, height: 22, borderRadius: '8px', backgroundColor: stats.pendingRegularizations > 0 ? colors.warningLight : colors.primaryLight, color: stats.pendingRegularizations > 0 ? colors.warning : colors.textSecondary }} />}
                 icon={AccessTimeRounded}
               />
             </KPIGrid>

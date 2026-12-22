@@ -12,25 +12,25 @@ const StyledCheckbox = styled(Checkbox)(({ theme }) => {
   const colors = tokens.colors || {};
 
   return {
-    color: theme.palette.text.secondary || '#6B7280',
+    color: theme.palette.text.secondary || colors.textSecondary,
     padding: '6px',
-    borderRadius: '6px',
+    borderRadius: '8px',
     transition: 'all 150ms ease',
 
     '&:hover': {
-      backgroundColor: colors.lightBlueBg || '#E0F2FE',
+      backgroundColor: colors.primaryLight,
     },
 
     '&.Mui-checked': {
-      color: theme.palette.primary.main || '#252525',
+      color: theme.palette.primary.main || colors.primary,
     },
 
     '&.Mui-disabled': {
-      color: theme.palette.divider || '#E5E7EB',
+      color: theme.palette.divider || colors.border,
     },
 
     '&.Mui-focusVisible': {
-      outline: `2px solid ${colors.strongBlue || '#0284C7'}`,
+      outline: `2px solid ${colors.primary}`,
       outlineOffset: '2px',
     },
   };

@@ -1,6 +1,7 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { EventNoteRounded, ScheduleRounded } from '@mui/icons-material';
 import { formatDayFull } from './calendar.utils';
+import { colors, radius, shadows } from '../../theme';
 
 const DayView = ({
   currentDate,
@@ -19,9 +20,9 @@ const DayView = ({
         sx={{
           p: 2,
           mb: 2.5,
-          borderRadius: '12px',
-          backgroundColor: '#F8FAFC',
-          border: '1px solid #E2E8F0',
+          borderRadius: `${radius.md}px`,
+          backgroundColor: colors.surfaceGreen,
+          border: `1px solid ${colors.border}`,
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -33,12 +34,12 @@ const DayView = ({
         }}
       >
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ minWidth: 0 }}>
-          <EventNoteRounded sx={{ color: '#0284C7', flexShrink: 0 }} />
+          <EventNoteRounded sx={{ color: colors.primary, flexShrink: 0 }} />
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }} noWrap>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: colors.textPrimary, lineHeight: 1.2 }} noWrap>
               {formatDayFull(activeDate)}
             </Typography>
-            <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 500 }} noWrap>
+            <Typography variant="caption" sx={{ color: colors.textSecondary, fontWeight: 500 }} noWrap>
               {dayEvents.length === 0
                 ? 'No scheduled events or requests for this day.'
                 : `${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'} recorded.`}
@@ -54,9 +55,9 @@ const DayView = ({
             sx={{
               p: 6,
               textAlign: 'center',
-              backgroundColor: '#FFFFFF',
-              borderRadius: '12px',
-              border: '1px dashed #E2E8F0',
+              backgroundColor: colors.surface,
+              borderRadius: `${radius.md}px`,
+              border: `1px dashed ${colors.border}`,
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -67,11 +68,11 @@ const DayView = ({
               boxSizing: 'border-box',
             }}
           >
-            <ScheduleRounded sx={{ fontSize: 44, color: '#CBD5E1', mb: 1 }} />
-            <Typography variant="body2" sx={{ fontWeight: 600, color: '#64748B' }}>
+            <ScheduleRounded sx={{ fontSize: 44, color: colors.textDisabled, mb: 1 }} />
+            <Typography variant="body2" sx={{ fontWeight: 600, color: colors.textSecondary }}>
               No entries or requests for this date
             </Typography>
-            <Typography variant="caption" sx={{ color: '#94A3B8', mt: 0.5 }}>
+            <Typography variant="caption" sx={{ color: colors.textDisabled, mt: 0.5 }}>
               Records for this date will appear here when available.
             </Typography>
           </Box>
@@ -85,10 +86,10 @@ const DayView = ({
                   key={evt._id || evt.id || idx}
                   sx={{
                     p: 2,
-                    borderRadius: '12px',
-                    border: '1px solid #E2E8F0',
-                    backgroundColor: '#FFFFFF',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+                    borderRadius: `${radius.md}px`,
+                    border: `1px solid ${colors.border}`,
+                    backgroundColor: colors.surface,
+                    boxShadow: shadows.sm,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -98,10 +99,10 @@ const DayView = ({
                   }}
                 >
                   <Box sx={{ minWidth: 0, mr: 1 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F172A' }} noWrap>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, color: colors.textPrimary }} noWrap>
                       {evt.appliedBy?.name || evt.title || 'Leave Event'}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748B' }} noWrap>
+                    <Typography variant="caption" sx={{ color: colors.textSecondary }} noWrap>
                       {evt.leaveType || evt.subtitle || 'Scheduled Record'}
                     </Typography>
                   </Box>
@@ -109,19 +110,19 @@ const DayView = ({
                     sx={{
                       px: 1.5,
                       py: 0.5,
-                      borderRadius: '8px',
+                      borderRadius: `${radius.sm}px`,
                       backgroundColor:
                         evt.status === 'approved'
-                          ? '#DCFCE7'
+                          ? colors.successLight
                           : evt.status === 'rejected'
-                          ? '#FEE2E2'
-                          : '#FEF3C7',
+                          ? colors.errorLight
+                          : colors.warningLight,
                       color:
                         evt.status === 'approved'
-                          ? '#15803D'
+                          ? colors.success
                           : evt.status === 'rejected'
-                          ? '#B91C1C'
-                          : '#B45309',
+                          ? colors.error
+                          : colors.warning,
                       fontSize: '0.75rem',
                       fontWeight: 700,
                       flexShrink: 0,

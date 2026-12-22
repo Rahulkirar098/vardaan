@@ -3,15 +3,16 @@ import {
   Dialog,
   Paper,
 } from '@mui/material';
+import { colors, radius, shadows } from '../../theme';
 
 /**
  * Reusable StyledPanel component
  */
 export const StyledPanel = styled(Paper)(({ theme }) => ({
-  borderRadius: '16px',
-  backgroundColor: theme.palette.background.paper || '#FFFFFF',
-  border: `1px solid ${theme.palette.divider || '#E5E7EB'}`,
-  boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
+  borderRadius: `${radius.lg}px`,
+  backgroundColor: theme.palette.background.paper || colors.surface,
+  border: `1px solid ${theme.palette.divider || colors.border}`,
+  boxShadow: shadows.sm,
   padding: theme.spacing(3),
   boxSizing: 'border-box',
 }));
@@ -23,10 +24,10 @@ export const StyledDialog = styled(Dialog)(({ theme }) => {
   const sizing = theme.custom?.tokens?.sizing || {};
   return {
     '& .MuiDialog-paper': {
-      borderRadius: '16px',
-      border: `1px solid ${theme.palette.divider || '#E5E7EB'}`,
-      boxShadow: sizing.shadows?.modal || '0 20px 25px -5px rgba(37, 37, 37, 0.12)',
-      backgroundColor: theme.palette.background.paper || '#FFFFFF',
+      borderRadius: `${radius.lg}px`,
+      border: `1px solid ${theme.palette.divider || colors.border}`,
+      boxShadow: sizing.shadows?.modal || shadows.lg,
+      backgroundColor: theme.palette.background.paper || colors.surface,
       backgroundImage: 'none',
       padding: '8px',
       maxHeight: 'calc(100vh - 48px)',

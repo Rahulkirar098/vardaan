@@ -3,6 +3,7 @@ import HomeRounded from '@mui/icons-material/HomeRounded';
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
 import { useNavigate } from 'react-router-dom';
+import { colors, shadows } from '../../theme';
 
 export default function NotFoundPage() {
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ export default function NotFoundPage() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: (t) => (t.palette.mode === 'dark' ? '#0F172A' : '#FAFAFA'),
+        backgroundColor: (t) => (t.palette.mode === 'dark' ? colors.primaryDark : colors.background),
         p: 3,
       }}
     >
@@ -44,8 +45,8 @@ export default function NotFoundPage() {
             background: (t) =>
               t.palette.mode === 'dark'
                 ? 'rgba(30, 41, 59, 0.7)'
-                : 'rgba(255, 255, 255, 0.9)',
-            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.06)',
+                : colors.surface,
+            boxShadow: shadows.lg,
           }}
         >
           <Box
@@ -54,8 +55,8 @@ export default function NotFoundPage() {
               height: 80,
               borderRadius: '24px',
               backgroundColor: (t) =>
-                t.palette.mode === 'dark' ? 'rgba(239, 68, 68, 0.15)' : '#FEF2F2',
-              color: '#EF4444',
+                t.palette.mode === 'dark' ? 'rgba(214, 69, 69, 0.15)' : colors.errorLight,
+              color: colors.error,
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -69,12 +70,12 @@ export default function NotFoundPage() {
             variant="h1"
             sx={{
               fontSize: { xs: '4rem', sm: '5.5rem' },
-              fontWeight: 900,
+              fontWeight: 700,
               lineHeight: 1,
               letterSpacing: '-0.04em',
-              background: 'linear-gradient(135deg, #0A0A0A 0%, #6B6B6B 100%)',
+              background: `linear-gradient(135deg, ${colors.primaryDark} 0%, ${colors.primaryBright} 100%)`,
               WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: (t) => (t.palette.mode === 'dark' ? '#F8FAFC' : undefined),
+              WebkitTextFillColor: (t) => (t.palette.mode === 'dark' ? colors.gradientTop : 'transparent'),
               mb: 1,
             }}
           >

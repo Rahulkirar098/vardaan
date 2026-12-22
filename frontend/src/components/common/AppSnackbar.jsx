@@ -7,6 +7,7 @@ import {
   WarningAmberRounded as WarningAmberIcon,
   InfoOutlined as InfoOutlinedIcon,
 } from '@mui/icons-material';
+import { colors as themeColors, radius, shadows } from '../../theme';
 
 const getSeverityIcon = (severity) => {
   switch (severity) {
@@ -26,28 +27,28 @@ const getSeverityColors = (severity) => {
   switch (severity) {
     case 'success':
       return {
-        border: '#bbf7d0',
-        icon: '#16a34a',
-        accent: '#22c55e',
+        border: themeColors.status.success.border,
+        icon: themeColors.success,
+        accent: themeColors.success,
       };
     case 'error':
       return {
-        border: '#fecaca',
-        icon: '#dc2626',
-        accent: '#ef4444',
+        border: themeColors.status.danger.border,
+        icon: themeColors.error,
+        accent: themeColors.error,
       };
     case 'warning':
       return {
-        border: '#fef08a',
-        icon: '#d97706',
-        accent: '#f59e0b',
+        border: themeColors.status.warning.border,
+        icon: themeColors.warning,
+        accent: themeColors.warning,
       };
     case 'info':
     default:
       return {
-        border: '#bfdbfe',
-        icon: '#2563eb',
-        accent: '#3b82f6',
+        border: themeColors.status.info.border,
+        icon: themeColors.info,
+        accent: themeColors.info,
       };
   }
 };
@@ -81,18 +82,18 @@ export const AppSnackbar = ({ open, message, severity = 'info', duration = 4000,
             aria-label="close notification"
             color="inherit"
             onClick={onClose}
-            sx={{ p: 0.5, color: '#64748b', '&:hover': { color: '#1e293b', backgroundColor: 'rgba(0,0,0,0.04)' } }}
+            sx={{ p: 0.5, color: themeColors.textSecondary, '&:hover': { color: themeColors.textPrimary, backgroundColor: themeColors.primaryLight } }}
           >
             <CloseIcon fontSize="small" />
           </IconButton>
         }
         sx={{
           width: '100%',
-          backgroundColor: '#ffffff',
-          color: '#1e293b',
-          borderRadius: '12px',
+          backgroundColor: themeColors.surface,
+          color: themeColors.textPrimary,
+          borderRadius: `${radius.md}px`,
           border: `1px solid ${colors.border}`,
-          boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04)',
+          boxShadow: shadows.lg,
           alignItems: 'center',
           py: 1,
           px: 2,
@@ -105,7 +106,7 @@ export const AppSnackbar = ({ open, message, severity = 'info', duration = 4000,
           '& .MuiAlert-message': {
             fontSize: '0.875rem',
             fontWeight: 500,
-            color: '#334155',
+            color: themeColors.textPrimary,
             lineHeight: 1.4,
             py: 0.25,
           },

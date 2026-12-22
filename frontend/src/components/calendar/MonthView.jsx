@@ -1,6 +1,7 @@
 import { Box, Stack, Tooltip, Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { WEEKDAYS, getMonthGrid, getTodayString } from './calendar.utils';
+import { colors, radius } from '../../theme';
 
 const MonthView = ({
   currentDate,
@@ -32,10 +33,10 @@ const MonthView = ({
               variant="caption"
               sx={{
                 fontWeight: 700,
-                color: '#64748B',
+                color: colors.textSecondary,
                 letterSpacing: '0.04em',
                 textTransform: 'uppercase',
-                fontSize: { xs: '0.65rem', sm: '0.72rem' },
+                fontSize: { xs: '0.65rem', sm: '0.75rem' },
                 display: { xs: 'none', sm: 'block' },
               }}
             >
@@ -45,8 +46,8 @@ const MonthView = ({
               variant="caption"
               sx={{
                 fontWeight: 700,
-                color: '#64748B',
-                fontSize: '0.7rem',
+                color: colors.textSecondary,
+                fontSize: '0.75rem',
                 display: { xs: 'block', sm: 'none' },
               }}
             >
@@ -83,23 +84,23 @@ const MonthView = ({
             (e) => String(e.status || '').toLowerCase() === 'rejected',
           );
 
-          let cellBg = day.isCurrentMonth ? '#FFFFFF' : '#FAFAFA';
-          let cellBorder = '#F1F5F9';
+          let cellBg = day.isCurrentMonth ? colors.surface : colors.surfaceGreen;
+          let cellBorder = colors.primaryLight;
 
           if (hasApproved) {
-            cellBg = '#F0FDF4';
-            cellBorder = '#DCFCE7';
+            cellBg = colors.successLight;
+            cellBorder = colors.status.success.border;
           } else if (hasPending) {
-            cellBg = '#FFFBEB';
-            cellBorder = '#FEF3C7';
+            cellBg = colors.warningLight;
+            cellBorder = colors.status.warning.border;
           } else if (hasRejected) {
-            cellBg = '#FEF2F2';
-            cellBorder = '#FEE2E2';
+            cellBg = colors.errorLight;
+            cellBorder = colors.status.danger.border;
           }
 
           if (isSelected) {
-            cellBg = '#F0F9FF';
-            cellBorder = '#0284C7';
+            cellBg = colors.primaryLight;
+            cellBorder = colors.primary;
           }
 
           return (
@@ -118,26 +119,25 @@ const MonthView = ({
               sx={{
                 minHeight: { xs: 56, sm: 76, md: 88 },
                 p: { xs: 0.6, sm: 1 },
-                borderRadius: '10px',
+                borderRadius: `${radius.md}px`,
                 cursor: 'pointer',
-                border: isSelected ? '2px solid #0284C7' : `1px solid ${cellBorder}`,
+                border: isSelected ? `2px solid ${colors.primary}` : `1px solid ${cellBorder}`,
                 backgroundColor: cellBg,
                 opacity: day.isCurrentMonth ? 1 : 0.4,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                transition: 'all 120ms ease',
+                transition: 'all 150ms ease',
                 boxSizing: 'border-box',
                 minWidth: 0,
                 width: '100%',
                 outline: 'none',
                 '&:hover': {
-                  backgroundColor: isSelected ? '#F0F9FF' : '#F8FAFC',
-                  borderColor: isSelected ? '#0284C7' : '#CBD5E1',
+                  backgroundColor: isSelected ? colors.primaryLight : colors.surfaceGreen,
+                  borderColor: colors.primary,
                 },
                 '&:focus-visible': {
-                  ring: '2px solid #0284C7',
-                  borderColor: '#0284C7',
+                  borderColor: colors.primary,
                 },
               }}
             >
@@ -146,22 +146,22 @@ const MonthView = ({
                 <Typography
                   variant="caption"
                   sx={{
-                    fontWeight: isToday || isSelected ? 800 : day.isCurrentMonth ? 600 : 400,
+                    fontWeight: isToday || isSelected ? 700 : day.isCurrentMonth ? 600 : 400,
                     color: isSelected
-                      ? '#0284C7'
+                      ? colors.primary
                       : isToday
-                      ? '#0284C7'
+                      ? colors.primary
                       : day.isCurrentMonth
-                      ? '#0F172A'
-                      : '#94A3B8',
-                    fontSize: { xs: '0.72rem', sm: '0.82rem' },
+                      ? colors.textPrimary
+                      : colors.textDisabled,
+                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
                     width: isToday ? 22 : 'auto',
                     height: isToday ? 22 : 'auto',
                     display: isToday ? 'flex' : 'inline',
                     alignItems: 'center',
                     justifyContent: 'center',
                     borderRadius: isToday ? '50%' : 'none',
-                    backgroundColor: isToday ? '#E0F2FE' : 'transparent',
+                    backgroundColor: isToday ? colors.primaryLight : 'transparent',
                   }}
                 >
                   {day.dayNum}
@@ -173,7 +173,7 @@ const MonthView = ({
                       width: 5,
                       height: 5,
                       borderRadius: '50%',
-                      backgroundColor: '#0284C7',
+                      backgroundColor: colors.primary,
                     }}
                   />
                 )}
@@ -195,17 +195,17 @@ const MonthView = ({
                 >
                   {hasApproved && (
                     <Tooltip title="Approved">
-                      <Box sx={{ width: 6.5, height: 6.5, borderRadius: '50%', backgroundColor: '#16A34A' }} />
+                      <Box sx={{ width: 6.5, height: 6.5, borderRadius: '50%', backgroundColor: colors.success }} />
                     </Tooltip>
                   )}
                   {hasPending && (
                     <Tooltip title="Pending">
-                      <Box sx={{ width: 6.5, height: 6.5, borderRadius: '50%', backgroundColor: '#D97706' }} />
+                      <Box sx={{ width: 6.5, height: 6.5, borderRadius: '50%', backgroundColor: colors.warning }} />
                     </Tooltip>
                   )}
                   {hasRejected && (
                     <Tooltip title="Rejected">
-                      <Box sx={{ width: 6.5, height: 6.5, borderRadius: '50%', backgroundColor: '#DC2626' }} />
+                      <Box sx={{ width: 6.5, height: 6.5, borderRadius: '50%', backgroundColor: colors.error }} />
                     </Tooltip>
                   )}
                 </Stack>

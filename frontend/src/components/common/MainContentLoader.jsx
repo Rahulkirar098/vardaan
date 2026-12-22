@@ -1,4 +1,5 @@
 import { Box, CircularProgress, Typography } from '@mui/material';
+import { colors } from '../../theme/colors';
 
 export const MainContentLoader = ({ label = 'Loading...' }) => {
   return (
@@ -19,7 +20,7 @@ export const MainContentLoader = ({ label = 'Loading...' }) => {
         size={40}
         thickness={4}
         sx={{
-          color: '#0A0A0A',
+          color: colors.primary,
         }}
       />
       {label && (

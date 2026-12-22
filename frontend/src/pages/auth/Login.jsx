@@ -13,6 +13,7 @@ import { login, normalizeApiError } from '../../services/api';
 import { decodeTokenPayload, saveAuthSession } from '../../services/storage';
 import { AuthLayout } from '../../layout';
 import { AppInput, AppButton } from '../../components/common';
+import { colors } from '../../theme';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -116,7 +117,7 @@ const Login = () => {
               <Box sx={{ textAlign: 'right', mt: 1.25 }}>
                 <Link
                   to="/forgot-password"
-                  style={{ fontSize: '0.875rem', color: '#6B7280', fontWeight: 600 }}
+                  style={{ fontSize: '0.875rem', color: colors.textSecondary, fontWeight: 600 }}
                 >
                   Forgot password?
                 </Link>
@@ -135,14 +136,14 @@ const Login = () => {
           Need to remove your account data?{' '}
           <Link
             to="/delete-account"
-            style={{ color: '#0F172B', fontWeight: 700 }}
+            style={{ color: colors.primary, fontWeight: 700 }}
           >
             Request Account Deletion
           </Link>
           {' • '}
           <Link
             to="/privacy"
-            style={{ color: '#0F172B', fontWeight: 700 }}
+            style={{ color: colors.primary, fontWeight: 700 }}
           >
             Privacy Policy
           </Link>
@@ -152,7 +153,7 @@ const Login = () => {
           Don&apos;t have an account?{' '}
           <Link
             to="/register"
-            style={{ color: '#0F172B', fontWeight: 700 }}
+            style={{ color: colors.primary, fontWeight: 700 }}
           >
             Register
           </Link>

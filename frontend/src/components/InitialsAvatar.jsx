@@ -1,4 +1,5 @@
 import { Avatar } from '@mui/material';
+import { colors } from '../theme/colors';
 
 const getInitials = (name) => {
   if (!name) return 'U';
@@ -17,8 +18,8 @@ const InitialsAvatar = ({ name, src = null, size = 40, sx = {} }) => (
     sx={{
       width: size,
       height: size,
-      backgroundColor: '#252525',
-      color: '#FFFFFF',
+      backgroundColor: colors.primary,
+      color: colors.white,
       fontSize: Math.round(size * 0.38),
       fontWeight: 600,
       flexShrink: 0,

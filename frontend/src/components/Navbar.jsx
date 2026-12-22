@@ -2,6 +2,7 @@ import { AppBar, Box, IconButton, Stack, Toolbar, Typography } from '@mui/materi
 import { MenuRounded } from '@mui/icons-material';
 import { useLocation } from 'react-router-dom';
 import { getRoleDisplayName, PAGE_META } from '../navigation/navigationConfig';
+import { colors } from '../theme/colors';
 import InitialsAvatar from './InitialsAvatar';
 
 export const NAVBAR_HEIGHT = 64;
@@ -25,8 +26,8 @@ const Navbar = ({ userName = 'User', userRole, userPosition, title, breadcrumb, 
       sx={{
         height: NAVBAR_HEIGHT,
         flexShrink: 0,
-        backgroundColor: '#FFFFFF',
-        borderBottom: '1px solid #E5E5E5',
+        backgroundColor: colors.surface,
+        borderBottom: `1px solid ${colors.border}`,
       }}
     >
       <Toolbar sx={{ minHeight: `${NAVBAR_HEIGHT}px !important`, px: { xs: 2, md: 4 } }}>

@@ -1,131 +1,66 @@
 /**
  * Vardaan Centralized Design Tokens
- * Finalized Brand Color System: Charcoal (#252525), Light Gray (#F3F4F6), Light Blue (#E0F2FE), Strong Blue (#0284C7)
+ * Re-exported from mobile-aligned theme modules (Navy #20263D, Inter, mobile spacing/radius/shadows)
  */
 
-export const colors = {
-  // Base Brand Palette
-  primary: '#252525',
-  primaryHover: '#374151',
-  primaryForeground: '#FFFFFF',
-  
-  background: '#F9FAFB',
-  card: '#FFFFFF',
-  lightGrayBg: '#F3F4F6',
-  
-  border: '#E5E7EB',
-  borderSoft: '#F3F4F6',
-  input: '#E5E7EB',
-  ring: '#0284C7',
-  
-  foreground: '#252525',
-  secondaryText: '#6B7280',
-  mutedForeground: '#9CA3AF',
-  
-  // Interactive & Accent Colors
-  lightBlueBg: '#E0F2FE',
-  lightBlueAccent: '#38BDF8',
-  strongBlue: '#0284C7',
-  
-  sidebar: '#FFFFFF',
-  sidebarActiveBg: '#E0F2FE',
-  sidebarActiveText: '#252525',
-  
-  destructive: '#E7000B',
-  destructiveForeground: '#FFFFFF',
+import { colors } from './colors';
+import { fontFamily, fontWeight, fontStyle, typography as typographyStyles } from './typography';
+import { spacing, screenPadding, sizing as sizingTokens } from './spacing';
+import { radius } from './radius';
+import { shadows } from './shadows';
+import { animationDuration, animationDelay, animationEasing, animations } from './animations';
+import { iconSize, iconDefaults } from './icons';
 
-  // Status Colors
-  status: {
-    success: {
-      main: '#1C985A',
-      light: '#F0FDF4',
-      border: '#BBF7D0',
-      text: '#166534',
-    },
-    warning: {
-      main: '#DA950B',
-      light: '#FEF3C7',
-      border: '#FDE68A',
-      text: '#92400E',
-    },
-    danger: {
-      main: '#DF2225',
-      light: '#FEF2F2',
-      border: '#FECACA',
-      text: '#991B1B',
-    },
-    info: {
-      main: '#0080CC',
-      light: '#F0F9FF',
-      border: '#BAE6FD',
-      text: '#075985',
-    },
-    neutral: {
-      main: '#6B7280',
-      light: '#F3F4F6',
-      border: '#E5E7EB',
-      text: '#374151',
-    },
-  },
-
-  // Chart Colors
-  charts: [
-    '#F54900',
-    '#009689',
-    '#104E64',
-    '#FFB900',
-    '#FE9A00',
-  ],
-
-  // Overlay
-  overlay: 'rgba(37, 37, 37, 0.45)',
-};
+export { colors };
 
 export const typography = {
-  fontFamily: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  fontFamily: fontFamily.primary,
+  fontStyle,
+  styles: typographyStyles,
   fontSize: {
     sectionLabel: '0.625rem', // 10px
     tableHeader: '0.6875rem', // 11px
-    caption: '0.75rem',      // 12px
-    body: '0.875rem',        // 14px
-    bodyLarge: '0.9375rem',  // 15px
-    subheading: '1rem',      // 16px
-    title: '1.125rem',       // 18px
-    heading: '1.25rem',      // 20px
-    kpi: '1.5rem',          // 24px
-    largeTitle: '1.875rem',  // 30px
+    caption: '0.75rem',       // 12px (mobile caption)
+    bodySmall: '0.875rem',    // 14px (mobile bodySmall)
+    body: '0.875rem',         // 14px (table/input dense web default)
+    bodyLarge: '1rem',        // 16px (mobile body)
+    subheading: '1rem',       // 16px (mobile body)
+    title: '1.25rem',         // 20px (mobile h3)
+    heading: '1.625rem',      // 26px (mobile h2)
+    kpi: '1.625rem',          // 26px (mobile h2)
+    largeTitle: '1.875rem',   // 30px (mobile h1)
+    display: '2.5rem',        // 40px (mobile display)
   },
-  fontWeight: {
-    regular: 400,
-    medium: 500,
-    semibold: 600,
-    bold: 700,
-  },
+  fontWeight,
 };
 
 export const sizing = {
+  ...sizingTokens,
+  spacing,
+  screenPadding,
   borderRadius: {
-    xs: '4px',
-    sm: '6px',
-    base: '10px',  // 0.625rem
-    md: '12px',
-    lg: '16px',
-    xl: '20px',
-    full: '9999px',
+    none: `${radius.none}px`,
+    xs: `${radius.xs}px`,
+    sm: `${radius.sm}px`,
+    base: `${radius.md}px`, // 12px (mobile radius.md)
+    md: `${radius.md}px`,
+    lg: `${radius.lg}px`,
+    xl: `${radius.xl}px`,
+    full: `${radius.full}px`,
   },
   components: {
     button: {
-      heightSmall: '32px',
-      heightMedium: '40px',
-      heightLarge: '48px',
+      heightSmall: `${sizingTokens.buttonSm}px`,
+      heightMedium: `${sizingTokens.buttonMd}px`,
+      heightLarge: `${sizingTokens.buttonLg}px`,
       paddingSmall: '6px 14px',
       paddingMedium: '9px 18px',
       paddingLarge: '12px 24px',
     },
     input: {
-      heightSmall: '36px',
-      heightMedium: '40px',
-      heightLarge: '48px',
+      heightSmall: '40px',
+      heightMedium: `${sizingTokens.inputHeight}px`,
+      heightLarge: '52px',
     },
     tableCell: {
       paddingDense: '8px 12px',
@@ -138,46 +73,51 @@ export const sizing = {
     pageMaxWidth: '1440px',
   },
   shadows: {
-    card: '0 1px 3px rgba(37, 37, 37, 0.04), 0 1px 2px rgba(37, 37, 37, 0.02)',
-    dropdown: '0 10px 15px -3px rgba(37, 37, 37, 0.08), 0 4px 6px -4px rgba(37, 37, 37, 0.03)',
-    modal: '0 20px 25px -5px rgba(37, 37, 37, 0.12), 0 8px 10px -6px rgba(37, 37, 37, 0.04)',
+    ...shadows,
+    card: shadows.sm,
+    dropdown: shadows.md,
+    modal: shadows.lg,
   },
 };
 
 export const transitions = {
-  fast: 'all 120ms cubic-bezier(0.4, 0, 0.2, 1)',
-  normal: 'all 180ms cubic-bezier(0.4, 0, 0.2, 1)',
-  smooth: 'all 250ms cubic-bezier(0.4, 0, 0.2, 1)',
+  fast: `all ${animationDuration.fast}ms ${animationEasing.standard}`,
+  normal: `all ${animationDuration.normal}ms ${animationEasing.standard}`,
+  smooth: `all ${animationDuration.slow}ms ${animationEasing.standard}`,
 };
 
 export const uiStyles = {
   cardSurface: {
-    borderRadius: '16px',
-    backgroundColor: colors.card,
+    borderRadius: `${radius.lg}px`,
+    backgroundColor: colors.surface,
     border: `1px solid ${colors.border}`,
-    boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
+    boxShadow: shadows.sm,
   },
   cardPadding: {
     p: { xs: 2.25, sm: 3 },
   },
   cardTitle: {
-    fontWeight: 800,
-    fontSize: '1.15rem',
-    color: colors.foreground,
+    fontWeight: fontWeight.bold,
+    fontSize: '1.25rem', // 20px (mobile h3)
+    lineHeight: '28px',
+    color: colors.textPrimary,
   },
   cardSubtitle: {
-    color: colors.secondaryText,
-    fontWeight: 500,
-    fontSize: '0.875rem',
+    color: colors.textSecondary,
+    fontWeight: fontWeight.medium,
+    fontSize: '0.875rem', // 14px (mobile bodySmall)
+    lineHeight: '20px',
   },
   sectionHeading: {
-    fontWeight: 800,
-    fontSize: '1.15rem',
-    color: colors.foreground,
+    fontWeight: fontWeight.bold,
+    fontSize: '1.25rem', // 20px (mobile h3)
+    lineHeight: '28px',
+    color: colors.textPrimary,
   },
   sectionSubheading: {
-    color: colors.secondaryText,
-    fontSize: '0.875rem',
+    color: colors.textSecondary,
+    fontSize: '0.875rem', // 14px (mobile bodySmall)
+    lineHeight: '20px',
     mt: 0.25,
   },
   tabsBarWrap: {
@@ -187,12 +127,12 @@ export const uiStyles = {
   tabsSx: {
     '& .MuiTab-root': {
       textTransform: 'none',
-      fontWeight: 700,
-      fontSize: '0.925rem',
-      minHeight: 44,
-      color: colors.secondaryText,
+      fontWeight: fontWeight.bold,
+      fontSize: '0.875rem', // 14px (mobile bodySmall)
+      minHeight: sizingTokens.buttonMd,
+      color: colors.textSecondary,
       '&.Mui-selected': {
-        color: colors.foreground,
+        color: colors.textPrimary,
       },
     },
     '& .MuiTabs-indicator': {
@@ -209,27 +149,27 @@ export const uiStyles = {
   },
   subTabBtn: (active) => ({
     textTransform: 'none',
-    fontWeight: 600,
-    fontSize: '0.84rem',
-    borderRadius: '8px',
+    fontWeight: fontWeight.semiBold,
+    fontSize: '0.875rem',
+    borderRadius: `${radius.sm}px`,
     px: 2,
     py: 0.75,
     minWidth: 0,
-    backgroundColor: active ? colors.primary : colors.lightGrayBg,
-    color: active ? colors.primaryForeground : colors.secondaryText,
+    backgroundColor: active ? colors.primary : colors.primaryLight,
+    color: active ? colors.white : colors.textSecondary,
     '&:hover': {
-      backgroundColor: active ? colors.primaryHover : colors.border,
+      backgroundColor: active ? colors.primaryBright : colors.border,
     },
   }),
   modalInfoPanel: {
     p: 2,
     backgroundColor: colors.background,
-    borderRadius: '12px',
+    borderRadius: `${radius.md}px`,
     border: `1px solid ${colors.border}`,
   },
   modalSubBox: {
     p: 1.5,
-    borderRadius: '8px',
+    borderRadius: `${radius.sm}px`,
     bgcolor: colors.background,
   },
 };
@@ -238,6 +178,12 @@ export const designTokens = {
   colors,
   typography,
   sizing,
+  spacing,
+  radius,
+  shadows,
+  animations,
+  iconSize,
+  iconDefaults,
   transitions,
   uiStyles,
 };

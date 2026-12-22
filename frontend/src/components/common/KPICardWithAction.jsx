@@ -1,5 +1,6 @@
 import { isValidElement } from 'react';
 import { Box, Button, Stack, Typography } from '@mui/material';
+import { colors, radius, shadows } from '../../theme';
 
 export const KPICardWithAction = ({
   title,
@@ -25,29 +26,30 @@ export const KPICardWithAction = ({
       return IconProp;
     }
     const IconComponent = IconProp;
-    return <IconComponent sx={{ fontSize: 18, color: color || '#475569' }} />;
+    return <IconComponent sx={{ fontSize: 18, color: color || colors.primary }} />;
   };
 
   return (
     <Box
       sx={{
-        p: 1.25,
-        px: 1.5,
+        p: 1.5,
+        px: 2,
         width: '100%',
         height: '100%',
-        minHeight: 80,
+        minHeight: 88,
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        borderRadius: '10px',
-        border: '1px solid #E5E7EB',
-        backgroundColor: '#FFFFFF',
-        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)',
+        borderRadius: `${radius.lg}px`,
+        border: `1px solid ${colors.border}`,
+        borderLeft: `3px solid ${colors.primary}`,
+        backgroundColor: colors.surface,
+        boxShadow: shadows.sm,
         boxSizing: 'border-box',
-        transition: 'all 160ms ease',
+        transition: 'all 150ms ease',
         '&:hover': {
-          borderColor: '#CBD5E1',
-          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
+          borderColor: colors.primary,
+          boxShadow: shadows.md,
         },
         ...sx,
       }}
@@ -57,11 +59,11 @@ export const KPICardWithAction = ({
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <Typography
             sx={{
-              fontSize: '0.8125rem',
+              fontSize: '0.875rem',
               fontWeight: 600,
-              color: '#64748B',
+              color: colors.textSecondary,
               textTransform: 'none',
-              lineHeight: 1.2,
+              lineHeight: 1.25,
               pr: 1,
             }}
           >
@@ -70,10 +72,10 @@ export const KPICardWithAction = ({
           {IconProp && (
             <Box
               sx={{
-                width: 32,
-                height: 32,
-                borderRadius: '8px',
-                backgroundColor: '#F1F5F9',
+                width: 34,
+                height: 34,
+                borderRadius: `${radius.md}px`,
+                backgroundColor: colors.surfaceGreen,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -88,12 +90,12 @@ export const KPICardWithAction = ({
         {/* Body: Large Bold Value */}
         <Typography
           sx={{
-            fontSize: '1.5rem',
-            fontWeight: 800,
-            color: '#0F172A',
+            fontSize: '1.625rem',
+            fontWeight: 700,
+            color: colors.textPrimary,
             letterSpacing: '-0.02em',
-            lineHeight: 1,
-            my: 0.1,
+            lineHeight: 1.15,
+            my: 0.25,
           }}
         >
           {value !== undefined && value !== null ? value : '-'}
@@ -105,7 +107,7 @@ export const KPICardWithAction = ({
             typeof cardFooter === 'string' ? (
               <Typography
                 variant="body2"
-                sx={{ fontSize: '0.75rem', color: '#94A3B8', fontWeight: 500 }}
+                sx={{ fontSize: '0.75rem', color: colors.textDisabled, fontWeight: 500 }}
               >
                 {cardFooter}
               </Typography>
@@ -125,16 +127,16 @@ export const KPICardWithAction = ({
                   fullWidth
                   onClick={onAction}
                   sx={{
-                    borderRadius: '6px',
+                    borderRadius: `${radius.sm}px`,
                     textTransform: 'none',
                     fontWeight: 600,
                     fontSize: '0.75rem',
-                    borderColor: '#E5E7EB',
-                    color: '#0F172A',
+                    borderColor: colors.border,
+                    color: colors.primary,
                     py: 0.5,
                     '&:hover': {
-                      borderColor: '#CBD5E1',
-                      backgroundColor: '#F8FAFC',
+                      borderColor: colors.primary,
+                      backgroundColor: colors.primaryLight,
                     },
                   }}
                 >

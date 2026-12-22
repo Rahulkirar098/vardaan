@@ -23,6 +23,7 @@ import {
   SearchRounded,
 } from "@mui/icons-material";
 import { employeeService } from "../services/api";
+import { colors, radius, shadows, sizing } from "../theme";
 import InitialsAvatar from "./InitialsAvatar";
 
 /**
@@ -233,7 +234,7 @@ export default function RosterEmployeeDropdown({
             fontSize: "0.8125rem",
           }}
         >
-          {label} {required && <span style={{ color: "#DF2225" }}>*</span>}
+          {label} {required && <span style={{ color: colors.error }}>*</span>}
         </Typography>
       )}
 
@@ -251,23 +252,23 @@ export default function RosterEmployeeDropdown({
           }
         }}
         sx={{
-          height: 50,
-          borderRadius: "10px",
+          height: sizing.inputHeight,
+          borderRadius: `${radius.md}px`,
           border: "1px solid",
-          borderColor: open ? "#252525" : error ? "#DF2225" : "#E5E7EB",
-          backgroundColor: "#FFFFFF",
+          borderColor: open ? colors.primary : error ? colors.error : colors.border,
+          backgroundColor: colors.surface,
           px: 1.75,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           cursor: disabled ? "not-allowed" : "pointer",
           outline: "none",
-          transition: "all 180ms ease",
+          transition: "all 150ms ease",
           "&:hover": {
-            borderColor: disabled ? "#E5E7EB" : "#252525",
+            borderColor: disabled ? colors.border : colors.primary,
           },
           ...(open && {
-            boxShadow: "0 0 0 2px rgba(37, 37, 37, 0.08)",
+            boxShadow: `0 0 0 2px ${colors.primaryLight}`,
             borderWidth: "1.5px",
           }),
         }}
@@ -283,7 +284,7 @@ export default function RosterEmployeeDropdown({
               name={`${selectedEmp.firstName || ""} ${selectedEmp.lastName || ""}`}
               src={selectedEmp.avatarUrl}
               size={28}
-              sx={{ bgcolor: "#252525", flexShrink: 0 }}
+              sx={{ bgcolor: colors.primary, flexShrink: 0 }}
             />
             <Box sx={{ minWidth: 0, overflow: "hidden" }}>
               <Typography
@@ -365,10 +366,9 @@ export default function RosterEmployeeDropdown({
               width: menuWidth,
               minWidth: 320,
               maxWidth: "calc(100vw - 32px)",
-              borderRadius: "10px",
-              border: "1px solid #E2E8F0",
-              boxShadow:
-                "0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05)",
+              borderRadius: `${radius.md}px`,
+              border: `1px solid ${colors.border}`,
+              boxShadow: shadows.lg,
               overflow: "hidden",
               mt: 0.5,
               display: "flex",
@@ -381,8 +381,8 @@ export default function RosterEmployeeDropdown({
         <Box
           sx={{
             p: 1.25,
-            bgcolor: "#FFFFFF",
-            borderBottom: "1px solid #F1F5F9",
+            bgcolor: colors.surface,
+            borderBottom: `1px solid ${colors.borderSoft}`,
           }}
         >
           <TextField
@@ -411,13 +411,13 @@ export default function RosterEmployeeDropdown({
               ) : null,
               sx: {
                 height: 38,
-                fontSize: "0.85rem",
-                borderRadius: "8px",
-                bgcolor: "#F8FAFC",
-                "& fieldset": { borderColor: "#E2E8F0" },
-                "&:hover fieldset": { borderColor: "#252525" },
+                fontSize: "0.875rem",
+                borderRadius: `${radius.sm}px`,
+                bgcolor: colors.surfaceGreen,
+                "& fieldset": { borderColor: colors.border },
+                "&:hover fieldset": { borderColor: colors.primary },
                 "&.Mui-focused fieldset": {
-                  borderColor: "#252525",
+                  borderColor: colors.primary,
                   borderWidth: "1.5px",
                 },
               },
@@ -446,7 +446,7 @@ export default function RosterEmployeeDropdown({
                 gap: 1,
               }}
             >
-              <CircularProgress size={22} sx={{ color: "#252525" }} />
+              <CircularProgress size={22} sx={{ color: colors.primary }} />
               <Typography variant="caption" color="text.secondary">
                 Loading employees...
               </Typography>
@@ -506,10 +506,10 @@ export default function RosterEmployeeDropdown({
                       cursor: "pointer",
                       bgcolor: isSelected ? "action.selected" : "transparent",
                       borderLeft: isSelected
-                        ? "3px solid #252525"
+                        ? `3px solid ${colors.primary}`
                         : "3px solid transparent",
                       "&:hover": {
-                        bgcolor: isSelected ? "action.selected" : "#F8FAFC",
+                        bgcolor: isSelected ? "action.selected" : colors.surfaceGreen,
                       },
                       transition: "background-color 100ms ease",
                     }}
@@ -524,7 +524,7 @@ export default function RosterEmployeeDropdown({
                         name={fullName}
                         src={emp.avatarUrl}
                         size={32}
-                        sx={{ bgcolor: "#252525", flexShrink: 0 }}
+                        sx={{ bgcolor: colors.primary, flexShrink: 0 }}
                       />
                       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                         <Stack direction="row" spacing={0.75} alignItems="center">
@@ -542,7 +542,7 @@ export default function RosterEmployeeDropdown({
                               height: 18,
                               fontSize: "0.65rem",
                               fontWeight: 600,
-                              bgcolor: "#F1F5F9",
+                              bgcolor: colors.primaryLight,
                             }}
                           />
                           {emp.gender && (
@@ -553,7 +553,7 @@ export default function RosterEmployeeDropdown({
                               sx={{
                                 height: 18,
                                 fontSize: "0.62rem",
-                                borderColor: "#E2E8F0",
+                                borderColor: colors.border,
                               }}
                             />
                           )}
@@ -627,8 +627,8 @@ export default function RosterEmployeeDropdown({
           sx={{
             px: 1.5,
             py: 0.875,
-            bgcolor: "#F8FAFC",
-            borderTop: "1px solid #E2E8F0",
+            bgcolor: colors.surfaceGreen,
+            borderTop: `1px solid ${colors.border}`,
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -665,11 +665,11 @@ export default function RosterEmployeeDropdown({
               title="Previous Page"
               sx={{
                 p: "4px",
-                border: "1px solid #E2E8F0",
-                bgcolor: "#FFFFFF",
-                "&:hover": { bgcolor: "#F1F5F9" },
+                border: `1px solid ${colors.border}`,
+                bgcolor: colors.surface,
+                "&:hover": { bgcolor: colors.primaryLight },
                 "&.Mui-disabled": {
-                  borderColor: "#F1F5F9",
+                  borderColor: colors.borderSoft,
                   bgcolor: "transparent",
                   color: "text.disabled",
                 },
@@ -684,11 +684,11 @@ export default function RosterEmployeeDropdown({
               title="Next Page"
               sx={{
                 p: "4px",
-                border: "1px solid #E2E8F0",
-                bgcolor: "#FFFFFF",
-                "&:hover": { bgcolor: "#F1F5F9" },
+                border: `1px solid ${colors.border}`,
+                bgcolor: colors.surface,
+                "&:hover": { bgcolor: colors.primaryLight },
                 "&.Mui-disabled": {
-                  borderColor: "#F1F5F9",
+                  borderColor: colors.borderSoft,
                   bgcolor: "transparent",
                   color: "text.disabled",
                 },

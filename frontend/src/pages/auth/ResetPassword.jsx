@@ -10,6 +10,7 @@ import {
 import { normalizeApiError, resetPassword } from '../../services/api';
 import { AuthLayout } from '../../layout';
 import { useSnackbar } from '../../theme/SnackbarProvider';
+import { colors } from '../../theme';
 import { AppInput, AppButton } from '../../components/common';
 
 const ResetPassword = () => {
@@ -122,7 +123,7 @@ const ResetPassword = () => {
 
         <Typography variant="body2" color="text.secondary" align="center">
           Remembered your password?{' '}
-          <Link to="/login" style={{ color: '#0F172B', fontWeight: 700 }}>
+          <Link to="/login" style={{ color: colors.primary, fontWeight: 700 }}>
             Login
           </Link>
         </Typography>

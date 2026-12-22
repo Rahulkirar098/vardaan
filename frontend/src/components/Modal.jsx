@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import { colors, uiStyles } from '../theme/tokens';
+import { radius } from '../theme/radius';
 import { StyledDialog } from './styled';
 import { AppButton } from './common';
 
@@ -115,7 +116,7 @@ const Modal = forwardRef(
                     justifyContent: 'center',
                     width: 42,
                     height: 42,
-                    borderRadius: '10px',
+                    borderRadius: `${radius.md}px`,
                     backgroundColor: colors.primary,
                     color: colors.primaryForeground,
                     flexShrink: 0,

@@ -101,25 +101,25 @@ export function MyAttendanceTab({
           legend={
             <Stack direction="row" spacing={{ xs: 1.5, sm: 2.5 }} sx={sx.legendStack}>
               <Stack direction="row" spacing={0.75} alignItems="center">
-                <Box sx={sx.legendDot('#16A34A')} />
+                <Box sx={sx.legendDot(colors.success)} />
                 <Typography variant="caption" color="text.secondary" fontWeight={600}>
                   Present
                 </Typography>
               </Stack>
               <Stack direction="row" spacing={0.75} alignItems="center">
-                <Box sx={sx.legendDot('#D97706')} />
+                <Box sx={sx.legendDot(colors.warning)} />
                 <Typography variant="caption" color="text.secondary" fontWeight={600}>
                   Half Day
                 </Typography>
               </Stack>
               <Stack direction="row" spacing={0.75} alignItems="center">
-                <Box sx={sx.legendDot('#DC2626')} />
+                <Box sx={sx.legendDot(colors.error)} />
                 <Typography variant="caption" color="text.secondary" fontWeight={600}>
                   Absent
                 </Typography>
               </Stack>
               <Stack direction="row" spacing={0.75} alignItems="center">
-                <Box sx={sx.legendDot('#0284C7')} />
+                <Box sx={sx.legendDot(colors.primary)} />
                 <Typography variant="caption" color="text.secondary" fontWeight={600}>
                   Today / Selected
                 </Typography>

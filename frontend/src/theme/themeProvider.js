@@ -1,5 +1,9 @@
 import { createTheme } from '@mui/material/styles';
-import { colors, typography, sizing, transitions, designTokens } from './tokens';
+import { colors } from './colors';
+import { radius } from './radius';
+import { shadows } from './shadows';
+import { typography as typographyTokens, fontFamily, fontWeight } from './typography';
+import { colors as tokenColors, typography, sizing, transitions, designTokens } from './tokens';
 
 export const createAppTheme = (mode = 'light') => {
   const isDark = mode === 'dark';
@@ -8,41 +12,100 @@ export const createAppTheme = (mode = 'light') => {
     palette: {
       mode,
       primary: {
-        main: colors.primary, // #252525
-        contrastText: colors.primaryForeground, // #FFFFFF
+        main: colors.primary, // #20263D
+        light: colors.primaryLight, // #E8EAF0
+        dark: colors.primaryDark, // #171C30
+        contrastText: colors.white, // #FFFFFF
       },
       secondary: {
-        main: colors.lightGrayBg, // #F3F4F6
-        contrastText: colors.primary, // #252525
+        main: colors.primaryLight, // #E8EAF0
+        contrastText: colors.primaryDark, // #171C30
+      },
+      error: {
+        main: colors.error, // #D64545
+        light: colors.errorLight, // #FFEBEE
+        contrastText: colors.white,
+      },
+      warning: {
+        main: colors.warning, // #D99027
+        light: colors.warningLight, // #FFF3E0
+        contrastText: colors.white,
+      },
+      success: {
+        main: colors.success, // #16845B
+        light: colors.successLight, // #E8F5E9
+        contrastText: colors.white,
+      },
+      info: {
+        main: colors.info, // #426B9B
+        light: colors.infoLight, // #E3F2FD
+        contrastText: colors.white,
       },
       background: {
-        default: isDark ? '#121212' : colors.background, // #F9FAFB
-        paper: isDark ? '#1E1E1E' : colors.card, // #FFFFFF
+        default: isDark ? '#121212' : colors.background, // #F4F5F9
+        paper: isDark ? '#1E1E1E' : colors.surface, // #FFFFFF
       },
       text: {
-        primary: isDark ? '#F9FAFB' : colors.foreground, // #252525
-        secondary: colors.secondaryText, // #6B7280
+        primary: isDark ? '#F8F9FC' : colors.textPrimary, // #151925
+        secondary: colors.textSecondary, // #555D70
+        disabled: colors.textDisabled, // #A0A5B2
       },
-      divider: colors.border, // #E5E7EB
+      divider: colors.border, // #C7CCDA
       action: {
-        hover: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.lightGrayBg, // #F3F4F6
+        hover: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.primaryLight,
         disabledOpacity: 0.55,
       },
-      status: colors.status,
-      chart: colors.charts,
+      status: tokenColors.status,
+      chart: tokenColors.charts,
     },
     typography: {
-      fontFamily: typography.fontFamily,
+      fontFamily: fontFamily.primary,
       fontSize: 14,
       htmlFontSize: 16,
+      h1: {
+        fontFamily: fontFamily.primary,
+        fontSize: `${typographyTokens.h1.fontSize}px`, // 30px
+        fontWeight: fontWeight.bold,
+        lineHeight: typographyTokens.h1.lineHeight, // 38px
+      },
+      h2: {
+        fontFamily: fontFamily.primary,
+        fontSize: `${typographyTokens.h2.fontSize}px`, // 26px
+        fontWeight: fontWeight.bold,
+        lineHeight: typographyTokens.h2.lineHeight, // 34px
+      },
+      h3: {
+        fontFamily: fontFamily.primary,
+        fontSize: `${typographyTokens.h3.fontSize}px`, // 20px
+        fontWeight: fontWeight.semiBold,
+        lineHeight: typographyTokens.h3.lineHeight, // 28px
+      },
+      body1: {
+        fontFamily: fontFamily.primary,
+        fontSize: `${typographyTokens.body.fontSize}px`, // 16px
+        fontWeight: fontWeight.regular,
+        lineHeight: typographyTokens.body.lineHeight, // 24px
+      },
+      body2: {
+        fontFamily: fontFamily.primary,
+        fontSize: `${typographyTokens.bodySmall.fontSize}px`, // 14px
+        fontWeight: fontWeight.regular,
+        lineHeight: typographyTokens.bodySmall.lineHeight, // 20px
+      },
+      caption: {
+        fontFamily: fontFamily.primary,
+        fontSize: `${typographyTokens.caption.fontSize}px`, // 12px
+        fontWeight: fontWeight.regular,
+        lineHeight: typographyTokens.caption.lineHeight, // 16px
+      },
     },
     shape: {
-      borderRadius: 10, // base 0.625rem
+      borderRadius: radius.md, // 12px (mobile radius.md)
     },
     breakpoints: {
       values: {
         xs: 0,
-        sm: 768, // mobile breakpoint threshold at 767px
+        sm: 768,
         md: 1024,
         lg: 1280,
         xl: 1536,
@@ -50,7 +113,7 @@ export const createAppTheme = (mode = 'light') => {
     },
     custom: {
       tokens: designTokens,
-      colors,
+      colors: tokenColors,
       typography,
       sizing,
       transitions,
@@ -65,11 +128,11 @@ export const createAppTheme = (mode = 'light') => {
             boxSizing: 'border-box',
           },
           body: {
-            fontFamily: typography.fontFamily,
-            fontSize: '14px',
+            fontFamily: fontFamily.primary,
+            fontSize: `${typographyTokens.bodySmall.fontSize}px`,
             lineHeight: 1.5,
             backgroundColor: isDark ? '#121212' : colors.background,
-            color: isDark ? '#F9FAFB' : colors.foreground,
+            color: isDark ? '#F8F9FC' : colors.textPrimary,
             margin: 0,
             padding: 0,
             boxSizing: 'border-box',
@@ -80,9 +143,9 @@ export const createAppTheme = (mode = 'light') => {
         styleOverrides: {
           root: {
             textTransform: 'none',
-            fontWeight: 600,
-            borderRadius: '10px',
-            height: '40px',
+            fontWeight: fontWeight.semiBold,
+            borderRadius: `${radius.md}px`,
+            minHeight: `${sizing.buttonMd}px`,
             paddingLeft: '18px',
             paddingRight: '18px',
             boxShadow: 'none',
@@ -91,7 +154,7 @@ export const createAppTheme = (mode = 'light') => {
               boxShadow: 'none',
             },
             '&:focus-visible': {
-              outline: `2px solid ${colors.strongBlue}`,
+              outline: `2px solid ${colors.primary}`,
               outlineOffset: '2px',
             },
             '&.Mui-disabled': {
@@ -100,28 +163,28 @@ export const createAppTheme = (mode = 'light') => {
             },
           },
           containedPrimary: {
-            backgroundColor: colors.primary, // #252525
-            color: colors.primaryForeground, // #FFFFFF
+            backgroundColor: colors.primary,
+            color: colors.white,
             '&:hover': {
-              backgroundColor: colors.primaryHover, // #374151
+              backgroundColor: colors.primaryBright,
             },
           },
           outlinedSecondary: {
-            backgroundColor: colors.card, // #FFFFFF
-            color: colors.primary, // #252525
-            borderColor: colors.border, // #E5E7EB
-            '&:hover': {
-              backgroundColor: colors.lightBlueBg, // #E0F2FE
-              borderColor: colors.strongBlue, // #0284C7
-            },
-          },
-          outlined: {
-            backgroundColor: colors.card,
+            backgroundColor: colors.surface,
             color: colors.primary,
             borderColor: colors.border,
             '&:hover': {
-              backgroundColor: colors.lightBlueBg,
-              borderColor: colors.strongBlue,
+              backgroundColor: colors.primaryLight,
+              borderColor: colors.primary,
+            },
+          },
+          outlined: {
+            backgroundColor: colors.surface,
+            color: colors.primary,
+            borderColor: colors.border,
+            '&:hover': {
+              backgroundColor: colors.primaryLight,
+              borderColor: colors.primary,
             },
           },
         },
@@ -129,17 +192,17 @@ export const createAppTheme = (mode = 'light') => {
       MuiOutlinedInput: {
         styleOverrides: {
           root: {
-            borderRadius: '10px',
-            height: '40px',
+            borderRadius: `${radius.md}px`,
+            height: `${sizing.inputHeight}px`,
             fontSize: typography.fontSize.body,
             '& .MuiOutlinedInput-notchedOutline': {
               borderColor: colors.border,
             },
             '&:hover .MuiOutlinedInput-notchedOutline': {
-              borderColor: colors.strongBlue,
+              borderColor: colors.primary,
             },
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-              borderColor: colors.strongBlue,
+              borderColor: colors.primary,
               borderWidth: '1.5px',
             },
           },
@@ -151,8 +214,8 @@ export const createAppTheme = (mode = 'light') => {
       MuiPaper: {
         styleOverrides: {
           root: {
-            borderRadius: '16px',
-            boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
+            borderRadius: `${radius.lg}px`,
+            boxShadow: shadows.sm,
             backgroundImage: 'none',
           },
         },
@@ -160,28 +223,26 @@ export const createAppTheme = (mode = 'light') => {
       MuiCard: {
         styleOverrides: {
           root: {
-            borderRadius: '16px',
+            borderRadius: `${radius.lg}px`,
             border: `1px solid ${colors.border}`,
-            boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
+            boxShadow: shadows.sm,
           },
         },
       },
       MuiTableCell: {
         styleOverrides: {
           root: {
-            fontSize: typography.fontSize.body,
-            padding: '10px 16px',
+            fontSize: `${typographyTokens.bodySmall.fontSize}px`, // 14px
+            padding: '12px',
             borderBottom: `1px solid ${colors.border}`,
           },
           head: {
-            fontSize: typography.fontSize.tableHeader,
-            fontWeight: typography.fontWeight.bold,
-            color: colors.secondaryText,
-            textTransform: 'uppercase',
-            letterSpacing: '0.04em',
-            backgroundColor: colors.lightGrayBg,
+            fontSize: `${typographyTokens.caption.fontSize}px`, // 12px
+            fontWeight: fontWeight.semiBold,
+            color: colors.textSecondary,
+            backgroundColor: colors.background,
             height: '40px',
-            padding: '10px 16px',
+            padding: '10px 12px',
           },
         },
       },
@@ -190,7 +251,7 @@ export const createAppTheme = (mode = 'light') => {
           root: {
             height: '44px',
             '&:hover': {
-              backgroundColor: colors.lightGrayBg,
+              backgroundColor: colors.surfaceGreen,
             },
           },
         },
@@ -198,9 +259,9 @@ export const createAppTheme = (mode = 'light') => {
       MuiChip: {
         styleOverrides: {
           root: {
-            borderRadius: '6px',
-            fontWeight: 500,
-            fontSize: '0.75rem',
+            borderRadius: `${radius.sm}px`,
+            fontWeight: fontWeight.medium,
+            fontSize: `${typographyTokens.caption.fontSize}px`,
             height: '24px',
           },
         },
@@ -218,13 +279,13 @@ export const createAppTheme = (mode = 'light') => {
         styleOverrides: {
           root: {
             textTransform: 'none',
-            fontWeight: 700,
-            fontSize: '0.925rem',
-            minHeight: '44px',
+            fontWeight: fontWeight.bold,
+            fontSize: `${typographyTokens.bodySmall.fontSize}px`,
+            minHeight: `${sizing.buttonMd}px`,
             padding: '8px 16px',
-            color: colors.secondaryText,
+            color: colors.textSecondary,
             '&.Mui-selected': {
-              color: colors.foreground,
+              color: colors.textPrimary,
             },
           },
         },
@@ -233,9 +294,9 @@ export const createAppTheme = (mode = 'light') => {
         styleOverrides: {
           tooltip: {
             backgroundColor: colors.primary,
-            color: colors.primaryForeground,
-            fontSize: '0.75rem',
-            borderRadius: '6px',
+            color: colors.white,
+            fontSize: `${typographyTokens.caption.fontSize}px`,
+            borderRadius: `${radius.sm}px`,
             padding: '6px 10px',
           },
         },

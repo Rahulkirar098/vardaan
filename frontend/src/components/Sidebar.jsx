@@ -11,6 +11,7 @@ import {
   getRoleDisplayName,
   getSidebarSectionsForRole,
 } from '../navigation/navigationConfig';
+import { colors, radius, shadows, sizing } from '../theme';
 import InitialsAvatar from './InitialsAvatar';
 import Loading from './Loading';
 
@@ -88,7 +89,7 @@ const Section = ({ title, isFirst, children }) => {
             px: 1.5,
             pt: isFirst ? 0.5 : 2,
             pb: 0.75,
-            color: '#94A3B8',
+            color: colors.textDisabled,
             letterSpacing: '0.08em',
             fontWeight: 700,
             fontSize: '0.7rem',
@@ -111,19 +112,19 @@ const NavItem = ({ item, currentPath, onClick }) => {
     <ListItemButton
       onClick={onClick}
       sx={{
-        minHeight: 44,
+        minHeight: sizing.buttonMd,
         px: 1.5,
         py: 0.85,
         mb: 0.4,
-        borderRadius: '10px',
-        backgroundColor: active ? '#E0F2FE' : 'transparent',
-        color: active ? '#252525' : '#6B7280',
-        transition: 'all 120ms ease',
+        borderRadius: `${radius.md}px`,
+        backgroundColor: active ? colors.primaryLight : 'transparent',
+        color: active ? colors.textPrimary : colors.textSecondary,
+        transition: 'all 150ms ease',
         '&:hover': {
-          backgroundColor: active ? '#E0F2FE' : '#F3F4F6',
-          color: '#252525',
+          backgroundColor: active ? colors.primaryLight : colors.background,
+          color: colors.textPrimary,
           '& .MuiListItemIcon-root': {
-            color: active ? '#0284C7' : '#252525',
+            color: active ? colors.primary : colors.textPrimary,
           },
         },
       }}
@@ -131,8 +132,8 @@ const NavItem = ({ item, currentPath, onClick }) => {
       <ListItemIcon
         sx={{
           minWidth: 32,
-          color: active ? '#0284C7' : '#9CA3AF',
-          transition: 'color 120ms ease',
+          color: active ? colors.primary : colors.textSecondary,
+          transition: 'color 150ms ease',
           '& .MuiSvgIcon-root': {
             fontSize: 20,
           },
@@ -144,9 +145,9 @@ const NavItem = ({ item, currentPath, onClick }) => {
         primary={item.label}
         slotProps={{
           primary: {
-            fontSize: '0.885rem',
+            fontSize: '0.875rem',
             fontWeight: active ? 700 : 500,
-            color: active ? '#252525' : 'inherit',
+            color: active ? colors.textPrimary : 'inherit',
             noWrap: true,
           },
         }}
@@ -158,13 +159,13 @@ const NavItem = ({ item, currentPath, onClick }) => {
 const UserCard = ({ user, role, onLogout }) => (
   <Box
     sx={{
-      border: '1px solid #E2E8F0',
-      borderRadius: '12px',
-      backgroundColor: '#FAFAFA',
+      border: `1px solid ${colors.border}`,
+      borderRadius: `${radius.md}px`,
+      backgroundColor: colors.background,
       p: 1.25,
-      transition: 'all 120ms ease',
+      transition: 'all 150ms ease',
       '&:hover': {
-        borderColor: '#CBD5E1',
+        borderColor: colors.primary,
       },
     }}
   >
@@ -173,8 +174,8 @@ const UserCard = ({ user, role, onLogout }) => (
         name={user?.name}
         size={36}
         sx={{
-          backgroundColor: '#0F172A',
-          color: '#FFFFFF',
+          backgroundColor: colors.primary,
+          color: colors.white,
           fontWeight: 700,
         }}
       />
@@ -183,8 +184,8 @@ const UserCard = ({ user, role, onLogout }) => (
           variant="body2"
           sx={{
             fontWeight: 700,
-            fontSize: '0.85rem',
-            color: '#0F172A',
+            fontSize: '0.875rem',
+            color: colors.primary,
             lineHeight: 1.25,
           }}
           noWrap
@@ -194,7 +195,7 @@ const UserCard = ({ user, role, onLogout }) => (
         <Typography
           variant="caption"
           sx={{
-            color: '#64748B',
+            color: colors.textSecondary,
             fontSize: '0.75rem',
             fontWeight: 500,
             lineHeight: 1.25,
@@ -211,12 +212,12 @@ const UserCard = ({ user, role, onLogout }) => (
           onClick={onLogout}
           aria-label="Logout"
           sx={{
-            color: '#64748B',
-            borderRadius: '8px',
+            color: colors.textSecondary,
+            borderRadius: `${radius.sm}px`,
             p: 0.75,
             '&:hover': {
-              color: '#0F172A',
-              backgroundColor: '#F1F5F9',
+              color: colors.primary,
+              backgroundColor: colors.primaryLight,
             },
           }}
         >
@@ -237,24 +238,24 @@ const Brand = ({ hospitalName, role }) => {
         name={displayName}
         size={36}
         sx={{
-          borderRadius: '9px',
-          backgroundColor: '#0F172A',
-          color: '#FFFFFF',
-          fontWeight: 800,
-          fontSize: '0.85rem',
+          borderRadius: `${radius.sm}px`,
+          backgroundColor: colors.primary,
+          color: colors.white,
+          fontWeight: 700,
+          fontSize: '0.875rem',
           letterSpacing: '-0.02em',
           flexShrink: 0,
-          boxShadow: '0 2px 6px rgba(15,23,42,0.15)',
+          boxShadow: shadows.sm,
         }}
       />
       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
         <Typography
           sx={{
-            fontWeight: 800,
-            fontSize: '0.975rem',
+            fontWeight: 700,
+            fontSize: '1rem',
             lineHeight: 1.25,
             letterSpacing: '-0.01em',
-            color: '#0F172A',
+            color: colors.primary,
           }}
           noWrap
           title={displayName}
@@ -318,8 +319,8 @@ const Sidebar = ({ role: forcedRole, user: userProp, onLogout, mobileOpen = fals
       sx={{
         width: SIDEBAR_WIDTH,
         height: '100%',
-        backgroundColor: '#FFFFFF',
-        borderRight: '1px solid #E5E7EB',
+        backgroundColor: colors.surface,
+        borderRight: `1px solid ${colors.border}`,
       }}
     >
       <Loading label="Loading…" height="100%" />
@@ -329,8 +330,8 @@ const Sidebar = ({ role: forcedRole, user: userProp, onLogout, mobileOpen = fals
       sx={{
         width: SIDEBAR_WIDTH,
         height: '100%',
-        backgroundColor: '#FFFFFF',
-        borderRight: '1px solid #E5E7EB',
+        backgroundColor: colors.surface,
+        borderRight: `1px solid ${colors.border}`,
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
@@ -363,7 +364,7 @@ const Sidebar = ({ role: forcedRole, user: userProp, onLogout, mobileOpen = fals
       </Box>
 
       {/* Fixed Bottom User Card */}
-      <Box sx={{ px: 2, py: 2, borderTop: '1px solid #F1F5F9', flexShrink: 0 }}>
+      <Box sx={{ px: 2, py: 2, borderTop: `1px solid ${colors.primaryLight}`, flexShrink: 0 }}>
         <UserCard user={currentUser} role={resolvedRole} onLogout={handleLogout} />
       </Box>
     </Box>

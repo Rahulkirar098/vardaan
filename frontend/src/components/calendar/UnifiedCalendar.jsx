@@ -12,6 +12,7 @@ import {
   toDateString,
 } from './calendar.utils';
 import { parseLocalDateStr } from '../../utils/dateUtils';
+import { colors, radius, shadows } from '../../theme';
 
 /**
  * UnifiedCalendar Component
@@ -160,10 +161,10 @@ const UnifiedCalendar = ({
       variant="outlined"
       sx={{
         p: { xs: 1.75, sm: 2.75 },
-        borderRadius: '14px',
-        backgroundColor: '#FFFFFF',
-        border: '1px solid #E2E8F0',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+        borderRadius: `${radius.lg}px`,
+        backgroundColor: colors.surface,
+        border: `1px solid ${colors.border}`,
+        boxShadow: shadows.sm,
         display: 'flex',
         flexDirection: 'column',
         width: '100%',
@@ -196,15 +197,15 @@ const UnifiedCalendar = ({
             sx={{
               width: 36,
               height: 36,
-              border: '1px solid #E2E8F0',
-              borderRadius: '9px',
-              color: '#0F172A',
-              backgroundColor: '#FFFFFF',
-              transition: 'all 120ms ease',
+              border: `1px solid ${colors.border}`,
+              borderRadius: `${radius.sm}px`,
+              color: colors.textPrimary,
+              backgroundColor: colors.surface,
+              transition: 'all 150ms ease',
               flexShrink: 0,
               '&:hover': {
-                borderColor: '#CBD5E1',
-                backgroundColor: '#F8FAFC',
+                borderColor: colors.primary,
+                backgroundColor: colors.surfaceGreen,
               },
             }}
           >
@@ -214,9 +215,9 @@ const UnifiedCalendar = ({
           <Typography
             variant="h6"
             sx={{
-              fontWeight: 800,
-              fontSize: { xs: '1.05rem', sm: '1.3rem' },
-              color: '#0F172A',
+              fontWeight: 700,
+              fontSize: { xs: '1.05rem', sm: '1.25rem' },
+              color: colors.textPrimary,
               letterSpacing: '-0.02em',
               userSelect: 'none',
               minWidth: 0,
@@ -235,15 +236,15 @@ const UnifiedCalendar = ({
               sx={{
                 ml: 1,
                 textTransform: 'none',
-                fontWeight: 700,
-                fontSize: '0.8rem',
-                borderRadius: '8px',
-                borderColor: '#E2E8F0',
-                color: '#334155',
+                fontWeight: 600,
+                fontSize: '0.875rem',
+                borderRadius: `${radius.sm}px`,
+                borderColor: colors.border,
+                color: colors.textSecondary,
                 py: 0.5,
                 px: 1.25,
                 flexShrink: 0,
-                '&:hover': { borderColor: '#CBD5E1', backgroundColor: '#F8FAFC' },
+                '&:hover': { borderColor: colors.primary, backgroundColor: colors.primaryLight },
               }}
             >
               Today
@@ -258,9 +259,9 @@ const UnifiedCalendar = ({
             sx={{
               display: 'inline-flex',
               p: '3px',
-              borderRadius: '10px',
-              backgroundColor: '#F1F5F9',
-              border: '1px solid #E2E8F0',
+              borderRadius: `${radius.md}px`,
+              backgroundColor: colors.background,
+              border: `1px solid ${colors.border}`,
             }}
           >
             {[
@@ -277,15 +278,15 @@ const UnifiedCalendar = ({
                   sx={{
                     px: { xs: 1.25, sm: 1.75 },
                     py: 0.6,
-                    borderRadius: '7px',
-                    backgroundColor: isActive ? '#0F172A' : 'transparent',
-                    color: isActive ? '#FFFFFF' : '#64748B',
+                    borderRadius: `${radius.sm}px`,
+                    backgroundColor: isActive ? colors.primary : 'transparent',
+                    color: isActive ? colors.white : colors.textSecondary,
                     fontWeight: isActive ? 700 : 600,
-                    fontSize: { xs: '0.75rem', sm: '0.82rem' },
-                    transition: 'all 120ms ease',
-                    boxShadow: isActive ? '0 1px 3px rgba(15,23,42,0.15)' : 'none',
+                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                    transition: 'all 150ms ease',
+                    boxShadow: isActive ? shadows.sm : 'none',
                     '&:hover': {
-                      color: isActive ? '#FFFFFF' : '#0F172A',
+                      color: isActive ? colors.white : colors.textPrimary,
                     },
                   }}
                 >
@@ -304,15 +305,15 @@ const UnifiedCalendar = ({
             sx={{
               width: 36,
               height: 36,
-              border: '1px solid #E2E8F0',
-              borderRadius: '9px',
-              color: '#0F172A',
-              backgroundColor: '#FFFFFF',
-              transition: 'all 120ms ease',
+              border: `1px solid ${colors.border}`,
+              borderRadius: `${radius.sm}px`,
+              color: colors.textPrimary,
+              backgroundColor: colors.surface,
+              transition: 'all 150ms ease',
               flexShrink: 0,
               '&:hover': {
-                borderColor: '#CBD5E1',
-                backgroundColor: '#F8FAFC',
+                borderColor: colors.primary,
+                backgroundColor: colors.surfaceGreen,
               },
             }}
           >
@@ -355,7 +356,7 @@ const UnifiedCalendar = ({
 
       {/* ─── Optional Custom Legend / Status Footer ─────────────────── */}
       {legend && (
-        <Box sx={{ mt: 2.5, pt: 2, borderTop: '1px solid #F1F5F9', width: '100%', minWidth: 0 }}>
+        <Box sx={{ mt: 2.5, pt: 2, borderTop: `1px solid ${colors.borderSoft}`, width: '100%', minWidth: 0 }}>
           {legend}
         </Box>
       )}

@@ -1,9 +1,10 @@
 import { isValidElement } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
 import { styled } from '@mui/material/styles';
+import { colors as themeColors, radius, shadows } from '../../theme';
 
 const StyledKpiContainer = styled(Box)(({ theme }) => {
-  const colors = theme.custom?.colors || {};
+  const colors = theme.custom?.colors || themeColors;
   return {
     padding: '16px 20px',
     width: '100%',
@@ -12,42 +13,43 @@ const StyledKpiContainer = styled(Box)(({ theme }) => {
     display: 'flex',
     flexDirection: 'column',
     justifyContent: 'space-between',
-    borderRadius: '16px',
-    border: `1px solid ${colors.border || '#E5E7EB'}`,
-    backgroundColor: colors.card || '#FFFFFF',
-    boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
+    borderRadius: `${radius.lg}px`,
+    border: `1px solid ${colors.border || themeColors.border}`,
+    borderLeft: `3px solid ${colors.primary || themeColors.primary}`,
+    backgroundColor: colors.surface || themeColors.surface,
+    boxShadow: shadows.sm,
     boxSizing: 'border-box',
-    transition: 'all 180ms cubic-bezier(0.4, 0, 0.2, 1)',
+    transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
     '&:hover': {
-      borderColor: colors.ring || '#0284C7',
-      boxShadow: '0 4px 12px rgba(2, 6, 24, 0.06)',
+      borderColor: colors.primary || themeColors.primary,
+      boxShadow: shadows.md,
     },
   };
 });
 
 const StyledKpiTitle = styled(Typography)(({ theme }) => ({
-  fontSize: '0.8125rem', // 13px
+  fontSize: '0.875rem', // 14px (mobile bodySmall)
   fontWeight: 600,
-  color: theme.palette.text.secondary || '#62748E',
-  lineHeight: 1.2,
+  color: theme.palette.text.secondary || themeColors.textSecondary,
+  lineHeight: 1.25,
 }));
 
 const StyledKpiValue = styled(Typography)(({ theme }) => ({
-  fontSize: '1.5rem', // 24px
+  fontSize: '1.625rem', // 26px (mobile h2)
   fontWeight: 700,
-  color: theme.palette.text.primary || '#020618',
+  color: theme.palette.text.primary || themeColors.textPrimary,
   letterSpacing: '-0.02em',
-  lineHeight: 1.1,
+  lineHeight: 1.2,
   margin: '4px 0',
 }));
 
 const StyledKpiIconContainer = styled(Box)(({ theme }) => {
-  const colors = theme.custom?.colors || {};
+  const colors = theme.custom?.colors || themeColors;
   return {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    backgroundColor: colors.secondary || '#F1F5F9',
+    width: 34,
+    height: 34,
+    borderRadius: `${radius.md}px`,
+    backgroundColor: colors.surfaceGreen || themeColors.surfaceGreen,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',

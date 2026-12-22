@@ -1,6 +1,7 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { getTodayString, getWeekDays } from './calendar.utils';
+import { colors, radius } from '../../theme';
 
 const WeekView = ({
   currentDate,
@@ -35,13 +36,13 @@ const WeekView = ({
               key={day.dateStr}
               onClick={() => onDateSelect?.(day.dateStr, day.date)}
               sx={{
-                borderRadius: '12px',
-                border: isSelected ? '2px solid #0284C7' : '1px solid #E2E8F0',
-                backgroundColor: isSelected ? '#F0F9FF' : isToday ? '#F8FAFC' : '#FFFFFF',
+                borderRadius: `${radius.md}px`,
+                border: isSelected ? `2px solid ${colors.primary}` : `1px solid ${colors.border}`,
+                backgroundColor: isSelected ? colors.primaryLight : isToday ? colors.surfaceGreen : colors.surface,
                 p: { xs: 0.75, sm: 1 },
                 display: 'flex',
                 flexDirection: 'column',
-                transition: 'all 120ms ease',
+                transition: 'all 150ms ease',
                 cursor: 'pointer',
                 minHeight: { xs: 120, sm: 300 },
                 minWidth: 0,
@@ -49,8 +50,8 @@ const WeekView = ({
                 boxSizing: 'border-box',
                 overflow: 'hidden',
                 '&:hover': {
-                  borderColor: isSelected ? '#0284C7' : '#CBD5E1',
-                  backgroundColor: isSelected ? '#F0F9FF' : '#F8FAFC',
+                  borderColor: colors.primary,
+                  backgroundColor: isSelected ? colors.primaryLight : colors.surfaceGreen,
                 },
               }}
             >
@@ -59,7 +60,7 @@ const WeekView = ({
                 sx={{
                   pb: 0.75,
                   mb: 0.75,
-                  borderBottom: '1px solid #F1F5F9',
+                  borderBottom: `1px solid ${colors.borderSoft}`,
                   textAlign: 'center',
                   minWidth: 0,
                   width: '100%',
@@ -69,7 +70,7 @@ const WeekView = ({
                   variant="caption"
                   sx={{
                     fontWeight: 700,
-                    color: '#64748B',
+                    color: colors.textSecondary,
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                     fontSize: { xs: '0.62rem', sm: '0.7rem' },
@@ -87,10 +88,10 @@ const WeekView = ({
                     width: 26,
                     height: 26,
                     borderRadius: '50%',
-                    backgroundColor: isToday ? '#0284C7' : 'transparent',
-                    color: isToday ? '#FFFFFF' : isSelected ? '#0284C7' : '#0F172A',
-                    fontWeight: 800,
-                    fontSize: '0.85rem',
+                    backgroundColor: isToday ? colors.primary : 'transparent',
+                    color: isToday ? colors.white : isSelected ? colors.primary : colors.textPrimary,
+                    fontWeight: 700,
+                    fontSize: '0.875rem',
                     mt: 0.25,
                   }}
                 >
@@ -108,10 +109,10 @@ const WeekView = ({
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      opacity: 0.35,
+                      opacity: 0.45,
                     }}
                   >
-                    <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.72rem' }}>
+                    <Typography variant="caption" sx={{ color: colors.textDisabled, fontSize: '0.75rem' }}>
                       —
                     </Typography>
                   </Box>
@@ -125,20 +126,20 @@ const WeekView = ({
                           key={evt._id || evt.id || idx}
                           sx={{
                             p: 0.5,
-                            borderRadius: '6px',
+                            borderRadius: `${radius.xs}px`,
                             backgroundColor:
                               evt.status === 'approved'
-                                ? '#DCFCE7'
+                                ? colors.successLight
                                 : evt.status === 'rejected'
-                                ? '#FEE2E2'
-                                : '#FEF3C7',
+                                ? colors.errorLight
+                                : colors.warningLight,
                             color:
                               evt.status === 'approved'
-                                ? '#15803D'
+                                ? colors.success
                                 : evt.status === 'rejected'
-                                ? '#B91C1C'
-                                : '#B45309',
-                            fontSize: '0.72rem',
+                                ? colors.error
+                                : colors.warning,
+                            fontSize: '0.75rem',
                             fontWeight: 700,
                             lineHeight: 1.2,
                             minWidth: 0,

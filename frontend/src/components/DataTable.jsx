@@ -11,6 +11,7 @@ import {
   Typography,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
+import { colors as themeColors, radius, shadows } from '../theme';
 import EmptyState from './EmptyState';
 import Loading from './Loading';
 
@@ -53,14 +54,14 @@ const CellValue = ({ row, column, renderCell }) => {
 };
 
 const TableWrapper = styled(Box)(({ theme }) => {
-  const colors = theme.custom?.colors || {};
+  const colors = theme.custom?.colors || themeColors;
   return {
     width: '100%',
     maxWidth: '100%',
-    border: `1px solid ${colors.border || '#E5E7EB'}`,
-    borderRadius: '16px',
-    backgroundColor: colors.card || '#FFFFFF',
-    boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
+    border: `1px solid ${colors.border || themeColors.border}`,
+    borderRadius: `${radius.md}px`,
+    backgroundColor: colors.surface || themeColors.surface,
+    boxShadow: shadows.none,
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
@@ -76,37 +77,34 @@ const StyledTableContainer = styled(TableContainer)({
 });
 
 const StyledHeadCell = styled(TableCell)(({ theme }) => {
-  const colors = theme.custom?.colors || {};
-  const typography = theme.custom?.typography || {};
+  const colors = theme.custom?.colors || themeColors;
   return {
-    backgroundColor: colors.background || '#F9FAFB',
-    color: colors.secondaryText || '#6B7280',
-    fontSize: typography.fontSize?.tableHeader || '0.6875rem', // 11px
-    fontWeight: 700,
-    letterSpacing: '0.06em',
-    textTransform: 'uppercase',
-    borderBottom: `1px solid ${colors.border || '#E5E7EB'}`,
-    padding: '12px 18px',
+    backgroundColor: colors.background || themeColors.background,
+    color: colors.textSecondary || themeColors.textSecondary,
+    fontSize: '0.75rem', // 12px (mobile caption)
+    fontWeight: 600,
+    borderBottom: `1px solid ${colors.border || themeColors.border}`,
+    padding: '10px 12px',
     whiteSpace: 'nowrap',
   };
 });
 
 const StyledBodyCell = styled(TableCell)(({ theme }) => {
-  const colors = theme.custom?.colors || {};
+  const colors = theme.custom?.colors || themeColors;
   return {
-    borderBottom: `1px solid ${colors.borderSoft || '#F3F4F6'}`,
-    padding: '14px 18px',
-    fontSize: '0.875rem', // 14px
-    color: colors.foreground || '#252525',
+    borderBottom: `1px solid ${colors.border || themeColors.border}`,
+    padding: '12px',
+    fontSize: '0.875rem', // 14px (mobile bodySmall)
+    color: colors.textPrimary || themeColors.textPrimary,
   };
 });
 
 const StyledPagination = styled(TablePagination)(({ theme }) => {
-  const colors = theme.custom?.colors || {};
+  const colors = theme.custom?.colors || themeColors;
   return {
-    borderTop: `1px solid ${colors.border || '#E5E7EB'}`,
-    backgroundColor: colors.card || '#FFFFFF',
-    color: colors.secondaryText || '#6B7280',
+    borderTop: `1px solid ${colors.border || themeColors.border}`,
+    backgroundColor: colors.surface || themeColors.surface,
+    color: colors.textSecondary || themeColors.textSecondary,
     overflow: 'visible',
     '& .MuiTablePagination-toolbar': {
       minHeight: 52,
@@ -116,20 +114,20 @@ const StyledPagination = styled(TablePagination)(({ theme }) => {
     '& .MuiTablePagination-selectLabel': {
       fontSize: '0.8125rem',
       fontWeight: 500,
-      color: colors.secondaryText || '#6B7280',
+      color: colors.textSecondary || themeColors.textSecondary,
     },
     '& .MuiTablePagination-displayedRows': {
       fontSize: '0.8125rem',
       fontWeight: 500,
-      color: colors.secondaryText || '#6B7280',
+      color: colors.textSecondary || themeColors.textSecondary,
     },
     '& .MuiTablePagination-select': {
       fontSize: '0.8125rem',
       fontWeight: 600,
-      color: colors.foreground || '#252525',
+      color: colors.textPrimary || themeColors.textPrimary,
     },
     '& .MuiTablePagination-actions': {
-      color: colors.foreground || '#252525',
+      color: colors.textPrimary || themeColors.textPrimary,
     },
   };
 });
@@ -329,7 +327,7 @@ const DataTable = ({
                         textAlign: serialNumberAlign,
                         color: 'text.secondary',
                         fontWeight: 600,
-                        fontSize: '0.8125rem',
+                        fontSize: '0.875rem',
                         fontVariantNumeric: 'tabular-nums',
                       }}
                     >

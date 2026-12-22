@@ -454,31 +454,42 @@ function RosterScreen() {
 
         const mePromise = getCurrentUser()
           .then(res => {
+            const eligible = Boolean(res?.data?.rosterEligible);
             if (isMountedRef.current) {
-              setIsRosterEligible(Boolean(res?.data?.rosterEligible));
+              setIsRosterEligible(eligible);
             }
+            return eligible;
           })
           .catch(() => {
             if (isMountedRef.current) {
               setIsRosterEligible(false);
             }
+            return false;
           });
 
+        const workforcePromises: Promise<unknown>[] = [];
         if (canViewWorkforce) {
-          const results = await Promise.allSettled([
-            mePromise,
-            fetchRosters(),
-            fetchHistory(),
+          workforcePromises.push(fetchRosters(), fetchHistory());
+        }
+        if (canManage) {
+          workforcePromises.push(
             fetchTemplates(),
             fetchMatrixTemplates(),
             fetchActiveEmployees(),
-            fetchMyRoster(),
-          ]);
-          if (results[1].status === 'rejected') {
-            setError(normalizeApiError(results[1].reason).message);
-          }
-        } else {
-          await Promise.allSettled([mePromise, fetchMyRoster()]);
+          );
+        }
+
+        const [eligible, results] = await Promise.all([
+          mePromise,
+          Promise.allSettled(workforcePromises),
+        ]);
+
+        if (canViewWorkforce && results[0]?.status === 'rejected') {
+          setError(normalizeApiError(results[0].reason).message);
+        }
+
+        if (eligible) {
+          await fetchMyRoster().catch(() => {});
         }
       } finally {
         if (isMountedRef.current) {
@@ -488,6 +499,7 @@ function RosterScreen() {
       }
     },
     [
+      canManage,
       canViewWorkforce,
       fetchActiveEmployees,
       fetchHistory,

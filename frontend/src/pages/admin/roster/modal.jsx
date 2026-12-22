@@ -378,7 +378,7 @@ export function MatrixTemplateModal({
           : 'Create Assigned Matrix Template'
       }
       startIcon={CalendarMonthRounded}
-      maxWidth="lg"
+      maxWidth="xl"
       actions={
         <>
           <AppButton variant="secondary" onClick={onClose}>
@@ -452,17 +452,26 @@ export function MatrixTemplateModal({
         </Typography>
 
         {matrixLayout ? (
-          <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 520, borderRadius: '12px' }}>
-            <Table stickyHeader size="small" sx={{ minWidth: 760 }}>
+          <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 540, borderRadius: '12px' }}>
+            <Table
+              stickyHeader
+              size="small"
+              sx={{
+                minWidth: Math.max(
+                  920,
+                  200 + (matrixLayout.columns?.length || 1) * 320,
+                ),
+              }}
+            >
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ minWidth: 180, fontWeight: 700 }}>
+                  <TableCell sx={{ minWidth: 200, fontWeight: 700 }}>
                     Duty Area
                   </TableCell>
                   {matrixLayout.columns.map((column) => (
                     <TableCell
                       key={column.id}
-                      sx={{ minWidth: 250, fontWeight: 700 }}
+                      sx={{ minWidth: 320, fontWeight: 700 }}
                     >
                       {column.title}
                       <Typography
@@ -496,8 +505,9 @@ export function MatrixTemplateModal({
                                 spacing={0.5}
                                 alignItems="center"
                               >
-                                <Box sx={{ flex: 1, minWidth: 0 }}>
+                                <Box sx={{ flex: 1, minWidth: 250 }}>
                                   <RosterEmployeeDropdown
+                                    label=""
                                     value={assignment.employeeId}
                                     selectedEmployee={assignment.selectedEmployee}
                                     onChange={(employeeId, employeeObj) =>

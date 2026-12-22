@@ -107,18 +107,9 @@ const EmployeesPage = () => {
     currentUser?.permissions,
   );
 
-  const loadEmployees = useCallback(async () => {
+  const loadMetadata = useCallback(async () => {
     try {
-      setTableLoading(true);
-      setError('');
-      const [empRes, invRes, statRes, posRes] = await Promise.all([
-        employeeService.listEmployees({
-          page,
-          limit,
-          search: search || undefined,
-          status: statusFilter || undefined,
-          role: roleFilter || undefined,
-        }),
+      const [invRes, statRes, posRes] = await Promise.all([
         employeeService.listInvitations().catch(() => ({ data: { data: [] } })),
         employeeService.getEmployeeStats().catch(() => ({
           data: { data: DEFAULT_STATS },
@@ -127,6 +118,26 @@ const EmployeesPage = () => {
           .getPositions({ status: 'active' })
           .catch(() => ({ data: [] })),
       ]);
+
+      setRawInvitations(invRes?.data?.data || []);
+      setStats(statRes?.data?.data || DEFAULT_STATS);
+      setPositions(posRes?.data || []);
+    } catch {
+      // non-blocking metadata load
+    }
+  }, []);
+
+  const loadEmployees = useCallback(async () => {
+    try {
+      setTableLoading(true);
+      setError('');
+      const empRes = await employeeService.listEmployees({
+        page,
+        limit,
+        search: search || undefined,
+        status: statusFilter || undefined,
+        role: roleFilter || undefined,
+      });
 
       const empData = empRes?.data?.data;
       const fetchedEmployees = empData?.employees || empData?.data || [];
@@ -142,9 +153,6 @@ const EmployeesPage = () => {
 
       setEmployees(fetchedEmployees);
       setTotalEmployees(total);
-      setRawInvitations(invRes?.data?.data || []);
-      setStats(statRes?.data?.data || DEFAULT_STATS);
-      setPositions(posRes?.data || []);
     } catch (err) {
       setError(err?.response?.data?.message || 'Failed to load employees.');
     } finally {
@@ -152,6 +160,15 @@ const EmployeesPage = () => {
       setInitialLoading(false);
     }
   }, [page, limit, search, statusFilter, roleFilter]);
+
+  const refreshAll = useCallback(() => {
+    loadEmployees();
+    loadMetadata();
+  }, [loadEmployees, loadMetadata]);
+
+  useEffect(() => {
+    loadMetadata();
+  }, [loadMetadata]);
 
   useEffect(() => {
     const t = setTimeout(loadEmployees, search ? 350 : 0);
@@ -172,7 +189,7 @@ const EmployeesPage = () => {
         `Employee ${isActive ? 'deactivated' : 'activated'} successfully.`,
       );
       setDeactivateTarget(null);
-      loadEmployees();
+      refreshAll();
     } catch (err) {
       showSnack(
         err?.response?.data?.message || 'Failed to update employee status.',
@@ -204,7 +221,7 @@ const EmployeesPage = () => {
       await employeeService.resendInvitation(resendTarget._id);
       showSnack('Invitation resent successfully.');
       setResendTarget(null);
-      loadEmployees();
+      refreshAll();
     } catch (err) {
       showSnack(
         err?.response?.data?.message || 'Failed to resend invitation.',
@@ -222,7 +239,7 @@ const EmployeesPage = () => {
       await employeeService.cancelInvitation(cancelTarget._id);
       showSnack('Invitation cancelled successfully.');
       setCancelTarget(null);
-      loadEmployees();
+      refreshAll();
     } catch (err) {
       showSnack(
         err?.response?.data?.message || 'Failed to cancel invitation.',
@@ -236,7 +253,7 @@ const EmployeesPage = () => {
   if (error) {
     return (
       <AppLayout>
-        <ErrorState message={error} onRetry={loadEmployees} />
+        <ErrorState message={error} onRetry={refreshAll} />
       </AppLayout>
     );
   }
@@ -353,7 +370,7 @@ const EmployeesPage = () => {
         onClose={() => setInviteOpen(false)}
         onSuccess={(msg) => {
           showSnack(msg);
-          loadEmployees();
+          refreshAll();
         }}
         positions={positions}
       />
@@ -364,7 +381,7 @@ const EmployeesPage = () => {
         onClose={() => setEditEmployee(null)}
         onSuccess={(msg) => {
           showSnack(msg);
-          loadEmployees();
+          refreshAll();
           setEditEmployee(null);
         }}
         positions={positions}

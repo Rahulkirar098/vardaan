@@ -296,23 +296,6 @@ export default function RosterManagementPage() {
     }
   }, []);
 
-  useEffect(() => {
-    let isMounted = true;
-    authService
-      .me()
-      .then((response) => {
-        if (isMounted) {
-          setIsRosterEligible(Boolean(response?.data?.data?.rosterEligible));
-        }
-      })
-      .catch(() => {
-        if (isMounted) setIsRosterEligible(false);
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
   const fetchActiveEmployees = useCallback(async () => {
     try {
       const pageSize = 100;
@@ -359,16 +342,40 @@ export default function RosterManagementPage() {
     let isMounted = true;
     const init = async () => {
       try {
+        const mePromise = authService
+          .me()
+          .then((response) => {
+            const eligible = Boolean(response?.data?.data?.rosterEligible);
+            if (isMounted) {
+              setIsRosterEligible(eligible);
+            }
+            return eligible;
+          })
+          .catch(() => {
+            if (isMounted) setIsRosterEligible(false);
+            return false;
+          });
+
+        const promises = [];
         if (canViewWorkforce) {
-          await Promise.allSettled([
-            fetchRosters(),
-            fetchHistory(),
+          promises.push(fetchRosters(), fetchHistory());
+        }
+        if (canManage) {
+          promises.push(
             fetchTemplates(),
             fetchMatrixTemplates(),
             fetchActiveEmployees(),
-          ]);
+          );
         }
-        await fetchMyRoster();
+
+        const [eligible] = await Promise.all([
+          mePromise,
+          Promise.allSettled(promises),
+        ]);
+
+        if (eligible) {
+          await fetchMyRoster();
+        }
       } finally {
         if (isMounted) setInitialLoading(false);
       }
@@ -378,6 +385,7 @@ export default function RosterManagementPage() {
       isMounted = false;
     };
   }, [
+    canManage,
     canViewWorkforce,
     fetchRosters,
     fetchHistory,

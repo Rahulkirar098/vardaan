@@ -251,6 +251,127 @@ function LeaveScreen() {
   const [cancellingLeave, setCancellingLeave] =
     React.useState<LeaveRecord | null>(null);
 
+  const [debouncedSearch, setDebouncedSearch] = React.useState('');
+  React.useEffect(() => {
+    if (!search) {
+      setDebouncedSearch('');
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const didMountQueryRef = React.useRef(false);
+  const latestQueryRef = React.useRef({
+    activeTab,
+    month: calendarPeriod.month,
+    year: calendarPeriod.year,
+    page,
+    search: debouncedSearch,
+    typeFilter,
+  });
+  React.useEffect(() => {
+    latestQueryRef.current = {
+      activeTab,
+      month: calendarPeriod.month,
+      year: calendarPeriod.year,
+      page,
+      search: debouncedSearch,
+      typeFilter,
+    };
+  }, [
+    activeTab,
+    calendarPeriod.month,
+    calendarPeriod.year,
+    page,
+    debouncedSearch,
+    typeFilter,
+  ]);
+
+  const fetchLeaveStats = React.useCallback(async () => {
+    if (!canViewManagement) {
+      return;
+    }
+    try {
+      const statsRes = await getLeaveStats();
+      if (isMountedRef.current && statsRes?.data?.stats) {
+        setStats(statsRes.data.stats);
+      }
+    } catch {
+      // non-blocking stats refresh
+    }
+  }, [canViewManagement]);
+
+  const fetchLeavesList = React.useCallback(
+    async (
+      queryOverride?: {
+        activeTab: LeaveTabKey;
+        month: number;
+        year: number;
+        page: number;
+        search: string;
+        typeFilter: string;
+      },
+    ) => {
+      const q = queryOverride ?? latestQueryRef.current;
+      const isCalendarTab = q.activeTab === 'calendar';
+      const isMyLeaveTab = q.activeTab === 'my';
+
+      let statusParam: string | undefined;
+      if (q.activeTab === 'pending') statusParam = 'pending';
+      if (q.activeTab === 'approved') statusParam = 'approved';
+      if (q.activeTab === 'rejected') statusParam = 'rejected';
+
+      const queryParams: LeaveQueryParams = isCalendarTab
+        ? {
+            page: 1,
+            limit: 200,
+            month: q.month,
+            year: q.year,
+          }
+        : {
+            page: q.page,
+            limit: PAGE_LIMIT,
+            status: statusParam,
+            leaveType: q.typeFilter || undefined,
+            search: q.search.trim() || undefined,
+          };
+
+      if (isCalendarTab) {
+        const calRes = await getLeaveCalendar(queryParams);
+        if (!isMountedRef.current) return;
+        const calPayload = calRes?.data;
+        const calRows = calPayload?.leaves ?? calPayload?.data ?? [];
+        setLeaves(calRows);
+        setTotalPages(1);
+        return;
+      }
+
+      const leavesRes = isMyLeaveTab
+        ? canViewOwn
+          ? await getMyLeaves(queryParams)
+          : null
+        : canViewManagement
+          ? await getHospitalLeaves(queryParams)
+          : null;
+
+      if (!isMountedRef.current || !leavesRes) return;
+
+      const payload = leavesRes.data;
+      const rows = payload?.leaves ?? payload?.data ?? [];
+      const total = payload?.pagination?.total ?? payload?.total ?? rows.length;
+      const computedPages =
+        payload?.pagination?.totalPages ??
+        Math.max(1, Math.ceil(total / PAGE_LIMIT));
+
+      setLeaves(rows);
+      setTotalPages(computedPages);
+    },
+    [canViewManagement, canViewOwn],
+  );
+
   const fetchLeaveData = React.useCallback(
     async (refresh = false) => {
       if (refresh) {
@@ -261,92 +382,18 @@ function LeaveScreen() {
       setLoadError(null);
 
       try {
-        const isCalendarTab = activeTab === 'calendar';
-        const isMyLeaveTab = activeTab === 'my';
-
-        let statusParam: string | undefined;
-        if (activeTab === 'pending') statusParam = 'pending';
-        if (activeTab === 'approved') statusParam = 'approved';
-        if (activeTab === 'rejected') statusParam = 'rejected';
-
-        const queryParams: LeaveQueryParams = isCalendarTab
-          ? {
-              page: 1,
-              limit: 200,
-              month: calendarPeriod.month,
-              year: calendarPeriod.year,
-            }
-          : {
-              page,
-              limit: PAGE_LIMIT,
-              status: statusParam,
-              leaveType: typeFilter || undefined,
-              search: search.trim() || undefined,
-            };
-
-        if (isCalendarTab) {
-          const [statsOutcome, calendarOutcome] = await Promise.allSettled([
-            canViewManagement ? getLeaveStats() : Promise.resolve(null),
-            getLeaveCalendar(queryParams),
-          ]);
-
-          if (!isMountedRef.current) {
-            return;
-          }
-
-          if (
-            statsOutcome.status === 'fulfilled' &&
-            statsOutcome.value?.data?.stats
-          ) {
-            setStats(statsOutcome.value.data.stats);
-          }
-
-          if (calendarOutcome.status === 'rejected') {
-            setLoadError(normalizeApiError(calendarOutcome.reason).message);
-            return;
-          }
-
-          const calPayload = calendarOutcome.value?.data;
-          const calRows = calPayload?.leaves ?? calPayload?.data ?? [];
-          setLeaves(calRows);
-          setTotalPages(1);
-          return;
-        }
-
-        const [statsOutcome, leavesOutcome] = await Promise.allSettled([
-          canViewManagement ? getLeaveStats() : Promise.resolve(null),
-          isMyLeaveTab
-            ? canViewOwn
-              ? getMyLeaves(queryParams)
-              : Promise.resolve(null)
-            : canViewManagement
-              ? getHospitalLeaves(queryParams)
-              : Promise.resolve(null),
+        const [, leavesOutcome] = await Promise.allSettled([
+          fetchLeaveStats(),
+          fetchLeavesList(),
         ]);
 
         if (!isMountedRef.current) {
           return;
         }
 
-        if (statsOutcome.status === 'fulfilled' && statsOutcome.value?.data?.stats) {
-          setStats(statsOutcome.value.data.stats);
-        }
-
         if (leavesOutcome.status === 'rejected') {
           setLoadError(normalizeApiError(leavesOutcome.reason).message);
-          return;
         }
-
-        const payload = leavesOutcome.value?.data;
-        const rows = payload?.leaves ?? payload?.data ?? [];
-        const total =
-          payload?.pagination?.total ?? payload?.total ?? rows.length;
-        const computedPages =
-          payload?.pagination?.totalPages ??
-          Math.max(1, Math.ceil(total / PAGE_LIMIT));
-
-        setLeaves(rows);
-        setTotalPages(computedPages);
       } finally {
         if (isMountedRef.current) {
           setIsLoading(false);
@@ -354,16 +401,7 @@ function LeaveScreen() {
         }
       }
     },
-    [
-      activeTab,
-      calendarPeriod.month,
-      calendarPeriod.year,
-      canViewManagement,
-      canViewOwn,
-      page,
-      search,
-      typeFilter,
-    ],
+    [fetchLeaveStats, fetchLeavesList],
   );
 
   const refetchLeaveData = React.useCallback(() => {
@@ -371,6 +409,41 @@ function LeaveScreen() {
   }, [fetchLeaveData]);
 
   useFocusRefetch(refetchLeaveData);
+
+  React.useEffect(() => {
+    if (!didMountQueryRef.current) {
+      didMountQueryRef.current = true;
+      return;
+    }
+    setLoadError(null);
+    setIsLoading(true);
+    fetchLeavesList({
+      activeTab,
+      month: calendarPeriod.month,
+      year: calendarPeriod.year,
+      page,
+      search: debouncedSearch,
+      typeFilter,
+    })
+      .catch(error => {
+        if (isMountedRef.current) {
+          setLoadError(normalizeApiError(error).message);
+        }
+      })
+      .finally(() => {
+        if (isMountedRef.current) {
+          setIsLoading(false);
+        }
+      });
+  }, [
+    activeTab,
+    calendarPeriod.month,
+    calendarPeriod.year,
+    page,
+    debouncedSearch,
+    typeFilter,
+    fetchLeavesList,
+  ]);
 
   const handleActionSuccess = React.useCallback(
     (message?: string) => {

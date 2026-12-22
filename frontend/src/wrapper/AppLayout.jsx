@@ -143,7 +143,7 @@ const AppLayout = ({ children, onLogout }) => {
 
     let lastFetch = Date.now();
     const handleFocus = () => {
-      if (document.visibilityState === 'visible' && Date.now() - lastFetch > 2000) {
+      if (document.visibilityState === 'visible' && Date.now() - lastFetch > 60000) {
         lastFetch = Date.now();
         fetchUserProfile();
       }

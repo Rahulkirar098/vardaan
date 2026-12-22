@@ -112,31 +112,63 @@ export default function EmployeesScreen() {
     target: InvitationRecord;
   } | null>(null);
 
+  const [debouncedSearch, setDebouncedSearch] = React.useState('');
+  React.useEffect(() => {
+    if (!search) {
+      setDebouncedSearch('');
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const hasLoadedRef = React.useRef(false);
+  const didMountQueryRef = React.useRef(false);
+  const latestQueryRef = React.useRef({
+    page,
+    search: debouncedSearch,
+    statusFilter,
+  });
+  React.useEffect(() => {
+    latestQueryRef.current = {
+      page,
+      search: debouncedSearch,
+      statusFilter,
+    };
+  }, [page, debouncedSearch, statusFilter]);
 
-  const fetchData = React.useCallback(
-    async (refresh = false) => {
-      if (refresh) {
-        setIsRefreshing(true);
-      } else if (!hasLoadedRef.current) {
-        setIsInitialLoading(true);
-      }
+  const fetchMetadata = React.useCallback(async () => {
+    const [invRes, statRes, posRes] = await Promise.all([
+      listInvitations().catch(() => ({ data: [] as InvitationRecord[] })),
+      getEmployeeStats().catch(() => ({ data: DEFAULT_STATS })),
+      getPositions({ status: 'active' }).catch(() => ({
+        data: [] as PositionRecord[],
+      })),
+    ]);
+    setRawInvitations(invRes.data || []);
+    setStats(statRes.data || DEFAULT_STATS);
+    setPositions(posRes.data || []);
+  }, []);
 
+  const fetchEmployeesList = React.useCallback(
+    async (
+      queryOverride?: {
+        page: number;
+        search: string;
+        statusFilter: string;
+      },
+    ) => {
+      const q = queryOverride ?? latestQueryRef.current;
       try {
         setLoadError(null);
-        const [empRes, invRes, statRes, posRes] = await Promise.all([
-          listEmployees({
-            page,
-            limit: PAGE_LIMIT,
-            search: search.trim() || undefined,
-            status: (statusFilter as 'ACTIVE' | 'INACTIVE') || undefined,
-          }),
-          listInvitations().catch(() => ({ data: [] as InvitationRecord[] })),
-          getEmployeeStats().catch(() => ({ data: DEFAULT_STATS })),
-          getPositions({ status: 'active' }).catch(() => ({
-            data: [] as PositionRecord[],
-          })),
-        ]);
+        const empRes = await listEmployees({
+          page: q.page,
+          limit: PAGE_LIMIT,
+          search: q.search.trim() || undefined,
+          status: (q.statusFilter as 'ACTIVE' | 'INACTIVE') || undefined,
+        });
 
         const empData = empRes.data;
         const fetchedEmployees = empData?.employees || empData?.data || [];
@@ -149,7 +181,7 @@ export default function EmployeesScreen() {
           empData?.pagination?.totalPages ?? Math.ceil(total / PAGE_LIMIT),
         );
 
-        if (page > nextTotalPages) {
+        if (q.page > nextTotalPages) {
           setPage(nextTotalPages);
           return;
         }
@@ -157,19 +189,31 @@ export default function EmployeesScreen() {
         setEmployees(fetchedEmployees);
         setTotalEmployees(total);
         setTotalPages(nextTotalPages);
-        setRawInvitations(invRes.data || []);
-        setStats(statRes.data || DEFAULT_STATS);
-        setPositions(posRes.data || []);
         hasLoadedRef.current = true;
       } catch (error) {
         const normalized = normalizeApiError(error);
         setLoadError(normalized.message);
+      }
+    },
+    [],
+  );
+
+  const fetchData = React.useCallback(
+    async (refresh = false) => {
+      if (refresh) {
+        setIsRefreshing(true);
+      } else if (!hasLoadedRef.current) {
+        setIsInitialLoading(true);
+      }
+
+      try {
+        await Promise.all([fetchEmployeesList(), fetchMetadata()]);
       } finally {
         setIsInitialLoading(false);
         setIsRefreshing(false);
       }
     },
-    [page, search, statusFilter],
+    [fetchEmployeesList, fetchMetadata],
   );
 
   const refetchEmployees = React.useCallback(() => {
@@ -177,6 +221,14 @@ export default function EmployeesScreen() {
   }, [fetchData]);
 
   useFocusRefetch(refetchEmployees);
+
+  React.useEffect(() => {
+    if (!didMountQueryRef.current) {
+      didMountQueryRef.current = true;
+      return;
+    }
+    fetchEmployeesList({ page, search: debouncedSearch, statusFilter });
+  }, [page, debouncedSearch, statusFilter, fetchEmployeesList]);
 
   const pendingInvitationsCount = React.useMemo(
     () =>

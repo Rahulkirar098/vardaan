@@ -457,4 +457,74 @@ describe('RosterScreen', () => {
       params: { tab: 'all' },
     });
   });
+
+  test('skips management templates, active employees, and my-roster APIs when unauthorized or ineligible', async () => {
+    dispatchRosterUser('employee', [PERMISSIONS.ROSTER_VIEW]);
+    const getSpy = mockRosterGetRequests(false);
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <SafeAreaProvider>
+          <Provider store={store}>
+            <AppToastProvider>
+              <RosterScreen />
+            </AppToastProvider>
+          </Provider>
+        </SafeAreaProvider>,
+      );
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.roster.base,
+      expect.anything(),
+    );
+    expect(getSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.roster.history,
+      expect.anything(),
+    );
+    expect(getSpy).not.toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.roster.templates,
+      expect.anything(),
+    );
+    expect(getSpy).not.toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.roster.matrixTemplates,
+      expect.anything(),
+    );
+    expect(getSpy).not.toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.employees.base,
+      expect.anything(),
+    );
+    expect(getSpy).not.toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.roster.myRoster,
+      expect.anything(),
+    );
+  });
+
+  test('skips my-roster API for non-eligible admin', async () => {
+    dispatchRosterUser('admin', [PERMISSIONS.ROSTER_MANAGE]);
+    const getSpy = mockRosterGetRequests(false);
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <SafeAreaProvider>
+          <Provider store={store}>
+            <AppToastProvider>
+              <RosterScreen />
+            </AppToastProvider>
+          </Provider>
+        </SafeAreaProvider>,
+      );
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.roster.templates,
+      expect.anything(),
+    );
+    expect(getSpy).not.toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.roster.myRoster,
+      expect.anything(),
+    );
+  });
 });

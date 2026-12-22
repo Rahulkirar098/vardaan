@@ -47,6 +47,8 @@ export default function RosterEmployeeDropdown({
 }) {
   const anchorRef = useRef(null);
   const [open, setOpen] = useState(false);
+  const [anchorEl, setAnchorEl] = useState(null);
+  const [menuWidth, setMenuWidth] = useState(380);
 
   // Pagination & Search States
   const [page, setPage] = useState(1);
@@ -79,6 +81,13 @@ export default function RosterEmployeeDropdown({
       return;
     }
 
+    if (
+      initialSelectedEmployee &&
+      String(initialSelectedEmployee._id) === String(value)
+    ) {
+      return;
+    }
+
     if (selectedEmp && String(selectedEmp._id) === String(value)) {
       return;
     }
@@ -105,7 +114,7 @@ export default function RosterEmployeeDropdown({
     return () => {
       isMounted = false;
     };
-  }, [value, employees, selectedEmp]);
+  }, [value, employees, selectedEmp, initialSelectedEmployee]);
 
   // Debounce search query
   useEffect(() => {
@@ -162,29 +171,12 @@ export default function RosterEmployeeDropdown({
     }
   }, [open, fetchEmployees]);
 
-  // Also prefetch page 1 once on mount if empty
-  useEffect(() => {
-    let isMounted = true;
-    if (employees.length === 0) {
-      employeeService
-        .listEmployees({ status: "ACTIVE", rosterEligible: true, page: 1, limit })
-        .then((res) => {
-          if (!isMounted) return;
-          const data = res?.data?.data || res?.data || {};
-          const list = Array.isArray(data.employees) ? data.employees : [];
-          setEmployees(list);
-          setTotal(typeof data.total === "number" ? data.total : list.length);
-          setTotalPages(typeof data.totalPages === "number" ? data.totalPages : 1);
-        })
-        .catch(() => {});
-    }
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const handleOpenDropdown = () => {
+  const handleOpenDropdown = (event) => {
     if (disabled) return;
+    if (event?.currentTarget) {
+      setAnchorEl(event.currentTarget);
+      setMenuWidth(Math.max(event.currentTarget.clientWidth || 0, 380));
+    }
     setOpen(true);
   };
 
@@ -253,6 +245,8 @@ export default function RosterEmployeeDropdown({
         onKeyDown={(e) => {
           if ((e.key === "Enter" || e.key === " ") && !disabled) {
             e.preventDefault();
+            setAnchorEl(e.currentTarget);
+            setMenuWidth(Math.max(e.currentTarget.clientWidth || 0, 380));
             setOpen((prev) => !prev);
           }
         }}
@@ -319,7 +313,8 @@ export default function RosterEmployeeDropdown({
         ) : (
           <Typography
             variant="body2"
-            sx={{ color: "text.secondary", fontSize: "0.875rem" }}
+            noWrap
+            sx={{ color: "text.secondary", fontSize: "0.875rem", minWidth: 0, mr: 1 }}
           >
             Select Employee / Nurse
           </Typography>
@@ -354,7 +349,7 @@ export default function RosterEmployeeDropdown({
       {/* Dropdown Popover */}
       <Popover
         open={open}
-        anchorEl={anchorRef.current}
+        anchorEl={anchorEl}
         onClose={handleCloseDropdown}
         anchorOrigin={{
           vertical: "bottom",
@@ -367,7 +362,8 @@ export default function RosterEmployeeDropdown({
         slotProps={{
           paper: {
             sx: {
-              width: anchorRef.current ? anchorRef.current.clientWidth : 360,
+              width: menuWidth,
+              minWidth: 320,
               maxWidth: "calc(100vw - 32px)",
               borderRadius: "10px",
               border: "1px solid #E2E8F0",
@@ -432,9 +428,9 @@ export default function RosterEmployeeDropdown({
         {/* 2. Scrollable Middle List */}
         <Box
           sx={{
-            maxHeight: 250,
+            maxHeight: 320,
             overflowY: "auto",
-            minHeight: 120,
+            minHeight: 140,
             display: "flex",
             flexDirection: "column",
           }}

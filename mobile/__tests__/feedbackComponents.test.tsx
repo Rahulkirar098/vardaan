@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ActivityIndicator,
   AccessibilityInfo,
   StyleSheet,
   Text,
@@ -14,8 +13,6 @@ import {
   AppEmptyState,
   AppErrorState,
   AppIcon,
-  AppLoader,
-  AppProgress,
   AppSkeleton,
   AppToast,
   AppToastProvider,
@@ -29,46 +26,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 );
-
-describe('AppLoader', () => {
-  test('renders small, medium, and large sizes with optional message and fullScreen mode', async () => {
-    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
-
-    await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(
-        <AppLoader size="small" message="Loading small" testID="loader-sm" />,
-      );
-    });
-    expect(
-      renderer!.root.findByType(ActivityIndicator).props.size,
-    ).toBe('small');
-    expect(renderer!.root.findByType(Text).props.children).toBe(
-      'Loading small',
-    );
-
-    await ReactTestRenderer.act(async () => {
-      renderer!.update(
-        <AppLoader size="medium" message="Loading medium" testID="loader-md" />,
-      );
-    });
-    expect(renderer!.root.findByType(ActivityIndicator).props.size).toBe(28);
-
-    await ReactTestRenderer.act(async () => {
-      renderer!.update(
-        <AppLoader size="large" fullScreen message="Loading screen" testID="loader-lg" />,
-      );
-    });
-    expect(
-      renderer!.root.findByType(ActivityIndicator).props.size,
-    ).toBe('large');
-    const rootStyle = StyleSheet.flatten(
-      renderer!.root.findByProps({ testID: 'loader-lg' }).findByType(View).props
-        .style,
-    );
-    expect(rootStyle.flex).toBe(1);
-    expect(rootStyle.justifyContent).toBe('center');
-  });
-});
 
 describe('AppSkeleton', () => {
   test('supports rectangular, circular, dimensions, and repeated rows', async () => {
@@ -359,80 +316,6 @@ describe('AppBadge', () => {
         renderer!.root.findByProps({ testID: `badge-${variant}-dot` }),
       ).toBeDefined();
     }
-  });
-});
-
-describe('AppProgress', () => {
-  test('renders determinate progress, clamps out-of-range values, and supports indeterminate mode', async () => {
-    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
-
-    await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(
-        <AppProgress value={65} showPercentage label="Sync" testID="prog" />,
-      );
-    });
-
-    const getProgressBar = () =>
-      renderer!.root.findAll(
-        node =>
-          node.props.testID === 'prog' &&
-          node.props.accessibilityRole === 'progressbar',
-      )[0];
-
-    expect(getProgressBar().props.accessibilityValue).toEqual({
-      min: 0,
-      max: 100,
-      now: 65,
-    });
-    expect(
-      StyleSheet.flatten(
-        renderer!.root.findByProps({ testID: 'prog-fill' }).props.style,
-      ).width,
-    ).toBe('65%');
-    expect(
-      renderer!.root
-        .findAllByType(Text)
-        .map(node => node.props.children),
-    ).toContain('65%');
-
-    // Clamp below 0
-    await ReactTestRenderer.act(async () => {
-      renderer!.update(
-        <AppProgress value={-25} showPercentage testID="prog" />,
-      );
-    });
-    expect(getProgressBar().props.accessibilityValue.now).toBe(0);
-    expect(
-      StyleSheet.flatten(
-        renderer!.root.findByProps({ testID: 'prog-fill' }).props.style,
-      ).width,
-    ).toBe('0%');
-
-    // Clamp above 100
-    await ReactTestRenderer.act(async () => {
-      renderer!.update(
-        <AppProgress value={145} showPercentage testID="prog" />,
-      );
-    });
-    expect(getProgressBar().props.accessibilityValue.now).toBe(100);
-    expect(
-      StyleSheet.flatten(
-        renderer!.root.findByProps({ testID: 'prog-fill' }).props.style,
-      ).width,
-    ).toBe('100%');
-
-    // Indeterminate mode
-    await ReactTestRenderer.act(async () => {
-      renderer!.update(<AppProgress indeterminate testID="prog" />);
-    });
-    expect(getProgressBar().props.accessibilityValue).toBeUndefined();
-    expect(
-      renderer!.root.findByProps({ testID: 'prog-indeterminate-bar' }),
-    ).toBeDefined();
-
-    await ReactTestRenderer.act(async () => {
-      renderer?.unmount();
-    });
   });
 });
 

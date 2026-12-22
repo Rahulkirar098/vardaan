@@ -21,25 +21,18 @@ import LeaveManagementPage from '../pages/admin/leave';
 import AttendancePage from '../pages/admin/attendance';
 import RosterManagementPage from '../pages/admin/roster';
 import NotFoundPage from '../pages/shared/NotFoundPage';
+import { store } from '../redux';
+import { setUnauthenticated } from '../redux/reducer/auth';
+import { clearAuthSession, getAuthToken } from '../services/storage';
 import { hasPermission, PERMISSIONS } from '../utils/permissions';
 
 const clearSession = () => {
-  [
-    'token',
-    'userId',
-    'role',
-    'userName',
-    'userEmail',
-    'positionName',
-    'permissions',
-    'modules',
-    'hospitalId',
-    'employeeId',
-  ].forEach((key) => localStorage.removeItem(key));
+  clearAuthSession();
+  store.dispatch(setUnauthenticated());
 };
 
 const getUserRole = () => {
-  const token = localStorage.getItem('token');
+  const token = getAuthToken();
 
   if (!token) return null;
 

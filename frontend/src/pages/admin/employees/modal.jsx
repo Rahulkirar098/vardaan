@@ -6,7 +6,11 @@ import ConfirmDialog from '../../../components/ConfirmDialog';
 import InitialsAvatar from '../../../components/InitialsAvatar';
 import Modal from '../../../components/Modal';
 import StatusBadge from '../../../components/StatusBadge';
-import employeeService from '../../../services/employee.service';
+import {
+  inviteEmployee,
+  normalizeApiError,
+  updateEmployee,
+} from '../../../services/api';
 import { getTodayDateStr } from '../../../utils/dateUtils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import {
@@ -86,7 +90,7 @@ export function InviteEmployeeModal({ open, onClose, onSuccess, positions = [] }
 
     try {
       setSubmitting(true);
-      await employeeService.inviteEmployee({
+      await inviteEmployee({
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
         email: form.email.trim(),
@@ -100,7 +104,7 @@ export function InviteEmployeeModal({ open, onClose, onSuccess, positions = [] }
       handleClose();
     } catch (err) {
       setError(
-        err?.response?.data?.message || 'Unable to send employee invitation.',
+        normalizeApiError(err).message || 'Unable to send employee invitation.',
       );
     } finally {
       setSubmitting(false);
@@ -302,12 +306,12 @@ export function EditEmployeeModal({
         payload.positionId = form.positionId;
       }
 
-      await employeeService.updateEmployee(employee._id, payload);
+      await updateEmployee(employee._id, payload);
 
       onSuccess('Employee updated successfully.');
       onClose();
     } catch (err) {
-      setError(err?.response?.data?.message || 'Unable to update employee.');
+      setError(normalizeApiError(err).message || 'Unable to update employee.');
     } finally {
       setSubmitting(false);
     }

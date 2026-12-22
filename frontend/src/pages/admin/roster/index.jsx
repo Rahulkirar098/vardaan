@@ -6,9 +6,12 @@ import {
   MainContentLoader,
   PageHeader,
 } from '../../../components/common';
-import authService from '../../../services/auth.service';
-import employeeService from '../../../services/employee.service';
-import rosterService from '../../../services/roster.service';
+import {
+  employeeService,
+  getCurrentUser,
+  normalizeApiError,
+  rosterService,
+} from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { getTodayDateStr, parseLocalDateStr } from '../../../utils/dateUtils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
@@ -187,7 +190,7 @@ export default function RosterManagementPage() {
         );
       } catch (err) {
         showToast(
-          err.response?.data?.message || 'Failed to load roster details',
+          normalizeApiError(err).message || 'Failed to load roster details',
           'error',
         );
       } finally {
@@ -217,7 +220,7 @@ export default function RosterManagementPage() {
         handleOpenRosterDetails(activePublished[0]._id, false);
       }
     } catch (err) {
-      showToast(err.response?.data?.message || 'Failed to load rosters', 'error');
+      showToast(normalizeApiError(err).message || 'Failed to load rosters', 'error');
     } finally {
       setLoading(false);
     }
@@ -230,7 +233,7 @@ export default function RosterManagementPage() {
       setHistoryRosters(res.data || []);
     } catch (err) {
       showToast(
-        err.response?.data?.message || 'Failed to load roster history',
+        normalizeApiError(err).message || 'Failed to load roster history',
         'error',
       );
     } finally {
@@ -258,7 +261,7 @@ export default function RosterManagementPage() {
       setMatrixTemplates(res.data || []);
     } catch (err) {
       showToast(
-        err.response?.data?.message || 'Failed to load matrix templates',
+        normalizeApiError(err).message || 'Failed to load matrix templates',
         'error',
       );
     }
@@ -288,7 +291,7 @@ export default function RosterManagementPage() {
     } catch (err) {
       setMyRosterAssignments([]);
       setMyRosterError(
-        err.response?.data?.message ||
+        normalizeApiError(err).message ||
           'Could not load your roster. Please try again.',
       );
     } finally {
@@ -299,7 +302,7 @@ export default function RosterManagementPage() {
   const fetchActiveEmployees = useCallback(async () => {
     try {
       const pageSize = 100;
-      const getPageData = (res) => res?.data?.data || res?.data || {};
+      const getPageData = (res) => res?.data || {};
       const firstResponse = await employeeService.listEmployees({
         status: 'ACTIVE',
         page: 1,
@@ -342,10 +345,9 @@ export default function RosterManagementPage() {
     let isMounted = true;
     const init = async () => {
       try {
-        const mePromise = authService
-          .me()
+        const mePromise = getCurrentUser({ useCache: true })
           .then((response) => {
-            const eligible = Boolean(response?.data?.data?.rosterEligible);
+            const eligible = Boolean(response?.data?.rosterEligible);
             if (isMounted) {
               setIsRosterEligible(eligible);
             }
@@ -520,7 +522,7 @@ export default function RosterManagementPage() {
       await fetchMatrixTemplates();
     } catch (err) {
       showToast(
-        err.response?.data?.message || 'Failed to save matrix template',
+        normalizeApiError(err).message || 'Failed to save matrix template',
         'error',
       );
     } finally {
@@ -594,7 +596,10 @@ export default function RosterManagementPage() {
           fetchHistory();
         }
       } catch (err) {
-        showToast(err.response?.data?.message || 'Failed to save roster', 'error');
+        showToast(
+          normalizeApiError(err).message || 'Failed to save roster',
+          'error',
+        );
       } finally {
         setLoading(false);
       }
@@ -656,7 +661,10 @@ export default function RosterManagementPage() {
       setTemplateModalOpen(false);
       fetchTemplates();
     } catch (err) {
-      showToast(err.response?.data?.message || 'Failed to save template', 'error');
+      showToast(
+        normalizeApiError(err).message || 'Failed to save template',
+        'error',
+      );
     } finally {
       setLoading(false);
     }
@@ -670,7 +678,7 @@ export default function RosterManagementPage() {
       fetchTemplates();
     } catch (err) {
       showToast(
-        err.response?.data?.message || 'Failed to duplicate template',
+        normalizeApiError(err).message || 'Failed to duplicate template',
         'error',
       );
     } finally {
@@ -694,7 +702,7 @@ export default function RosterManagementPage() {
       fetchTemplates();
     } catch (err) {
       showToast(
-        err.response?.data?.message || 'Failed to update template status',
+        normalizeApiError(err).message || 'Failed to update template status',
         'error',
       );
     } finally {
@@ -759,7 +767,7 @@ export default function RosterManagementPage() {
       employeeService
         .getEmployee(ass.employeeId)
         .then((res) => {
-          const emp = res?.data?.data || res?.data;
+          const emp = res?.data;
           if (emp) setSelectedEmployee(emp);
         })
         .catch(() => {});
@@ -857,32 +865,33 @@ export default function RosterManagementPage() {
         handleOpenRosterDetails(activeRoster._id);
         fetchRosters();
       } catch (err) {
+        const normalized = normalizeApiError(err);
         if (
-          err.response?.status === 409 &&
-          err.response?.data?.existingAssignments
+          normalized.statusCode === 409 &&
+          normalized.details?.existingAssignments
         ) {
           setConflictPrompt({
             open: true,
             message:
-              err.response.data.message ||
+              normalized.message ||
               'Some dates in this range already have assignments.',
-            existingAssignments: err.response.data.existingAssignments,
+            existingAssignments: normalized.details.existingAssignments,
           });
         } else if (
-          err.response?.status === 409 &&
-          (err.response?.data?.code === 'SHIFT_OVERLAP' ||
-            err.response?.data?.code === 'DUPLICATE_ASSIGNMENT' ||
-            err.response?.data?.code === 'BUSINESS_CONFLICT' ||
-            err.response?.data?.conflicts?.length > 0)
+          normalized.statusCode === 409 &&
+          (normalized.details?.code === 'SHIFT_OVERLAP' ||
+            normalized.details?.code === 'DUPLICATE_ASSIGNMENT' ||
+            normalized.details?.code === 'BUSINESS_CONFLICT' ||
+            normalized.details?.conflicts?.length > 0)
         ) {
           showToast(
-            err.response?.data?.message ||
+            normalized.message ||
               'Shift overlap or duplicate conflict detected. No assignments were created.',
             'error',
           );
         } else {
           showToast(
-            err.response?.data?.message || 'Failed to save duty assignment',
+            normalized.message || 'Failed to save duty assignment',
             'error',
           );
         }
@@ -918,7 +927,7 @@ export default function RosterManagementPage() {
         fetchRosters();
       } catch (err) {
         showToast(
-          err.response?.data?.message || 'Failed to delete assignment',
+          normalizeApiError(err).message || 'Failed to delete assignment',
           'error',
         );
       } finally {
@@ -956,7 +965,7 @@ export default function RosterManagementPage() {
       fetchMyRoster();
     } catch (err) {
       showToast(
-        err.response?.data?.message || 'Failed to publish roster',
+        normalizeApiError(err).message || 'Failed to publish roster',
         'error',
       );
     } finally {
@@ -999,7 +1008,7 @@ export default function RosterManagementPage() {
       fetchRosters();
     } catch (err) {
       showToast(
-        err.response?.data?.message || 'Failed to share roster for review',
+        normalizeApiError(err).message || 'Failed to share roster for review',
         'error',
       );
     } finally {
@@ -1016,7 +1025,10 @@ export default function RosterManagementPage() {
       setNewCommentText('');
       handleOpenRosterDetails(activeRoster._id);
     } catch (err) {
-      showToast(err.response?.data?.message || 'Failed to post comment', 'error');
+      showToast(
+        normalizeApiError(err).message || 'Failed to post comment',
+        'error',
+      );
     } finally {
       setLoading(false);
     }
@@ -1030,7 +1042,7 @@ export default function RosterManagementPage() {
       handleOpenRosterDetails(activeRoster._id);
     } catch (err) {
       showToast(
-        err.response?.data?.message || 'Failed to resolve comment',
+        normalizeApiError(err).message || 'Failed to resolve comment',
         'error',
       );
     } finally {
@@ -1060,7 +1072,7 @@ export default function RosterManagementPage() {
       }
       setDeleteConfirm({ open: false, type: '', id: '', title: '', description: '' });
     } catch (err) {
-      showToast(err.response?.data?.message || 'Delete failed', 'error');
+      showToast(normalizeApiError(err).message || 'Delete failed', 'error');
     } finally {
       setLoading(false);
     }

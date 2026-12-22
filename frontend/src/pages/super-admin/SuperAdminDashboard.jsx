@@ -7,8 +7,7 @@ import {
   Typography,
 } from '@mui/material';
 import { ArrowForwardRounded, LocalHospitalRounded, VisibilityRounded } from '@mui/icons-material';
-import superAdmin from '../../services/superAdmin.service';
-import auth from '../../services/auth.service';
+import { getHospitals, normalizeApiError } from '../../services/api';
 import AppLayout from '../../wrapper/AppLayout';
 import KPIGrid from '../../wrapper/KPIGrid';
 import { AppButton, MainContentLoader, PageHeader, KPICard } from '../../components/common';
@@ -37,11 +36,13 @@ const SuperAdminDashboard = () => {
     try {
       setLoading(true);
       setError('');
-      const response = await superAdmin.getHospitals();
-      setHospitals(response?.data?.data || []);
+      const response = await getHospitals();
+      setHospitals(response?.data || []);
     } catch (err) {
       console.error('Super Admin fetch error:', err);
-      setError(err?.response?.data?.message || 'Unable to load platform dashboard.');
+      setError(
+        normalizeApiError(err).message || 'Unable to load platform dashboard.',
+      );
     } finally {
       setLoading(false);
     }

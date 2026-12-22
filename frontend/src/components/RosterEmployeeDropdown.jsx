@@ -22,7 +22,7 @@ import {
   PhoneOutlined,
   SearchRounded,
 } from "@mui/icons-material";
-import employeeService from "../services/employee.service";
+import { employeeService } from "../services/api";
 import InitialsAvatar from "./InitialsAvatar";
 
 /**
@@ -104,7 +104,7 @@ export default function RosterEmployeeDropdown({
       .getEmployee(value)
       .then((res) => {
         if (!isMounted) return;
-        const emp = res?.data?.data || res?.data;
+        const emp = res?.data || null;
         if (emp) setSelectedEmp(emp);
       })
       .catch((err) => {
@@ -143,7 +143,7 @@ export default function RosterEmployeeDropdown({
         limit,
       });
 
-      const data = res?.data?.data || res?.data || {};
+      const data = res?.data || {};
       const list = Array.isArray(data.employees)
         ? data.employees
         : Array.isArray(data)

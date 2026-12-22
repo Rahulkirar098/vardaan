@@ -4,7 +4,11 @@ import { CalendarMonthRounded } from '@mui/icons-material';
 import { AppCheckbox, AppInput } from '../../../components/common';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import Modal from '../../../components/Modal';
-import { positionService } from '../../../services/position.service';
+import {
+  createPosition,
+  normalizeApiError,
+  updatePosition,
+} from '../../../services/api';
 import { ScheduleEditor } from './components';
 import {
   AVAILABLE_MODULES,
@@ -90,16 +94,16 @@ function PositionFormModal({
       };
 
       if (isCreate) {
-        await positionService.createPosition(payload);
+        await createPosition(payload);
         onSuccess('Position created successfully');
       } else {
-        await positionService.updatePosition(position._id, payload);
+        await updatePosition(position._id, payload);
         onSuccess('Position updated successfully');
       }
       onClose();
     } catch (err) {
       setError(
-        err?.response?.data?.message ||
+        normalizeApiError(err).message ||
           (isCreate
             ? 'Failed to create position'
             : 'Failed to update position'),

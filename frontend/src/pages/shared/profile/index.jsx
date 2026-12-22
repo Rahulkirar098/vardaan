@@ -9,7 +9,14 @@ import {
   Typography,
 } from '@mui/material';
 import { EditRounded } from '@mui/icons-material';
-import auth from '../../../services/auth.service';
+import { useAppDispatch, useAppSelector } from '../../../redux';
+import { setUnauthenticated, updateAuthUser } from '../../../redux/reducer/auth';
+import {
+  getCurrentUser,
+  logout,
+  normalizeApiError,
+} from '../../../services/api';
+import { clearAuthSession, getAuthToken } from '../../../services/storage';
 import AppLayout from '../../../wrapper/AppLayout';
 import {
   AppButton,
@@ -42,9 +49,11 @@ const formatJoinedDate = (dateStr) => {
 
 const Profile = () => {
   const navigate = useNavigate();
-  const [profile, setProfile] = useState(null);
+  const dispatch = useAppDispatch();
+  const reduxUser = useAppSelector((state) => state.auth.user);
+  const [profile, setProfile] = useState(reduxUser);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!reduxUser);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [modalInitialTab, setModalInitialTab] = useState(0);
   const [modalSessionKey, setModalSessionKey] = useState(0);
@@ -55,20 +64,25 @@ const Profile = () => {
 
     const loadProfile = async () => {
       try {
-        const response = await auth.me();
+        const response = await getCurrentUser({ force: true });
         if (!active) return;
-        const userData = response?.data?.data || null;
-        setProfile(userData);
+        const userData = response?.data || null;
+        if (userData) {
+          setProfile(userData);
+          dispatch(updateAuthUser(userData));
+        }
         setError('');
       } catch (err) {
         if (!active) return;
-        setProfile({
-          name: localStorage.getItem('userName') || 'User',
-          email: localStorage.getItem('userEmail') || '',
-          role: localStorage.getItem('role') || 'admin',
-          status: 'active',
-        });
-        setError(err?.response?.data?.message || '');
+        setProfile(
+          reduxUser || {
+            name: localStorage.getItem('userName') || 'User',
+            email: localStorage.getItem('userEmail') || '',
+            role: localStorage.getItem('role') || 'admin',
+            status: 'active',
+          },
+        );
+        setError(normalizeApiError(err).message || '');
       } finally {
         if (active) {
           setLoading(false);
@@ -81,7 +95,7 @@ const Profile = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [dispatch, reduxUser]);
 
   const handleOpenEditModal = (initialTab = 0) => {
     setSuccessBanner('');
@@ -95,6 +109,7 @@ const Profile = () => {
       ...prev,
       ...updatedFields,
     }));
+    dispatch(updateAuthUser(updatedFields));
     if (successMessage) {
       setSuccessBanner(successMessage);
     }
@@ -102,23 +117,15 @@ const Profile = () => {
 
   const handleLogout = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       if (token) {
-        await auth.logout();
+        await logout();
       }
     } catch (logoutError) {
       console.error('Logout error:', logoutError);
     } finally {
-      localStorage.removeItem('token');
-      localStorage.removeItem('userId');
-      localStorage.removeItem('role');
-      localStorage.removeItem('userName');
-      localStorage.removeItem('userEmail');
-      localStorage.removeItem('positionName');
-      localStorage.removeItem('permissions');
-      localStorage.removeItem('modules');
-      localStorage.removeItem('hospitalId');
-      localStorage.removeItem('employeeId');
+      clearAuthSession();
+      dispatch(setUnauthenticated());
       navigate('/login');
     }
   };

@@ -7,12 +7,16 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import auth from '../../services/auth.service';
+import { useAppDispatch } from '../../redux';
+import { setAuthenticated } from '../../redux/reducer/auth';
+import { login, normalizeApiError } from '../../services/api';
+import { decodeTokenPayload, saveAuthSession } from '../../services/storage';
 import AuthLayout from '../../wrapper/AuthLayout';
 import { AppInput, AppButton } from '../../components/common';
 
 const Login = () => {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const [form, setForm] = useState({
     email: '',
     password: '',
@@ -36,44 +40,39 @@ const Login = () => {
 
     try {
       setLoading(true);
-      const response = await auth.login({
+      const response = await login({
         email: form.email.trim().toLowerCase(),
         password: form.password,
       });
 
-      const token = response?.data?.data?.token;
+      const token = response?.data?.token;
+      const userPayload = response?.data?.user;
 
       if (token) {
-        localStorage.setItem('token', token);
+        const decoded = decodeTokenPayload(token);
+        const normalizedUser = {
+          ...(userPayload || {}),
+          id: userPayload?._id || userPayload?.id || decoded?.id || '',
+          role: userPayload?.role || decoded?.role || 'admin',
+          name: userPayload?.name || 'User',
+          email: userPayload?.email || form.email.trim().toLowerCase(),
+          permissions: Array.isArray(userPayload?.permissions)
+            ? userPayload.permissions
+            : [],
+          modules: Array.isArray(userPayload?.modules)
+            ? userPayload.modules
+            : ['core'],
+        };
 
-        try {
-          const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-          const payload = JSON.parse(atob(base64));
-          const currentUid = response?.data?.data?.user?._id || response?.data?.data?.user?.id || payload.id || '';
-          localStorage.setItem('userId', currentUid);
-          const role = payload.role || 'admin';
-          localStorage.setItem('role', role);
-          localStorage.setItem('userName', response?.data?.data?.user?.name || 'User');
-          localStorage.setItem('userEmail', response?.data?.data?.user?.email || '');
-          localStorage.setItem('positionName', response?.data?.data?.user?.positionName || '');
-          localStorage.setItem('hospitalId', response?.data?.data?.user?.hospitalId || '');
-          localStorage.setItem('hospitalName', response?.data?.data?.user?.hospitalName || '');
-          localStorage.setItem('employeeId', response?.data?.data?.user?.employeeId || '');
-          localStorage.setItem('permissions', JSON.stringify(response?.data?.data?.user?.permissions || []));
-          localStorage.setItem('modules', JSON.stringify(response?.data?.data?.user?.modules || ['core']));
-
-          navigate('/dashboard');
-          return;
-        } catch (decodeError) {
-          console.error('Token decode error:', decodeError);
-        }
+        saveAuthSession({ token, user: normalizedUser });
+        dispatch(setAuthenticated({ user: normalizedUser, accessToken: token }));
+        navigate('/dashboard');
+        return;
       }
 
       navigate('/dashboard');
     } catch (err) {
-      setError(
-        err?.response?.data?.message || 'Invalid email or password',
-      );
+      setError(normalizeApiError(err).message || 'Invalid email or password');
     } finally {
       setLoading(false);
     }

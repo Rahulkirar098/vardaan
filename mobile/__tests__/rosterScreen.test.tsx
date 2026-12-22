@@ -17,6 +17,7 @@ import RosterScreen from '../src/screen/main/roster';
 import {
   apiClient,
   API_ENDPOINTS,
+  clearAuthMeCache,
   type AuthUserRole,
   type EmployeeRecord,
   type MyRosterAssignment,
@@ -223,6 +224,7 @@ describe('RosterScreen', () => {
     }
     store.dispatch(setUnauthenticated());
     __resetMockKeychain();
+    clearAuthMeCache();
     jest.restoreAllMocks();
   });
 

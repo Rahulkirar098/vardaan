@@ -26,7 +26,10 @@ import {
   AppInput,
   AppSelect,
 } from '../../components/common';
-import auth from '../../services/auth.service';
+import {
+  normalizeApiError,
+  requestAccountDeletion,
+} from '../../services/api';
 import { colors } from '../../theme/tokens';
 
 const DELETION_REASONS = [
@@ -131,7 +134,7 @@ export default function DeleteAccount() {
 
     try {
       setSubmitting(true);
-      const response = await auth.requestAccountDeletion({
+      const response = await requestAccountDeletion({
         fullName: normalizedName,
         email: normalizedEmail,
         hospitalOrEmployeeId: form.hospitalOrEmployeeId.trim() || undefined,
@@ -141,7 +144,7 @@ export default function DeleteAccount() {
       });
 
       setSubmittedResult(
-        response?.data?.data || {
+        response?.data || {
           referenceId: 'PENDING',
           status: 'PENDING',
           processingWindowDays: 30,
@@ -149,7 +152,7 @@ export default function DeleteAccount() {
       );
     } catch (err) {
       setError(
-        err?.response?.data?.message ||
+        normalizeApiError(err).message ||
           'Unable to submit your deletion request right now. Please try again shortly or contact your Hospital Administrator.',
       );
     } finally {

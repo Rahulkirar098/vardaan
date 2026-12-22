@@ -6,7 +6,12 @@ import {
   PageHeader,
 } from '../../../components/common';
 import ErrorState from '../../../components/ErrorState';
-import { positionService } from '../../../services/position.service';
+import { useAppSelector } from '../../../redux';
+import {
+  getPositions,
+  normalizeApiError,
+  updatePositionStatus,
+} from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import AppLayout from '../../../wrapper/AppLayout';
@@ -30,17 +35,30 @@ const PositionsPage = () => {
   const [statusTarget, setStatusTarget] = useState(null);
   const [submittingStatus, setSubmittingStatus] = useState(false);
 
-  const canCreate = hasPermission(PERMISSIONS.POSITION_CREATE);
+  const user = useAppSelector((state) => state.auth.user);
+  const canCreate = hasPermission(
+    PERMISSIONS.POSITION_CREATE,
+    user?.role,
+    user?.permissions,
+  );
   const canUpdate =
-    hasPermission(PERMISSIONS.POSITION_UPDATE) ||
-    hasPermission(PERMISSIONS.POSITION_SCHEDULE_MANAGE);
+    hasPermission(
+      PERMISSIONS.POSITION_UPDATE,
+      user?.role,
+      user?.permissions,
+    ) ||
+    hasPermission(
+      PERMISSIONS.POSITION_SCHEDULE_MANAGE,
+      user?.role,
+      user?.permissions,
+    );
 
   const fetchPositions = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await positionService.getPositions();
-      const data = res.data || [];
+      const res = await getPositions();
+      const data = res?.data || [];
       setPositions(data);
 
       const active = data.filter((p) => p.status === 'active').length;
@@ -50,7 +68,7 @@ const PositionsPage = () => {
         inactive: data.length - active,
       });
     } catch (err) {
-      setError(err?.response?.data?.message || 'Failed to load positions.');
+      setError(normalizeApiError(err).message || 'Failed to load positions.');
     } finally {
       setLoading(false);
     }
@@ -66,7 +84,7 @@ const PositionsPage = () => {
       setSubmittingStatus(true);
       const newStatus =
         statusTarget.status === 'active' ? 'inactive' : 'active';
-      await positionService.updatePositionStatus(statusTarget._id, newStatus);
+      await updatePositionStatus(statusTarget._id, newStatus);
       showSnack(
         `Position ${newStatus === 'active' ? 'activated' : 'deactivated'} successfully`,
         'success',
@@ -75,7 +93,7 @@ const PositionsPage = () => {
       fetchPositions();
     } catch (err) {
       showSnack(
-        err?.response?.data?.message || 'Failed to update status',
+        normalizeApiError(err).message || 'Failed to update status',
         'error',
       );
     } finally {

@@ -14,7 +14,7 @@ import { CheckCircleOutlineRounded, SecurityRounded } from '@mui/icons-material'
 import { AppButton, AppCheckbox } from '../../../components/common';
 import InitialsAvatar from '../../../components/InitialsAvatar';
 import Modal from '../../../components/Modal';
-import accessManagementService from '../../../services/accessManagement.service';
+import { normalizeApiError, updateUserAccess } from '../../../services/api';
 import { colors } from '../../../theme/tokens';
 import {
   accessStyles as sx,
@@ -92,14 +92,16 @@ export function ManageAccessModal({ open, user, onClose, onSuccess }) {
     setError('');
     try {
       setSubmitting(true);
-      await accessManagementService.updateUserAccess(user.id, {
+      await updateUserAccess(user.id, {
         permissions: selectedPermissions,
         modules: selectedModules,
       });
       onSuccess(`Access updated successfully for ${user.name}`);
       onClose();
     } catch (err) {
-      setError(err?.response?.data?.message || 'Failed to update user access.');
+      setError(
+        normalizeApiError(err).message || 'Failed to update user access.',
+      );
     } finally {
       setSubmitting(false);
     }

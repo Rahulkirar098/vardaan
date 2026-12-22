@@ -3,7 +3,11 @@ import { Stack } from '@mui/material';
 import { AddBusinessRounded, EditRounded } from '@mui/icons-material';
 import { AppInput, AppSelect } from '../../../components/common';
 import Modal from '../../../components/Modal';
-import hospitalService from '../../../services/hospital.service';
+import {
+  createHospital,
+  normalizeApiError,
+  updateHospital,
+} from '../../../services/api';
 import {
   hospitalStyles as sx,
   TIMEZONE_OPTIONS,
@@ -107,19 +111,19 @@ function HospitalFormModal({
       setSubmitting(true);
       const payload = buildHospitalPayload(form);
       const response = isCreate
-        ? await hospitalService.createHospital(payload)
-        : await hospitalService.updateHospital(hospital._id, payload);
+        ? await createHospital(payload)
+        : await updateHospital(hospital._id, payload);
 
       const fallbackMessage = isCreate
         ? 'Hospital created successfully.'
         : 'Hospital profile updated successfully.';
-      const successMessage = response?.data?.message || fallbackMessage;
+      const successMessage = response?.message || fallbackMessage;
 
       await onSuccess(response, successMessage);
       onClose();
     } catch (err) {
       setError(
-        err?.response?.data?.message ||
+        normalizeApiError(err).message ||
           (isCreate
             ? 'Unable to create hospital.'
             : 'Unable to update hospital.'),

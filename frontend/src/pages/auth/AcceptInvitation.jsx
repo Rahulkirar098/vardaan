@@ -12,7 +12,11 @@ import {
   CheckCircleRounded,
   LocalHospitalRounded,
 } from '@mui/icons-material';
-import employeeService from '../../services/employee.service';
+import {
+  acceptInvitation,
+  getInvitationByToken,
+  normalizeApiError,
+} from '../../services/api';
 import AuthLayout from '../../wrapper/AuthLayout';
 import StatusBadge from '../../components/StatusBadge';
 import { AppInput, AppButton, MainContentLoader } from '../../components/common';
@@ -31,11 +35,11 @@ const AcceptInvitation = () => {
   useEffect(() => {
     const fetchInvitation = async () => {
       try {
-        const response = await employeeService.getInvitationByToken(token);
-        setInvitation(response?.data?.data || null);
+        const response = await getInvitationByToken(token);
+        setInvitation(response?.data || null);
       } catch (err) {
         setError(
-          err?.response?.data?.message ||
+          normalizeApiError(err).message ||
             'Invitation is invalid or has expired.',
         );
       } finally {
@@ -94,11 +98,11 @@ const AcceptInvitation = () => {
     }
     try {
       setSubmitting(true);
-      await employeeService.acceptInvitation(token, password);
+      await acceptInvitation(token, password);
       setAccepted(true);
     } catch (err) {
       setError(
-        err?.response?.data?.message ||
+        normalizeApiError(err).message ||
           'Unable to complete your onboarding. The link may have expired.',
       );
     } finally {

@@ -4,6 +4,7 @@ import {
   apiClient,
   authService,
   changePassword,
+  clearAuthMeCache,
   forgotPassword,
   getCurrentUser,
   login,
@@ -19,6 +20,7 @@ import {
 
 describe('Authentication API Service', () => {
   afterEach(() => {
+    clearAuthMeCache();
     jest.restoreAllMocks();
   });
 
@@ -260,5 +262,50 @@ describe('Authentication API Service', () => {
     });
     expect(passwordRes).toEqual(mockPasswordResponse);
     expect(authService.changePassword).toBe(changePassword);
+  });
+
+  test('getCurrentUser deduplicates in-flight calls and supports short-lived caching', async () => {
+    const mockResponse: GetCurrentUserResponse = {
+      success: true,
+      message: 'Current user retrieved successfully',
+      data: {
+        id: 'user-3',
+        name: 'Anjali Kirar',
+        email: 'anjali@vardaan.org',
+        phone: null,
+        role: 'employee',
+        hospitalId: 'hosp-1',
+        hospitalName: 'Vardaan General',
+        hospitalLocation: null,
+        employeeId: 'emp-3',
+        employeeCode: 'EMP-003',
+        dateOfJoining: null,
+        positionName: 'Nurse',
+        status: 'active',
+        permissions: [],
+        modules: ['core', 'hrms'],
+      },
+    };
+
+    const getSpy = jest
+      .spyOn(apiClient, 'get')
+      .mockResolvedValue({ data: mockResponse });
+
+    const [first, second] = await Promise.all([
+      getCurrentUser({ useCache: true }),
+      getCurrentUser({ useCache: true }),
+    ]);
+
+    expect(getSpy).toHaveBeenCalledTimes(1);
+    expect(first).toEqual(mockResponse);
+    expect(second).toEqual(mockResponse);
+
+    const third = await getCurrentUser({ useCache: true });
+    expect(getSpy).toHaveBeenCalledTimes(1);
+    expect(third).toEqual(mockResponse);
+
+    clearAuthMeCache();
+    await getCurrentUser({ useCache: true });
+    expect(getSpy).toHaveBeenCalledTimes(2);
   });
 });

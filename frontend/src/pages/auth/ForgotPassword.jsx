@@ -7,7 +7,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import auth from '../../services/auth.service';
+import { forgotPassword, normalizeApiError } from '../../services/api';
 import AuthLayout from '../../wrapper/AuthLayout';
 import { AppInput, AppButton } from '../../components/common';
 
@@ -29,14 +29,15 @@ const ForgotPassword = () => {
 
     try {
       setLoading(true);
-      const response = await auth.forgotPassword({ email: email.trim().toLowerCase() });
+      const response = await forgotPassword({ email: email.trim().toLowerCase() });
       setSuccess(
-        response?.data?.message ||
+        response?.message ||
           'If an account exists for this email, a password reset link has been sent.',
       );
     } catch (err) {
       setError(
-        err?.response?.data?.message || 'Unable to send the reset link. Please try again.',
+        normalizeApiError(err).message ||
+          'Unable to send the reset link. Please try again.',
       );
     } finally {
       setLoading(false);

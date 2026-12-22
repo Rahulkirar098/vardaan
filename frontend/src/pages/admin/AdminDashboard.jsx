@@ -19,12 +19,18 @@ import {
   MoreHorizRounded,
   ScheduleRounded
 } from '@mui/icons-material';
-import hospitalService from '../../services/hospital.service';
-import attendanceService from '../../services/attendance.service';
-import leaveService from '../../services/leave.service';
-import rosterService from '../../services/roster.service';
-import employeeService from '../../services/employee.service';
-import auth from '../../services/auth.service';
+import { useAppDispatch } from '../../redux';
+import { setUnauthenticated } from '../../redux/reducer/auth';
+import {
+  attendanceService,
+  employeeService,
+  hospitalService,
+  leaveService,
+  logout,
+  normalizeApiError,
+  rosterService,
+} from '../../services/api';
+import { clearAuthSession, getAuthToken } from '../../services/storage';
 import AppLayout from '../../wrapper/AppLayout';
 import ErrorState from '../../components/ErrorState';
 import GlassCard from '../../components/GlassCard';
@@ -470,6 +476,7 @@ const OperationalGraphsSection = ({
 // ─── MAIN ADMIN DASHBOARD COMPONENT ────────────────────────────────────────────
 const AdminDashboard = () => {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const userRole = getUserRoleFromStorage();
   const userName = localStorage.getItem('userName') || 'User';
 
@@ -494,6 +501,35 @@ const AdminDashboard = () => {
   const { showSnackbar: showSnack } = useSnackbar();
 
   // Permission Checks
+  const hasHrmsModule = useMemo(() => {
+    try {
+      const raw = localStorage.getItem('modules');
+      if (!raw) return true;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.includes('hrms') : true;
+    } catch {
+      return true;
+    }
+  }, []);
+
+  const canViewTodayAttendance =
+    userRole === 'employee' &&
+    hasHrmsModule &&
+    hasPermission(PERMISSIONS.ATTENDANCE_VIEW_OWN);
+  const canViewMyRoster =
+    userRole === 'employee' &&
+    hasHrmsModule &&
+    (hasPermission(PERMISSIONS.ROSTER_VIEW_OWN) ||
+      hasPermission(PERMISSIONS.ROSTER_VIEW) ||
+      hasPermission(PERMISSIONS.ROSTER_MANAGE));
+  const canViewMyLeaves =
+    userRole === 'employee' &&
+    hasHrmsModule &&
+    (hasPermission(PERMISSIONS.LEAVE_VIEW_OWN) ||
+      hasPermission(PERMISSIONS.LEAVE_APPLY) ||
+      hasPermission(PERMISSIONS.LEAVE_VIEW) ||
+      hasPermission(PERMISSIONS.LEAVE_MANAGE));
+
   const canManageRoster = hasPermission(PERMISSIONS.ROSTER_MANAGE);
   const canViewRoster = hasPermission(PERMISSIONS.ROSTER_VIEW) || canManageRoster;
   const canViewLeaves = hasPermission(PERMISSIONS.LEAVE_VIEW) || hasPermission(PERMISSIONS.LEAVE_VIEW_WORKFORCE) || userRole === 'admin';
@@ -516,8 +552,8 @@ const AdminDashboard = () => {
       setError('');
 
       if (userRole === 'admin') {
-        const res = await hospitalService.getOverview();
-        const data = res?.data?.data || res?.data || {};
+        const res = await hospitalService.getHospitalOverview();
+        const data = res?.data || {};
         setHospital(data.hospital || null);
         setStats(data.stats || {
           totalEmployees: 0,
@@ -528,20 +564,29 @@ const AdminDashboard = () => {
           pendingRegularizations: 0,
         });
       } else {
-        // Employee Dashboard Data
+        // Employee Dashboard Data (gated by module & feature permissions)
+        const todayDateKey = getTodayDateStr();
         const [attRes, rosterRes, leaveRes, regRes] = await Promise.allSettled([
-          attendanceService.getToday(),
-          rosterService.getMyRoster(),
-          leaveService.getMyLeaves(),
-          attendanceService.getMyRegularizations(),
+          canViewTodayAttendance
+            ? attendanceService.getTodayAttendance(todayDateKey)
+            : Promise.resolve(null),
+          canViewMyRoster
+            ? rosterService.getMyRoster('current')
+            : Promise.resolve(null),
+          canViewMyLeaves
+            ? leaveService.getMyLeaves({ limit: 50 })
+            : Promise.resolve(null),
+          canViewTodayAttendance
+            ? attendanceService.getMyRegularizations()
+            : Promise.resolve(null),
         ]);
 
-        if (attRes.status === 'fulfilled') {
+        if (attRes.status === 'fulfilled' && attRes.value) {
           const attData = attRes.value?.data || attRes.value || null;
           setTodayAttendanceState(attData);
         }
 
-        if (rosterRes.status === 'fulfilled') {
+        if (rosterRes.status === 'fulfilled' && rosterRes.value) {
           const assignments = rosterRes.value?.data || rosterRes.value || [];
           const todayStr = getTodayDateStr();
           const todayDuty = Array.isArray(assignments)
@@ -553,14 +598,14 @@ const AdminDashboard = () => {
           setTodayRosterDuty(todayDuty || null);
         }
 
-        if (leaveRes.status === 'fulfilled') {
+        if (leaveRes.status === 'fulfilled' && leaveRes.value) {
           const lData =
             leaveRes.value?.data?.leaves || leaveRes.value?.data || [];
           setMyLeaves(Array.isArray(lData) ? lData : []);
         }
 
-        if (regRes.status === 'fulfilled') {
-          const rData = regRes.value || [];
+        if (regRes.status === 'fulfilled' && regRes.value) {
+          const rData = regRes.value?.data || regRes.value || [];
           setMyRegularizations(Array.isArray(rData) ? rData : []);
         }
       }
@@ -572,7 +617,7 @@ const AdminDashboard = () => {
         graphPromises.push(
           employeeService.listEmployees({ limit: 100 })
             .then((res) => {
-              const empList = res?.data?.data?.employees || res?.data?.employees || res?.employees || (Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []);
+              const empList = res?.data?.employees || (Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []);
               const counts = {};
               if (Array.isArray(empList)) {
                 empList.forEach((emp) => {
@@ -593,7 +638,7 @@ const AdminDashboard = () => {
         graphPromises.push(
           attendanceService.getAttendanceStats({ scope: 'hospital' })
             .then((res) => {
-              const data = res?.data?.data || res?.data || res || {};
+              const data = res?.data || res || {};
               setAttendanceGraphData({
                 present: data.present || 0,
                 late: data.halfDay || data.late || 0,
@@ -609,7 +654,7 @@ const AdminDashboard = () => {
         graphPromises.push(
           leaveService.getLeaveStats()
             .then((res) => {
-              const data = res?.data?.data?.stats || res?.data?.stats || res?.data || res || {};
+              const data = res?.data?.stats || res?.data || res || {};
               setLeaveGraphData({
                 pending: data.pending || 0,
                 approved: data.approved || 0,
@@ -625,11 +670,21 @@ const AdminDashboard = () => {
       await Promise.allSettled(graphPromises);
     } catch (err) {
       console.error('Dashboard Overview Error:', err);
-      setError(err?.response?.data?.message || 'Unable to load dashboard metrics.');
+      setError(
+        normalizeApiError(err).message || 'Unable to load dashboard metrics.',
+      );
     } finally {
       setLoading(false);
     }
-  }, [userRole, canViewWorkforceGraph, canViewAttendanceGraph, canViewLeaveGraph]);
+  }, [
+    userRole,
+    canViewTodayAttendance,
+    canViewMyRoster,
+    canViewMyLeaves,
+    canViewWorkforceGraph,
+    canViewAttendanceGraph,
+    canViewLeaveGraph,
+  ]);
 
   useEffect(() => {
     fetchOverview();
@@ -637,14 +692,15 @@ const AdminDashboard = () => {
 
   const handleLogout = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       if (token) {
-        await auth.logout();
+        await logout();
       }
     } catch (logoutError) {
       console.error('Logout error:', logoutError);
     } finally {
-      localStorage.clear();
+      clearAuthSession();
+      dispatch(setUnauthenticated());
       navigate('/login');
     }
   };
@@ -652,14 +708,14 @@ const AdminDashboard = () => {
   const handleCheckIn = async () => {
     try {
       setActionLoading(true);
-      const res = await attendanceService.checkIn();
+      const res = await attendanceService.checkIn({ dateStr: getTodayDateStr() });
       const attData = res?.data || res;
       if (attData) setTodayAttendanceState(attData);
       showSnack('Checked in successfully', 'success');
       await fetchOverview();
     } catch (err) {
       console.error('Check in error:', err);
-      showSnack(err?.response?.data?.message || 'Check in failed', 'error');
+      showSnack(normalizeApiError(err).message || 'Check in failed', 'error');
     } finally {
       setActionLoading(false);
     }
@@ -668,14 +724,14 @@ const AdminDashboard = () => {
   const handleCheckOut = async () => {
     try {
       setActionLoading(true);
-      const res = await attendanceService.checkOut();
+      const res = await attendanceService.checkOut({ dateStr: getTodayDateStr() });
       const attData = res?.data || res;
       if (attData) setTodayAttendanceState(attData);
       showSnack('Checked out successfully', 'success');
       await fetchOverview();
     } catch (err) {
       console.error('Check out error:', err);
-      showSnack(err?.response?.data?.message || 'Check out failed', 'error');
+      showSnack(normalizeApiError(err).message || 'Check out failed', 'error');
     } finally {
       setActionLoading(false);
     }
@@ -718,98 +774,110 @@ const AdminDashboard = () => {
           ) : (
             <>
               {/* Today Status & Duty Cards */}
-              <Grid container spacing={2.5}>
-                {/* ATTENDANCE ACTION CARD */}
-                <Grid xs={12} md={6}>
-                  <TodayAttendanceCard
-                    attendance={todayAttendanceState}
-                    loading={loading}
-                    submitting={actionLoading}
-                    onCheckIn={handleCheckIn}
-                    onCheckOut={handleCheckOut}
-                    fullHeight
-                  />
-                </Grid>
+              {(canViewTodayAttendance || canViewMyRoster) && (
+                <Grid container spacing={2.5}>
+                  {/* ATTENDANCE ACTION CARD */}
+                  {canViewTodayAttendance && (
+                    <Grid xs={12} md={canViewMyRoster ? 6 : 12}>
+                      <TodayAttendanceCard
+                        attendance={todayAttendanceState}
+                        loading={loading}
+                        submitting={actionLoading}
+                        onCheckIn={handleCheckIn}
+                        onCheckOut={handleCheckOut}
+                        fullHeight
+                      />
+                    </Grid>
+                  )}
 
-                {/* TODAY'S ROSTER DUTY CARD */}
-                <Grid xs={12} md={6}>
-                  <GlassCard sx={{ ...uiStyles.cardPadding, height: '100%' }}>
-                    <Stack spacing={2} sx={{ height: '100%', justifyContent: 'space-between' }}>
-                      <Box>
-                        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                          <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: colors.secondaryText, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                            Today&apos;s Roster Duty
-                          </Typography>
-                          <ScheduleRounded sx={{ color: colors.secondaryText, fontSize: 20 }} />
-                        </Stack>
-
-                        {todayRosterDuty ? (
-                          <>
-                            <Typography sx={{ fontSize: '1.5rem', fontWeight: 800, color: colors.foreground, mt: 1 }}>
-                              {todayRosterDuty.dutyArea}
-                            </Typography>
-                            <Typography sx={{ fontSize: '0.85rem', color: colors.secondaryText, mt: 0.5 }}>
-                              Shift: <strong>{todayRosterDuty.shiftTitle}</strong> ({format12h(todayRosterDuty.startTime)} – {format12h(todayRosterDuty.endTime)})
-                            </Typography>
-                            {todayRosterDuty.notes && (
-                              <Typography sx={{ fontSize: '0.75rem', color: colors.secondaryText, display: 'block', mt: 1 }}>
-                                Notes: {todayRosterDuty.notes}
+                  {/* TODAY'S ROSTER DUTY CARD */}
+                  {canViewMyRoster && (
+                    <Grid xs={12} md={canViewTodayAttendance ? 6 : 12}>
+                      <GlassCard sx={{ ...uiStyles.cardPadding, height: '100%' }}>
+                        <Stack spacing={2} sx={{ height: '100%', justifyContent: 'space-between' }}>
+                          <Box>
+                            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                              <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: colors.secondaryText, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                Today&apos;s Roster Duty
                               </Typography>
-                            )}
-                          </>
-                        ) : (
-                          <>
-                            <Typography sx={{ fontSize: '1.25rem', fontWeight: 700, color: colors.secondaryText, mt: 1 }}>
-                              No Roster Assigned
-                            </Typography>
-                            <Typography sx={{ fontSize: '0.85rem', color: colors.mutedForeground, mt: 0.5 }}>
-                              No roster assigned for today.
-                            </Typography>
-                          </>
-                        )}
-                      </Box>
+                              <ScheduleRounded sx={{ color: colors.secondaryText, fontSize: 20 }} />
+                            </Stack>
 
-                      <Box pt={1}>
-                        <AppButton
-                          variant="secondary"
-                          size="small"
-                          endIcon={<ArrowForwardRounded fontSize="small" />}
-                          onClick={() => navigate('/roster')}
-                        >
-                          View My Roster
-                        </AppButton>
-                      </Box>
-                    </Stack>
-                  </GlassCard>
+                            {todayRosterDuty ? (
+                              <>
+                                <Typography sx={{ fontSize: '1.5rem', fontWeight: 800, color: colors.foreground, mt: 1 }}>
+                                  {todayRosterDuty.dutyArea}
+                                </Typography>
+                                <Typography sx={{ fontSize: '0.85rem', color: colors.secondaryText, mt: 0.5 }}>
+                                  Shift: <strong>{todayRosterDuty.shiftTitle}</strong> ({format12h(todayRosterDuty.startTime)} – {format12h(todayRosterDuty.endTime)})
+                                </Typography>
+                                {todayRosterDuty.notes && (
+                                  <Typography sx={{ fontSize: '0.75rem', color: colors.secondaryText, display: 'block', mt: 1 }}>
+                                    Notes: {todayRosterDuty.notes}
+                                  </Typography>
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                <Typography sx={{ fontSize: '1.25rem', fontWeight: 700, color: colors.secondaryText, mt: 1 }}>
+                                  No Roster Assigned
+                                </Typography>
+                                <Typography sx={{ fontSize: '0.85rem', color: colors.mutedForeground, mt: 0.5 }}>
+                                  No roster assigned for today.
+                                </Typography>
+                              </>
+                            )}
+                          </Box>
+
+                          <Box pt={1}>
+                            <AppButton
+                              variant="secondary"
+                              size="small"
+                              endIcon={<ArrowForwardRounded fontSize="small" />}
+                              onClick={() => navigate('/roster')}
+                            >
+                              View My Roster
+                            </AppButton>
+                          </Box>
+                        </Stack>
+                      </GlassCard>
+                    </Grid>
+                  )}
                 </Grid>
-              </Grid>
+              )}
 
               {/* Employee Summary Cards */}
               <KPIGrid>
-                <KPICardWithAction
-                  title="My Leaves"
-                  value={myLeaves.length}
-                  description={pendingLeavesCount ? `${pendingLeavesCount} request pending approval` : 'No pending requests'}
-                  icon={EventNoteRounded}
-                  actionLabel="Apply Leave →"
-                  onAction={() => navigate('/leaves')}
-                />
-                <KPICardWithAction
-                  title="My Attendance"
-                  value={isCheckedOut ? 'Completed' : isCheckedIn ? 'Active' : isAbsent ? 'Absent' : hasAttendanceRecord ? 'Recorded' : 'None'}
-                  description="View past attendance history"
-                  icon={AccessTimeRounded}
-                  actionLabel="Attendance History →"
-                  onAction={() => navigate('/attendance')}
-                />
-                <KPICardWithAction
-                  title="Regularization"
-                  value={pendingRegsCount}
-                  description={pendingRegsCount ? 'Pending manager action' : 'No pending requests'}
-                  icon={FingerprintRounded}
-                  actionLabel="Request Regularization →"
-                  onAction={() => navigate('/attendance')}
-                />
+                {canViewMyLeaves && (
+                  <KPICardWithAction
+                    title="My Leaves"
+                    value={myLeaves.length}
+                    description={pendingLeavesCount ? `${pendingLeavesCount} request pending approval` : 'No pending requests'}
+                    icon={EventNoteRounded}
+                    actionLabel="Apply Leave →"
+                    onAction={() => navigate('/leaves')}
+                  />
+                )}
+                {canViewTodayAttendance && (
+                  <>
+                    <KPICardWithAction
+                      title="My Attendance"
+                      value={isCheckedOut ? 'Completed' : isCheckedIn ? 'Active' : isAbsent ? 'Absent' : hasAttendanceRecord ? 'Recorded' : 'None'}
+                      description="View past attendance history"
+                      icon={AccessTimeRounded}
+                      actionLabel="Attendance History →"
+                      onAction={() => navigate('/attendance')}
+                    />
+                    <KPICardWithAction
+                      title="Regularization"
+                      value={pendingRegsCount}
+                      description={pendingRegsCount ? 'Pending manager action' : 'No pending requests'}
+                      icon={FingerprintRounded}
+                      actionLabel="Request Regularization →"
+                      onAction={() => navigate('/attendance')}
+                    />
+                  </>
+                )}
                 <KPICardWithAction
                   title="My Profile"
                   value="Account"

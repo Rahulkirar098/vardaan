@@ -7,7 +7,7 @@ import {
   PageHeader,
   TodayAttendanceCard,
 } from '../../../components/common';
-import attendanceService from '../../../services/attendance.service';
+import { attendanceService, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { getTodayDateStr } from '../../../utils/dateUtils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
@@ -108,16 +108,23 @@ const AttendancePage = () => {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
+      const now = new Date();
+      const todayDateKey = getTodayDateStr(now);
+      const currentMonth = now.getMonth() + 1;
+      const currentYear = now.getFullYear();
+
       if (canUseSelfAttendance) {
         const [todayRes, myRes, statsRes, regRes] = await Promise.all([
-          attendanceService.getToday().catch(() => ({ data: null })),
+          attendanceService
+            .getTodayAttendance(todayDateKey)
+            .catch(() => ({ data: null })),
           attendanceService.getMyAttendance().catch(() => ({ data: [] })),
           attendanceService
-            .getAttendanceStats()
+            .getAttendanceStats({ month: currentMonth, year: currentYear })
             .catch(() => ({
               data: { present: 0, halfDay: 0, absent: 0, workingDays: 0 },
             })),
-          attendanceService.getMyRegularizations(),
+          attendanceService.getMyRegularizations().catch(() => ({ data: [] })),
         ]);
 
         setTodayAttendance(todayRes?.data || null);
@@ -130,7 +137,7 @@ const AttendancePage = () => {
             workingDays: 0,
           },
         );
-        setMyRegularizations(Array.isArray(regRes) ? regRes : []);
+        setMyRegularizations(Array.isArray(regRes?.data) ? regRes.data : []);
       }
 
       if (canViewWorkforce) {
@@ -166,7 +173,7 @@ const AttendancePage = () => {
   const handleCheckIn = async () => {
     setSubmitting(true);
     try {
-      const res = await attendanceService.checkIn();
+      const res = await attendanceService.checkIn({ dateStr: getTodayDateStr() });
       if (res?.message) {
         setToast({ open: true, message: res.message, severity: 'success' });
       }
@@ -175,7 +182,7 @@ const AttendancePage = () => {
       setToast({
         open: true,
         message:
-          err?.response?.data?.message ||
+          normalizeApiError(err).message ||
           'Check-in failed. Please try again.',
         severity: 'error',
       });
@@ -187,7 +194,7 @@ const AttendancePage = () => {
   const handleCheckOut = async () => {
     setSubmitting(true);
     try {
-      const res = await attendanceService.checkOut();
+      const res = await attendanceService.checkOut({ dateStr: getTodayDateStr() });
       if (res?.message) {
         setToast({ open: true, message: res.message, severity: 'success' });
       }
@@ -196,7 +203,7 @@ const AttendancePage = () => {
       setToast({
         open: true,
         message:
-          err?.response?.data?.message ||
+          normalizeApiError(err).message ||
           'Check-out failed. Please try again.',
         severity: 'error',
       });
@@ -221,7 +228,7 @@ const AttendancePage = () => {
       setToast({
         open: true,
         message:
-          err?.response?.data?.message ||
+          normalizeApiError(err).message ||
           'Failed to cancel regularization request.',
         severity: 'error',
       });
@@ -242,7 +249,7 @@ const AttendancePage = () => {
       setToast({
         open: true,
         message:
-          err?.response?.data?.message ||
+          normalizeApiError(err).message ||
           'Failed to approve regularization request.',
         severity: 'error',
       });
@@ -269,7 +276,7 @@ const AttendancePage = () => {
       setToast({
         open: true,
         message:
-          err?.response?.data?.message ||
+          normalizeApiError(err).message ||
           'Failed to reject regularization request.',
         severity: 'error',
       });

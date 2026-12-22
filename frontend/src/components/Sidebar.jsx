@@ -3,6 +3,10 @@ import { ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
 import { LogoutRounded } from '@mui/icons-material';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useAppDispatch, useAppSelector } from '../redux';
+import { setUnauthenticated } from '../redux/reducer/auth';
+import { logout } from '../services/api';
+import { clearAuthSession, getAuthToken } from '../services/storage';
 import { getRoleDisplayName, getSidebarSectionsForRole } from './sidebar.config';
 import InitialsAvatar from './InitialsAvatar';
 import Loading from './Loading';
@@ -264,16 +268,24 @@ const Sidebar = ({ role: forcedRole, user: userProp, onLogout, mobileOpen = fals
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
   const location = useLocation();
+  const dispatch = useAppDispatch();
+  const reduxUser = useAppSelector((state) => state.auth.user);
   const [loading, setLoading] = useState(true);
-  const resolvedRole = forcedRole || userProp?.role || getCurrentRole();
-  const currentUser = userProp || getCurrentUser();
+  const effectiveUser = userProp || reduxUser || getCurrentUser();
+  const resolvedRole = forcedRole || effectiveUser?.role || getCurrentRole();
+  const currentUser = effectiveUser;
   const sections = useMemo(
-    () => getSidebarSectionsForRole(resolvedRole, userProp?.permissions, userProp?.modules),
-    [resolvedRole, userProp?.permissions, userProp?.modules]
+    () =>
+      getSidebarSectionsForRole(
+        resolvedRole,
+        effectiveUser?.permissions,
+        effectiveUser?.modules,
+      ),
+    [resolvedRole, effectiveUser?.permissions, effectiveUser?.modules]
   );
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = getAuthToken();
     setLoading(!token);
   }, [resolvedRole]);
 
@@ -281,19 +293,18 @@ const Sidebar = ({ role: forcedRole, user: userProp, onLogout, mobileOpen = fals
     if (onLogout) {
       await onLogout();
     } else {
-      localStorage.removeItem('token');
-      localStorage.removeItem('userId');
-      localStorage.removeItem('role');
-      localStorage.removeItem('userName');
-      localStorage.removeItem('userEmail');
-      localStorage.removeItem('positionName');
-      localStorage.removeItem('permissions');
-      localStorage.removeItem('modules');
-      localStorage.removeItem('hospitalId');
-      localStorage.removeItem('hospitalName');
-      localStorage.removeItem('hospitalLocation');
-      localStorage.removeItem('employeeId');
-      navigate('/login');
+      try {
+        const token = getAuthToken();
+        if (token) {
+          await logout();
+        }
+      } catch {
+        // ignore network errors on logout
+      } finally {
+        clearAuthSession();
+        dispatch(setUnauthenticated());
+        navigate('/login');
+      }
     }
 
     onMobileClose();

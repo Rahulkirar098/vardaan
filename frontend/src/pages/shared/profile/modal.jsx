@@ -12,7 +12,11 @@ import {
   PersonRounded,
   SaveRounded,
 } from '@mui/icons-material';
-import auth from '../../../services/auth.service';
+import {
+  changePassword,
+  normalizeApiError,
+  updateProfile,
+} from '../../../services/api';
 import Modal from '../../../components/Modal';
 import { AppInput } from '../../../components/common';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
@@ -63,13 +67,13 @@ export function EditProfileModal({
       setUpdatingProfile(true);
       setProfileErrorMsg('');
 
-      const res = await auth.updateProfile({
+      const res = await updateProfile({
         name: trimmedName,
         phone: trimmedPhone,
       });
 
       const successMessage =
-        res?.data?.message || 'Profile details updated successfully.';
+        res?.message || 'Profile details updated successfully.';
 
       if (trimmedName) {
         localStorage.setItem('userName', trimmedName);
@@ -77,7 +81,7 @@ export function EditProfileModal({
 
       onProfileUpdated?.(
         {
-          ...res?.data?.data,
+          ...res?.data,
           name: trimmedName,
           phone: trimmedPhone,
         },
@@ -87,7 +91,7 @@ export function EditProfileModal({
       onClose();
     } catch (err) {
       setProfileErrorMsg(
-        err?.response?.data?.message || 'Unable to update profile.',
+        normalizeApiError(err).message || 'Unable to update profile.',
       );
     } finally {
       setUpdatingProfile(false);
@@ -110,13 +114,13 @@ export function EditProfileModal({
 
     try {
       setChangingPassword(true);
-      const res = await auth.changePassword({
+      const res = await changePassword({
         currentPassword,
         newPassword,
       });
 
       const successMessage =
-        res?.data?.message || 'Password changed successfully.';
+        res?.message || 'Password changed successfully.';
 
       setCurrentPassword('');
       setNewPassword('');
@@ -126,7 +130,7 @@ export function EditProfileModal({
       onClose();
     } catch (err) {
       setPasswordErrorMsg(
-        err?.response?.data?.message || 'Failed to change password.',
+        normalizeApiError(err).message || 'Failed to change password.',
       );
     } finally {
       setChangingPassword(false);

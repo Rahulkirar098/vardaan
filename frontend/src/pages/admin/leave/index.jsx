@@ -6,7 +6,7 @@ import {
   MainContentLoader,
   PageHeader,
 } from '../../../components/common';
-import { leaveService } from '../../../services/leave.service';
+import { leaveService, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import AppLayout from '../../../wrapper/AppLayout';
@@ -194,7 +194,7 @@ const LeaveManagementPage = () => {
       setTotalLeaves(total);
     } catch (err) {
       setError(
-        err?.response?.data?.message || 'Failed to load leave requests.',
+        normalizeApiError(err).message || 'Failed to load leave requests.',
       );
     } finally {
       setTableLoading(false);
@@ -234,7 +234,7 @@ const LeaveManagementPage = () => {
       loadStats();
     } catch (err) {
       showSnack(
-        err?.response?.data?.message || 'Failed to approve leave request.',
+        normalizeApiError(err).message || 'Failed to approve leave request.',
         'error',
       );
     } finally {
@@ -255,7 +255,7 @@ const LeaveManagementPage = () => {
       loadStats();
     } catch (err) {
       showSnack(
-        err?.response?.data?.message || 'Failed to cancel leave request.',
+        normalizeApiError(err).message || 'Failed to cancel leave request.',
         'error',
       );
     } finally {

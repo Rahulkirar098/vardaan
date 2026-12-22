@@ -16,7 +16,7 @@ import ConfirmDialog from '../../../components/ConfirmDialog';
 import Modal from '../../../components/Modal';
 import StatusBadge from '../../../components/StatusBadge';
 import { AppInput, AppSelect } from '../../../components/common';
-import { leaveService } from '../../../services/leave.service';
+import { leaveService, normalizeApiError } from '../../../services/api';
 import { colors } from '../../../theme/tokens';
 import {
   formatDate,
@@ -108,7 +108,7 @@ export function ApplyLeaveModal({ open, onClose, onSuccess }) {
       onClose();
     } catch (err) {
       setError(
-        err?.response?.data?.message || 'Failed to submit leave request.',
+        normalizeApiError(err).message || 'Failed to submit leave request.',
       );
     } finally {
       setSubmitting(false);
@@ -303,7 +303,7 @@ export function RejectLeaveModal({ open, leave, onClose, onSuccess }) {
       onClose();
     } catch (err) {
       setError(
-        err?.response?.data?.message || 'Failed to reject leave request.',
+        normalizeApiError(err).message || 'Failed to reject leave request.',
       );
     } finally {
       setSubmitting(false);

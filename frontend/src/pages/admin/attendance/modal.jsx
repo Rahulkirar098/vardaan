@@ -16,7 +16,7 @@ import Modal from '../../../components/Modal';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import StatusBadge from '../../../components/StatusBadge';
 import { AppButton, AppInput, AppSelect, AppTimePicker } from '../../../components/common';
-import attendanceService from '../../../services/attendance.service';
+import { createRegularization, normalizeApiError } from '../../../services/api';
 import {
   formatDate,
   formatDateTime,
@@ -87,7 +87,7 @@ export function RequestRegularizationModal({
     setError('');
 
     try {
-      const res = await attendanceService.createRegularization({
+      const res = await createRegularization({
         date,
         requestedStatus,
         requestedCheckIn: checkIn ? `${date}T${checkIn}:00` : null,
@@ -99,7 +99,7 @@ export function RequestRegularizationModal({
       onClose();
     } catch (err) {
       const msg =
-        err?.response?.data?.message ||
+        normalizeApiError(err).message ||
         'Failed to submit regularization request. Please try again.';
       setError(msg);
     } finally {

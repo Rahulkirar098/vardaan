@@ -7,7 +7,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import auth from '../../services/auth.service';
+import { normalizeApiError, resetPassword } from '../../services/api';
 import AuthLayout from '../../wrapper/AuthLayout';
 import { useSnackbar } from '../../theme/SnackbarProvider';
 import { AppInput, AppButton } from '../../components/common';
@@ -61,12 +61,13 @@ const ResetPassword = () => {
 
     try {
       setLoading(true);
-      await auth.resetPassword({ token, password: form.password });
+      await resetPassword({ token, password: form.password });
       showSnackbar('Password reset successfully. Redirecting to login.', 'success');
       setTimeout(() => navigate('/login'), 2000);
     } catch (err) {
       setError(
-        err?.response?.data?.message || 'Unable to reset password. Please try again.',
+        normalizeApiError(err).message ||
+          'Unable to reset password. Please try again.',
       );
     } finally {
       setLoading(false);

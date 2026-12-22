@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Alert, Box, Stack, Typography } from '@mui/material';
 import { AppInput, AppButton, MainContentLoader, PageHeader, KPICard } from '../../components/common';
 import { LocalHospitalRounded, VisibilityRounded } from '@mui/icons-material';
-import superAdmin from '../../services/superAdmin.service';
-import auth from '../../services/auth.service';
+import { getHospitals, normalizeApiError } from '../../services/api';
 import AppLayout from '../../wrapper/AppLayout';
 import KPIGrid from '../../wrapper/KPIGrid';
 import StatusBadge from '../../components/StatusBadge';
@@ -27,11 +26,11 @@ const Hospitals = () => {
   useEffect(() => {
     const fetchHospitals = async () => {
       try {
-        const response = await superAdmin.getHospitals();
-        setHospitals(response?.data?.data || []);
+        const response = await getHospitals();
+        setHospitals(response?.data || []);
         setError('');
       } catch (err) {
-        setError(err?.response?.data?.message || 'Unable to load hospitals.');
+        setError(normalizeApiError(err).message || 'Unable to load hospitals.');
       } finally {
         setLoading(false);
       }

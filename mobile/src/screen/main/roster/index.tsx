@@ -452,7 +452,7 @@ function RosterScreen() {
         }
         setError(null);
 
-        const mePromise = getCurrentUser()
+        const mePromise = getCurrentUser({ useCache: true })
           .then(res => {
             const eligible = Boolean(res?.data?.rosterEligible);
             if (isMountedRef.current) {

@@ -7,9 +7,17 @@ import {
   PageHeader,
 } from '../../../components/common';
 import ErrorState from '../../../components/ErrorState';
-import auth from '../../../services/auth.service';
-import employeeService from '../../../services/employee.service';
-import positionService from '../../../services/position.service';
+import { useAppSelector } from '../../../redux';
+import {
+  cancelInvitation,
+  getEmployeeStats,
+  getPositions,
+  listEmployees,
+  listInvitations,
+  normalizeApiError,
+  resendInvitation,
+  updateEmployeeStatus,
+} from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import AppLayout from '../../../wrapper/AppLayout';
@@ -68,28 +76,7 @@ const EmployeesPage = () => {
   const [cancelling, setCancelling] = useState(false);
 
   const { showSnackbar: showSnack } = useSnackbar();
-  const [currentUser, setCurrentUser] = useState(null);
-
-  useEffect(() => {
-    auth
-      .me()
-      .then((res) => {
-        const user = res?.data?.data;
-        if (user) {
-          setCurrentUser(user);
-          if (user.permissions) {
-            localStorage.setItem(
-              'permissions',
-              JSON.stringify(user.permissions),
-            );
-          }
-          if (user.modules) {
-            localStorage.setItem('modules', JSON.stringify(user.modules));
-          }
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const currentUser = useAppSelector((state) => state.auth.user);
 
   const hasCreate = hasPermission(
     PERMISSIONS.EMPLOYEE_CREATE,
@@ -110,17 +97,13 @@ const EmployeesPage = () => {
   const loadMetadata = useCallback(async () => {
     try {
       const [invRes, statRes, posRes] = await Promise.all([
-        employeeService.listInvitations().catch(() => ({ data: { data: [] } })),
-        employeeService.getEmployeeStats().catch(() => ({
-          data: { data: DEFAULT_STATS },
-        })),
-        positionService
-          .getPositions({ status: 'active' })
-          .catch(() => ({ data: [] })),
+        listInvitations().catch(() => ({ data: [] })),
+        getEmployeeStats().catch(() => ({ data: DEFAULT_STATS })),
+        getPositions({ status: 'active' }).catch(() => ({ data: [] })),
       ]);
 
-      setRawInvitations(invRes?.data?.data || []);
-      setStats(statRes?.data?.data || DEFAULT_STATS);
+      setRawInvitations(invRes?.data || []);
+      setStats(statRes?.data || DEFAULT_STATS);
       setPositions(posRes?.data || []);
     } catch {
       // non-blocking metadata load
@@ -131,7 +114,7 @@ const EmployeesPage = () => {
     try {
       setTableLoading(true);
       setError('');
-      const empRes = await employeeService.listEmployees({
+      const empRes = await listEmployees({
         page,
         limit,
         search: search || undefined,
@@ -139,7 +122,7 @@ const EmployeesPage = () => {
         role: roleFilter || undefined,
       });
 
-      const empData = empRes?.data?.data;
+      const empData = empRes?.data;
       const fetchedEmployees = empData?.employees || empData?.data || [];
       const total =
         empData?.pagination?.total ?? empData?.total ?? fetchedEmployees.length;
@@ -154,7 +137,7 @@ const EmployeesPage = () => {
       setEmployees(fetchedEmployees);
       setTotalEmployees(total);
     } catch (err) {
-      setError(err?.response?.data?.message || 'Failed to load employees.');
+      setError(normalizeApiError(err).message || 'Failed to load employees.');
     } finally {
       setTableLoading(false);
       setInitialLoading(false);
@@ -181,7 +164,7 @@ const EmployeesPage = () => {
     const newStatus = isActive ? 'INACTIVE' : 'ACTIVE';
     try {
       setDeactivating(true);
-      await employeeService.updateEmployeeStatus(
+      await updateEmployeeStatus(
         deactivateTarget._id,
         newStatus,
       );
@@ -192,7 +175,7 @@ const EmployeesPage = () => {
       refreshAll();
     } catch (err) {
       showSnack(
-        err?.response?.data?.message || 'Failed to update employee status.',
+        normalizeApiError(err).message || 'Failed to update employee status.',
         'error',
       );
     } finally {
@@ -218,13 +201,13 @@ const EmployeesPage = () => {
     if (!resendTarget) return;
     try {
       setResending(true);
-      await employeeService.resendInvitation(resendTarget._id);
+      await resendInvitation(resendTarget._id);
       showSnack('Invitation resent successfully.');
       setResendTarget(null);
       refreshAll();
     } catch (err) {
       showSnack(
-        err?.response?.data?.message || 'Failed to resend invitation.',
+        normalizeApiError(err).message || 'Failed to resend invitation.',
         'error',
       );
     } finally {
@@ -236,13 +219,13 @@ const EmployeesPage = () => {
     if (!cancelTarget) return;
     try {
       setCancelling(true);
-      await employeeService.cancelInvitation(cancelTarget._id);
+      await cancelInvitation(cancelTarget._id);
       showSnack('Invitation cancelled successfully.');
       setCancelTarget(null);
       refreshAll();
     } catch (err) {
       showSnack(
-        err?.response?.data?.message || 'Failed to cancel invitation.',
+        normalizeApiError(err).message || 'Failed to cancel invitation.',
         'error',
       );
     } finally {

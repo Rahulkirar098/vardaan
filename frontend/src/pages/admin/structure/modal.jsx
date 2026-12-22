@@ -4,7 +4,13 @@ import { AddRounded, EditRounded } from '@mui/icons-material';
 import { AppInput } from '../../../components/common';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import Modal from '../../../components/Modal';
-import structureService from '../../../services/structure.service';
+import {
+  createFloor,
+  createRoom,
+  normalizeApiError,
+  updateFloor,
+  updateRoom,
+} from '../../../services/api';
 
 const initialFloorForm = {
   name: '',
@@ -19,7 +25,13 @@ const initialRoomForm = {
   description: '',
 };
 
-export function FloorFormModal({ open, onClose, onSuccess, editFloor = null }) {
+export function FloorFormModal({
+  open,
+  onClose,
+  onSuccess,
+  hospitalId,
+  editFloor = null,
+}) {
   const [form, setForm] = useState(initialFloorForm);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -72,14 +84,14 @@ export function FloorFormModal({ open, onClose, onSuccess, editFloor = null }) {
       };
 
       if (editFloor) {
-        await structureService.updateFloor(editFloor._id, payload);
+        await updateFloor(hospitalId, editFloor._id, payload);
         onSuccess('Floor updated successfully.');
       } else {
-        await structureService.createFloor(payload);
+        await createFloor(hospitalId, payload);
         onSuccess('Floor created successfully.');
       }
     } catch (err) {
-      setError(err?.response?.data?.message || 'Unable to save floor.');
+      setError(normalizeApiError(err).message || 'Unable to save floor.');
     } finally {
       setSubmitting(false);
     }
@@ -152,6 +164,7 @@ export function RoomFormModal({
   open,
   onClose,
   onSuccess,
+  hospitalId,
   floorId,
   editRoom = null,
 }) {
@@ -197,14 +210,14 @@ export function RoomFormModal({
       };
 
       if (editRoom) {
-        await structureService.updateRoom(floorId, editRoom._id, payload);
+        await updateRoom(hospitalId, floorId, editRoom._id, payload);
         onSuccess('Room updated successfully.');
       } else {
-        await structureService.createRoom(floorId, payload);
+        await createRoom(hospitalId, floorId, payload);
         onSuccess('Room created successfully.');
       }
     } catch (err) {
-      setError(err?.response?.data?.message || 'Unable to save room.');
+      setError(normalizeApiError(err).message || 'Unable to save room.');
     } finally {
       setSubmitting(false);
     }

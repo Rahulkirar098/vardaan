@@ -7,7 +7,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import auth from '../../services/auth.service';
+import { normalizeApiError, register } from '../../services/api';
 import AuthLayout from '../../wrapper/AuthLayout';
 import { useSnackbar } from '../../theme/SnackbarProvider';
 import { AppInput, AppButton } from '../../components/common';
@@ -46,7 +46,7 @@ const Register = () => {
 
     try {
       setLoading(true);
-      await auth.signup({
+      await register({
         name: form.name.trim(),
         email: form.email.trim().toLowerCase(),
         phone: form.phone.trim(),
@@ -59,7 +59,8 @@ const Register = () => {
       }, 1000);
     } catch (err) {
       setError(
-        err?.response?.data?.message || 'Unable to create account. Please try again.',
+        normalizeApiError(err).message ||
+          'Unable to create account. Please try again.',
       );
     } finally {
       setLoading(false);

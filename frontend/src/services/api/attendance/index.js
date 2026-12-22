@@ -1,0 +1,15 @@
+export {
+  approveRegularization,
+  attendanceService,
+  cancelRegularization,
+  checkIn,
+  checkOut,
+  createRegularization,
+  getAttendanceStats,
+  getHospitalAttendance,
+  getHospitalRegularizations,
+  getMyAttendance,
+  getMyRegularizations,
+  getTodayAttendance,
+  rejectRegularization,
+} from './attendance.service';

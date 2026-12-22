@@ -3,8 +3,14 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Alert, Box } from '@mui/material';
 import { AppButton, MainContentLoader, PageHeader } from '../../components/common';
 import { ArrowBackRounded } from '@mui/icons-material';
-import superAdmin from '../../services/superAdmin.service';
-import auth from '../../services/auth.service';
+import { useAppDispatch } from '../../redux';
+import { setUnauthenticated } from '../../redux/reducer/auth';
+import {
+  getHospitalById,
+  logout,
+  normalizeApiError,
+} from '../../services/api';
+import { clearAuthSession, getAuthToken } from '../../services/storage';
 import AppLayout from '../../wrapper/AppLayout';
 import SectionCard from '../../components/SectionCard';
 import InfoRow from '../../components/InfoRow';
@@ -17,6 +23,7 @@ const formatStatus = (status) => {
 
 const HospitalDetails = () => {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const { hospitalId } = useParams();
   const [hospital, setHospital] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -25,10 +32,12 @@ const HospitalDetails = () => {
   useEffect(() => {
     const fetchHospital = async () => {
       try {
-        const response = await superAdmin.getHospitalById(hospitalId);
-        setHospital(response?.data?.data || null);
+        const response = await getHospitalById(hospitalId);
+        setHospital(response?.data || null);
       } catch (err) {
-        setError(err?.response?.data?.message || 'Unable to load hospital details.');
+        setError(
+          normalizeApiError(err).message || 'Unable to load hospital details.',
+        );
       } finally {
         setLoading(false);
       }
@@ -39,17 +48,15 @@ const HospitalDetails = () => {
 
   const handleLogout = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       if (token) {
-        await auth.logout();
+        await logout();
       }
     } catch (error) {
       console.error('Super admin logout error:', error);
     } finally {
-      localStorage.removeItem('token');
-      localStorage.removeItem('role');
-      localStorage.removeItem('userName');
-      localStorage.removeItem('userEmail');
+      clearAuthSession();
+      dispatch(setUnauthenticated());
       navigate('/login');
     }
   };

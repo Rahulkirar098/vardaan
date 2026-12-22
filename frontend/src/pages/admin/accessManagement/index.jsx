@@ -7,7 +7,8 @@ import {
   PageHeader,
 } from '../../../components/common';
 import ErrorState from '../../../components/ErrorState';
-import accessManagementService from '../../../services/accessManagement.service';
+import { useAppSelector } from '../../../redux';
+import { listWorkforceUsers, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import AppLayout from '../../../wrapper/AppLayout';
@@ -23,17 +24,22 @@ const AccessManagementPage = () => {
   const [selectedUser, setSelectedUser] = useState(null);
   const { showSnackbar: showSnack } = useSnackbar();
 
-  const canManage = hasPermission(PERMISSIONS.ACCESS_MANAGE);
+  const currentUser = useAppSelector((state) => state.auth.user);
+  const canManage = hasPermission(
+    PERMISSIONS.ACCESS_MANAGE,
+    currentUser?.role,
+    currentUser?.permissions,
+  );
 
   const loadUsers = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
-      const res = await accessManagementService.listWorkforceUsers();
-      setUsers(res?.data?.data || []);
+      const res = await listWorkforceUsers();
+      setUsers(res?.data || []);
     } catch (err) {
       setError(
-        err?.response?.data?.message || 'Failed to load workforce access list.',
+        normalizeApiError(err).message || 'Failed to load workforce access list.',
       );
     } finally {
       setLoading(false);

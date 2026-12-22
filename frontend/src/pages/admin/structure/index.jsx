@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Box, Grid, Stack, Typography } from '@mui/material';
 import {
@@ -15,8 +15,19 @@ import {
 import EmptyState from '../../../components/EmptyState';
 import ErrorState from '../../../components/ErrorState';
 import GlassCard from '../../../components/GlassCard';
-import auth from '../../../services/auth.service';
-import structureService from '../../../services/structure.service';
+import { useAppDispatch, useAppSelector } from '../../../redux';
+import { setUnauthenticated } from '../../../redux/reducer/auth';
+import {
+  deactivateFloor,
+  deactivateRoom,
+  getFloor,
+  getFloors,
+  getMyHospital,
+  getRooms,
+  logout,
+  normalizeApiError,
+} from '../../../services/api';
+import { clearAuthSession, getAuthToken } from '../../../services/storage';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import AppLayout from '../../../wrapper/AppLayout';
@@ -30,10 +41,14 @@ import { structureStyles as sx } from './style';
 
 const StructurePage = () => {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector((state) => state.auth.user);
   const { floorId } = useParams();
   const isFloorView = Boolean(floorId);
   const { showSnackbar } = useSnackbar();
 
+  const [hospitalId, setHospitalId] = useState(user?.hospitalId || '');
+  const hospitalIdRef = useRef(user?.hospitalId || '');
   const [floors, setFloors] = useState([]);
   const [selectedFloorDetails, setSelectedFloorDetails] = useState(null);
   const [rooms, setRooms] = useState([]);
@@ -46,7 +61,32 @@ const StructurePage = () => {
   const [deactivateTarget, setDeactivateTarget] = useState(null);
   const [deactivating, setDeactivating] = useState(false);
 
-  const canCreate = hasPermission(PERMISSIONS.STRUCTURE_CREATE);
+  const canCreate = hasPermission(
+    PERMISSIONS.STRUCTURE_CREATE,
+    user?.role,
+    user?.permissions,
+  );
+
+  useEffect(() => {
+    if (user?.hospitalId) {
+      hospitalIdRef.current = user.hospitalId;
+      setHospitalId(user.hospitalId);
+    }
+  }, [user?.hospitalId]);
+
+  const resolveHospitalId = useCallback(async () => {
+    if (hospitalIdRef.current) {
+      return hospitalIdRef.current;
+    }
+    const hospitalRes = await getMyHospital();
+    const resolvedId = hospitalRes?.data?._id || '';
+    if (!resolvedId) {
+      throw new Error('No hospital associated with this account.');
+    }
+    hospitalIdRef.current = resolvedId;
+    setHospitalId(resolvedId);
+    return resolvedId;
+  }, []);
 
   const setToastMessage = (msg) => {
     if (!msg) return;
@@ -61,23 +101,24 @@ const StructurePage = () => {
     try {
       setLoading(true);
       setError('');
+      const activeHospitalId = await resolveHospitalId();
 
       if (floorId) {
         const [floorRes, roomsRes] = await Promise.all([
-          structureService.getFloor(floorId),
-          structureService.getRooms(floorId),
+          getFloor(activeHospitalId, floorId),
+          getRooms(activeHospitalId, floorId),
         ]);
-        setSelectedFloorDetails(floorRes?.data?.data || null);
-        setRooms(roomsRes?.data?.data || []);
+        setSelectedFloorDetails(floorRes?.data || null);
+        setRooms(roomsRes?.data || []);
       } else {
-        const res = await structureService.getFloors();
-        setFloors(res?.data?.data || []);
+        const res = await getFloors(activeHospitalId);
+        setFloors(res?.data || []);
         setSelectedFloorDetails(null);
         setRooms([]);
       }
     } catch (err) {
       setError(
-        err?.response?.data?.message ||
+        normalizeApiError(err).message ||
           (floorId
             ? 'Unable to load floor rooms.'
             : 'Unable to load hospital structure.'),
@@ -85,7 +126,7 @@ const StructurePage = () => {
     } finally {
       setLoading(false);
     }
-  }, [floorId]);
+  }, [floorId, resolveHospitalId]);
 
   useEffect(() => {
     fetchStructure();
@@ -93,17 +134,15 @@ const StructurePage = () => {
 
   const handleLogout = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       if (token) {
-        await auth.logout();
+        await logout();
       }
     } catch (e) {
       console.error('Logout error:', e);
     } finally {
-      localStorage.removeItem('token');
-      localStorage.removeItem('role');
-      localStorage.removeItem('userName');
-      localStorage.removeItem('userEmail');
+      clearAuthSession();
+      dispatch(setUnauthenticated());
       navigate('/login');
     }
   };
@@ -119,18 +158,19 @@ const StructurePage = () => {
 
     try {
       setDeactivating(true);
+      const activeHospitalId = await resolveHospitalId();
       if (isFloorView) {
-        await structureService.deactivateRoom(floorId, deactivateTarget._id);
+        await deactivateRoom(activeHospitalId, floorId, deactivateTarget._id);
         setToastMessage('Room deactivated successfully.');
       } else {
-        await structureService.deactivateFloor(deactivateTarget._id);
+        await deactivateFloor(activeHospitalId, deactivateTarget._id);
         setToastMessage('Floor deactivated successfully.');
       }
       setDeactivateTarget(null);
       await fetchStructure();
     } catch (err) {
       setToastMessage(
-        err?.response?.data?.message ||
+        normalizeApiError(err).message ||
           (isFloorView
             ? 'Unable to deactivate room.'
             : 'Cannot deactivate this floor while it has active rooms.'),
@@ -235,6 +275,7 @@ const StructurePage = () => {
           <RoomFormModal
             open={formOpen}
             onClose={() => setFormOpen(false)}
+            hospitalId={hospitalId}
             floorId={floorId}
             editRoom={editingRoom}
             onSuccess={async (msg) => {
@@ -326,6 +367,7 @@ const StructurePage = () => {
           <FloorFormModal
             open={formOpen}
             onClose={() => setFormOpen(false)}
+            hospitalId={hospitalId}
             editFloor={editingFloor}
             onSuccess={async (msg) => {
               setFormOpen(false);

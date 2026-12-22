@@ -19,8 +19,15 @@ import GlassCard from '../../../components/GlassCard';
 import InfoRow from '../../../components/InfoRow';
 import SectionCard from '../../../components/SectionCard';
 import StatusBadge from '../../../components/StatusBadge';
-import auth from '../../../services/auth.service';
-import hospitalService from '../../../services/hospital.service';
+import { useAppDispatch, useAppSelector } from '../../../redux';
+import { setUnauthenticated, updateAuthUser } from '../../../redux/reducer/auth';
+import {
+  getHospitalOverview,
+  getMyHospital,
+  logout,
+  normalizeApiError,
+} from '../../../services/api';
+import { clearAuthSession, getAuthToken } from '../../../services/storage';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import AppLayout from '../../../wrapper/AppLayout';
@@ -35,10 +42,13 @@ const formatStatus = (status) => {
 
 const Hospital = () => {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector((state) => state.auth.user);
   const { showSnackbar } = useSnackbar();
-  const isAdmin = localStorage.getItem('role') === 'admin';
+  const isAdmin = (user?.role || localStorage.getItem('role')) === 'admin';
   const canEditHospital =
-    isAdmin && hasPermission(PERMISSIONS.HOSPITAL_UPDATE);
+    isAdmin &&
+    hasPermission(PERMISSIONS.HOSPITAL_UPDATE, user?.role, user?.permissions);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -53,32 +63,41 @@ const Hospital = () => {
       setError('');
 
       if (isAdmin) {
-        const overviewResponse = await hospitalService.getOverview();
-        const overviewData = overviewResponse?.data?.data;
-        setHospital(overviewData?.hospital || null);
+        const overviewResponse = await getHospitalOverview();
+        const overviewData = overviewResponse?.data;
+        const nextHospital = overviewData?.hospital || null;
+        setHospital(nextHospital);
         setStats(overviewData?.stats || { totalEmployees: 0, hrCount: 0 });
+        if (nextHospital?.name?.trim()) {
+          localStorage.setItem('hospitalName', nextHospital.name.trim());
+          dispatch(updateAuthUser({ hospitalName: nextHospital.name.trim() }));
+        }
         return;
       }
 
-      const hospitalResponse = await hospitalService
-        .getMyHospital()
-        .catch((err) => {
-          if (err?.response?.status === 404) {
-            return { data: { data: null } };
-          }
-          throw err;
-        });
+      const hospitalResponse = await getMyHospital().catch((err) => {
+        if (err?.statusCode === 404) {
+          return { data: null };
+        }
+        throw err;
+      });
 
-      setHospital(hospitalResponse?.data?.data || null);
+      const nextHospital = hospitalResponse?.data || null;
+      setHospital(nextHospital);
       setStats({ totalEmployees: 0, hrCount: 0 });
+      if (nextHospital?.name?.trim()) {
+        localStorage.setItem('hospitalName', nextHospital.name.trim());
+        dispatch(updateAuthUser({ hospitalName: nextHospital.name.trim() }));
+      }
     } catch (err) {
       setError(
-        err?.response?.data?.message || 'Unable to load hospital information.',
+        normalizeApiError(err).message ||
+          'Unable to load hospital information.',
       );
     } finally {
       setLoading(false);
     }
-  }, [isAdmin]);
+  }, [dispatch, isAdmin]);
 
   useEffect(() => {
     fetchHospital();
@@ -86,17 +105,15 @@ const Hospital = () => {
 
   const handleLogout = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       if (token) {
-        await auth.logout();
+        await logout();
       }
     } catch (logoutError) {
       console.error('Logout error:', logoutError);
     } finally {
-      localStorage.removeItem('token');
-      localStorage.removeItem('role');
-      localStorage.removeItem('userName');
-      localStorage.removeItem('userEmail');
+      clearAuthSession();
+      dispatch(setUnauthenticated());
       navigate('/login');
     }
   };

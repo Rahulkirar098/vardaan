@@ -151,7 +151,7 @@ export function RegularizationRequestsTab({
   );
 
   const renderActions = (row) => (
-    <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+    <Stack direction="row" spacing={0.5} justifyContent="flex-start">
       <Tooltip title="View Request Details">
         <AppIconButton size="small" onClick={() => onInspectRequest(row)}>
           <VisibilityRounded fontSize="small" />

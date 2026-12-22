@@ -312,7 +312,8 @@ export const accessStyles = {
   },
   actionsRow: {
     display: 'flex',
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-start',
+    alignItems: 'center',
   },
   userSummaryCard: {
     p: 2,

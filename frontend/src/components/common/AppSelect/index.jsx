@@ -6,7 +6,7 @@ import {
   Select,
   Typography,
 } from '@mui/material';
-import { StyledFormControl, menuPropsStyle } from './styles';
+import { StyledFormControl, menuItemStyle, menuPropsStyle } from './styles';
 
 /**
  * Reusable AppSelect Component for Vardaan SaaS Application.
@@ -170,24 +170,7 @@ export const AppSelect = ({
               <MenuItem
                 key={opt.value ?? idx}
                 value={opt.value}
-                sx={{
-                  fontSize: '0.875rem',
-                  fontWeight: 500,
-                  borderRadius: '6px',
-                  mx: 0.5,
-                  my: 0.25,
-                  '&.Mui-selected': {
-                    backgroundColor: themeColors.primaryLight,
-                    color: themeColors.textPrimary,
-                    fontWeight: 700,
-                    '&:hover': {
-                      backgroundColor: themeColors.borderSoft,
-                    },
-                  },
-                  '&:hover': {
-                    backgroundColor: themeColors.surfaceGreen,
-                  },
-                }}
+                sx={menuItemStyle}
               >
                 {opt.label}
               </MenuItem>

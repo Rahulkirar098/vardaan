@@ -176,7 +176,8 @@ export const positionStyles = {
   },
   actionsRow: {
     display: 'flex',
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-start',
+    alignItems: 'center',
     gap: 1,
   },
   optionCard: (selected) => ({

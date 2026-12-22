@@ -191,7 +191,7 @@ export function LeaveRequestsTab({
     const isPending = String(row.status || '').toLowerCase() === 'pending';
 
     return (
-      <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
+      <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-start' }}>
         <Tooltip title="View Details">
           <AppIconButton size="small" onClick={() => onInspectLeave(row)}>
             <VisibilityRounded fontSize="small" />

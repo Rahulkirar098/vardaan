@@ -274,7 +274,7 @@ export function PublishedMatrixTab({
           rows={activeRoster.dutyAreas || []}
           columns={activeRoster.columns.map((col) => ({
             key: col.id || col.title,
-            align: 'center',
+            align: 'left',
             headerSx: sx.matrixHeadCell,
             cellSx: {
               ...sx.matrixBodyCell(activeRoster.columns.length),

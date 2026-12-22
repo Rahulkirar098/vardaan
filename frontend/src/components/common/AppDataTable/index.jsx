@@ -78,7 +78,7 @@ const DataTable = ({
   bodyCellSx,
   showSerialNumber = true,
   serialNumberLabel = 'S.No.',
-  serialNumberAlign = 'center',
+  serialNumberAlign = 'left',
   startIndex,
   renderSerialNumber,
   pagination = true,
@@ -220,6 +220,7 @@ const DataTable = ({
                     width: column.width,
                     minWidth: column.minWidth || (column.key === 'employee' || column.key === 'name' ? 180 : undefined),
                     maxWidth: column.maxWidth,
+                    textAlign: column.align || 'left',
                     ...headCellSx,
                     ...column.headerSx,
                   }}
@@ -231,10 +232,11 @@ const DataTable = ({
               ))}
               {renderActions && (
                 <StyledHeadCell
-                  align="right"
+                  align="left"
                   sx={{
                     width: 120,
                     minWidth: 100,
+                    textAlign: 'left',
                     ...headCellSx,
                   }}
                 >
@@ -290,6 +292,7 @@ const DataTable = ({
                         width: column.width,
                         minWidth: column.minWidth || (column.key === 'employee' || column.key === 'name' ? 180 : undefined),
                         maxWidth: column.maxWidth,
+                        textAlign: column.align || 'left',
                         whiteSpace: column.whiteSpace || (column.key === 'employee' ? 'normal' : 'nowrap'),
                         ...bodyCellSx,
                         ...column.cellSx,
@@ -300,10 +303,11 @@ const DataTable = ({
                   ))}
                   {renderActions && (
                     <StyledBodyCell
-                      align="right"
+                      align="left"
                       sx={{
                         whiteSpace: 'nowrap',
                         minWidth: 100,
+                        textAlign: 'left',
                         ...bodyCellSx,
                       }}
                     >

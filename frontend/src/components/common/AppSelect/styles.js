@@ -103,3 +103,22 @@ export const menuPropsStyle = {
     },
   },
 };
+
+export const menuItemStyle = {
+  fontSize: '0.875rem',
+  fontWeight: 500,
+  borderRadius: '6px',
+  mx: 0.5,
+  my: 0.25,
+  '&.Mui-selected': {
+    backgroundColor: themeColors.primaryLight,
+    color: themeColors.textPrimary,
+    fontWeight: 700,
+    '&:hover': {
+      backgroundColor: themeColors.borderSoft,
+    },
+  },
+  '&:hover': {
+    backgroundColor: themeColors.surfaceGreen,
+  },
+};

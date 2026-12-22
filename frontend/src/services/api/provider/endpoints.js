@@ -37,10 +37,6 @@ export const API_ENDPOINTS = {
     byId: (id) => `/positions/${id}`,
     status: (id) => `/positions/${id}/status`,
   },
-  modules: {
-    base: '/modules',
-    byKey: (moduleKey) => `/modules/${moduleKey}`,
-  },
   superAdmin: {
     hospitals: '/super-admin/hospitals',
     hospitalById: (id) => `/super-admin/hospitals/${id}`,

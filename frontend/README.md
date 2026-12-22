@@ -106,7 +106,6 @@ frontend/src/
 │   │   ├── employee/
 │   │   ├── hospital/
 │   │   ├── leave/
-│   │   ├── module/
 │   │   ├── position/
 │   │   ├── roster/
 │   │   ├── structure/

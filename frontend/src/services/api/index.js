@@ -8,5 +8,4 @@ export * from './employee';
 export * from './attendance';
 export * from './roster';
 export * from './leave';
-export * from './module';
 export * from './superAdmin';

@@ -141,7 +141,8 @@ VARDAAN SaaS
   - Unified Brand Color Palette (aligned with Mobile): Navy Primary (`#20263D`), Soft Ice (`#E8EAF0`), Primary Bright (`#343B56`), Canvas (`#F4F5F9`), Surface (`#FFFFFF`), Border (`#C7CCDA`).
   - Semantic Status Colors: Success (`#16845B`), Warning (`#D99027`), Error (`#D64545`), Info (`#426B9B`).
   - `28` modular `App*` common primitives (`src/components/common/App*/{index.jsx,styles.js}`): `AppAlert`, `AppAvatar`, `AppBadge`, `AppButton`, `AppCalendar`, `AppCard`, `AppCheckbox`, `AppConfirmDialog`, `AppContainer`, `AppDataTable`, `AppDatePicker`, `AppDivider`, `AppEmptyState`, `AppErrorState`, `AppHeader`, `AppIconButton`, `AppInput`, `AppListItem`, `AppLoader`, `AppModal`, `AppRadio`, `AppSearchInput`, `AppSelect`, `AppStatCard`, `AppTabs`, `AppText`, `AppTimePicker`, `AppToast`.
-  - Global toast notification system (`SnackbarProvider` + `AppToast`).
+  - Global toast notification system (`SnackbarProvider` + `useSnackbar.js` + `AppToast`).
+  - Unified loading, focus-refetch (`useFocusRefetch`), and non-flickering `Refresh` controls matching Mobile across all 10 screens (`0` `oxlint` warnings/errors).
 - **Public Compliance Routes:** Privacy Policy (`/privacy-policy`) and Account Deletion (`/delete-account`).
 
 ### Mobile (`mobile/`)

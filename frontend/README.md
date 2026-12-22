@@ -53,7 +53,7 @@ Every folder in `src/components/common/` follows `{ index.jsx, styles.js }` (exp
 - **Data Display:** `AppAvatar` (`InitialsAvatar`), `AppBadge` (`StatusBadge`), `AppCalendar` (`UnifiedCalendar`), `AppDataTable` (`DataTable`, uniform left-aligned `S.No.`, data columns, and `Actions`), `AppListItem` (`InfoRow`), `AppStatCard` (`KPICard`, `KPICardWithAction`), `AppTabs` (`AppTab`)
 - **Feedback & Overlays:** `AppAlert`, `AppLoader` (`Loading`, `MainContentLoader`), `AppEmptyState` (`EmptyState`), `AppErrorState` (`ErrorState`), `AppModal` (`Modal`, `StyledDialog`, `StyledPanel`), `AppConfirmDialog` (`ConfirmDialog`), `AppToast` (`AppSnackbar`, powered by `SnackbarProvider` / `useSnackbar`)
 
-Pages, layouts, and feature modules compose exclusively from `components/common/` without raw HTML form tags or un-wrapped MUI controls.
+Pages, layouts, and feature modules compose exclusively from `components/common/` without raw HTML form tags or un-wrapped MUI controls. All 10 feature pages also share Mobile's loading & refresh lifecycle (`useFocusRefetch` tab/window focus refetching, `hasLoadedRef` non-flickering reload, and `PageHeader` `Refresh` button with `refreshing` state).
 
 ---
 
@@ -113,7 +113,7 @@ frontend/src/
 │   │   ├── superAdmin/
 │   │   └── index.js           # Unified named exports matching mobile services
 │   └── storage/               # authTokenStorage.js, index.js
-├── theme/                     # Unified Navy tokens, MUI themeProvider, SnackbarProvider
+├── theme/                     # Unified Navy tokens, MUI themeProvider, SnackbarProvider, useSnackbar
 └── utils/                     # date.js, dateUtils.js, permissions.js, rosterPdfGenerator.js, scale.js, superAdminNavigation.js, useFocusRefetch.js
 ```
 

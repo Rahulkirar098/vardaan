@@ -228,7 +228,7 @@ VARDAAN SaaS
   - Modular token files aligned 1:1 with `mobile/src/theme/`: `colors.js`, `typography.js`, `spacing.js`, `radius.js`, `shadows.js`, `animations.js`, `icons.js`, `tokens.js`, `themeProvider.js`.
   - Brand Palette: Primary Navy (`#20263D`), Soft Ice (`#E8EAF0`), Primary Bright (`#343B56`), Primary Dark (`#171C30`), Background (`#F4F5F9`), Surface (`#FFFFFF`), Border (`#C7CCDA`), `@fontsource/inter`.
   - Semantic Status Colors: Success (`#16845B`), Warning (`#D99027`), Error (`#D64545`), Info (`#426B9B`).
-  - Global Notifications: `SnackbarProvider` + `AppToast`.
+  - Global Notifications: `SnackbarProvider` (`SnackbarProvider.jsx`) + `useSnackbar` (`useSnackbar.js`) + `AppToast`.
 - **Layout Layer (`layout/`):**
   - `AppLayout/`: Responsive authenticated shell with mobile drawer, collapsible sidebar, and user session handling.
   - `AuthLayout/`: Dedicated wrapper for authentication, invitation onboarding, and legal pages.
@@ -248,6 +248,7 @@ VARDAAN SaaS
   - `pages/admin/` (`AdminDashboard`, `accessManagement/`, `attendance/`, `employees/`, `hospital/`, `leave/`, `positions/`, `roster/`, `structure/`)
   - `pages/shared/` (`NotFoundPage`, `profile/`)
   - `pages/super-admin/` (`SuperAdminDashboard`, `SuperAdminHospitals`, `SuperAdminHospitalDetails`)
+  - **Loading & Refresh Lifecycle Parity:** All 10 matching feature pages share Mobile's `useFocusRefetch` + `hasLoadedRef` initial-only loader + silent background refresh + header `Refresh` button (`refreshing` state) with `latestQueryRef` pagination/filter synchronization.
   - **Mobile App (`mobile/`):** React Native TypeScript client documented in [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md).
 
 ---
@@ -275,5 +276,5 @@ VARDAAN SaaS
   - `roster-multishift.test.js` (Phase 1 Multi-Shift: same nurse multiple non-overlapping shifts on one date, shift overlap detection, duplicate prevention, independent shift deletion, attendance protection, and concurrent assignment safety)
   - `roster-bulk-multishift.test.js` (Phase 2 Bulk Multi-Shift: multi-shift assignment across date ranges or entire roster, atomic all-or-nothing conflict checking, overnight shifts across adjacent dates, leave conflict blocking, and concurrent safety)
   - `full-qa-audit.test.js` (Complete Access Management permissions matrix audit across all system modules)
-- **Frontend Verification (`frontend/`):** `npm run lint` (`oxlint`) and `npm run build` (`vite build`).
+- **Frontend Verification (`frontend/`):** `npm run lint` (`oxlint`, `0` warnings / `0` errors across `218` files) and `npm run build` (`vite build`).
 - **Mobile Verification (`mobile/`):** `npx tsc --noEmit`, `npm run lint` (`eslint .`), and `npm test` (`28` Jest test files in `mobile/__tests__/`).

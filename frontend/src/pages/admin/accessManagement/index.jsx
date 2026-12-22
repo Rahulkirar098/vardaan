@@ -11,7 +11,6 @@ import { useAppSelector } from '../../../redux';
 import { listWorkforceUsers, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
-import AppLayout from '../../../wrapper/AppLayout';
 import { AccessKpis, AccessTable } from './components';
 import { ManageAccessModal } from './modal';
 import { accessStyles as sx } from './style';
@@ -67,23 +66,15 @@ const AccessManagementPage = () => {
   };
 
   if (error) {
-    return (
-      <AppLayout>
-        <ErrorState message={error} onRetry={loadUsers} />
-      </AppLayout>
-    );
+    return <ErrorState message={error} onRetry={loadUsers} />;
   }
 
   if (loading) {
-    return (
-      <AppLayout>
-        <MainContentLoader />
-      </AppLayout>
-    );
+    return <MainContentLoader />;
   }
 
   return (
-    <AppLayout>
+    <>
       <PageHeader
         title="Access Management"
         description="Configure module access and system permissions for hospital workforce."
@@ -140,7 +131,7 @@ const AccessManagementPage = () => {
           setSelectedUser(null);
         }}
       />
-    </AppLayout>
+    </>
   );
 };
 

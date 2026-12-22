@@ -1,5 +1,5 @@
-import { Box, Stack, Typography } from '@mui/material';
-import { CheckRounded } from '@mui/icons-material';
+import { Box, IconButton, Stack, Typography } from '@mui/material';
+import { ArrowBackRounded, CheckRounded } from '@mui/icons-material';
 import {
   AuthPageContainer,
   BrandPanelContainer,
@@ -16,7 +16,7 @@ import {
   MobileLogoTitle,
   AuthTitle,
   AuthSubtitle,
-} from './styles/AuthLayout.styles';
+} from './styles';
 
 const highlights = [
   'Manage hospitals, structure and HR teams',
@@ -28,7 +28,14 @@ const BrandMark = () => (
   <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
     <BrandMarkBox>V</BrandMarkBox>
     <Box>
-      <Typography sx={{ fontWeight: 800, fontSize: 18, lineHeight: 1.1, letterSpacing: '-0.01em' }}>
+      <Typography
+        sx={{
+          fontWeight: 800,
+          fontSize: 18,
+          lineHeight: 1.1,
+          letterSpacing: '-0.01em',
+        }}
+      >
         VARDAAN
       </Typography>
       <BrandSubtitleText variant="caption">
@@ -49,7 +56,12 @@ const BrandPanel = () => (
 
       <Stack spacing={1.75} sx={{ mt: 4 }}>
         {highlights.map((item) => (
-          <Stack key={item} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
+          <Stack
+            key={item}
+            direction="row"
+            spacing={1.5}
+            sx={{ alignItems: 'flex-start' }}
+          >
             <CheckIconBox>
               <CheckRounded sx={{ fontSize: 14 }} />
             </CheckIconBox>
@@ -65,18 +77,41 @@ const BrandPanel = () => (
   </BrandPanelContainer>
 );
 
-const AuthLayout = ({ title, subtitle, children }) => (
+const AuthLayout = ({
+  title,
+  subtitle,
+  children,
+  showBackButton = false,
+  onBackPress,
+}) => (
   <AuthPageContainer>
     <BrandPanel />
 
     <AuthContentContainer>
       <AuthFormWrapper>
         <MobileHeaderContainer>
-          <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', justifyContent: 'center' }}>
+          <Stack
+            direction="row"
+            spacing={1.25}
+            sx={{ alignItems: 'center', justifyContent: 'center' }}
+          >
             <MobileLogoBox>V</MobileLogoBox>
             <MobileLogoTitle>VARDAAN</MobileLogoTitle>
           </Stack>
         </MobileHeaderContainer>
+
+        {showBackButton && onBackPress && (
+          <Box sx={{ mb: 1.5 }}>
+            <IconButton
+              onClick={onBackPress}
+              size="small"
+              aria-label="Go back"
+              edge="start"
+            >
+              <ArrowBackRounded fontSize="small" />
+            </IconButton>
+          </Box>
+        )}
 
         <AuthTitle variant="h4">{title}</AuthTitle>
         {subtitle && <AuthSubtitle>{subtitle}</AuthSubtitle>}

@@ -15,8 +15,7 @@ import {
 import EmptyState from '../../../components/EmptyState';
 import ErrorState from '../../../components/ErrorState';
 import GlassCard from '../../../components/GlassCard';
-import { useAppDispatch, useAppSelector } from '../../../redux';
-import { setUnauthenticated } from '../../../redux/reducer/auth';
+import { useAppSelector } from '../../../redux';
 import {
   deactivateFloor,
   deactivateRoom,
@@ -24,13 +23,10 @@ import {
   getFloors,
   getMyHospital,
   getRooms,
-  logout,
   normalizeApiError,
 } from '../../../services/api';
-import { clearAuthSession, getAuthToken } from '../../../services/storage';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
-import AppLayout from '../../../wrapper/AppLayout';
 import { FloorCard, RoomCard, StructureKpis } from './components';
 import {
   DeactivateStructureDialog,
@@ -41,7 +37,6 @@ import { structureStyles as sx } from './style';
 
 const StructurePage = () => {
   const navigate = useNavigate();
-  const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const { floorId } = useParams();
   const isFloorView = Boolean(floorId);
@@ -132,21 +127,6 @@ const StructurePage = () => {
     fetchStructure();
   }, [fetchStructure]);
 
-  const handleLogout = async () => {
-    try {
-      const token = getAuthToken();
-      if (token) {
-        await logout();
-      }
-    } catch (e) {
-      console.error('Logout error:', e);
-    } finally {
-      clearAuthSession();
-      dispatch(setUnauthenticated());
-      navigate('/login');
-    }
-  };
-
   const stats = useMemo(() => {
     const totalFloors = floors.length;
     const totalRooms = floors.reduce((acc, f) => acc + (f.roomCount || 0), 0);
@@ -181,7 +161,7 @@ const StructurePage = () => {
   };
 
   return (
-    <AppLayout onLogout={handleLogout}>
+    <>
       {isFloorView ? (
         <>
           <PageHeader
@@ -385,7 +365,7 @@ const StructurePage = () => {
         onConfirm={handleConfirmDeactivate}
         onClose={() => setDeactivateTarget(null)}
       />
-    </AppLayout>
+    </>
   );
 };
 

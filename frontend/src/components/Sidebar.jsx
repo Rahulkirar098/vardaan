@@ -7,7 +7,10 @@ import { useAppDispatch, useAppSelector } from '../redux';
 import { setUnauthenticated } from '../redux/reducer/auth';
 import { logout } from '../services/api';
 import { clearAuthSession, getAuthToken } from '../services/storage';
-import { getRoleDisplayName, getSidebarSectionsForRole } from './sidebar.config';
+import {
+  getRoleDisplayName,
+  getSidebarSectionsForRole,
+} from '../navigation/navigationConfig';
 import InitialsAvatar from './InitialsAvatar';
 import Loading from './Loading';
 

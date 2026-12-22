@@ -17,7 +17,7 @@ import {
   getInvitationByToken,
   normalizeApiError,
 } from '../../services/api';
-import AuthLayout from '../../wrapper/AuthLayout';
+import { AuthLayout } from '../../layout';
 import StatusBadge from '../../components/StatusBadge';
 import { AppInput, AppButton, MainContentLoader } from '../../components/common';
 

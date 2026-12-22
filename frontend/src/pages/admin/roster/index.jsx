@@ -16,7 +16,6 @@ import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { getTodayDateStr, parseLocalDateStr } from '../../../utils/dateUtils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { generateFrontendRosterPDF } from '../../../utils/rosterPdfGenerator';
-import AppLayout from '../../../wrapper/AppLayout';
 import {
   DraftsTab,
   HistoryTab,
@@ -1239,15 +1238,11 @@ export default function RosterManagementPage() {
   );
 
   if (initialLoading) {
-    return (
-      <AppLayout title={activeTab === 'my-roster' ? 'My Roster' : 'Hospital Duty Roster'}>
-        <MainContentLoader />
-      </AppLayout>
-    );
+    return <MainContentLoader />;
   }
 
   return (
-    <AppLayout title={activeTab === 'my-roster' ? 'My Roster' : 'Hospital Duty Roster'}>
+    <>
       <PageHeader
         title={activeTab === 'my-roster' ? 'My Roster' : 'Hospital Duty Roster'}
         description={
@@ -1602,6 +1597,6 @@ export default function RosterManagementPage() {
           setRemoveDutyModal((prev) => ({ ...prev, open: false }))
         }
       />
-    </AppLayout>
+    </>
   );
 }

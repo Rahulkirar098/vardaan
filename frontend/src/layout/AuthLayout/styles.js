@@ -1,14 +1,12 @@
 import { styled } from '@mui/material/styles';
 import { Box, Typography } from '@mui/material';
 
-// Main authentication page container
 export const AuthPageContainer = styled(Box)(({ theme }) => ({
   minHeight: '100vh',
   display: 'flex',
   backgroundColor: theme.palette.background.default,
 }));
 
-// Desktop brand panel
 export const BrandPanelContainer = styled(Box)(({ theme }) => ({
   display: 'none',
   width: '44%',
@@ -28,7 +26,6 @@ export const BrandPanelContainer = styled(Box)(({ theme }) => ({
   },
 }));
 
-// Desktop Brand Mark logo square
 export const BrandMarkBox = styled(Box)(({ theme }) => ({
   width: 36,
   height: 36,
@@ -43,8 +40,7 @@ export const BrandMarkBox = styled(Box)(({ theme }) => ({
   letterSpacing: '-0.02em',
 }));
 
-// Desktop Brand Subtitle line
-export const BrandSubtitleText = styled(Typography)(({ theme }) => ({
+export const BrandSubtitleText = styled(Typography)(() => ({
   color: 'rgba(255, 255, 255, 0.7)',
   fontWeight: 600,
   letterSpacing: 0.9,
@@ -52,7 +48,6 @@ export const BrandSubtitleText = styled(Typography)(({ theme }) => ({
   display: 'block',
 }));
 
-// Desktop Brand Heading
 export const BrandHeading = styled(Typography)(({ theme }) => ({
   fontWeight: 700,
   letterSpacing: '-0.04em',
@@ -65,7 +60,6 @@ export const BrandHeading = styled(Typography)(({ theme }) => ({
   },
 }));
 
-// Checkmark icon box for highlight bullets
 export const CheckIconBox = styled(Box)(({ theme }) => ({
   width: 20,
   height: 20,
@@ -79,23 +73,21 @@ export const CheckIconBox = styled(Box)(({ theme }) => ({
   flexShrink: 0,
 }));
 
-// Highlight text bullet line
-export const HighlightText = styled(Typography)(({ theme }) => ({
+export const HighlightText = styled(Typography)(() => ({
   color: 'rgba(255, 255, 255, 0.85)',
   fontSize: '0.95rem',
   lineHeight: 1.5,
 }));
 
-// Copyright text at bottom of brand panel
-export const CopyrightText = styled(Typography)(({ theme }) => ({
+export const CopyrightText = styled(Typography)(() => ({
   color: 'rgba(255, 255, 255, 0.5)',
   fontSize: '0.75rem',
 }));
 
-// Auth Content Panel Container (Right side form area)
 export const AuthContentContainer = styled(Box)(({ theme }) => ({
   flex: 1,
   minWidth: 0,
+  overflowY: 'auto',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -106,13 +98,11 @@ export const AuthContentContainer = styled(Box)(({ theme }) => ({
   },
 }));
 
-// Form max-width container
-export const AuthFormWrapper = styled(Box)(({ theme }) => ({
+export const AuthFormWrapper = styled(Box)(() => ({
   width: '100%',
   maxWidth: 440,
 }));
 
-// Mobile Brand Header Container
 export const MobileHeaderContainer = styled(Box)(({ theme }) => ({
   display: 'block',
   marginBottom: theme.spacing(4),
@@ -122,7 +112,6 @@ export const MobileHeaderContainer = styled(Box)(({ theme }) => ({
   },
 }));
 
-// Mobile Brand Mark logo square
 export const MobileLogoBox = styled(Box)(({ theme }) => ({
   width: 34,
   height: 34,
@@ -136,7 +125,6 @@ export const MobileLogoBox = styled(Box)(({ theme }) => ({
   fontSize: 17,
 }));
 
-// Mobile Brand Logo Title Text
 export const MobileLogoTitle = styled(Typography)(({ theme }) => ({
   fontWeight: 800,
   fontSize: 18,
@@ -144,14 +132,12 @@ export const MobileLogoTitle = styled(Typography)(({ theme }) => ({
   color: theme.palette.text.primary,
 }));
 
-// Authentication Form Title
 export const AuthTitle = styled(Typography)(({ theme }) => ({
   fontWeight: 700,
   letterSpacing: '-0.03em',
   color: theme.palette.text.primary,
 }));
 
-// Authentication Form Subtitle
 export const AuthSubtitle = styled(Typography)(({ theme }) => ({
   color: theme.palette.text.secondary,
   marginTop: theme.spacing(1),

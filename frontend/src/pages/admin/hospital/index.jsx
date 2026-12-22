@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Box } from '@mui/material';
 import {
   CheckCircleOutlineRounded,
@@ -20,18 +19,15 @@ import InfoRow from '../../../components/InfoRow';
 import SectionCard from '../../../components/SectionCard';
 import StatusBadge from '../../../components/StatusBadge';
 import { useAppDispatch, useAppSelector } from '../../../redux';
-import { setUnauthenticated, updateAuthUser } from '../../../redux/reducer/auth';
+import { updateAuthUser } from '../../../redux/reducer/auth';
 import {
   getHospitalOverview,
   getMyHospital,
-  logout,
   normalizeApiError,
 } from '../../../services/api';
-import { clearAuthSession, getAuthToken } from '../../../services/storage';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
-import AppLayout from '../../../wrapper/AppLayout';
-import KPIGrid from '../../../wrapper/KPIGrid';
+import { KPIGrid } from '../../../layout';
 import { CreateHospitalModal, EditHospitalModal } from './modal';
 import { getTimezoneDisplay, hospitalStyles as sx } from './style';
 
@@ -41,7 +37,6 @@ const formatStatus = (status) => {
 };
 
 const Hospital = () => {
-  const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const { showSnackbar } = useSnackbar();
@@ -103,21 +98,6 @@ const Hospital = () => {
     fetchHospital();
   }, [fetchHospital]);
 
-  const handleLogout = async () => {
-    try {
-      const token = getAuthToken();
-      if (token) {
-        await logout();
-      }
-    } catch (logoutError) {
-      console.error('Logout error:', logoutError);
-    } finally {
-      clearAuthSession();
-      dispatch(setUnauthenticated());
-      navigate('/login');
-    }
-  };
-
   const handleModalSuccess = async (_res, successMessage) => {
     if (successMessage) {
       showSnackbar(successMessage, 'success');
@@ -142,7 +122,7 @@ const Hospital = () => {
     stats.totalEmployees ?? stats.employeeCount ?? stats.hrCount ?? 0;
 
   return (
-    <AppLayout onLogout={handleLogout}>
+    <>
       {loading ? (
         <MainContentLoader />
       ) : (
@@ -249,7 +229,7 @@ const Hospital = () => {
           />
         </>
       )}
-    </AppLayout>
+    </>
   );
 };
 

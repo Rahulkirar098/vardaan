@@ -19,22 +19,17 @@ import {
   MoreHorizRounded,
   ScheduleRounded
 } from '@mui/icons-material';
-import { useAppDispatch } from '../../redux';
-import { setUnauthenticated } from '../../redux/reducer/auth';
 import {
   attendanceService,
   employeeService,
   hospitalService,
   leaveService,
-  logout,
   normalizeApiError,
   rosterService,
 } from '../../services/api';
-import { clearAuthSession, getAuthToken } from '../../services/storage';
-import AppLayout from '../../wrapper/AppLayout';
+import { KPIGrid } from '../../layout';
 import ErrorState from '../../components/ErrorState';
 import GlassCard from '../../components/GlassCard';
-import KPIGrid from '../../wrapper/KPIGrid';
 import { AppButton, MainContentLoader, PageHeader, KPICard, KPICardWithAction, TodayAttendanceCard } from '../../components/common';
 import { useSnackbar } from '../../theme/SnackbarProvider';
 import { colors, uiStyles } from '../../theme/tokens';
@@ -476,7 +471,6 @@ const OperationalGraphsSection = ({
 // ─── MAIN ADMIN DASHBOARD COMPONENT ────────────────────────────────────────────
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const dispatch = useAppDispatch();
   const userRole = getUserRoleFromStorage();
   const userName = localStorage.getItem('userName') || 'User';
 
@@ -690,21 +684,6 @@ const AdminDashboard = () => {
     fetchOverview();
   }, [fetchOverview]);
 
-  const handleLogout = async () => {
-    try {
-      const token = getAuthToken();
-      if (token) {
-        await logout();
-      }
-    } catch (logoutError) {
-      console.error('Logout error:', logoutError);
-    } finally {
-      clearAuthSession();
-      dispatch(setUnauthenticated());
-      navigate('/login');
-    }
-  };
-
   const handleCheckIn = async () => {
     try {
       setActionLoading(true);
@@ -761,7 +740,7 @@ const AdminDashboard = () => {
 
   if (userRole === 'employee') {
     return (
-      <AppLayout onLogout={handleLogout}>
+      <>
         <PageHeader
           title={`${getGreeting()}, ${userName}`}
             description="Here is your personal work and shift summary for today."
@@ -911,7 +890,7 @@ const AdminDashboard = () => {
 
             </>
           )}
-      </AppLayout>
+      </>
     );
   }
 
@@ -921,7 +900,7 @@ const AdminDashboard = () => {
   const hospitalDisplayName = hospital?.name || 'Vardaan Multispeciality Hospital';
 
   return (
-    <AppLayout onLogout={handleLogout}>
+    <>
       {/* Header Intro & Actions */}
       <PageHeader
           title={`${getGreeting()}, ${userName}`}
@@ -1125,7 +1104,7 @@ const AdminDashboard = () => {
             </Box>
           </>
         )}
-    </AppLayout>
+    </>
   );
 };
 

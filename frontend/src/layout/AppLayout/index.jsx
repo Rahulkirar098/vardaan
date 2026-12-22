@@ -1,21 +1,21 @@
 import { useMediaQuery, useTheme } from '@mui/material';
 import { useState, useEffect } from 'react';
-import AppNavbar, { NAVBAR_HEIGHT } from '../components/Navbar';
-import AppSidebar, { SIDEBAR_WIDTH } from '../components/Sidebar';
-import { useAppDispatch, useAppSelector } from '../redux';
-import { setAuthenticated } from '../redux/reducer/auth';
-import { getCurrentUser } from '../services/api';
+import AppNavbar, { NAVBAR_HEIGHT } from '../../components/Navbar';
+import AppSidebar, { SIDEBAR_WIDTH } from '../../components/Sidebar';
+import { useAppDispatch, useAppSelector } from '../../redux';
+import { setAuthenticated } from '../../redux/reducer/auth';
+import { getCurrentUser } from '../../services/api';
 import {
   getAuthSessionUser,
   getAuthToken,
   saveAuthSession,
-} from '../services/storage';
+} from '../../services/storage';
 import {
   AppLayoutRoot,
   AppLayoutBody,
   AppLayoutMain,
   AppLayoutContentWrapper,
-} from './styles/AppLayout.styles';
+} from './styles';
 
 const getInitialUser = () =>
   getAuthSessionUser() || {
@@ -32,7 +32,7 @@ const getInitialUser = () =>
     employeeId: '',
   };
 
-const AppLayout = ({ children, onLogout }) => {
+const AppLayout = ({ children, onLogout, title, breadcrumb }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const dispatch = useAppDispatch();
@@ -90,7 +90,10 @@ const AppLayout = ({ children, onLogout }) => {
 
     let lastFetch = Date.now();
     const handleFocus = () => {
-      if (document.visibilityState === 'visible' && Date.now() - lastFetch > 60000) {
+      if (
+        document.visibilityState === 'visible' &&
+        Date.now() - lastFetch > 60000
+      ) {
         lastFetch = Date.now();
         fetchUserProfile();
       }
@@ -112,6 +115,8 @@ const AppLayout = ({ children, onLogout }) => {
         userName={userProfile.name}
         userRole={userProfile.role}
         userPosition={userProfile.positionName}
+        title={title}
+        breadcrumb={breadcrumb}
         showMenu={isMobile}
         onMenuClick={() => setMobileOpen(true)}
       />
@@ -126,9 +131,7 @@ const AppLayout = ({ children, onLogout }) => {
         />
 
         <AppLayoutMain component="main" sidebarWidth={SIDEBAR_WIDTH}>
-          <AppLayoutContentWrapper>
-            {children}
-          </AppLayoutContentWrapper>
+          <AppLayoutContentWrapper>{children}</AppLayoutContentWrapper>
         </AppLayoutMain>
       </AppLayoutBody>
     </AppLayoutRoot>

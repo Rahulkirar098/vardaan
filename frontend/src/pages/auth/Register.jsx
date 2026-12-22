@@ -8,7 +8,7 @@ import {
   Typography,
 } from '@mui/material';
 import { normalizeApiError, register } from '../../services/api';
-import AuthLayout from '../../wrapper/AuthLayout';
+import { AuthLayout } from '../../layout';
 import { useSnackbar } from '../../theme/SnackbarProvider';
 import { AppInput, AppButton } from '../../components/common';
 

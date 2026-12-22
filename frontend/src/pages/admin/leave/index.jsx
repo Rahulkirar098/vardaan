@@ -9,7 +9,6 @@ import {
 import { leaveService, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
-import AppLayout from '../../../wrapper/AppLayout';
 import {
   LeaveCalendarTab,
   LeaveKpis,
@@ -264,15 +263,11 @@ const LeaveManagementPage = () => {
   };
 
   if (initialLoading) {
-    return (
-      <AppLayout>
-        <MainContentLoader />
-      </AppLayout>
-    );
+    return <MainContentLoader />;
   }
 
   return (
-    <AppLayout>
+    <>
       <PageHeader
         title="Leave Management"
         description="Review employee leave applications, authorize workforce requests, and manage personal leave history."
@@ -450,7 +445,7 @@ const LeaveManagementPage = () => {
         onCancel={() => setCancellingLeave(null)}
         onConfirm={handleCancelConfirm}
       />
-    </AppLayout>
+    </>
   );
 };
 

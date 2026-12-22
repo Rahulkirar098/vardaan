@@ -11,7 +11,7 @@ import { useAppDispatch } from '../../redux';
 import { setAuthenticated } from '../../redux/reducer/auth';
 import { login, normalizeApiError } from '../../services/api';
 import { decodeTokenPayload, saveAuthSession } from '../../services/storage';
-import AuthLayout from '../../wrapper/AuthLayout';
+import { AuthLayout } from '../../layout';
 import { AppInput, AppButton } from '../../components/common';
 
 const Login = () => {

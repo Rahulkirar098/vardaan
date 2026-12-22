@@ -3,13 +3,16 @@ import { Box } from '@mui/material';
 
 export const AppLayoutRoot = styled(Box)(({ theme }) => ({
   height: '100vh',
+  minHeight: '100dvh',
   display: 'flex',
   flexDirection: 'column',
   overflow: 'hidden',
   backgroundColor: theme.palette.background.default,
 }));
 
-export const AppLayoutBody = styled(Box)(({ navbarHeight }) => ({
+export const AppLayoutBody = styled(Box, {
+  shouldForwardProp: (prop) => prop !== 'navbarHeight',
+})(({ navbarHeight }) => ({
   display: 'flex',
   flex: 1,
   minHeight: 0,
@@ -21,13 +24,14 @@ export const AppLayoutMain = styled(Box, {
 })(({ theme, sidebarWidth }) => ({
   flex: 1,
   minWidth: 0,
+  minHeight: 0,
   height: '100%',
   overflowY: 'auto',
   padding: theme.spacing(2.5),
 
   [theme.breakpoints.up('md')]: {
     padding: theme.spacing(4),
-    width: `calc(100% - ${sidebarWidth || 260}px)`,
+    width: `calc(100% - ${sidebarWidth || 250}px)`,
   },
 }));
 

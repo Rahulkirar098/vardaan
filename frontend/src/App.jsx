@@ -1,10 +1,9 @@
 import { useLayoutEffect } from 'react';
 import { Provider } from 'react-redux';
-import { BrowserRouter } from 'react-router-dom';
 import { CssBaseline, ThemeProvider } from '@mui/material';
+import RootNavigator from './navigation';
 import { store } from './redux';
 import { setUnauthenticated } from './redux/reducer/auth';
-import AppRoutes from './routes';
 import { configureApiAuthHandlers } from './services/api';
 import { clearAuthSession, getAuthToken } from './services/storage';
 import theme from './theme/themeProvider';
@@ -29,9 +28,7 @@ function App() {
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <SnackbarProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
+          <RootNavigator />
         </SnackbarProvider>
       </ThemeProvider>
     </Provider>

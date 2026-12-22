@@ -7,9 +7,8 @@ import {
   Typography,
 } from '@mui/material';
 import { ArrowForwardRounded, LocalHospitalRounded, VisibilityRounded } from '@mui/icons-material';
+import { KPIGrid } from '../../layout';
 import { getHospitals, normalizeApiError } from '../../services/api';
-import AppLayout from '../../wrapper/AppLayout';
-import KPIGrid from '../../wrapper/KPIGrid';
 import { AppButton, MainContentLoader, PageHeader, KPICard } from '../../components/common';
 import DataTable from '../../components/DataTable';
 import StatusBadge from '../../components/StatusBadge';
@@ -67,22 +66,8 @@ const SuperAdminDashboard = () => {
     [hospitals],
   );
 
-  const handleLogout = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      if (token) {
-        await auth.logout();
-      }
-    } catch (logoutError) {
-      console.error('Super admin logout error:', logoutError);
-    } finally {
-      localStorage.clear();
-      navigate('/login');
-    }
-  };
-
   return (
-    <AppLayout onLogout={handleLogout}>
+    <>
         <PageHeader
           title={`${getGreeting()}, ${userName}`}
           description="Platform overview of registered hospitals and system operations."
@@ -201,7 +186,7 @@ const SuperAdminDashboard = () => {
             </Stack>
           </>
         )}
-    </AppLayout>
+    </>
   );
 };
 

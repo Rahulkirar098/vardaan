@@ -3,15 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Alert, Box } from '@mui/material';
 import { AppButton, MainContentLoader, PageHeader } from '../../components/common';
 import { ArrowBackRounded } from '@mui/icons-material';
-import { useAppDispatch } from '../../redux';
-import { setUnauthenticated } from '../../redux/reducer/auth';
-import {
-  getHospitalById,
-  logout,
-  normalizeApiError,
-} from '../../services/api';
-import { clearAuthSession, getAuthToken } from '../../services/storage';
-import AppLayout from '../../wrapper/AppLayout';
+import { getHospitalById, normalizeApiError } from '../../services/api';
 import SectionCard from '../../components/SectionCard';
 import InfoRow from '../../components/InfoRow';
 import StatusBadge from '../../components/StatusBadge';
@@ -23,7 +15,6 @@ const formatStatus = (status) => {
 
 const HospitalDetails = () => {
   const navigate = useNavigate();
-  const dispatch = useAppDispatch();
   const { hospitalId } = useParams();
   const [hospital, setHospital] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,35 +37,22 @@ const HospitalDetails = () => {
     fetchHospital();
   }, [hospitalId]);
 
-  const handleLogout = async () => {
-    try {
-      const token = getAuthToken();
-      if (token) {
-        await logout();
-      }
-    } catch (error) {
-      console.error('Super admin logout error:', error);
-    } finally {
-      clearAuthSession();
-      dispatch(setUnauthenticated());
-      navigate('/login');
-    }
-  };
-
   const admin = hospital?.createdBy || {};
   const contact = hospital?.contact || {};
   const address = hospital?.address || {};
 
+  if (loading) {
+    return <MainContentLoader />;
+  }
+  if (error) {
+    return <Alert severity="error">{error}</Alert>;
+  }
+  if (!hospital) {
+    return <Alert severity="warning">Hospital not found.</Alert>;
+  }
+
   return (
-    <AppLayout onLogout={handleLogout}>
-      {loading ? (
-        <MainContentLoader />
-      ) : error ? (
-        <Alert severity="error">{error}</Alert>
-      ) : !hospital ? (
-        <Alert severity="warning">Hospital not found.</Alert>
-      ) : (
-        <>
+    <>
           <PageHeader
             breadcrumb={
               <AppButton
@@ -126,9 +104,7 @@ const HospitalDetails = () => {
               <InfoRow label="Status" value={formatStatus(admin.status)} />
             </SectionCard>
           </Box>
-        </>
-      )}
-    </AppLayout>
+    </>
   );
 };
 

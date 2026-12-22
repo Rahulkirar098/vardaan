@@ -5,7 +5,7 @@ import {
   PersonOutlineRounded,
 } from '@mui/icons-material';
 import { KPICard } from '../../../../components/common';
-import KPIGrid from '../../../../wrapper/KPIGrid';
+import { KPIGrid } from '../../../../layout';
 import { colors } from '../../../../theme/tokens';
 
 export function LeaveKpis({ stats }) {

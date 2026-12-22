@@ -3,9 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Alert, Box, Stack, Typography } from '@mui/material';
 import { AppInput, AppButton, MainContentLoader, PageHeader, KPICard } from '../../components/common';
 import { LocalHospitalRounded, VisibilityRounded } from '@mui/icons-material';
+import { KPIGrid } from '../../layout';
 import { getHospitals, normalizeApiError } from '../../services/api';
-import AppLayout from '../../wrapper/AppLayout';
-import KPIGrid from '../../wrapper/KPIGrid';
 import StatusBadge from '../../components/StatusBadge';
 import DataTable from '../../components/DataTable';
 import { colors, uiStyles } from '../../theme/tokens';
@@ -62,23 +61,6 @@ const Hospitals = () => {
         .some((value) => String(value).toLowerCase().includes(query));
     });
   }, [hospitals, search]);
-
-  const handleLogout = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      if (token) {
-        await auth.logout();
-      }
-    } catch (error) {
-      console.error('Super admin logout error:', error);
-    } finally {
-      localStorage.removeItem('token');
-      localStorage.removeItem('role');
-      localStorage.removeItem('userName');
-      localStorage.removeItem('userEmail');
-      navigate('/login');
-    }
-  };
 
   const columns = [
     {
@@ -138,15 +120,11 @@ const Hospitals = () => {
   ];
 
   if (loading) {
-    return (
-      <AppLayout onLogout={handleLogout}>
-        <MainContentLoader />
-      </AppLayout>
-    );
+    return <MainContentLoader />;
   }
 
   return (
-    <AppLayout onLogout={handleLogout}>
+    <>
         <PageHeader
           title="Hospitals"
           description="Monitor hospitals across the platform."
@@ -208,7 +186,7 @@ const Hospitals = () => {
             )}
           />
         </Stack>
-    </AppLayout>
+    </>
   );
 };
 

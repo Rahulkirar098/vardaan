@@ -14,7 +14,6 @@ import {
 } from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
-import AppLayout from '../../../wrapper/AppLayout';
 import { PositionKpis, PositionTable } from './components';
 import {
   CreatePositionModal,
@@ -102,23 +101,15 @@ const PositionsPage = () => {
   };
 
   if (error) {
-    return (
-      <AppLayout>
-        <ErrorState message={error} onRetry={fetchPositions} />
-      </AppLayout>
-    );
+    return <ErrorState message={error} onRetry={fetchPositions} />;
   }
 
   if (loading) {
-    return (
-      <AppLayout>
-        <MainContentLoader />
-      </AppLayout>
-    );
+    return <MainContentLoader />;
   }
 
   return (
-    <AppLayout>
+    <>
       <PageHeader
         title="Position Master"
         description="Manage employee positions and designations across the hospital."
@@ -171,7 +162,7 @@ const PositionsPage = () => {
         onConfirm={handleToggleStatusConfirm}
         onCancel={() => !submittingStatus && setStatusTarget(null)}
       />
-    </AppLayout>
+    </>
   );
 };
 

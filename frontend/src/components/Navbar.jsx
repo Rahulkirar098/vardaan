@@ -1,31 +1,19 @@
 import { AppBar, Box, IconButton, Stack, Toolbar, Typography } from '@mui/material';
 import { MenuRounded } from '@mui/icons-material';
 import { useLocation } from 'react-router-dom';
+import { getRoleDisplayName, PAGE_META } from '../navigation/navigationConfig';
 import InitialsAvatar from './InitialsAvatar';
-import { getRoleDisplayName } from './sidebar.config';
 
 export const NAVBAR_HEIGHT = 64;
-
-const PAGE_META = [
-  { test: (path) => path === '/dashboard', title: 'Dashboard', breadcrumb: 'Workspace' },
-  { test: (path) => path === '/hospital', title: 'Hospital', breadcrumb: 'Workspace' },
-  { test: (path) => path === '/positions', title: 'Positions', breadcrumb: 'Workspace' },
-  { test: (path) => path === '/employees', title: 'Employees', breadcrumb: 'Workspace' },
-  { test: (path) => path === '/leaves', title: 'Leave Management', breadcrumb: 'Workspace' },
-  { test: (path) => path === '/access-management', title: 'Access Management', breadcrumb: 'Workspace' },
-  { test: (path) => path === '/structure', title: 'Hospital Structure', breadcrumb: 'Workspace' },
-  { test: (path) => path.startsWith('/structure/'), title: 'Floor Details', breadcrumb: 'Workspace / Hospital Structure' },
-  { test: (path) => path === '/profile', title: 'My Profile', breadcrumb: 'Account' },
-  { test: (path) => path === '/super-admin/dashboard', title: 'Hospitals', breadcrumb: 'Platform' },
-  { test: (path) => path.startsWith('/super-admin/hospitals/'), title: 'Hospital Details', breadcrumb: 'Platform / Hospitals' },
-];
 
 const getPageMeta = (pathname) =>
   PAGE_META.find((meta) => meta.test(pathname)) || { title: 'Vardaan', breadcrumb: '' };
 
-const Navbar = ({ userName = 'User', userRole, userPosition, showMenu = false, onMenuClick }) => {
+const Navbar = ({ userName = 'User', userRole, userPosition, title, breadcrumb, showMenu = false, onMenuClick }) => {
   const { pathname } = useLocation();
-  const meta = getPageMeta(pathname);
+  const routeMeta = getPageMeta(pathname);
+  const resolvedTitle = title || routeMeta.title;
+  const resolvedBreadcrumb = breadcrumb !== undefined ? breadcrumb : routeMeta.breadcrumb;
 
   const displaySubtitle = userPosition || getRoleDisplayName(userRole);
 
@@ -50,17 +38,17 @@ const Navbar = ({ userName = 'User', userRole, userPosition, showMenu = false, o
           )}
 
           <Box sx={{ minWidth: 0 }}>
-            {meta.breadcrumb && (
+            {resolvedBreadcrumb && (
               <Typography
                 variant="caption"
                 noWrap
                 sx={{ display: 'block', color: 'text.secondary', lineHeight: 1.2, fontWeight: 500 }}
               >
-                {meta.breadcrumb}
+                {resolvedBreadcrumb}
               </Typography>
             )}
             <Typography noWrap sx={{ fontWeight: 700, fontSize: 16, lineHeight: 1.3, letterSpacing: '-0.01em' }}>
-              {meta.title}
+              {resolvedTitle}
             </Typography>
           </Box>
         </Stack>

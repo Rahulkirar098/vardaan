@@ -11,7 +11,6 @@ import { attendanceService, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { getTodayDateStr } from '../../../utils/dateUtils';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
-import AppLayout from '../../../wrapper/AppLayout';
 import {
   MonthlyAttendanceKpis,
   MyAttendanceTab,
@@ -286,15 +285,11 @@ const AttendancePage = () => {
   };
 
   if (loading) {
-    return (
-      <AppLayout>
-        <MainContentLoader />
-      </AppLayout>
-    );
+    return <MainContentLoader />;
   }
 
   return (
-    <AppLayout>
+    <>
       <PageHeader
         title="Attendance"
         description={
@@ -457,7 +452,7 @@ const AttendancePage = () => {
           setRejectReason('');
         }}
       />
-    </AppLayout>
+    </>
   );
 };
 

@@ -8,7 +8,7 @@ import {
   Typography,
 } from '@mui/material';
 import { forgotPassword, normalizeApiError } from '../../services/api';
-import AuthLayout from '../../wrapper/AuthLayout';
+import { AuthLayout } from '../../layout';
 import { AppInput, AppButton } from '../../components/common';
 
 const ForgotPassword = () => {

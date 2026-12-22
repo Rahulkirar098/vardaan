@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -10,14 +9,8 @@ import {
 } from '@mui/material';
 import { EditRounded } from '@mui/icons-material';
 import { useAppDispatch, useAppSelector } from '../../../redux';
-import { setUnauthenticated, updateAuthUser } from '../../../redux/reducer/auth';
-import {
-  getCurrentUser,
-  logout,
-  normalizeApiError,
-} from '../../../services/api';
-import { clearAuthSession, getAuthToken } from '../../../services/storage';
-import AppLayout from '../../../wrapper/AppLayout';
+import { updateAuthUser } from '../../../redux/reducer/auth';
+import { getCurrentUser, normalizeApiError } from '../../../services/api';
 import {
   AppButton,
   AppInput,
@@ -48,7 +41,6 @@ const formatJoinedDate = (dateStr) => {
 };
 
 const Profile = () => {
-  const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const reduxUser = useAppSelector((state) => state.auth.user);
   const [profile, setProfile] = useState(reduxUser);
@@ -115,21 +107,6 @@ const Profile = () => {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      const token = getAuthToken();
-      if (token) {
-        await logout();
-      }
-    } catch (logoutError) {
-      console.error('Logout error:', logoutError);
-    } finally {
-      clearAuthSession();
-      dispatch(setUnauthenticated());
-      navigate('/login');
-    }
-  };
-
   const accessibleModules = useMemo(() => {
     if (!profile) return [];
     return getAccessibleModules(
@@ -148,15 +125,11 @@ const Profile = () => {
       : 'Staff');
 
   if (loading) {
-    return (
-      <AppLayout onLogout={handleLogout}>
-        <MainContentLoader />
-      </AppLayout>
-    );
+    return <MainContentLoader />;
   }
 
   return (
-    <AppLayout onLogout={handleLogout}>
+    <>
       <PageHeader
         title="My Profile"
         description="Your personal details, account, and module access."
@@ -334,7 +307,7 @@ const Profile = () => {
         onProfileUpdated={handleProfileUpdated}
         onPasswordChanged={(msg) => setSuccessBanner(msg)}
       />
-    </AppLayout>
+    </>
   );
 };
 

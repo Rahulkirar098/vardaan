@@ -20,7 +20,6 @@ import {
 } from '../../../services/api';
 import { useSnackbar } from '../../../theme/SnackbarProvider';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
-import AppLayout from '../../../wrapper/AppLayout';
 import {
   EmployeeKpis,
   EmployeesTab,
@@ -234,23 +233,15 @@ const EmployeesPage = () => {
   };
 
   if (error) {
-    return (
-      <AppLayout>
-        <ErrorState message={error} onRetry={refreshAll} />
-      </AppLayout>
-    );
+    return <ErrorState message={error} onRetry={refreshAll} />;
   }
 
   if (initialLoading) {
-    return (
-      <AppLayout>
-        <MainContentLoader />
-      </AppLayout>
-    );
+    return <MainContentLoader />;
   }
 
   return (
-    <AppLayout>
+    <>
       <PageHeader
         title="Employees"
         description="Manage your hospital's employee roster."
@@ -397,7 +388,7 @@ const EmployeesPage = () => {
         onConfirm={handleCancelConfirm}
         onCancel={() => setCancelTarget(null)}
       />
-    </AppLayout>
+    </>
   );
 };
 

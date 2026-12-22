@@ -1,7 +1,6 @@
 import {
   Box,
   Chip,
-  CircularProgress,
   Grid,
   Paper,
   Stack,
@@ -9,6 +8,7 @@ import {
 } from '@mui/material';
 import { CalendarMonthRounded, ScheduleRounded } from '@mui/icons-material';
 import {
+  AppLoader,
   EmptyState,
   ErrorState,
   GlassCard,
@@ -63,15 +63,13 @@ export function MyRosterTab({
 
       {myRosterLoading ? (
         <GlassCard sx={{ p: 4 }}>
-          <Stack
-            alignItems="center"
-            justifyContent="center"
-            spacing={1.5}
-            sx={{ minHeight: 240, color: colors.secondaryText }}
-          >
-            <CircularProgress size={30} />
-            <Typography variant="body2">Loading your roster…</Typography>
-          </Stack>
+          <AppLoader
+            size={30}
+            label="Loading your roster…"
+            height="auto"
+            py={0}
+            sx={{ minHeight: 240 }}
+          />
         </GlassCard>
       ) : myRosterError ? null : myRosterAssignments.length === 0 ? (
         <GlassCard sx={sx.emptyCard}>

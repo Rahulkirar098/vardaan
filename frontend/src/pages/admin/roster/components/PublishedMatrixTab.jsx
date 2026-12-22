@@ -5,12 +5,6 @@ import {
   IconButton,
   Paper,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Typography,
 } from '@mui/material';
 import {
@@ -24,7 +18,7 @@ import {
   PhoneOutlined,
   ShareOutlined,
 } from '@mui/icons-material';
-import { AppButton, AppSelect } from '../../../../components/common';
+import { AppButton, AppDataTable, AppSelect } from '../../../../components/common';
 import { EmptyState } from '../../../../components/common';
 import { GlassCard } from '../../../../components/common';
 import { InitialsAvatar } from '../../../../components/common';
@@ -262,278 +256,272 @@ export function PublishedMatrixTab({
 
       {Array.isArray(activeRoster.columns) &&
       activeRoster.columns.length > 0 ? (
-        <TableContainer
-          component={Paper}
-          sx={sx.matrixContainer(activeRoster.columns.length)}
-        >
-          <Table>
-            <TableHead>
-              <TableRow sx={{ bgcolor: colors.lightGrayBg }}>
-                {activeRoster.columns.map((col) => (
-                  <TableCell
-                    key={col.id || col.title}
-                    align="center"
-                    sx={sx.matrixHeadCell}
-                  >
+        <AppDataTable
+          showSerialNumber={false}
+          pagination={false}
+          wrapperSx={sx.matrixContainer(activeRoster.columns.length)}
+          headRowSx={{ bgcolor: colors.lightGrayBg }}
+          bodyRowSx={{
+            borderBottom: `1px solid ${colors.borderSoft}`,
+            '&:hover': { bgcolor: 'transparent' },
+          }}
+          getRowKey={(da) => da.id || da.name}
+          rows={activeRoster.dutyAreas || []}
+          columns={activeRoster.columns.map((col) => ({
+            key: col.id || col.title,
+            align: 'center',
+            headerSx: sx.matrixHeadCell,
+            cellSx: {
+              ...sx.matrixBodyCell(activeRoster.columns.length),
+              whiteSpace: 'normal',
+            },
+            renderHeader: () => (
+              <>
+                <Typography
+                  variant="subtitle1"
+                  sx={{ fontWeight: 700, color: colors.foreground }}
+                >
+                  {col.title}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: colors.secondaryText,
+                    fontWeight: 600,
+                    display: 'block',
+                    mt: 0.25,
+                  }}
+                >
+                  {formatTime12h(col.startTime)} –{' '}
+                  {formatTime12h(col.endTime)}
+                </Typography>
+              </>
+            ),
+            render: (da) => {
+              const cellKey = `${da.name}__${col.title}`;
+              const cellAssignments = assignmentsByCell[cellKey] || [];
+
+              return (
+                <>
+                  <Box sx={sx.dutyAreaBanner}>
                     <Typography
-                      variant="subtitle1"
-                      sx={{ fontWeight: 700, color: colors.foreground }}
-                    >
-                      {col.title}
-                    </Typography>
-                    <Typography
-                      variant="caption"
+                      variant="subtitle2"
                       sx={{
-                        color: colors.secondaryText,
-                        fontWeight: 600,
-                        display: 'block',
-                        mt: 0.25,
+                        fontWeight: 700,
+                        color: colors.foreground,
+                        fontSize: '0.825rem',
                       }}
                     >
-                      {formatTime12h(col.startTime)} –{' '}
-                      {formatTime12h(col.endTime)}
+                      {da.name}
                     </Typography>
-                  </TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {activeRoster.dutyAreas?.map((da) => (
-                <TableRow
-                  key={da.id || da.name}
-                  sx={{ borderBottom: `1px solid ${colors.borderSoft}` }}
-                >
-                  {activeRoster.columns.map((col) => {
-                    const cellKey = `${da.name}__${col.title}`;
-                    const cellAssignments = assignmentsByCell[cellKey] || [];
+                  </Box>
 
-                    return (
-                      <TableCell
-                        key={col.id || col.title}
-                        sx={sx.matrixBodyCell(activeRoster.columns.length)}
-                      >
-                        <Box sx={sx.dutyAreaBanner}>
-                          <Typography
-                            variant="subtitle2"
-                            sx={{
-                              fontWeight: 700,
-                              color: colors.foreground,
-                              fontSize: '0.825rem',
-                            }}
+                  <Stack spacing={1}>
+                    {cellAssignments.map((ass) => {
+                      const emp = ass.employeeId;
+                      const rawFirst =
+                        typeof emp === 'object' ? emp?.firstName : '';
+                      const rawLast =
+                        typeof emp === 'object' ? emp?.lastName : '';
+                      const fullName =
+                        typeof emp === 'object'
+                          ? `${rawFirst || ''} ${rawLast || ''}`.trim() ||
+                            emp?.name ||
+                            'UNKNOWN STAFF'
+                          : typeof ass.fullName === 'string'
+                            ? ass.fullName
+                            : 'UNKNOWN STAFF';
+                      const phone =
+                        typeof emp === 'object'
+                          ? emp?.phone || emp?.mobile || null
+                          : null;
+                      const avatarSrc =
+                        typeof emp === 'object'
+                          ? emp?.avatarUrl ||
+                            emp?.avatar ||
+                            emp?.profileImage ||
+                            null
+                          : null;
+                      const isCustomTime =
+                        ass.startTime !== col.startTime ||
+                        ass.endTime !== col.endTime;
+
+                      return (
+                        <Box
+                          key={ass._id}
+                          sx={sx.assignmentTile(ass.isOverride)}
+                        >
+                          <Stack
+                            direction="row"
+                            justifyContent="space-between"
+                            alignItems="flex-start"
+                            spacing={1}
                           >
-                            {da.name}
-                          </Typography>
-                        </Box>
-
-                        <Stack spacing={1}>
-                          {cellAssignments.map((ass) => {
-                            const emp = ass.employeeId;
-                            const rawFirst =
-                              typeof emp === 'object' ? emp?.firstName : '';
-                            const rawLast =
-                              typeof emp === 'object' ? emp?.lastName : '';
-                            const fullName =
-                              typeof emp === 'object'
-                                ? `${rawFirst || ''} ${rawLast || ''}`.trim() ||
-                                  emp?.name ||
-                                  'UNKNOWN STAFF'
-                                : typeof ass.fullName === 'string'
-                                  ? ass.fullName
-                                  : 'UNKNOWN STAFF';
-                            const phone =
-                              typeof emp === 'object'
-                                ? emp?.phone || emp?.mobile || null
-                                : null;
-                            const avatarSrc =
-                              typeof emp === 'object'
-                                ? emp?.avatarUrl ||
-                                  emp?.avatar ||
-                                  emp?.profileImage ||
-                                  null
-                                : null;
-                            const isCustomTime =
-                              ass.startTime !== col.startTime ||
-                              ass.endTime !== col.endTime;
-
-                            return (
-                              <Box
-                                key={ass._id}
-                                sx={sx.assignmentTile(ass.isOverride)}
-                              >
+                            <Stack
+                              direction="row"
+                              spacing={1}
+                              alignItems="flex-start"
+                              onClick={() =>
+                                canManage &&
+                                !activeRoster?.isHistorical &&
+                                onOpenEditAssignment(ass)
+                              }
+                              sx={{
+                                cursor:
+                                  canManage &&
+                                  !activeRoster?.isHistorical
+                                    ? 'pointer'
+                                    : 'default',
+                                flexGrow: 1,
+                                minWidth: 0,
+                              }}
+                            >
+                              <InitialsAvatar
+                                name={fullName}
+                                src={avatarSrc}
+                                size={32}
+                                sx={{
+                                  bgcolor: colors.primary,
+                                  color: colors.primaryForeground,
+                                  mt: 0.25,
+                                }}
+                              />
+                              <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                                 <Stack
                                   direction="row"
-                                  justifyContent="space-between"
-                                  alignItems="flex-start"
-                                  spacing={1}
+                                  spacing={0.5}
+                                  alignItems="center"
                                 >
-                                  <Stack
-                                    direction="row"
-                                    spacing={1}
-                                    alignItems="flex-start"
-                                    onClick={() =>
-                                      canManage &&
-                                      !activeRoster?.isHistorical &&
-                                      onOpenEditAssignment(ass)
-                                    }
+                                  <Typography
+                                    variant="body2"
+                                    noWrap
                                     sx={{
-                                      cursor:
-                                        canManage &&
-                                        !activeRoster?.isHistorical
-                                          ? 'pointer'
-                                          : 'default',
-                                      flexGrow: 1,
-                                      minWidth: 0,
+                                      fontWeight: 700,
+                                      color: colors.foreground,
                                     }}
                                   >
-                                    <InitialsAvatar
-                                      name={fullName}
-                                      src={avatarSrc}
-                                      size={32}
+                                    {fullName}
+                                  </Typography>
+                                  {ass.isOverride && (
+                                    <Chip
+                                      label="Override"
+                                      size="small"
+                                      color="warning"
                                       sx={{
-                                        bgcolor: colors.primary,
-                                        color: colors.primaryForeground,
-                                        mt: 0.25,
+                                        height: 18,
+                                        fontSize: '0.625rem',
+                                        fontWeight: 700,
                                       }}
                                     />
-                                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                                      <Stack
-                                        direction="row"
-                                        spacing={0.5}
-                                        alignItems="center"
-                                      >
-                                        <Typography
-                                          variant="body2"
-                                          noWrap
-                                          sx={{
-                                            fontWeight: 700,
-                                            color: colors.foreground,
-                                          }}
-                                        >
-                                          {fullName}
-                                        </Typography>
-                                        {ass.isOverride && (
-                                          <Chip
-                                            label="Override"
-                                            size="small"
-                                            color="warning"
-                                            sx={{
-                                              height: 18,
-                                              fontSize: '0.625rem',
-                                              fontWeight: 700,
-                                            }}
-                                          />
-                                        )}
-                                      </Stack>
-                                      {phone && String(phone).trim() && (
-                                        <Stack
-                                          direction="row"
-                                          spacing={0.5}
-                                          alignItems="center"
-                                          sx={{ mt: 0.25 }}
-                                        >
-                                          <PhoneOutlined
-                                            sx={{
-                                              fontSize: '0.75rem',
-                                              color: colors.secondaryText,
-                                            }}
-                                          />
-                                          <Typography
-                                            variant="caption"
-                                            noWrap
-                                            sx={{
-                                              color: colors.secondaryText,
-                                              fontWeight: 600,
-                                              fontSize: '0.75rem',
-                                              lineHeight: 1.2,
-                                            }}
-                                          >
-                                            {String(phone).trim()}
-                                          </Typography>
-                                        </Stack>
-                                      )}
-                                      {isCustomTime && (
-                                        <Typography
-                                          variant="caption"
-                                          sx={{
-                                            display: 'block',
-                                            mt: 0.25,
-                                            fontWeight: 700,
-                                            color: colors.strongBlue,
-                                          }}
-                                        >
-                                          {formatTime12h(ass.startTime)} TO{' '}
-                                          {formatTime12h(ass.endTime)}
-                                        </Typography>
-                                      )}
-                                      {ass.notes && (
-                                        <Typography
-                                          variant="caption"
-                                          sx={{
-                                            display: 'block',
-                                            fontStyle: 'italic',
-                                            color: colors.secondaryText,
-                                            mt: 0.25,
-                                          }}
-                                        >
-                                          Note: {ass.notes}
-                                        </Typography>
-                                      )}
-                                    </Box>
-                                  </Stack>
-
-                                  {canManage && !activeRoster?.isHistorical && (
-                                    <IconButton
-                                      size="small"
-                                      color="error"
-                                      onClick={() => onOpenRemoveDuty(ass)}
-                                      sx={{ p: 0.25, ml: 0.5, flexShrink: 0 }}
-                                    >
-                                      <CloseRounded fontSize="small" />
-                                    </IconButton>
                                   )}
                                 </Stack>
+                                {phone && String(phone).trim() && (
+                                  <Stack
+                                    direction="row"
+                                    spacing={0.5}
+                                    alignItems="center"
+                                    sx={{ mt: 0.25 }}
+                                  >
+                                    <PhoneOutlined
+                                      sx={{
+                                        fontSize: '0.75rem',
+                                        color: colors.secondaryText,
+                                      }}
+                                    />
+                                    <Typography
+                                      variant="caption"
+                                      noWrap
+                                      sx={{
+                                        color: colors.secondaryText,
+                                        fontWeight: 600,
+                                        fontSize: '0.75rem',
+                                        lineHeight: 1.2,
+                                      }}
+                                    >
+                                      {String(phone).trim()}
+                                    </Typography>
+                                  </Stack>
+                                )}
+                                {isCustomTime && (
+                                  <Typography
+                                    variant="caption"
+                                    sx={{
+                                      display: 'block',
+                                      mt: 0.25,
+                                      fontWeight: 700,
+                                      color: colors.strongBlue,
+                                    }}
+                                  >
+                                    {formatTime12h(ass.startTime)} TO{' '}
+                                    {formatTime12h(ass.endTime)}
+                                  </Typography>
+                                )}
+                                {ass.notes && (
+                                  <Typography
+                                    variant="caption"
+                                    sx={{
+                                      display: 'block',
+                                      fontStyle: 'italic',
+                                      color: colors.secondaryText,
+                                      mt: 0.25,
+                                    }}
+                                  >
+                                    Note: {ass.notes}
+                                  </Typography>
+                                )}
                               </Box>
-                            );
-                          })}
+                            </Stack>
 
-                          {cellAssignments.length === 0 && (
-                            <Typography
-                              variant="caption"
-                              sx={{
-                                color: colors.secondaryText,
-                                fontStyle: 'italic',
-                                display: 'block',
-                                py: 0.5,
-                              }}
-                            >
-                              No Staff Assigned
-                            </Typography>
-                          )}
+                            {canManage && !activeRoster?.isHistorical && (
+                              <IconButton
+                                size="small"
+                                color="error"
+                                onClick={() => onOpenRemoveDuty(ass)}
+                                sx={{ p: 0.25, ml: 0.5, flexShrink: 0 }}
+                              >
+                                <CloseRounded fontSize="small" />
+                              </IconButton>
+                            )}
+                          </Stack>
+                        </Box>
+                      );
+                    })}
 
-                          {canManage && !activeRoster?.isHistorical && (
-                            <AppButton
-                              size="small"
-                              variant="outlined"
-                              startIcon={<AddRounded fontSize="small" />}
-                              onClick={() => onOpenAddAssignment(da.name, col)}
-                              sx={{
-                                mt: 1,
-                                width: '100%',
-                                justifyContent: 'flex-start',
-                              }}
-                            >
-                              Add Employee
-                            </AppButton>
-                          )}
-                        </Stack>
-                      </TableCell>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                    {cellAssignments.length === 0 && (
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: colors.secondaryText,
+                          fontStyle: 'italic',
+                          display: 'block',
+                          py: 0.5,
+                        }}
+                      >
+                        No Staff Assigned
+                      </Typography>
+                    )}
+
+                    {canManage && !activeRoster?.isHistorical && (
+                      <AppButton
+                        size="small"
+                        variant="outlined"
+                        startIcon={<AddRounded fontSize="small" />}
+                        onClick={() => onOpenAddAssignment(da.name, col)}
+                        sx={{
+                          mt: 1,
+                          width: '100%',
+                          justifyContent: 'flex-start',
+                        }}
+                      >
+                        Add Employee
+                      </AppButton>
+                    )}
+                  </Stack>
+                </>
+              );
+            },
+          }))}
+        />
       ) : (
         <Alert severity="warning" sx={{ borderRadius: '10px' }}>
           Roster shift matrix definition not found.

@@ -261,7 +261,7 @@ const AcceptInvitation = () => {
                   </Typography>
                   <Typography
                     variant="body2"
-                    sx={{ fontFamily: 'monospace', fontWeight: 600 }}
+                    sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}
                   >
                     {invitation.employeeId}
                   </Typography>

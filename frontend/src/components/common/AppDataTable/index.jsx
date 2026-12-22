@@ -144,6 +144,14 @@ const DataTable = ({
   loading = false,
   onRowClick,
   minWidth,
+  stickyHeader = false,
+  maxHeight,
+  size = 'medium',
+  wrapperSx,
+  headRowSx,
+  headCellSx,
+  bodyRowSx,
+  bodyCellSx,
   showSerialNumber = true,
   serialNumberLabel = 'S.No.',
   serialNumberAlign = 'center',
@@ -253,11 +261,17 @@ const DataTable = ({
     (!paginationConfig.hideOnSinglePage || totalCount > activeRowsPerPage);
 
   return (
-    <TableWrapper>
-      <StyledTableContainer>
-        <Table sx={{ minWidth: effectiveMinWidth, width: '100%', tableLayout: 'auto' }}>
+    <TableWrapper sx={wrapperSx}>
+      <StyledTableContainer
+        sx={maxHeight ? { maxHeight, overflowY: 'auto' } : undefined}
+      >
+        <Table
+          stickyHeader={stickyHeader}
+          size={size}
+          sx={{ minWidth: effectiveMinWidth, width: '100%', tableLayout: 'auto' }}
+        >
           <TableHead>
-            <TableRow>
+            <TableRow sx={headRowSx}>
               {showSerialNumber && (
                 <StyledHeadCell
                   key="__serial_number__"
@@ -268,6 +282,7 @@ const DataTable = ({
                     maxWidth: 72,
                     px: 1.5,
                     textAlign: serialNumberAlign,
+                    ...headCellSx,
                   }}
                 >
                   {serialNumberLabel}
@@ -281,9 +296,13 @@ const DataTable = ({
                     width: column.width,
                     minWidth: column.minWidth || (column.key === 'employee' || column.key === 'name' ? 180 : undefined),
                     maxWidth: column.maxWidth,
+                    ...headCellSx,
+                    ...column.headerSx,
                   }}
                 >
-                  {column.label}
+                  {typeof column.renderHeader === 'function'
+                    ? column.renderHeader(column)
+                    : column.label}
                 </StyledHeadCell>
               ))}
               {renderActions && (
@@ -292,6 +311,7 @@ const DataTable = ({
                   sx={{
                     width: 120,
                     minWidth: 100,
+                    ...headCellSx,
                   }}
                 >
                   Actions
@@ -313,6 +333,7 @@ const DataTable = ({
                     '&:last-of-type td': {
                       borderBottom: shouldRenderPagination ? undefined : 'none',
                     },
+                    ...bodyRowSx,
                   }}
                 >
                   {showSerialNumber && (
@@ -329,6 +350,7 @@ const DataTable = ({
                         fontWeight: 600,
                         fontSize: '0.875rem',
                         fontVariantNumeric: 'tabular-nums',
+                        ...bodyCellSx,
                       }}
                     >
                       {typeof renderSerialNumber === 'function'
@@ -345,6 +367,8 @@ const DataTable = ({
                         minWidth: column.minWidth || (column.key === 'employee' || column.key === 'name' ? 180 : undefined),
                         maxWidth: column.maxWidth,
                         whiteSpace: column.whiteSpace || (column.key === 'employee' ? 'normal' : 'nowrap'),
+                        ...bodyCellSx,
+                        ...column.cellSx,
                       }}
                     >
                       <CellValue row={row} column={column} renderCell={renderCell} />
@@ -356,6 +380,7 @@ const DataTable = ({
                       sx={{
                         whiteSpace: 'nowrap',
                         minWidth: 100,
+                        ...bodyCellSx,
                       }}
                     >
                       {renderActions(row)}

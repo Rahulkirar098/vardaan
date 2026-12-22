@@ -26,7 +26,7 @@ export const employeeStyles = {
     whiteSpace: 'nowrap',
   },
   monoIdText: {
-    fontFamily: 'monospace',
+    fontVariantNumeric: 'tabular-nums',
     fontWeight: 600,
     whiteSpace: 'nowrap',
   },

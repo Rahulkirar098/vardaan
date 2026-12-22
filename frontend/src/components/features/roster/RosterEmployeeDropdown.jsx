@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Box,
   Chip,
-  CircularProgress,
   IconButton,
   InputAdornment,
   List,
@@ -23,7 +22,7 @@ import {
 } from "@mui/icons-material";
 import { employeeService } from "../../../services/api";
 import { colors, radius, shadows, sizing } from "../../../theme";
-import { AppInput, InitialsAvatar } from "../../common";
+import { AppInput, AppLoader, InitialsAvatar } from "../../common";
 
 /**
  * RosterEmployeeDropdown
@@ -431,21 +430,12 @@ export default function RosterEmployeeDropdown({
           }}
         >
           {loading ? (
-            <Box
-              sx={{
-                py: 4,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 1,
-              }}
-            >
-              <CircularProgress size={22} sx={{ color: colors.primary }} />
-              <Typography variant="caption" color="text.secondary">
-                Loading employees...
-              </Typography>
-            </Box>
+            <AppLoader
+              size={22}
+              label="Loading employees..."
+              height="auto"
+              py={4}
+            />
           ) : fetchError ? (
             <Box sx={{ py: 3, px: 2, textAlign: "center" }}>
               <Typography variant="body2" color="error" sx={{ mb: 1 }}>

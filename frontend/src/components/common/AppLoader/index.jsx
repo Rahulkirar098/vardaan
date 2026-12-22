@@ -1,7 +1,13 @@
 import { Box, CircularProgress, Typography } from '@mui/material';
 import { colors } from '../../../theme/colors';
 
-export const AppLoader = ({ label = 'Loading...', height = '100%' }) => (
+export const AppLoader = ({
+  label = 'Loading...',
+  height = '100%',
+  size = 40,
+  py = 4,
+  sx = {},
+}) => (
   <Box
     sx={{
       display: 'flex',
@@ -9,11 +15,12 @@ export const AppLoader = ({ label = 'Loading...', height = '100%' }) => (
       alignItems: 'center',
       justifyContent: 'center',
       gap: 1.5,
-      py: 4,
+      py,
       height,
+      ...sx,
     }}
   >
-    <CircularProgress size={40} sx={{ color: colors.primary }} />
+    <CircularProgress size={size} sx={{ color: colors.primary }} />
     {label && (
       <Typography variant="body2" color="text.secondary">
         {label}

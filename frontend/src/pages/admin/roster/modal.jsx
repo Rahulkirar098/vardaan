@@ -14,12 +14,6 @@ import {
   RadioGroup,
   Stack,
   Tab,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Tabs,
   Typography,
 } from '@mui/material';
@@ -38,7 +32,7 @@ import {
   ShareOutlined,
   WarningAmberRounded,
 } from '@mui/icons-material';
-import { AppButton, AppCheckbox, AppInput, AppSelect } from '../../../components/common';
+import { AppButton, AppCheckbox, AppDataTable, AppInput, AppSelect } from '../../../components/common';
 import { ConfirmDialog } from '../../../components/common';
 import { InitialsAvatar } from '../../../components/common';
 import { Modal } from '../../../components/common';
@@ -435,135 +429,132 @@ export function MatrixTemplateModal({
         </Typography>
 
         {matrixLayout ? (
-          <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 540, borderRadius: '12px' }}>
-            <Table
-              stickyHeader
-              size="small"
-              sx={{
-                minWidth: Math.max(
-                  920,
-                  200 + (matrixLayout.columns?.length || 1) * 320,
-                ),
-              }}
-            >
-              <TableHead>
-                <TableRow>
-                  <TableCell sx={{ minWidth: 200, fontWeight: 700 }}>
-                    Duty Area
-                  </TableCell>
-                  {matrixLayout.columns.map((column) => (
-                    <TableCell
-                      key={column.id}
-                      sx={{ minWidth: 320, fontWeight: 700 }}
+          <AppDataTable
+            stickyHeader
+            size="small"
+            maxHeight={540}
+            showSerialNumber={false}
+            pagination={false}
+            minWidth={Math.max(
+              920,
+              200 + (matrixLayout.columns?.length || 1) * 320,
+            )}
+            getRowKey={(area) => area.id}
+            rows={matrixLayout.dutyAreas || []}
+            columns={[
+              {
+                key: '__dutyArea__',
+                label: 'Duty Area',
+                minWidth: 200,
+                headerSx: { fontWeight: 700, color: colors.textPrimary },
+                cellSx: { fontWeight: 700, whiteSpace: 'normal' },
+                render: (area) => area.name,
+              },
+              ...(matrixLayout.columns || []).map((column) => ({
+                key: column.id,
+                minWidth: 320,
+                headerSx: { fontWeight: 700, color: colors.textPrimary },
+                cellSx: { verticalAlign: 'top', whiteSpace: 'normal' },
+                renderHeader: () => (
+                  <>
+                    {column.title}
+                    <Typography
+                      variant="caption"
+                      display="block"
+                      sx={{ color: colors.secondaryText }}
                     >
-                      {column.title}
-                      <Typography
-                        variant="caption"
-                        display="block"
-                        sx={{ color: colors.secondaryText }}
-                      >
-                        {column.startTime}–{column.endTime}
-                      </Typography>
-                    </TableCell>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {matrixLayout.dutyAreas.map((area) => (
-                  <TableRow key={area.id}>
-                    <TableCell sx={{ fontWeight: 700 }}>{area.name}</TableCell>
-                    {matrixLayout.columns.map((column) => {
-                      const cellAssignments = matrixForm.assignments.filter(
-                        (item) =>
-                          item.dutyAreaId === area.id &&
-                          item.columnId === column.id,
-                      );
-                      return (
-                        <TableCell key={column.id} sx={{ verticalAlign: 'top' }}>
-                          <Stack spacing={1}>
-                            {cellAssignments.map((assignment) => (
-                              <Stack
-                                key={assignment.rowKey}
-                                direction="row"
-                                spacing={0.5}
-                                alignItems="center"
-                              >
-                                <Box sx={{ flex: 1, minWidth: 250 }}>
-                                  <RosterEmployeeDropdown
-                                    label=""
-                                    value={assignment.employeeId}
-                                    selectedEmployee={assignment.selectedEmployee}
-                                    onChange={(employeeId, employeeObj) =>
-                                      onChangeForm((p) => ({
-                                        ...p,
-                                        assignments: p.assignments.map((item) =>
-                                          item.rowKey === assignment.rowKey
-                                            ? {
-                                                ...item,
-                                                employeeId,
-                                                selectedEmployee:
-                                                  employeeObj || null,
-                                              }
-                                            : item,
-                                        ),
-                                      }))
-                                    }
-                                    disabled={loading}
-                                    required
-                                  />
-                                </Box>
-                                <IconButton
-                                  size="small"
-                                  color="error"
-                                  aria-label="Remove assignment"
-                                  onClick={() =>
-                                    onChangeForm((p) => ({
-                                      ...p,
-                                      assignments: p.assignments.filter(
-                                        (item) =>
-                                          item.rowKey !== assignment.rowKey,
-                                      ),
-                                    }))
-                                  }
-                                >
-                                  <CloseRounded fontSize="small" />
-                                </IconButton>
-                              </Stack>
-                            ))}
-                            <AppButton
-                              size="small"
-                              variant="text"
-                              startIcon={<AddRounded />}
-                              onClick={() =>
+                      {column.startTime}–{column.endTime}
+                    </Typography>
+                  </>
+                ),
+                render: (area) => {
+                  const cellAssignments = matrixForm.assignments.filter(
+                    (item) =>
+                      item.dutyAreaId === area.id &&
+                      item.columnId === column.id,
+                  );
+                  return (
+                    <Stack spacing={1}>
+                      {cellAssignments.map((assignment) => (
+                        <Stack
+                          key={assignment.rowKey}
+                          direction="row"
+                          spacing={0.5}
+                          alignItems="center"
+                        >
+                          <Box sx={{ flex: 1, minWidth: 250 }}>
+                            <RosterEmployeeDropdown
+                              label=""
+                              value={assignment.employeeId}
+                              selectedEmployee={assignment.selectedEmployee}
+                              onChange={(employeeId, employeeObj) =>
                                 onChangeForm((p) => ({
                                   ...p,
-                                  assignments: [
-                                    ...p.assignments,
-                                    {
-                                      rowKey: createRosterItemId(
-                                        `cell-${area.id}-${column.id}`,
-                                      ),
-                                      employeeId: '',
-                                      selectedEmployee: null,
-                                      columnId: column.id,
-                                      dutyAreaId: area.id,
-                                      notes: '',
-                                    },
-                                  ],
+                                  assignments: p.assignments.map((item) =>
+                                    item.rowKey === assignment.rowKey
+                                      ? {
+                                          ...item,
+                                          employeeId,
+                                          selectedEmployee:
+                                            employeeObj || null,
+                                        }
+                                      : item,
+                                  ),
                                 }))
                               }
-                            >
-                              Add Employee
-                            </AppButton>
-                          </Stack>
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                              disabled={loading}
+                              required
+                            />
+                          </Box>
+                          <IconButton
+                            size="small"
+                            color="error"
+                            aria-label="Remove assignment"
+                            onClick={() =>
+                              onChangeForm((p) => ({
+                                ...p,
+                                assignments: p.assignments.filter(
+                                  (item) =>
+                                    item.rowKey !== assignment.rowKey,
+                                ),
+                              }))
+                            }
+                          >
+                            <CloseRounded fontSize="small" />
+                          </IconButton>
+                        </Stack>
+                      ))}
+                      <AppButton
+                        size="small"
+                        variant="text"
+                        startIcon={<AddRounded />}
+                        onClick={() =>
+                          onChangeForm((p) => ({
+                            ...p,
+                            assignments: [
+                              ...p.assignments,
+                              {
+                                rowKey: createRosterItemId(
+                                  `cell-${area.id}-${column.id}`,
+                                ),
+                                employeeId: '',
+                                selectedEmployee: null,
+                                columnId: column.id,
+                                dutyAreaId: area.id,
+                                notes: '',
+                              },
+                            ],
+                          }))
+                        }
+                      >
+                        Add Employee
+                      </AppButton>
+                    </Stack>
+                  );
+                },
+              })),
+            ]}
+          />
         ) : (
           <Alert severity="warning" sx={{ borderRadius: '10px' }}>
             Select a roster layout template to load its duty matrix.

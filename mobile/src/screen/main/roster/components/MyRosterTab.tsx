@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { CalendarDays, Clock, MapPin } from 'lucide-react-native';
 import {
   AppBadge,
+  AppButton,
   AppCalendar,
   AppCard,
   AppEmptyState,
@@ -20,7 +21,7 @@ import {
   getLocalDateKey,
 } from '../../../../utils';
 import styles from '../styles';
-import { getRosterDateKey } from './RosterHelpers';
+import { getRosterDateKey, parseLocalDateKey } from './RosterHelpers';
 
 export interface MyRosterTabProps {
   assignments: readonly MyRosterAssignment[];
@@ -39,6 +40,11 @@ export function MyRosterTab({
   onSelectDate,
   onRetry,
 }: MyRosterTabProps) {
+  const [listFilter, setListFilter] = React.useState<'upcoming' | 'past' | 'all'>(
+    'upcoming',
+  );
+  const todayKey = getLocalDateKey(new Date());
+
   const calendarEvents: AppCalendarEvent[] = React.useMemo(
     () =>
       assignments.map((ass, index) => ({
@@ -54,12 +60,26 @@ export function MyRosterTab({
     [assignments, selectedDate],
   );
 
+  const filteredScheduleList = React.useMemo(() => {
+    const filtered = assignments.filter(item => {
+      const d = getRosterDateKey(item.date);
+      if (listFilter === 'upcoming') return d >= todayKey;
+      if (listFilter === 'past') return d < todayKey;
+      return true;
+    });
+    return listFilter === 'past' ? [...filtered].reverse() : filtered;
+  }, [assignments, listFilter, todayKey]);
+
+  const calendarInitialDate = React.useMemo(
+    () => parseLocalDateKey(selectedDate) ?? new Date(),
+    [selectedDate],
+  );
+
   const nextAssignment = React.useMemo(() => {
-    const today = getLocalDateKey(new Date());
     return (
-      assignments.find(item => getRosterDateKey(item.date) >= today) ?? null
+      assignments.find(item => getRosterDateKey(item.date) >= todayKey) ?? null
     );
-  }, [assignments]);
+  }, [assignments, todayKey]);
 
   return (
     <View style={styles.sectionBody}>
@@ -126,6 +146,8 @@ export function MyRosterTab({
 
           <AppCard style={styles.cardSurface}>
             <AppCalendar
+              key={`my-roster-cal-${selectedDate || 'empty'}`}
+              initialDate={calendarInitialDate}
               events={calendarEvents}
               selectedDate={selectedDate}
               onDateSelect={dateStr => onSelectDate(dateStr)}
@@ -198,6 +220,64 @@ export function MyRosterTab({
               </View>
             )}
           </View>
+
+          <AppCard style={[styles.cardSurface, styles.sectionBody]}>
+            <View style={styles.rowBetweenWrap}>
+              <AppText variant="body" weight="bold">
+                Shift Schedule List
+              </AppText>
+              <View style={styles.subTabsRow}>
+                {(
+                  [
+                    { key: 'upcoming', label: 'Upcoming' },
+                    { key: 'past', label: 'Past' },
+                    { key: 'all', label: 'All' },
+                  ] as const
+                ).map(item => (
+                  <AppButton
+                    key={item.key}
+                    title={item.label}
+                    variant={listFilter === item.key ? 'primary' : 'outline'}
+                    size="small"
+                    onPress={() => setListFilter(item.key)}
+                    testID={`my-roster-filter-${item.key}`}
+                  />
+                ))}
+              </View>
+            </View>
+            {filteredScheduleList.length === 0 ? (
+              <AppText variant="caption" color="textSecondary">
+                No shifts in this view.
+              </AppText>
+            ) : (
+              <View style={styles.listStack}>
+                {filteredScheduleList.slice(0, 15).map((ass, idx) => {
+                  const dateKey = getRosterDateKey(ass.date);
+                  return (
+                    <AppCard
+                      key={`sched-${ass.id || ass._id || idx}`}
+                      onPress={() => onSelectDate(dateKey)}
+                      style={styles.cardSurface}
+                    >
+                      <View style={styles.rowBetweenWrap}>
+                        <View style={styles.flexText}>
+                          <AppText variant="bodySmall" weight="bold">
+                            {`${formatDisplayDate(dateKey)} • ${ass.shiftTitle}`}
+                          </AppText>
+                          <AppText variant="caption" color="textSecondary">
+                            {`${ass.dutyArea} (${formatTime12h(ass.startTime)} – ${formatTime12h(ass.endTime)})`}
+                          </AppText>
+                        </View>
+                        {ass.isOverride ? (
+                          <AppBadge label="Override" variant="warning" />
+                        ) : null}
+                      </View>
+                    </AppCard>
+                  );
+                })}
+              </View>
+            )}
+          </AppCard>
         </View>
       )}
     </View>

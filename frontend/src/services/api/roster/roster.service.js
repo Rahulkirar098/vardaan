@@ -56,6 +56,18 @@ export async function createRoster(payload) {
   }
 }
 
+export async function duplicateRoster(id, payload) {
+  try {
+    const response = await apiClient.post(
+      API_ENDPOINTS.hrms.roster.duplicate(id),
+      payload,
+    );
+    return response.data;
+  } catch (error) {
+    throw normalizeApiError(error);
+  }
+}
+
 export async function updateRoster(id, payload) {
   try {
     const response = await apiClient.put(
@@ -306,6 +318,7 @@ export const rosterService = {
   getRoster,
   getRosterHistory,
   createRoster,
+  duplicateRoster,
   updateRoster,
   deleteRoster,
   publishRoster,

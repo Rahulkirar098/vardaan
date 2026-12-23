@@ -210,7 +210,7 @@ VARDAAN SaaS
   - `GET /api/v1/hrms/attendance/regularization` (Workforce regularization requests with `status`, `month`, `year`, `search`, `startDate`, `endDate`, `employeeId`, pagination up to `limit=500`)
   - `PATCH /api/v1/hrms/attendance/regularization/:id/approve` & `PATCH /api/v1/hrms/attendance/regularization/:id/reject`
 - **Rosters & Templates:**
-  - `/api/v1/hrms/rosters/*` (List, Get, History, Create, Update Draft, Delete Draft, Publish, Review Comments, Assignments, Bulk Range Assignments, My Roster)
+  - `/api/v1/hrms/rosters/*` (List w/ `assignmentCount`, Get, History, Create, Duplicate/Clone, Update Draft, Delete Draft, Publish, Share Review w/ `ROSTER_VIEW`+`ROSTER_MANAGE`, Review Comments, Assignments & Move Edits, Bulk Range Assignments, My Roster)
   - `/api/v1/hrms/roster-templates/*` (List, Get, Create, Update, Duplicate, Activate/Deactivate, Delete)
   - `/api/v1/hrms/roster-matrix-templates/*` (List, Create, Update, Delete reusable matrix templates)
 - **Platform Modules & Super Admin:**

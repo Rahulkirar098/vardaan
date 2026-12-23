@@ -55,7 +55,7 @@ mobile/src/
 │       ├── overview/         # Role-aware Admin (Today's Pulse, actionable queues, Monthly Analytics), SuperAdmin & Employee dashboards
 │       ├── positions/        # KPIs, search/status/roster-model filters, ScheduleEditor, pagination
 │       ├── profile/          # Profile, password change, hosted Privacy Policy & Account Deletion links
-│       ├── roster/           # Published matrix (Find Staff), drafts/history filters, templates, schedule export
+│       ├── roster/           # Matrix (Find Staff, Today jump, leave warnings, clone), drafts/history filters, My Roster schedule list, templates, schedule export
 │       ├── structure/        # Floors & rooms hierarchy + search/status filters & confirmation dialog
 │       └── superAdmin/       # Platform hospitals directory (search & status filter) & details
 ├── services/

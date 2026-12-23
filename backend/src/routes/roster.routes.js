@@ -43,6 +43,12 @@ router.get(
     rosterController.getRosterById
 );
 
+router.post(
+    "/:id/duplicate",
+    authorizePermission(PERMISSIONS.ROSTER_MANAGE),
+    rosterController.duplicateRoster
+);
+
 router.put(
     "/:id",
     authorizePermission(PERMISSIONS.ROSTER_MANAGE),
@@ -99,6 +105,12 @@ router.post(
     "/:id/assignments",
     authorizePermission(PERMISSIONS.ROSTER_MANAGE),
     rosterController.addAssignment
+);
+
+router.post(
+    "/:id/duplicate",
+    authorizePermission(PERMISSIONS.ROSTER_MANAGE),
+    rosterController.duplicateRoster
 );
 
 router.put(

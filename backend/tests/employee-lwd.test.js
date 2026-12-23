@@ -414,7 +414,7 @@ async function runTests() {
             title: "October Duty Roster",
             startDate: new Date("2026-10-01"),
             endDate: new Date("2026-10-31"),
-            status: "PUBLISHED",
+            status: "DRAFT",
             hospitalId: hospital._id,
             createdBy: adminUser._id,
             columns: [{ id: "col1", title: "Morning", startTime: "08:00", endTime: "16:00" }],

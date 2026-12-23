@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
   CalendarRange,
+  Copy,
   Download,
   Edit3,
   MessageSquare,
@@ -22,14 +23,16 @@ import {
   AppText,
 } from '../../../../components/common';
 import type {
+  LeaveRecord,
   RosterAssignmentRecord,
   RosterColumn,
   RosterRecord,
 } from '../../../../services/api';
 import { colors } from '../../../../theme';
-import { formatTime12h, MONTHS_SHORT } from '../../../../utils';
+import { formatTime12h, getLocalDateKey, MONTHS_SHORT } from '../../../../utils';
 import styles from '../styles';
 import {
+  buildMatrixCellKey,
   formatShortPeriodDate,
   getAssignmentEmployeeName,
   getAssignmentEmployeePhone,
@@ -44,11 +47,20 @@ function matchesStaffQuery(
   queryLower: string,
 ): boolean {
   if (!queryLower) return true;
+  const emp = ass.employeeId;
   const name = getAssignmentEmployeeName(ass).toLowerCase();
+  const code =
+    emp && typeof emp === 'object' ? String(emp.employeeId || '').toLowerCase() : '';
+  const pos =
+    emp && typeof emp === 'object'
+      ? String(emp.positionId?.name || '').toLowerCase()
+      : '';
   const phone = String(getAssignmentEmployeePhone(ass) || '').toLowerCase();
   const notes = String(ass.notes || '').toLowerCase();
   return (
     name.includes(queryLower) ||
+    code.includes(queryLower) ||
+    pos.includes(queryLower) ||
     phone.includes(queryLower) ||
     notes.includes(queryLower)
   );
@@ -60,6 +72,8 @@ export interface PublishedMatrixTabProps {
   activeRosterDate: string;
   activeRosterDates: readonly string[];
   assignmentsByCell: Record<string, RosterAssignmentRecord[]>;
+  dateAssignmentCounts?: Record<string, number>;
+  leaveConflictMap?: Record<string, LeaveRecord>;
   headerMonthYearStr: string;
   headerPeriodStr: string;
   canManage: boolean;
@@ -70,6 +84,7 @@ export interface PublishedMatrixTabProps {
   onOpenFeedback: () => void;
   onOpenShare: () => void;
   onOpenEditRoster: (roster: RosterRecord) => void;
+  onOpenCloneRoster?: (roster: RosterRecord) => void;
   onPublishRoster: (rosterId: string) => void;
   onDeleteDraft: (roster: RosterRecord) => void;
   onOpenEditAssignment: (assignment: RosterAssignmentRecord) => void;
@@ -84,6 +99,8 @@ export function PublishedMatrixTab({
   activeRosterDate,
   activeRosterDates,
   assignmentsByCell,
+  dateAssignmentCounts = {},
+  leaveConflictMap = {},
   headerMonthYearStr,
   headerPeriodStr,
   canManage,
@@ -94,6 +111,7 @@ export function PublishedMatrixTab({
   onOpenFeedback,
   onOpenShare,
   onOpenEditRoster,
+  onOpenCloneRoster,
   onPublishRoster,
   onDeleteDraft,
   onOpenEditAssignment,
@@ -103,13 +121,36 @@ export function PublishedMatrixTab({
 }: PublishedMatrixTabProps) {
   const [staffSearch, setStaffSearch] = React.useState('');
   const staffSearchLower = staffSearch.trim().toLowerCase();
+  const todayStr = getLocalDateKey(new Date());
+  const hasTodayInRoster = activeRosterDates.includes(todayStr);
 
   const isEditable = Boolean(
     canManage && activeRoster && !activeRoster.isHistorical,
   );
-  const openCommentsCount = (activeRoster?.comments || []).filter(
-    c => c.status !== 'RESOLVED',
+  const openCommentsCount = (activeRoster?.comments || []).filter(c =>
+    typeof c.resolved === 'boolean' ? !c.resolved : c.status !== 'RESOLVED',
   ).length;
+
+  const getCellAssignments = React.useCallback(
+    (areaName: string, col: RosterColumn): RosterAssignmentRecord[] => {
+      const byName =
+        assignmentsByCell[buildMatrixCellKey(areaName, col.title)] || [];
+      const colKey = col.id
+        ? `col:${String(areaName || '').trim().toLowerCase()}__${col.id}`
+        : '';
+      const byId = colKey ? assignmentsByCell[colKey] || [] : [];
+      if (byId.length === 0) return byName;
+      const seen = new Set(byName.map(item => String(item._id)));
+      const merged = [...byName];
+      byId.forEach(item => {
+        if (!seen.has(String(item._id))) {
+          merged.push(item);
+        }
+      });
+      return merged;
+    },
+    [assignmentsByCell],
+  );
 
   const visibleDutyAreas = React.useMemo(() => {
     const allAreas = activeRoster?.dutyAreas || [];
@@ -117,14 +158,13 @@ export function PublishedMatrixTab({
       return allAreas;
     }
     return allAreas.filter(area =>
-      (activeRoster.columns || []).some(col => {
-        const cellKey = `${area.name}__${col.title}`;
-        return (assignmentsByCell[cellKey] || []).some(ass =>
+      (activeRoster.columns || []).some(col =>
+        getCellAssignments(area.name, col).some(ass =>
           matchesStaffQuery(ass, staffSearchLower),
-        );
-      }),
+        ),
+      ),
     );
-  }, [activeRoster, assignmentsByCell, staffSearchLower]);
+  }, [activeRoster, getCellAssignments, staffSearchLower]);
 
   return (
     <View style={styles.sectionBody}>
@@ -206,28 +246,41 @@ export function PublishedMatrixTab({
 
             {canManage ||
             activeRoster.status === 'PUBLISHED' ||
+            activeRoster.status === 'DRAFT' ||
             activeRoster.isHistorical ? (
               <View style={[styles.actionRow, styles.dividerRow]}>
+                <AppButton
+                  title={
+                    openCommentsCount > 0
+                      ? `Feedback (${openCommentsCount})`
+                      : 'Feedback'
+                  }
+                  variant="outline"
+                  size="small"
+                  leftIcon={
+                    <AppIcon
+                      icon={MessageSquare}
+                      size="sm"
+                      color={colors.primary}
+                    />
+                  }
+                  onPress={onOpenFeedback}
+                  testID="roster-feedback-btn"
+                />
+                {canManage && onOpenCloneRoster ? (
+                  <AppButton
+                    title="Clone"
+                    variant="outline"
+                    size="small"
+                    leftIcon={
+                      <AppIcon icon={Copy} size="sm" color={colors.primary} />
+                    }
+                    onPress={() => onOpenCloneRoster(activeRoster)}
+                    testID="roster-clone-btn"
+                  />
+                ) : null}
                 {canManage ? (
                   <>
-                    <AppButton
-                      title={
-                        openCommentsCount > 0
-                          ? `Feedback (${openCommentsCount})`
-                          : 'Feedback'
-                      }
-                      variant="outline"
-                      size="small"
-                      leftIcon={
-                        <AppIcon
-                          icon={MessageSquare}
-                          size="sm"
-                          color={colors.primary}
-                        />
-                      }
-                      onPress={onOpenFeedback}
-                      testID="roster-feedback-btn"
-                    />
                     {!activeRoster.isHistorical ? (
                       <>
                         <AppButton
@@ -320,10 +373,21 @@ export function PublishedMatrixTab({
               <AppText variant="bodySmall" weight="bold">
                 Select Date
               </AppText>
-              <AppText variant="caption" color="textSecondary">
-                {activeRosterDates.length} day
-                {activeRosterDates.length === 1 ? '' : 's'}
-              </AppText>
+              <View style={styles.actionRow}>
+                {hasTodayInRoster && activeRosterDate !== todayStr ? (
+                  <AppButton
+                    title="Today"
+                    variant="outline"
+                    size="small"
+                    onPress={() => onSelectDate(todayStr)}
+                    testID="roster-jump-today-btn"
+                  />
+                ) : null}
+                <AppText variant="caption" color="textSecondary">
+                  {activeRosterDates.length} day
+                  {activeRosterDates.length === 1 ? '' : 's'}
+                </AppText>
+              </View>
             </View>
             <ScrollView
               horizontal
@@ -336,6 +400,7 @@ export function PublishedMatrixTab({
                 const dayName = parsed ? DAY_NAMES[parsed.getDay()] : '';
                 const dayNum = parsed ? String(parsed.getDate()) : dateKey;
                 const monthName = parsed ? MONTHS_SHORT[parsed.getMonth()] : '';
+                const dayCount = dateAssignmentCounts[dateKey] || 0;
                 return (
                   <Pressable
                     key={dateKey}
@@ -360,7 +425,7 @@ export function PublishedMatrixTab({
                       variant="caption"
                       color={selected ? 'white' : 'textSecondary'}
                     >
-                      {monthName}
+                      {dayCount > 0 ? `${monthName} · ${dayCount}` : monthName}
                     </AppText>
                   </Pressable>
                 );
@@ -415,10 +480,10 @@ export function PublishedMatrixTab({
                   </View>
 
                   {(activeRoster.columns || []).map(col => {
-                    const cellKey = `${area.name}__${col.title}`;
-                    const cellAssignments = (assignmentsByCell[cellKey] || []).filter(
-                      ass => matchesStaffQuery(ass, staffSearchLower),
-                    );
+                    const cellAssignments = getCellAssignments(
+                      area.name,
+                      col,
+                    ).filter(ass => matchesStaffQuery(ass, staffSearchLower));
                     if (staffSearchLower && cellAssignments.length === 0) {
                       return null;
                     }
@@ -452,6 +517,13 @@ export function PublishedMatrixTab({
                         cellAssignments.map(ass => {
                           const staffName = getAssignmentEmployeeName(ass);
                           const phone = getAssignmentEmployeePhone(ass);
+                          const empIdStr =
+                            ass.employeeId && typeof ass.employeeId === 'object'
+                              ? String(ass.employeeId._id || '')
+                              : String(ass.employeeId || '');
+                          const leaveAlert =
+                            leaveConflictMap[`${empIdStr}__${activeRosterDate}`] ||
+                            null;
                           return (
                             <Pressable
                               key={ass._id}
@@ -475,6 +547,22 @@ export function PublishedMatrixTab({
                                     <AppBadge
                                       label="Override"
                                       variant="warning"
+                                    />
+                                  ) : null}
+                                  {leaveAlert ? (
+                                    <AppBadge
+                                      label={
+                                        String(leaveAlert.status || '').toUpperCase() ===
+                                        'APPROVED'
+                                          ? 'On Leave'
+                                          : 'Pending Leave'
+                                      }
+                                      variant={
+                                        String(leaveAlert.status || '').toUpperCase() ===
+                                        'APPROVED'
+                                          ? 'error'
+                                          : 'warning'
+                                      }
                                     />
                                   ) : null}
                                 </View>

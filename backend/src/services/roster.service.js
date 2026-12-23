@@ -53,6 +53,39 @@ const getCalendarBounds = (dateInput) => {
     return { start, end };
 };
 
+const attachAssignmentCounts = async (rosters, hospitalId) => {
+    if (!Array.isArray(rosters) || rosters.length === 0) return rosters;
+    if (mongoose.connection.readyState !== 1 || !isValidObjectId(hospitalId)) {
+        return rosters.map((r) => ({
+            ...r,
+            assignmentCount: typeof r.assignmentCount === "number" ? r.assignmentCount : 0,
+        }));
+    }
+    const rosterIds = rosters.map((r) => r._id).filter((id) => isValidObjectId(id));
+    if (rosterIds.length === 0) return rosters;
+
+    const counts = await RosterAssignment.aggregate([
+        {
+            $match: {
+                hospitalId: new mongoose.Types.ObjectId(hospitalId),
+                rosterId: { $in: rosterIds },
+            },
+        },
+        {
+            $group: {
+                _id: "$rosterId",
+                count: { $sum: 1 },
+            },
+        },
+    ]);
+
+    const countMap = new Map(counts.map((c) => [String(c._id), c.count]));
+    return rosters.map((r) => ({
+        ...r,
+        assignmentCount: countMap.get(String(r._id)) || 0,
+    }));
+};
+
 // ─── ROSTERS ─────────────────────────────────────────────────────────────────
 
 const listRosters = async ({ hospitalId, status, userId, isManager }) => {
@@ -70,12 +103,14 @@ const listRosters = async ({ hospitalId, status, userId, isManager }) => {
         ];
     }
 
-    return Roster.find(query)
+    const rosters = await Roster.find(query)
         .populate("createdBy", "name email")
         .populate("publishedBy", "name email")
         .populate("sharedWith", "name email")
         .sort({ startDate: -1 })
         .lean();
+
+    return attachAssignmentCounts(rosters, hospitalId);
 };
 
 const getHospitalTimezone = async (hospitalId) => {
@@ -139,12 +174,14 @@ const getRosterHistory = async ({ hospitalId }) => {
 
     const todayStr = getHospitalTodayDateStr(new Date(), timezone);
 
-    return publishedRosters
+    const historicalRosters = publishedRosters
         .filter((r) => isRosterEndDateHistorical(r.endDate, todayStr, timezone))
         .map((r) => ({
             ...r,
             isHistorical: true,
         }));
+
+    return attachAssignmentCounts(historicalRosters, hospitalId);
 };
 
 const getRosterById = async ({ rosterId, hospitalId, userId, isManager }) => {
@@ -611,21 +648,30 @@ const shareRosterForReview = async ({ rosterId, hospitalId, userIds, userId }) =
     }
 
     const requestedUserIds = (userIds || []).filter((id) => isValidObjectId(id));
-    const eligibleEmployees = requestedUserIds.length
-        ? await Employee.find({
+    if (requestedUserIds.length > 0) {
+        const User = require("../models/user.model");
+        const candidateUsers = await User.find({
+            _id: { $in: requestedUserIds },
             hospitalId,
-            employmentStatus: "ACTIVE",
-            userId: { $in: requestedUserIds },
+            status: "active",
         })
-            .populate("userId", "role status permissions")
-            .lean()
-        : [];
-    roster.sharedWith = eligibleEmployees
-        .filter((employee) =>
-            employee.userId?.status === "active" &&
-            hasPermission(employee.userId, PERMISSIONS.ROSTER_MANAGE)
-        )
-        .map((employee) => employee.userId._id);
+            .select("_id role status permissions employeeId")
+            .populate("employeeId", "employmentStatus")
+            .lean();
+
+        roster.sharedWith = candidateUsers
+            .filter((candidate) => {
+                const isInactiveEmployee = candidate.employeeId && candidate.employeeId.employmentStatus === "INACTIVE";
+                if (isInactiveEmployee) return false;
+                return (
+                    hasPermission(candidate, PERMISSIONS.ROSTER_VIEW) ||
+                    hasPermission(candidate, PERMISSIONS.ROSTER_MANAGE)
+                );
+            })
+            .map((candidate) => candidate._id);
+    } else {
+        roster.sharedWith = [];
+    }
     roster.updatedBy = userId;
     await roster.save();
 
@@ -1210,6 +1256,8 @@ const addBulkRangeAssignments = async ({
                 if (dupAss) {
                     conflicts.push({
                         type: "DUPLICATE_ASSIGNMENT",
+                        assignmentId: dupAss._id,
+                        conflictingRosterId: dupAss.rosterId,
                         date: dateStr,
                         shiftTitle: s.shiftTitle,
                         columnId: s.columnId,
@@ -1225,6 +1273,8 @@ const addBulkRangeAssignments = async ({
                     if (candidateInterval && assInterval && areShiftsOverlapping(candidateInterval, assInterval)) {
                         conflicts.push({
                             type: "SHIFT_OVERLAP",
+                            assignmentId: a._id,
+                            conflictingRosterId: a.rosterId,
                             date: dateStr,
                             shiftTitle: s.shiftTitle,
                             conflictingShiftTitle: a.shiftTitle,
@@ -1238,30 +1288,46 @@ const addBulkRangeAssignments = async ({
             }
         }
 
-        // ALL-OR-NOTHING: If any conflict exists, abort immediately and save ZERO assignments
         if (conflicts.length > 0) {
-            const firstConflict = conflicts[0];
-            const err = new Error(firstConflict.message);
-            err.code = firstConflict.type;
-            err.details = {
-                employeeId: employee._id,
-                employeeName: empName,
-                conflicts,
-                summary: {
-                    totalRequested: datesList.length * resolvedShifts.length,
-                    totalConflicts: conflicts.length,
-                    affectedDates: Array.from(new Set(conflicts.map((c) => c.date))),
-                },
-            };
-            err.existingAssignment = {
-                employeeName: empName,
-                conflicts: conflicts.map((c) => ({
-                    date: c.date,
-                    existingShift: c.conflictingShiftTitle || c.shiftTitle,
-                    reason: c.message,
-                })),
-            };
-            throw err;
+            const employmentBlocked = conflicts.find((c) => c.type === "EMPLOYMENT_ENDED");
+            if (!overwriteConflicts || employmentBlocked) {
+                const firstConflict = employmentBlocked || conflicts[0];
+                const err = new Error(firstConflict.message);
+                err.code = firstConflict.type;
+                err.details = {
+                    employeeId: employee._id,
+                    employeeName: empName,
+                    conflicts,
+                    summary: {
+                        totalRequested: datesList.length * resolvedShifts.length,
+                        totalConflicts: conflicts.length,
+                        affectedDates: Array.from(new Set(conflicts.map((c) => c.date))),
+                    },
+                };
+                err.existingAssignment = {
+                    employeeName: empName,
+                    conflicts: conflicts.map((c) => ({
+                        date: c.date,
+                        existingShift: c.conflictingShiftTitle || c.shiftTitle,
+                        reason: c.message,
+                    })),
+                };
+                throw err;
+            }
+
+            // Overwrite confirmed: block historical roster mutations, then clear conflicting assignments
+            const uniqueRosterIds = Array.from(new Set(conflicts.map((c) => c.conflictingRosterId).filter(Boolean).map(String)));
+            for (const cRosterId of uniqueRosterIds) {
+                if (await isHistoricalRoster(cRosterId, hospitalId)) {
+                    const err = new Error("Cannot overwrite conflicting assignments belonging to a historical roster.");
+                    err.code = "BUSINESS_CONFLICT";
+                    throw err;
+                }
+            }
+            const conflictIds = Array.from(new Set(conflicts.map((c) => c.assignmentId).filter(Boolean)));
+            if (conflictIds.length > 0) {
+                await RosterAssignment.deleteMany({ _id: { $in: conflictIds }, hospitalId });
+            }
         }
 
         // Insert all candidate assignments atomically
@@ -1480,6 +1546,12 @@ const updateAssignment = async ({
         throw err;
     }
 
+    if (!targetEmp.positionId || !targetEmp.positionId.rosterEligible) {
+        const err = new Error("Employee position is not eligible for roster assignments.");
+        err.code = "VALIDATION_ERROR";
+        throw err;
+    }
+
     const { isEmployeeEmployedOnDate } = require("../utils/employment.utils");
     const Hospital = require("../models/hospital.model");
     const hospitalObj = await Hospital.findById(hospitalId).select("timezone").lean();
@@ -1607,7 +1679,9 @@ const updateAssignment = async ({
         }
     }
 
-    if (columnId !== undefined) assignment.columnId = columnId;
+    if (date !== undefined) assignment.date = targetDate;
+    if (employeeId !== undefined) assignment.employeeId = targetEmployeeId;
+    if (newColumnId) assignment.columnId = newColumnId;
     if (shiftTitle !== undefined) assignment.shiftTitle = String(shiftTitle).trim();
     if (startTime !== undefined) assignment.startTime = String(startTime).trim();
     if (endTime !== undefined) assignment.endTime = String(endTime).trim();
@@ -1781,12 +1855,129 @@ const getMyRoster = async ({ userId, hospitalId, employeeId: paramEmployeeId, ta
 };
 
 
+const duplicateRoster = async ({
+    rosterId,
+    hospitalId,
+    userId,
+    title,
+    startDate,
+    endDate,
+    includeAssignments = false,
+}) => {
+    if (!isValidObjectId(rosterId)) {
+        const err = new Error("Invalid roster ID.");
+        err.code = "VALIDATION_ERROR";
+        throw err;
+    }
+
+    const sourceRoster = await Roster.findOne({ _id: rosterId, hospitalId }).lean();
+    if (!sourceRoster) {
+        const err = new Error("Source roster not found.");
+        err.code = "NOT_FOUND";
+        throw err;
+    }
+
+    const targetTitle = title && String(title).trim()
+        ? String(title).trim()
+        : `${sourceRoster.title} (Copy)`;
+
+    if (!startDate || !endDate) {
+        const err = new Error("Start date and end date are required to clone a roster.");
+        err.code = "VALIDATION_ERROR";
+        throw err;
+    }
+
+    const targetStart = new Date(startDate);
+    const targetEnd = new Date(endDate);
+    if (isNaN(targetStart.getTime()) || isNaN(targetEnd.getTime())) {
+        const err = new Error("Invalid date format.");
+        err.code = "VALIDATION_ERROR";
+        throw err;
+    }
+    if (targetStart > targetEnd) {
+        const err = new Error("Start date must be less than or equal to end date.");
+        err.code = "VALIDATION_ERROR";
+        throw err;
+    }
+
+    const clonedRoster = await Roster.create({
+        hospitalId,
+        title: targetTitle,
+        startDate: targetStart,
+        endDate: targetEnd,
+        status: "DRAFT",
+        columns: Array.isArray(sourceRoster.columns) ? sourceRoster.columns : [],
+        dutyAreas: Array.isArray(sourceRoster.dutyAreas) ? sourceRoster.dutyAreas : [],
+        createdBy: userId,
+    });
+
+    let copiedCount = 0;
+    let skippedCount = 0;
+
+    if (includeAssignments) {
+        const sourceAssignments = await RosterAssignment.find({
+            rosterId: sourceRoster._id,
+            hospitalId,
+        })
+            .sort({ date: 1, startTime: 1 })
+            .lean();
+
+        const srcStartStr = toCalendarDateStr(sourceRoster.startDate);
+        const tgtStartStr = toCalendarDateStr(targetStart);
+        const tgtEndStr = toCalendarDateStr(targetEnd);
+        const srcStartUtc = new Date(`${srcStartStr}T12:00:00.000Z`);
+        const tgtStartUtc = new Date(`${tgtStartStr}T12:00:00.000Z`);
+
+        for (const ass of sourceAssignments) {
+            const assDateStr = toCalendarDateStr(ass.date);
+            if (!assDateStr) continue;
+            const assUtc = new Date(`${assDateStr}T12:00:00.000Z`);
+            const offsetDays = Math.round((assUtc.getTime() - srcStartUtc.getTime()) / (24 * 3600 * 1000));
+            const mappedUtc = new Date(tgtStartUtc.getTime() + offsetDays * 24 * 3600 * 1000);
+            const mappedDateStr = mappedUtc.toISOString().split("T")[0];
+
+            if (mappedDateStr < tgtStartStr || mappedDateStr > tgtEndStr) {
+                skippedCount += 1;
+                continue;
+            }
+
+            try {
+                await addAssignment({
+                    hospitalId,
+                    userId,
+                    rosterId: clonedRoster._id,
+                    employeeId: ass.employeeId,
+                    date: mappedUtc,
+                    columnId: ass.columnId,
+                    shiftTitle: ass.shiftTitle,
+                    startTime: ass.startTime,
+                    endTime: ass.endTime,
+                    dutyArea: ass.dutyArea,
+                    notes: ass.notes,
+                    touchRoster: false,
+                });
+                copiedCount += 1;
+            } catch {
+                skippedCount += 1;
+            }
+        }
+    }
+
+    return {
+        ...clonedRoster.toObject(),
+        assignmentCount: copiedCount,
+        copiedCount,
+        skippedCount,
+    };
+};
+
 module.exports = {
     // Rosters
     listRosters,
     getRosterById,
     getRosterHistory,
     createRoster,
+    duplicateRoster,
     updateRosterDraft,
     deleteRosterDraft,
     publishRoster,

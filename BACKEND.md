@@ -86,7 +86,7 @@ backend/
 | **Employees & Invites** | `/hrms/employees/*`, `/hrms/employee-invitations/:token` | Reciprocal `User` ↔ `Employee`, `positionId`/`status`/`search` filters, 48h SHA-256 invitations, resend/cancel, LWD boundary rules |
 | **Attendance & Reg.** | `/hrms/attendance/*`, `/hrms/attendance/regularization/*` | Check-in/out, `my` & `stats` (`month`, `year`), workforce attendance & regularizations (`month`, `year`, `search`, `status`, `limit` up to `500`), atomic regularization approval |
 | **Leave Management** | `/hrms/leaves/*` | Server-side day math (full/half-day), `my`, `calendar`, hospital list (`month`, `year`, `status`, `leaveType`, `search`), `stats`, approve/reject/cancel, coworker privacy |
-| **Rosters & Templates** | `/hrms/rosters/*`, `/hrms/roster-templates/*`, `/hrms/roster-matrix-templates/*` | Multi-shift & bulk range assignments (409 `SHIFT_OVERLAP`), drafts, history immutability, review comments, matrix templates |
+| **Rosters & Templates** | `/hrms/rosters/*`, `/hrms/roster-templates/*`, `/hrms/roster-matrix-templates/*` | Multi-shift & bulk range assignments (409 `SHIFT_OVERLAP`), draft `assignmentCount`, `duplicate` clone, `ROSTER_VIEW` review sharing, move edits, matrix templates |
 | **Modules & SuperAdmin** | `/modules/*`, `/super-admin/*` | Platform module registry and cross-tenant Super Admin hospital directory |
 
 ---

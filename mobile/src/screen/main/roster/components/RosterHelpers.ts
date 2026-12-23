@@ -118,6 +118,32 @@ export const ROSTER_MONTH_OPTIONS: AppSelectOption[] = [
   })),
 ];
 
+export function resolveRosterDefaultDate(
+  startDate?: string | Date | null,
+  endDate?: string | Date | null,
+  fallbackToday?: string,
+): string {
+  const startKey = getRosterDateKey(startDate);
+  const endKey = getRosterDateKey(endDate);
+  if (!startKey) return fallbackToday || '';
+  if (
+    fallbackToday &&
+    endKey &&
+    fallbackToday >= startKey &&
+    fallbackToday <= endKey
+  ) {
+    return fallbackToday;
+  }
+  return startKey;
+}
+
+export function buildMatrixCellKey(
+  areaName?: string | null,
+  colTitle?: string | null,
+): string {
+  return `${String(areaName || '').trim().toLowerCase()}__${String(colTitle || '').trim().toLowerCase()}`;
+}
+
 export function buildRosterYearOptions(selectedYear?: string): AppSelectOption[] {
   const curYear = new Date().getFullYear();
   const base = [curYear - 2, curYear - 1, curYear, curYear + 1];

@@ -5,6 +5,7 @@ import type {
   CreateMatrixTemplatePayload,
   CreateRosterPayload,
   CreateRosterTemplatePayload,
+  DuplicateRosterPayload,
   MatrixTemplateDetailResponse,
   MatrixTemplateListResponse,
   MyRosterResponse,
@@ -81,6 +82,21 @@ export async function createRoster(
   try {
     const response = await apiClient.post<RosterDetailResponse>(
       API_ENDPOINTS.hrms.roster.base,
+      payload,
+    );
+    return response.data;
+  } catch (error) {
+    throw normalizeApiError(error);
+  }
+}
+
+export async function duplicateRoster(
+  id: string,
+  payload: DuplicateRosterPayload,
+): Promise<RosterDetailResponse> {
+  try {
+    const response = await apiClient.post<RosterDetailResponse>(
+      API_ENDPOINTS.hrms.roster.duplicate(id),
       payload,
     );
     return response.data;
@@ -393,6 +409,7 @@ export const rosterService = {
   getRoster,
   getRosterHistory,
   createRoster,
+  duplicateRoster,
   updateRoster,
   deleteRoster,
   publishRoster,

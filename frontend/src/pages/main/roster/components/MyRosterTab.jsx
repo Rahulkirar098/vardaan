@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import {
   Box,
   Chip,
@@ -11,10 +12,12 @@ import { colors } from '../../../../theme/tokens';
 import {
   formatDate,
   formatTime12h,
+  getTodayDateStr,
   parseLocalDateStr,
 } from '../../../../utils/date';
 import { getRosterDateKey, rosterStyles as sx } from '../styles';
 import {
+  AppButton,
   AppLoader,
   AppText,
   EmptyState,
@@ -34,6 +37,19 @@ export function MyRosterTab({
   onRetry,
   onSelectDate,
 }) {
+  const [viewFilter, setViewFilter] = useState('upcoming');
+  const todayStr = getTodayDateStr();
+
+  const filteredListAssignments = useMemo(() => {
+    const list = (myRosterAssignments || []).filter((a) => {
+      const dKey = getRosterDateKey(a.date);
+      if (viewFilter === 'upcoming') return dKey >= todayStr;
+      if (viewFilter === 'past') return dKey < todayStr;
+      return true;
+    });
+    return viewFilter === 'past' ? [...list].reverse() : list;
+  }, [myRosterAssignments, viewFilter, todayStr]);
+
   return (
     <Box>
       <Stack
@@ -126,7 +142,7 @@ export function MyRosterTab({
           )}
 
           <Grid container spacing={2.5} alignItems="flex-start">
-            <Grid xs={12} lg={7}>
+            <Grid size={{ xs: 12, lg: 7 }}>
               <GlassCard sx={sx.myRosterCard}>
                 <Stack
                   direction={{ xs: 'column', sm: 'row' }}
@@ -175,9 +191,14 @@ export function MyRosterTab({
                           spacing={1}
                         >
                           <Box>
-                            <AppText variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
-                              {assignment.shiftTitle}
-                            </AppText>
+                            <Stack direction="row" spacing={1} alignItems="center">
+                              <AppText variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
+                                {assignment.shiftTitle}
+                              </AppText>
+                              {assignment.isOverride && (
+                                <Chip label="Override" size="small" color="warning" sx={{ height: 20 }} />
+                              )}
+                            </Stack>
                             <AppText variant="body2" sx={{ color: colors.secondaryText }}>
                               {assignment.dutyArea}
                             </AppText>
@@ -209,9 +230,9 @@ export function MyRosterTab({
                 )}
               </GlassCard>
             </Grid>
-            <Grid xs={12} lg={5}>
+            <Grid size={{ xs: 12, lg: 5 }}>
               <UnifiedCalendar
-                key={`my-roster-cal-${myRosterCalendarEvents[0]?.startDate || 'empty'}`}
+                key={`my-roster-cal-${myRosterSelectedDate || 'empty'}`}
                 events={myRosterCalendarEvents}
                 initialDate={parseLocalDateStr(myRosterSelectedDate) || new Date()}
                 selectedDate={myRosterSelectedDate}
@@ -220,6 +241,97 @@ export function MyRosterTab({
               />
             </Grid>
           </Grid>
+
+          <GlassCard sx={sx.myRosterCard}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              justifyContent="space-between"
+              alignItems={{ xs: 'flex-start', sm: 'center' }}
+              spacing={1.5}
+              sx={{ mb: 2 }}
+            >
+              <AppText variant="subtitle1" sx={{ fontWeight: 700, color: colors.foreground }}>
+                Shift Schedule List
+              </AppText>
+              <Stack direction="row" spacing={1}>
+                {[
+                  { key: 'upcoming', label: 'Upcoming' },
+                  { key: 'past', label: 'Past' },
+                  { key: 'all', label: 'All' },
+                ].map((opt) => (
+                  <AppButton
+                    key={opt.key}
+                    size="small"
+                    variant={viewFilter === opt.key ? 'primary' : 'outlined'}
+                    onClick={() => setViewFilter(opt.key)}
+                  >
+                    {opt.label}
+                  </AppButton>
+                ))}
+              </Stack>
+            </Stack>
+
+            {filteredListAssignments.length === 0 ? (
+              <AppText variant="body2" sx={{ color: colors.secondaryText }}>
+                No {viewFilter === 'all' ? '' : `${viewFilter} `}shifts found.
+              </AppText>
+            ) : (
+              <Stack spacing={1}>
+                {filteredListAssignments.map((ass) => {
+                  const dateKey = getRosterDateKey(ass.date);
+                  return (
+                    <Paper
+                      key={`list-${ass.id || ass._id}`}
+                      variant="outlined"
+                      onClick={() => onSelectDate(dateKey)}
+                      sx={{
+                        ...sx.myRosterItem,
+                        cursor: 'pointer',
+                        borderColor:
+                          dateKey === myRosterSelectedDate
+                            ? colors.primary
+                            : colors.border,
+                      }}
+                    >
+                      <Stack
+                        direction={{ xs: 'column', sm: 'row' }}
+                        justifyContent="space-between"
+                        alignItems={{ xs: 'flex-start', sm: 'center' }}
+                        spacing={1}
+                      >
+                        <Box>
+                          <AppText variant="body2" fontWeight={700}>
+                            {formatDate(dateKey, {
+                              weekday: 'short',
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })}{' '}
+                            • {ass.shiftTitle}
+                          </AppText>
+                          <AppText variant="caption" sx={{ color: colors.secondaryText }}>
+                            {ass.dutyArea}
+                            {ass.rosterTitle ? ` · ${ass.rosterTitle}` : ''}
+                          </AppText>
+                        </Box>
+                        <Stack direction="row" spacing={1} alignItems="center">
+                          {ass.isOverride && (
+                            <Chip label="Override" size="small" color="warning" sx={{ height: 20 }} />
+                          )}
+                          <Chip
+                            size="small"
+                            variant="outlined"
+                            color="primary"
+                            label={`${formatTime12h(ass.startTime)} – ${formatTime12h(ass.endTime)}`}
+                          />
+                        </Stack>
+                      </Stack>
+                    </Paper>
+                  );
+                })}
+              </Stack>
+            )}
+          </GlassCard>
         </Stack>
       )}
     </Box>

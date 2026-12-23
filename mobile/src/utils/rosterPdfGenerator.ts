@@ -223,7 +223,13 @@ export function buildRosterScheduleSummary(activeRoster: RosterRecord): string {
       >();
       cellMatches.forEach(ass => {
         const info = getEmpDisplayInfo(ass);
-        const dateKey = getLocalDateKey(ass.date);
+        const dateStrMatch =
+          typeof ass.date === 'string'
+            ? ass.date.match(/^(\d{4}-\d{2}-\d{2})/)
+            : null;
+        const dateKey = dateStrMatch
+          ? dateStrMatch[1]
+          : getLocalDateKey(ass.date);
         const existing = empMap.get(info.empKey) ?? {
           name: info.name,
           phone: info.phone,

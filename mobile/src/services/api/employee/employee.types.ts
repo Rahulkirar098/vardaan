@@ -89,6 +89,7 @@ export interface ListEmployeesParams {
   status?: EmploymentStatus | '';
   role?: string;
   positionId?: string;
+  rosterEligible?: boolean;
 }
 
 export interface InviteEmployeePayload {

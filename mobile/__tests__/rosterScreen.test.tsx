@@ -59,6 +59,22 @@ const SAMPLE_DRAFT_ROSTER: RosterRecord = {
   ],
   dutyAreas: [{ id: 'da-1', name: 'ICU WARD', order: 1 }],
   assignmentCount: 1,
+  comments: [
+    {
+      _id: 'cmt-1',
+      userId: { _id: 'u-1', name: 'Dr. Reviewer' },
+      comment: 'Swap morning nurse coverage',
+      resolved: true,
+      createdAt: '2026-12-01T09:00:00.000Z',
+    },
+    {
+      _id: 'cmt-2',
+      userId: { _id: 'u-1', name: 'Nurse Reviewer' },
+      comment: 'Check night shift handoff',
+      resolved: false,
+      createdAt: '2026-12-01T10:00:00.000Z',
+    },
+  ],
   assignments: [
     {
       _id: 'ass-1',
@@ -207,6 +223,9 @@ function mockRosterGetRequests(rosterEligible = false) {
     }
     if (url === API_ENDPOINTS.hrms.roster.myRoster) {
       return { data: { success: true, data: SAMPLE_MY_ROSTER } };
+    }
+    if (url === API_ENDPOINTS.hrms.leaves.calendar) {
+      return { data: { success: true, data: [] } };
     }
     return { data: { success: true, data: null } };
   });
@@ -614,5 +633,77 @@ describe('RosterScreen', () => {
       await flushPromises();
     });
     expect(collectTexts(activeRenderer!)).toContain('No Staff Matching Search');
+  });
+
+  test('renders backend comment schema fields, supports clone & rosterEligible employee query', async () => {
+    dispatchRosterUser('admin', [PERMISSIONS.ROSTER_MANAGE]);
+    const getSpy = mockRosterGetRequests(false);
+    const postSpy = jest
+      .spyOn(apiClient, 'post')
+      .mockResolvedValue({ data: { success: true, data: SAMPLE_DRAFT_ROSTER } });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <SafeAreaProvider>
+          <Provider store={store}>
+            <AppToastProvider>
+              <RosterScreen />
+            </AppToastProvider>
+          </Provider>
+        </SafeAreaProvider>,
+      );
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.employees.base,
+      expect.objectContaining({
+        params: expect.objectContaining({ rosterEligible: true }),
+      }),
+    );
+
+    const openMatrixBtn = activeRenderer!.root.findByProps({
+      testID: 'draft-open-matrix-ros-draft-1',
+    });
+    await ReactTestRenderer.act(async () => {
+      openMatrixBtn.props.onPress();
+      await flushPromises();
+    });
+
+    const feedbackBtn = activeRenderer!.root.findByProps({
+      testID: 'roster-feedback-btn',
+    });
+    expect(collectTexts(activeRenderer!)).toContain('Feedback (1)');
+
+    await ReactTestRenderer.act(async () => {
+      feedbackBtn.props.onPress();
+      await flushPromises();
+    });
+
+    const texts = collectTexts(activeRenderer!);
+    expect(texts).toContain('Dr. Reviewer');
+    expect(texts).toContain('Resolved');
+    expect(texts).toContain('Open');
+
+    const cloneBtn = activeRenderer!.root.findByProps({
+      testID: 'roster-clone-btn',
+    });
+    await ReactTestRenderer.act(async () => {
+      cloneBtn.props.onPress();
+      await flushPromises();
+    });
+
+    const cloneSubmit = activeRenderer!.root.findByProps({
+      testID: 'roster-clone-submit-btn',
+    });
+    await ReactTestRenderer.act(async () => {
+      cloneSubmit.props.onPress();
+      await flushPromises();
+    });
+
+    expect(postSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.roster.duplicate('ros-draft-1'),
+      expect.objectContaining({ includeAssignments: true }),
+    );
   });
 });

@@ -1258,13 +1258,15 @@ async function runTests() {
         });
 
         // Create & Publish Active Roster C (endDate in the future)
+        const futureEndDateC = new Date(Date.now() + 10 * 86400000).toISOString().split("T")[0];
+        const futureEndDateD = new Date(Date.now() + 20 * 86400000).toISOString().split("T")[0];
         const resActiveC = await makeRequest("/api/v1/hrms/rosters", {
             method: "POST",
             headers: { Authorization: `Bearer ${hrToken}` },
             body: {
                 title: "Active Roster C",
                 startDate: "2026-11-01",
-                endDate: "2026-12-15",
+                endDate: futureEndDateC,
                 columns: [{ id: "col-1", title: "Morning", startTime: "08:00", endTime: "16:00", order: 1 }],
                 dutyAreas: [{ id: "da-1", name: "OPD", order: 1 }],
             },
@@ -1283,7 +1285,7 @@ async function runTests() {
             body: {
                 title: "Active Roster D",
                 startDate: "2026-11-10",
-                endDate: "2026-12-25",
+                endDate: futureEndDateD,
                 columns: [{ id: "col-1", title: "Evening", startTime: "16:00", endTime: "00:00", order: 1 }],
                 dutyAreas: [{ id: "da-1", name: "OT", order: 1 }],
             },
@@ -2389,6 +2391,55 @@ async function runTests() {
         const oct10Check = await RosterAssignment.findById(oct10OutsideAss._id).lean();
         assert.notStrictEqual(oct10Check, null);
         console.log("  ✓ TC-R2.1-012. Explicitly verify no date before roster.startDate is touched");
+
+        // UX-ROSTER-001: listRosters returns accurate assignmentCount
+        const listResWithCount = await makeRequest("/api/v1/hrms/rosters", {
+            method: "GET",
+            headers: { Authorization: `Bearer ${hrToken}` },
+        });
+        assert.strictEqual(listResWithCount.status, 200);
+        const createdItem = listResWithCount.body.data.find((r) => String(r._id) === String(createdRosterId));
+        assert.ok(createdItem && typeof createdItem.assignmentCount === "number" && createdItem.assignmentCount > 0, "Expected listRosters to attach positive assignmentCount");
+        console.log("  ✓ UX-ROSTER-001. listRosters returns accurate numeric assignmentCount");
+
+        // UX-ROSTER-002: duplicateRoster clones columns, dutyAreas, and shifted assignments to a new draft period
+        const cloneRes = await makeRequest(`/api/v1/hrms/rosters/${outsideAfterRosterId}/duplicate`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${hrToken}` },
+            body: {
+                title: "Cloned January Roster",
+                startDate: "2027-01-01",
+                endDate: "2027-01-15",
+                includeAssignments: true,
+            },
+        });
+        assert.strictEqual(cloneRes.status, 201);
+        assert.strictEqual(cloneRes.body.data.status, "DRAFT");
+        assert.strictEqual(cloneRes.body.data.title, "Cloned January Roster");
+        assert.ok(cloneRes.body.data.copiedCount > 0, "Expected cloned roster to copy assignments when includeAssignments=true");
+        console.log("  ✓ UX-ROSTER-002. duplicateRoster clones draft with structure and mapped assignments");
+
+        // UX-ROSTER-003: updateAssignment persists date, columnId, and dutyArea moves
+        const clonedDetailsRes = await makeRequest(`/api/v1/hrms/rosters/${cloneRes.body.data._id}`, {
+            method: "GET",
+            headers: { Authorization: `Bearer ${hrToken}` },
+        });
+        const clonedAss = clonedDetailsRes.body.data.assignments[0];
+        const moveRes = await makeRequest(`/api/v1/hrms/rosters/${cloneRes.body.data._id}/assignments/${clonedAss._id}`, {
+            method: "PUT",
+            headers: { Authorization: `Bearer ${hrToken}` },
+            body: {
+                date: "2027-01-05",
+                dutyArea: "General Ward",
+                shiftTitle: "Morning",
+                columnId: "col-m",
+                startTime: "08:00",
+                endTime: "16:00",
+            },
+        });
+        assert.strictEqual(moveRes.status, 200);
+        assert.strictEqual(new Date(moveRes.body.data.date).toISOString().slice(0, 10), "2027-01-05");
+        console.log("  ✓ UX-ROSTER-003. updateAssignment persists date and shift move");
 
         console.log("\n=======================================================");
         console.log("=== ALL ROSTER & EXTENSION TESTS PASSED 100% ===");

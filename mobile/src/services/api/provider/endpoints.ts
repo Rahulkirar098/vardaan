@@ -64,6 +64,7 @@ export const API_ENDPOINTS = {
       base: '/hrms/rosters',
       history: '/hrms/rosters/history',
       byId: (id: string) => `/hrms/rosters/${id}`,
+      duplicate: (id: string) => `/hrms/rosters/${id}/duplicate`,
       publish: (id: string) => `/hrms/rosters/${id}/publish`,
       share: (id: string) => `/hrms/rosters/${id}/share`,
       comments: (id: string) => `/hrms/rosters/${id}/comments`,

@@ -111,6 +111,9 @@ const createRoster = async (req, res) => {
         if (error.code === "NOT_FOUND") {
             return res.status(404).json({ success: false, message: error.message });
         }
+        if (error.code === "EMPLOYMENT_ENDED") {
+            return res.status(409).json({ success: false, code: "EMPLOYMENT_ENDED", message: error.message });
+        }
         if (error.code === "DUPLICATE_ASSIGNMENT" || error.code === "SHIFT_OVERLAP" || error.code === 11000) {
             return res.status(409).json({
                 success: false,
@@ -119,6 +122,44 @@ const createRoster = async (req, res) => {
             });
         }
         console.error("Create Roster Error:", error);
+        return res.status(500).json({ success: false, message: "Internal Server Error" });
+    }
+};
+
+const duplicateRoster = async (req, res) => {
+    try {
+        const hospitalId = await getHospitalIdFromContext(req.user);
+        if (!hospitalId) {
+            return res.status(404).json({ success: false, message: "Hospital not found" });
+        }
+
+        const { title, startDate, endDate, includeAssignments } = req.body;
+        const cloned = await rosterService.duplicateRoster({
+            rosterId: req.params.id,
+            hospitalId,
+            userId: req.user.id || req.user._id,
+            title,
+            startDate,
+            endDate,
+            includeAssignments: Boolean(includeAssignments),
+        });
+
+        return res.status(201).json({
+            success: true,
+            message: "Roster cloned to draft successfully",
+            data: cloned,
+        });
+    } catch (error) {
+        if (error.code === "VALIDATION_ERROR") {
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        if (error.code === "NOT_FOUND") {
+            return res.status(404).json({ success: false, message: error.message });
+        }
+        if (error.code === "EMPLOYMENT_ENDED") {
+            return res.status(409).json({ success: false, code: "EMPLOYMENT_ENDED", message: error.message });
+        }
+        console.error("Duplicate Roster Error:", error);
         return res.status(500).json({ success: false, message: "Internal Server Error" });
     }
 };
@@ -393,6 +434,9 @@ const addAssignment = async (req, res) => {
                 details: error.existingAssignment,
             });
         }
+        if (error.code === "EMPLOYMENT_ENDED") {
+            return res.status(409).json({ success: false, code: "EMPLOYMENT_ENDED", message: error.message });
+        }
         if (error.code === "BUSINESS_CONFLICT") {
             return res.status(409).json({ success: false, message: error.message });
         }
@@ -442,6 +486,9 @@ const updateAssignment = async (req, res) => {
                 message: error.code === 11000 ? "This employee is already assigned to this shift on this date." : error.message,
                 details: error.existingAssignment,
             });
+        }
+        if (error.code === "EMPLOYMENT_ENDED") {
+            return res.status(409).json({ success: false, code: "EMPLOYMENT_ENDED", message: error.message });
         }
         if (error.code === "BUSINESS_CONFLICT") {
             return res.status(409).json({ success: false, message: error.message });
@@ -606,6 +653,7 @@ module.exports = {
     getRosterById,
     getRosterHistory,
     createRoster,
+    duplicateRoster,
     updateRosterDraft,
     deleteRosterDraft,
     publishRoster,

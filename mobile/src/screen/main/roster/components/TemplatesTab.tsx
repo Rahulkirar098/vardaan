@@ -39,7 +39,10 @@ export interface TemplatesTabProps {
   onDeleteTemplate: (template: RosterTemplateRecord) => void;
   onOpenNewMatrixTemplate: () => void;
   onOpenEditMatrixTemplate: (matrix: RosterMatrixTemplateRecord) => void;
+  onToggleMatrixTemplateStatus?: (matrix: RosterMatrixTemplateRecord) => void;
   onDeleteMatrixTemplate: (matrix: RosterMatrixTemplateRecord) => void;
+  onUseTemplateForRoster?: (template: RosterTemplateRecord) => void;
+  onUseMatrixForRoster?: (matrix: RosterMatrixTemplateRecord) => void;
 }
 
 export function TemplatesTab({
@@ -54,7 +57,10 @@ export function TemplatesTab({
   onDeleteTemplate,
   onOpenNewMatrixTemplate,
   onOpenEditMatrixTemplate,
+  onToggleMatrixTemplateStatus,
   onDeleteMatrixTemplate,
+  onUseTemplateForRoster,
+  onUseMatrixForRoster,
 }: TemplatesTabProps) {
   return (
     <View style={styles.sectionBody}>
@@ -159,6 +165,17 @@ export function TemplatesTab({
                 </View>
 
                 <View style={[styles.actionRow, styles.dividerRow]}>
+                  {tpl.isActive && onUseTemplateForRoster ? (
+                    <AppButton
+                      title="Use Layout"
+                      size="small"
+                      leftIcon={
+                        <AppIcon icon={Plus} size="sm" color={colors.white} />
+                      }
+                      onPress={() => onUseTemplateForRoster(tpl)}
+                      testID={`template-use-${tpl._id}`}
+                    />
+                  ) : null}
                   <AppButton
                     title="Edit"
                     variant="outline"
@@ -228,6 +245,7 @@ export function TemplatesTab({
                 ? matrix.rosterTemplateId?.name
                 : '') ||
               'Custom Layout';
+            const isMatrixActive = matrix.isActive !== false;
 
             return (
               <AppCard
@@ -249,13 +267,30 @@ export function TemplatesTab({
                       </AppText>
                     ) : null}
                   </View>
-                  <AppBadge
-                    label={`${matrix.assignments?.length ?? 0} Assigned`}
-                    variant="info"
-                  />
+                  <View style={styles.badgeRow}>
+                    <AppBadge
+                      label={isMatrixActive ? 'Active' : 'Inactive'}
+                      variant={isMatrixActive ? 'success' : 'neutral'}
+                    />
+                    <AppBadge
+                      label={`${matrix.assignments?.length ?? 0} Assigned`}
+                      variant="info"
+                    />
+                  </View>
                 </View>
 
                 <View style={[styles.actionRow, styles.dividerRow]}>
+                  {isMatrixActive && onUseMatrixForRoster ? (
+                    <AppButton
+                      title="Use Matrix"
+                      size="small"
+                      leftIcon={
+                        <AppIcon icon={Plus} size="sm" color={colors.white} />
+                      }
+                      onPress={() => onUseMatrixForRoster(matrix)}
+                      testID={`matrix-use-${matrix._id}`}
+                    />
+                  ) : null}
                   <AppButton
                     title="Edit"
                     variant="outline"
@@ -266,6 +301,18 @@ export function TemplatesTab({
                     onPress={() => onOpenEditMatrixTemplate(matrix)}
                     testID={`matrix-edit-${matrix._id}`}
                   />
+                  {onToggleMatrixTemplateStatus ? (
+                    <AppButton
+                      title={isMatrixActive ? 'Deactivate' : 'Activate'}
+                      variant="outline"
+                      size="small"
+                      leftIcon={
+                        <AppIcon icon={Power} size="sm" color={colors.primary} />
+                      }
+                      onPress={() => onToggleMatrixTemplateStatus(matrix)}
+                      testID={`matrix-toggle-${matrix._id}`}
+                    />
+                  ) : null}
                   <AppButton
                     title="Delete"
                     variant="danger"

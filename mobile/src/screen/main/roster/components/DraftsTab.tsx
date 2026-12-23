@@ -1,6 +1,15 @@
 import React from 'react';
 import { View } from 'react-native';
-import { CalendarClock, Edit3, Eye, RotateCcw, Send, Trash2 } from 'lucide-react-native';
+import {
+  CalendarClock,
+  Copy,
+  Edit3,
+  Eye,
+  RotateCcw,
+  Send,
+  Share2,
+  Trash2,
+} from 'lucide-react-native';
 import {
   AppBadge,
   AppButton,
@@ -28,6 +37,8 @@ export interface DraftsTabProps {
   canManage: boolean;
   onOpenMatrix: (rosterId: string) => void;
   onEditRoster: (roster: RosterRecord) => void;
+  onShareRoster?: (roster: RosterRecord) => void;
+  onCloneRoster?: (roster: RosterRecord) => void;
   onPublishRoster: (rosterId: string) => void;
   onDeleteRoster: (roster: RosterRecord) => void;
   onCreateRoster: () => void;
@@ -38,6 +49,8 @@ export function DraftsTab({
   canManage,
   onOpenMatrix,
   onEditRoster,
+  onShareRoster,
+  onCloneRoster,
   onPublishRoster,
   onDeleteRoster,
   onCreateRoster,
@@ -210,11 +223,15 @@ export function DraftsTab({
                       variant="neutral"
                     />
                   ) : null}
+                  <AppBadge
+                    label={`${roster.sharedWith?.length ?? 0} Reviewers`}
+                    variant="neutral"
+                  />
                 </View>
 
                 <View style={[styles.actionRow, styles.dividerRow]}>
                   <AppButton
-                    title="Open Matrix"
+                    title={canManage ? 'Open Matrix' : 'Review Draft'}
                     variant="outline"
                     size="small"
                     leftIcon={
@@ -235,6 +252,30 @@ export function DraftsTab({
                         onPress={() => onEditRoster(roster)}
                         testID={`draft-edit-${roster._id}`}
                       />
+                      {onShareRoster ? (
+                        <AppButton
+                          title="Share"
+                          variant="outline"
+                          size="small"
+                          leftIcon={
+                            <AppIcon icon={Share2} size="sm" color={colors.primary} />
+                          }
+                          onPress={() => onShareRoster(roster)}
+                          testID={`draft-share-${roster._id}`}
+                        />
+                      ) : null}
+                      {onCloneRoster ? (
+                        <AppButton
+                          title="Clone"
+                          variant="outline"
+                          size="small"
+                          leftIcon={
+                            <AppIcon icon={Copy} size="sm" color={colors.primary} />
+                          }
+                          onPress={() => onCloneRoster(roster)}
+                          testID={`draft-clone-${roster._id}`}
+                        />
+                      ) : null}
                       <AppButton
                         title="Publish"
                         size="small"

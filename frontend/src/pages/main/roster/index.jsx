@@ -5,6 +5,7 @@ import { AddRounded, RefreshRounded, ScheduleRounded } from '@mui/icons-material
 import {
   employeeService,
   getCurrentUser,
+  leaveService,
   normalizeApiError,
   rosterService,
 } from '../../../services/api';
@@ -21,7 +22,12 @@ import {
   TemplatesTab,
 } from './components';
 import {
+  buildMatrixCellKey,
+  resolveRosterDefaultDate,
+} from './components/RosterHelpers';
+import {
   AssignmentModal,
+  CloneRosterModal,
   ConflictConfirmModal,
   FeedbackModal,
   MatrixTemplateModal,
@@ -150,8 +156,20 @@ export default function RosterManagementPage() {
   });
 
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareTargetId, setShareTargetId] = useState(null);
   const [selectedReviewerIds, setSelectedReviewerIds] = useState([]);
   const [reviewerSearch, setReviewerSearch] = useState('');
+
+  const [cloneModalOpen, setCloneModalOpen] = useState(false);
+  const [cloneTargetRoster, setCloneTargetRoster] = useState(null);
+  const [cloneForm, setCloneForm] = useState({
+    title: '',
+    startDate: '',
+    endDate: '',
+    includeAssignments: true,
+  });
+
+  const [rosterLeaves, setRosterLeaves] = useState([]);
 
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [newCommentText, setNewCommentText] = useState('');
@@ -188,11 +206,33 @@ export default function RosterManagementPage() {
         activeRosterRef.current = rosterData;
         setActiveRoster(rosterData);
         if (rosterData.startDate) {
-          setActiveRosterDate(getTodayDateStr(rosterData.startDate));
+          setActiveRosterDate(
+            resolveRosterDefaultDate(
+              rosterData.startDate,
+              rosterData.endDate,
+              getTodayDateStr(),
+            ),
+          );
         }
         setSelectedReviewerIds(
           rosterData.sharedWith?.map((u) => u._id || u) || [],
         );
+        if (rosterData.startDate && rosterData.endDate) {
+          leaveService
+            .getLeaveCalendar({
+              startDate: getTodayDateStr(rosterData.startDate),
+              endDate: getTodayDateStr(rosterData.endDate),
+            })
+            .then((lvRes) => {
+              const list =
+                lvRes?.data?.leaves ||
+                (Array.isArray(lvRes?.data) ? lvRes.data : []);
+              setRosterLeaves(Array.isArray(list) ? list : []);
+            })
+            .catch(() => setRosterLeaves([]));
+        } else {
+          setRosterLeaves([]);
+        }
       } catch (err) {
         showToast(
           normalizeApiError(err).message || 'Failed to load roster details',
@@ -446,6 +486,152 @@ export default function RosterManagementPage() {
     }
   };
 
+  const handleSelectTemplateForRoster = (templateId) => {
+    if (!templateId) {
+      setRosterForm((p) => ({ ...p, templateId: '' }));
+      return;
+    }
+    const tpl = templates.find((item) => item._id === templateId);
+    if (tpl) {
+      setRosterForm((p) => ({
+        ...p,
+        templateId: tpl._id,
+        matrixTemplateId: '',
+        columns: tpl.columns?.map((col) => ({ ...col })) || p.columns,
+        dutyAreas: tpl.dutyAreas?.map((area) => ({ ...area })) || p.dutyAreas,
+      }));
+    }
+  };
+
+  const handleUseTemplateForRoster = (tpl) => {
+    if (!tpl) return;
+    const today = getTodayDateStr();
+    const tenDays = getTodayDateStr(new Date(Date.now() + 9 * 86400000));
+    setEditingRoster(null);
+    setRosterForm({
+      templateId: tpl._id,
+      matrixTemplateId: '',
+      title: `${tpl.name.toUpperCase()} ROSTER`,
+      startDate: today,
+      endDate: tenDays,
+      columns: tpl.columns?.map((col) => ({ ...col })) || DEFAULT_ROSTER_COLUMNS,
+      dutyAreas:
+        tpl.dutyAreas?.map((area) => ({ ...area })) || DEFAULT_ROSTER_DUTY_AREAS,
+    });
+    setRosterModalOpen(true);
+  };
+
+  const handleUseMatrixForRoster = (matrix) => {
+    if (!matrix) return;
+    const today = getTodayDateStr();
+    const tenDays = getTodayDateStr(new Date(Date.now() + 9 * 86400000));
+    setEditingRoster(null);
+    setRosterForm({
+      templateId: '',
+      matrixTemplateId: matrix._id,
+      title: `${matrix.name.toUpperCase()} ROSTER`,
+      startDate: today,
+      endDate: tenDays,
+      columns:
+        matrix.columns?.map((col) => ({ ...col })) || DEFAULT_ROSTER_COLUMNS,
+      dutyAreas:
+        matrix.dutyAreas?.map((area) => ({ ...area })) || DEFAULT_ROSTER_DUTY_AREAS,
+    });
+    setRosterModalOpen(true);
+  };
+
+  const handleToggleMatrixTemplateStatus = async (matrix) => {
+    try {
+      setLoading(true);
+      const nextActive = matrix.isActive === false;
+      const layoutId =
+        typeof matrix.rosterTemplateId === 'object'
+          ? matrix.rosterTemplateId?._id
+          : matrix.rosterTemplateId;
+      await rosterService.updateMatrixTemplate(matrix._id, {
+        name: matrix.name,
+        description: matrix.description || '',
+        rosterTemplateId: layoutId,
+        isActive: nextActive,
+        assignments: (matrix.assignments || []).map((a) => ({
+          employeeId:
+            typeof a.employeeId === 'object' ? a.employeeId._id : a.employeeId,
+          columnId: a.columnId,
+          dutyAreaId: a.dutyAreaId,
+          notes: a.notes || '',
+        })),
+      });
+      showToast(
+        `Matrix "${matrix.name}" ${nextActive ? 'activated' : 'deactivated'}`,
+        nextActive ? 'success' : 'info',
+      );
+      await fetchMatrixTemplates();
+    } catch (err) {
+      showToast(
+        normalizeApiError(err).message || 'Failed to update matrix status',
+        'error',
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpenCloneRoster = (roster) => {
+    if (!roster) return;
+    setCloneTargetRoster(roster);
+    const startMs = roster.startDate ? new Date(roster.startDate).getTime() : Date.now();
+    const endMs = roster.endDate ? new Date(roster.endDate).getTime() : startMs;
+    const spanDays = Math.max(0, Math.round((endMs - startMs) / 86400000));
+    const nextStart = new Date(endMs + 86400000);
+    const nextEnd = new Date(nextStart.getTime() + spanDays * 86400000);
+    setCloneForm({
+      title: `${roster.title} (Copy)`,
+      startDate: getTodayDateStr(nextStart),
+      endDate: getTodayDateStr(nextEnd),
+      includeAssignments: true,
+    });
+    setCloneModalOpen(true);
+  };
+
+  const handleConfirmCloneRoster = async () => {
+    if (!cloneTargetRoster) return;
+    if (!cloneForm.title.trim() || !cloneForm.startDate || !cloneForm.endDate) {
+      showToast('Title, start date, and end date are required', 'warning');
+      return;
+    }
+    if (cloneForm.startDate > cloneForm.endDate) {
+      showToast('Start date must be before or equal to end date', 'warning');
+      return;
+    }
+    try {
+      setLoading(true);
+      const res = await rosterService.duplicateRoster(
+        cloneTargetRoster._id,
+        cloneForm,
+      );
+      const cloned = res?.data;
+      showToast(
+        cloned?.copiedCount
+          ? `Cloned roster draft created (${cloned.copiedCount} assignments copied)`
+          : 'Cloned roster draft created',
+        'success',
+      );
+      setCloneModalOpen(false);
+      if (cloned?._id) {
+        await handleOpenRosterDetails(cloned._id);
+        setActiveTab('published-matrix');
+      }
+      await fetchRosters();
+    } catch (err) {
+      showToast(
+        normalizeApiError(err).message || 'Failed to clone roster',
+        'error',
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleOpenNewMatrixTemplate = () => {
     setEditingMatrixTemplate(null);
     setMatrixForm({
@@ -505,6 +691,18 @@ export default function RosterManagementPage() {
       showToast('Complete or remove each duty assignment before saving', 'warning');
       return;
     }
+    const empShiftSeen = new Set();
+    for (const item of matrixForm.assignments) {
+      const pairKey = `${item.employeeId}:${item.columnId}`;
+      if (empShiftSeen.has(pairKey)) {
+        showToast(
+          'An employee cannot be assigned to multiple duty areas in the same shift column.',
+          'warning',
+        );
+        return;
+      }
+      empShiftSeen.add(pairKey);
+    }
     const payload = {
       ...matrixForm,
       assignments: matrixForm.assignments.map(
@@ -561,10 +759,10 @@ export default function RosterManagementPage() {
       dutyAreas:
         Array.isArray(roster.dutyAreas) && roster.dutyAreas.length > 0
           ? roster.dutyAreas.map((d) => ({ ...d }))
-          : [
-              { id: `da-${Date.now()}-1`, name: 'GENERAL WARD', order: 1 },
-              { id: `da-${Date.now()}-2`, name: 'ICU', order: 2 },
-            ],
+          : DEFAULT_ROSTER_DUTY_AREAS.map((d, idx) => ({
+              ...d,
+              id: `da-${Date.now()}-${idx + 1}`,
+            })),
     });
     setRosterModalOpen(true);
   };
@@ -576,6 +774,18 @@ export default function RosterManagementPage() {
       !rosterForm.endDate
     ) {
       showToast('Title, start date, and end date are required', 'warning');
+      return;
+    }
+    if (rosterForm.startDate > rosterForm.endDate) {
+      showToast('Start date must be on or before end date', 'warning');
+      return;
+    }
+    if (
+      !rosterForm.matrixTemplateId &&
+      (rosterForm.columns.some((c) => !String(c.title || '').trim()) ||
+        rosterForm.dutyAreas.some((d) => !String(d.name || '').trim()))
+    ) {
+      showToast('All shift titles and duty area names are required', 'warning');
       return;
     }
 
@@ -826,13 +1036,17 @@ export default function RosterManagementPage() {
             assignmentTarget.editingAssignment._id,
             {
               employeeId: assignmentForm.employeeId,
+              date: assignmentForm.date,
+              columnId: assignmentForm.columnId,
+              shiftTitle: assignmentForm.shiftTitle,
               startTime: assignmentForm.startTime,
               endTime: assignmentForm.endTime,
+              dutyArea: assignmentForm.dutyArea,
               notes: assignmentForm.notes,
             },
           );
           showToast(
-            'Assignment updated successfully (single date override)',
+            'Assignment updated successfully',
             'success',
           );
         } else if (assignmentMode === 'range') {
@@ -876,16 +1090,22 @@ export default function RosterManagementPage() {
         fetchRosters();
       } catch (err) {
         const normalized = normalizeApiError(err);
+        const conflictList =
+          normalized.details?.existingAssignments ||
+          normalized.details?.conflicts ||
+          null;
         if (
           normalized.statusCode === 409 &&
-          normalized.details?.existingAssignments
+          normalized.details?.code !== 'EMPLOYMENT_ENDED' &&
+          Array.isArray(conflictList) &&
+          conflictList.length > 0
         ) {
           setConflictPrompt({
             open: true,
             message:
               normalized.message ||
               'Some dates in this range already have assignments.',
-            existingAssignments: normalized.details.existingAssignments,
+            existingAssignments: conflictList,
           });
         } else if (
           normalized.statusCode === 409 &&
@@ -994,7 +1214,8 @@ export default function RosterManagementPage() {
           user &&
           user.status === 'active' &&
           (user.role === 'admin' ||
-            user.permissions?.includes(PERMISSIONS.ROSTER_MANAGE))
+            user.permissions?.includes(PERMISSIONS.ROSTER_MANAGE) ||
+            user.permissions?.includes(PERMISSIONS.ROSTER_VIEW))
         );
       }),
     [activeEmployees],
@@ -1006,15 +1227,20 @@ export default function RosterManagementPage() {
   );
 
   const handleSaveShareReview = async () => {
+    const targetId = shareTargetId || activeRoster?._id;
+    if (!targetId) return;
     try {
       setLoading(true);
       await rosterService.shareRosterForReview(
-        activeRoster._id,
+        targetId,
         selectedReviewerIds.filter((userId) => reviewerUserIds.has(String(userId))),
       );
       showToast('Roster shared for review successfully', 'success');
       setShareModalOpen(false);
-      handleOpenRosterDetails(activeRoster._id);
+      setShareTargetId(null);
+      if (activeRoster?._id === targetId) {
+        handleOpenRosterDetails(targetId);
+      }
       fetchRosters();
     } catch (err) {
       showToast(
@@ -1103,40 +1329,126 @@ export default function RosterManagementPage() {
     return list;
   }, [activeRoster]);
 
-  const assignmentsByCell = useMemo(() => {
-    if (!activeRoster?.assignments || !activeRosterDate) return {};
+  const { assignmentsByCell, dateAssignmentCounts } = useMemo(() => {
     const map = {};
+    const counts = {};
+    if (!activeRoster?.assignments) {
+      return { assignmentsByCell: map, dateAssignmentCounts: counts };
+    }
     activeRoster.assignments.forEach((ass) => {
       const assDate = getTodayDateStr(ass.date);
-      if (assDate === activeRosterDate) {
-        const key = `${ass.dutyArea}__${ass.shiftTitle}`;
-        if (!map[key]) map[key] = [];
-        map[key].push(ass);
+      if (assDate) {
+        counts[assDate] = (counts[assDate] || 0) + 1;
+      }
+      if (activeRosterDate && assDate === activeRosterDate) {
+        const nameKey = buildMatrixCellKey(ass.dutyArea, ass.shiftTitle);
+        if (!map[nameKey]) map[nameKey] = [];
+        map[nameKey].push(ass);
+        if (ass.columnId) {
+          const colKey = `col:${String(ass.dutyArea || '').trim().toLowerCase()}__${ass.columnId}`;
+          if (!map[colKey]) map[colKey] = [];
+          map[colKey].push(ass);
+        }
+      }
+    });
+    return { assignmentsByCell: map, dateAssignmentCounts: counts };
+  }, [activeRoster, activeRosterDate]);
+
+  const leaveConflictMap = useMemo(() => {
+    const map = {};
+    (rosterLeaves || []).forEach((lv) => {
+      const statusUpper = String(lv.status || '').toUpperCase();
+      if (statusUpper !== 'APPROVED' && statusUpper !== 'PENDING') return;
+      const empId =
+        typeof lv.employeeId === 'object'
+          ? String(lv.employeeId?._id || '')
+          : String(lv.employeeId || '');
+      if (!empId) return;
+      const startStr = getTodayDateStr(lv.startDate);
+      const endStr = getTodayDateStr(lv.endDate) || startStr;
+      if (!startStr) return;
+      const start = parseLocalDateStr(startStr);
+      const end = parseLocalDateStr(endStr);
+      if (!start || !end) return;
+      const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+      while (cur <= endDay) {
+        const key = `${empId}__${getTodayDateStr(cur)}`;
+        const prev = map[key];
+        if (!prev || statusUpper === 'APPROVED') {
+          map[key] = lv;
+        }
+        cur.setDate(cur.getDate() + 1);
       }
     });
     return map;
-  }, [activeRoster, activeRosterDate]);
+  }, [rosterLeaves]);
+
+  const selectedEmpLeaveWarnings = useMemo(() => {
+    if (!assignmentForm.employeeId || !rosterLeaves.length) return [];
+    const selEmpId = String(assignmentForm.employeeId);
+    const targetStart =
+      assignmentMode === 'range' && !assignmentTarget.editingAssignment
+        ? rangeForm.startDate
+        : assignmentForm.date || activeRosterDate;
+    const targetEnd =
+      assignmentMode === 'range' && !assignmentTarget.editingAssignment
+        ? rangeForm.endDate
+        : targetStart;
+    if (!targetStart || !targetEnd) return [];
+    return rosterLeaves.filter((lv) => {
+      const statusUpper = String(lv.status || '').toUpperCase();
+      if (statusUpper !== 'APPROVED' && statusUpper !== 'PENDING') return false;
+      const empId =
+        typeof lv.employeeId === 'object'
+          ? String(lv.employeeId?._id || '')
+          : String(lv.employeeId || '');
+      if (empId !== selEmpId) return false;
+      const lvStart = getTodayDateStr(lv.startDate);
+      const lvEnd = getTodayDateStr(lv.endDate) || lvStart;
+      return lvStart <= targetEnd && lvEnd >= targetStart;
+    });
+  }, [
+    assignmentForm.employeeId,
+    assignmentForm.date,
+    assignmentMode,
+    assignmentTarget.editingAssignment,
+    activeRosterDate,
+    rangeForm.startDate,
+    rangeForm.endDate,
+    rosterLeaves,
+  ]);
 
   const selectedEmpExistingShifts = useMemo(() => {
     if (!activeRoster?.assignments || !assignmentForm.employeeId) return [];
-    const targetDateStr = assignmentForm.date || activeRosterDate;
-    if (!targetDateStr) return [];
-
     const editingId = assignmentTarget.editingAssignment?._id?.toString();
     const selEmpId = assignmentForm.employeeId.toString();
+    const isRange =
+      assignmentMode === 'range' &&
+      !assignmentTarget.editingAssignment &&
+      rangeForm.startDate &&
+      rangeForm.endDate;
+    const targetDateStr = assignmentForm.date || activeRosterDate;
 
     return activeRoster.assignments.filter((ass) => {
       if (editingId && ass._id?.toString() === editingId) return false;
       const empId = ass.employeeId?._id?.toString() || ass.employeeId?.toString();
       if (empId !== selEmpId) return false;
-      return getTodayDateStr(ass.date) === targetDateStr;
+      const assDate = getTodayDateStr(ass.date);
+      if (isRange) {
+        return assDate >= rangeForm.startDate && assDate <= rangeForm.endDate;
+      }
+      return targetDateStr ? assDate === targetDateStr : false;
     });
   }, [
     activeRoster,
     assignmentForm.employeeId,
     assignmentForm.date,
+    assignmentMode,
     activeRosterDate,
     assignmentTarget.editingAssignment,
+    rangeForm.startDate,
+    rangeForm.endDate,
   ]);
 
   const selectedDaysCount = useMemo(() => {
@@ -1350,17 +1662,22 @@ export default function RosterManagementPage() {
         <PublishedMatrixTab
           activeRoster={activeRoster}
           activePublishedRosters={activePublishedRosters}
+          draftsList={draftsList}
           activeRosterDate={activeRosterDate}
           activeRosterDates={activeRosterDates}
           assignmentsByCell={assignmentsByCell}
+          dateAssignmentCounts={dateAssignmentCounts}
+          leaveConflictMap={leaveConflictMap}
           headerMonthYearStr={headerMonthYearStr}
           headerPeriodStr={headerPeriodStr}
           canManage={canManage}
+          loading={loading}
           downloading={downloading}
           onSelectRoster={handleOpenRosterDetails}
           onSelectDate={setActiveRosterDate}
           onOpenFeedback={() => setFeedbackModalOpen(true)}
           onOpenShare={() => {
+            setShareTargetId(activeRoster._id);
             setSelectedReviewerIds(
               (activeRoster.sharedWith || [])
                 .map((user) => String(user._id || user))
@@ -1369,6 +1686,8 @@ export default function RosterManagementPage() {
             setShareModalOpen(true);
           }}
           onOpenEditRoster={handleOpenEditRoster}
+          onOpenCloneRoster={handleOpenCloneRoster}
+          onPublishRoster={handlePublishRoster}
           onDeleteDraft={(r) =>
             setDeleteConfirm({
               open: true,
@@ -1397,6 +1716,7 @@ export default function RosterManagementPage() {
             setActiveTab('published-matrix');
           }}
           onOpenEditRoster={handleOpenEditRoster}
+          onOpenCloneRoster={handleOpenCloneRoster}
           onDeleteDraft={(r) =>
             setDeleteConfirm({
               open: true,
@@ -1408,7 +1728,7 @@ export default function RosterManagementPage() {
             })
           }
           onShareRoster={(r) => {
-            setActiveRoster(r);
+            setShareTargetId(r._id);
             setSelectedReviewerIds(
               (r.sharedWith || [])
                 .map((user) => String(user._id || user))
@@ -1423,10 +1743,12 @@ export default function RosterManagementPage() {
       {activeTab === 'history' && canViewWorkforce && (
         <HistoryTab
           historyRosters={historyRosters}
+          canManage={canManage}
           onViewRoster={(id) => {
             handleOpenRosterDetails(id);
             setActiveTab('published-matrix');
           }}
+          onOpenCloneRoster={handleOpenCloneRoster}
         />
       )}
 
@@ -1451,6 +1773,7 @@ export default function RosterManagementPage() {
           }
           onOpenNewMatrixTemplate={handleOpenNewMatrixTemplate}
           onOpenEditMatrixTemplate={handleOpenEditMatrixTemplate}
+          onToggleMatrixTemplateStatus={handleToggleMatrixTemplateStatus}
           onDeleteMatrixTemplate={(matrix) =>
             setDeleteConfirm({
               open: true,
@@ -1460,6 +1783,8 @@ export default function RosterManagementPage() {
               description: `Delete matrix template "${matrix.name}"? Existing rosters created from it will not be affected.`,
             })
           }
+          onUseTemplateForRoster={handleUseTemplateForRoster}
+          onUseMatrixForRoster={handleUseMatrixForRoster}
         />
       )}
 
@@ -1481,10 +1806,12 @@ export default function RosterManagementPage() {
         open={rosterModalOpen}
         editingRoster={editingRoster}
         rosterForm={rosterForm}
+        templates={templates}
         matrixTemplates={matrixTemplates}
         selectedMatrixTemplate={selectedMatrixTemplate}
         loading={loading}
         onChangeForm={setRosterForm}
+        onSelectTemplate={handleSelectTemplateForRoster}
         onSelectMatrixTemplate={handleSelectMatrixForRoster}
         onSave={handleSaveRoster}
         onClose={() => setRosterModalOpen(false)}
@@ -1523,6 +1850,7 @@ export default function RosterManagementPage() {
         selectedShiftColumnIds={selectedShiftColumnIds}
         selectedEmployeeInfo={selectedEmployeeInfo}
         selectedEmpExistingShifts={selectedEmpExistingShifts}
+        selectedEmpLeaveWarnings={selectedEmpLeaveWarnings}
         selectedDaysCount={selectedDaysCount}
         totalAssignmentsCount={totalAssignmentsCount}
         loading={loading}
@@ -1570,10 +1898,20 @@ export default function RosterManagementPage() {
         activeRoster={activeRoster}
         newCommentText={newCommentText}
         canManage={canManage}
+        loading={loading}
         onChangeComment={setNewCommentText}
         onAddComment={handleAddComment}
         onResolveComment={handleResolveComment}
         onClose={() => setFeedbackModalOpen(false)}
+      />
+
+      <CloneRosterModal
+        open={cloneModalOpen}
+        cloneForm={cloneForm}
+        loading={loading}
+        onChangeForm={setCloneForm}
+        onConfirm={handleConfirmCloneRoster}
+        onClose={() => setCloneModalOpen(false)}
       />
 
       <RosterConfirmDialogs

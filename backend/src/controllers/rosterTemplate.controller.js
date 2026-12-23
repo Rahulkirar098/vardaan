@@ -145,6 +145,9 @@ const duplicateTemplate = async (req, res) => {
             data: template,
         });
     } catch (error) {
+        if (error.code === "VALIDATION_ERROR") {
+            return res.status(400).json({ success: false, message: error.message });
+        }
         if (error.code === "NOT_FOUND") {
             return res.status(404).json({ success: false, message: error.message });
         }
@@ -172,6 +175,9 @@ const deactivateTemplate = async (req, res) => {
             data: template,
         });
     } catch (error) {
+        if (error.code === "VALIDATION_ERROR") {
+            return res.status(400).json({ success: false, message: error.message });
+        }
         if (error.code === "NOT_FOUND") {
             return res.status(404).json({ success: false, message: error.message });
         }
@@ -198,6 +204,9 @@ const deleteTemplate = async (req, res) => {
             data: template,
         });
     } catch (error) {
+        if (error.code === "VALIDATION_ERROR") {
+            return res.status(400).json({ success: false, message: error.message });
+        }
         if (error.code === "NOT_FOUND") {
             return res.status(404).json({ success: false, message: error.message });
         }

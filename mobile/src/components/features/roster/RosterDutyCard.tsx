@@ -17,6 +17,15 @@ export interface RosterDutyCardProps {
   testIDPrefix?: string;
 }
 
+function getDutyDateKey(date?: string | Date | null): string {
+  if (!date) return '';
+  if (typeof date === 'string') {
+    const match = date.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (match) return match[1];
+  }
+  return getLocalDateKey(date);
+}
+
 export function RosterDutyCard({
   duties,
   todayDateKey,
@@ -24,7 +33,7 @@ export function RosterDutyCard({
 }: RosterDutyCardProps) {
   const todayDuty = React.useMemo(
     () =>
-      duties.find(duty => getLocalDateKey(duty.date) === todayDateKey) ?? null,
+      duties.find(duty => getDutyDateKey(duty.date) === todayDateKey) ?? null,
     [duties, todayDateKey],
   );
 
@@ -32,7 +41,7 @@ export function RosterDutyCard({
     () =>
       todayDuty
         ? null
-        : duties.find(duty => getLocalDateKey(duty.date) > todayDateKey) ??
+        : duties.find(duty => getDutyDateKey(duty.date) > todayDateKey) ??
           null,
     [duties, todayDateKey, todayDuty],
   );
@@ -106,7 +115,7 @@ export function RosterDutyCard({
               No duty scheduled for today.
             </AppText>
             <AppText color="primaryDark" variant="body" weight="semibold">
-              {`Next: ${upcomingDuty.dutyArea} • ${formatDisplayDate(upcomingDuty.date)}`}
+              {`Next: ${upcomingDuty.dutyArea} • ${formatDisplayDate(getDutyDateKey(upcomingDuty.date))}`}
             </AppText>
             <AppText color="textSecondary" variant="caption">
               {`${upcomingDuty.shiftTitle} (${formatTime12h(upcomingDuty.startTime)} – ${formatTime12h(upcomingDuty.endTime)})`}

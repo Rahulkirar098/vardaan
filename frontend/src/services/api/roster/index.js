@@ -9,6 +9,7 @@ export {
   deleteMatrixTemplate,
   deleteRoster,
   deleteTemplate,
+  duplicateRoster,
   duplicateTemplate,
   getMatrixTemplates,
   getMyRoster,

@@ -16,6 +16,20 @@ export function getRosterPeriodDateKey(dateValue) {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
+export function resolveRosterDefaultDate(startDate, endDate, fallbackToday) {
+  const startKey = getRosterPeriodDateKey(startDate);
+  const endKey = getRosterPeriodDateKey(endDate);
+  if (!startKey) return fallbackToday || '';
+  if (fallbackToday && endKey && fallbackToday >= startKey && fallbackToday <= endKey) {
+    return fallbackToday;
+  }
+  return startKey;
+}
+
+export function buildMatrixCellKey(areaName, colTitle) {
+  return `${String(areaName || '').trim().toLowerCase()}__${String(colTitle || '').trim().toLowerCase()}`;
+}
+
 export function buildRosterYearOptions(selectedYear) {
   const curYear = new Date().getFullYear();
   const base = [curYear - 2, curYear - 1, curYear, curYear + 1];

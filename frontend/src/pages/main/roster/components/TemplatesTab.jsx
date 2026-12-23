@@ -36,7 +36,10 @@ export function TemplatesTab({
   onDeleteTemplate,
   onOpenNewMatrixTemplate,
   onOpenEditMatrixTemplate,
+  onToggleMatrixTemplateStatus,
   onDeleteMatrixTemplate,
+  onUseTemplateForRoster,
+  onUseMatrixForRoster,
 }) {
   return (
     <Box>
@@ -109,7 +112,7 @@ export function TemplatesTab({
         ) : (
           <Grid container spacing={2.5}>
             {templates.map((t) => (
-              <Grid xs={12} md={6} lg={4} key={t._id}>
+              <Grid size={{ xs: 12, md: 6, lg: 4 }} key={t._id}>
                 <GlassCard sx={sx.rosterCard}>
                   <Stack
                     direction="row"
@@ -144,6 +147,17 @@ export function TemplatesTab({
                   </AppText>
 
                   <Stack spacing={1} sx={{ mt: 'auto' }}>
+                    {t.isActive && onUseTemplateForRoster && (
+                      <AppButton
+                        variant="primary"
+                        size="small"
+                        startIcon={<AddRounded />}
+                        onClick={() => onUseTemplateForRoster(t)}
+                        fullWidth
+                      >
+                        Create Roster with Layout
+                      </AppButton>
+                    )}
                     <Stack direction="row" spacing={1}>
                       <AppButton
                         variant="outlined"
@@ -203,49 +217,91 @@ export function TemplatesTab({
         </GlassCard>
       ) : (
         <Grid container spacing={2.5}>
-          {matrixTemplates.map((matrix) => (
-            <Grid xs={12} md={6} lg={4} key={matrix._id}>
-              <GlassCard sx={sx.rosterCard}>
-                <AppText variant="h6" sx={sx.cardTitle}>
-                  {matrix.name}
-                </AppText>
-                {matrix.description && (
-                  <AppText
-                    variant="body2"
-                    sx={{ color: colors.secondaryText, mt: 0.5 }}
+          {matrixTemplates.map((matrix) => {
+            const isMatrixActive = matrix.isActive !== false;
+            return (
+              <Grid size={{ xs: 12, md: 6, lg: 4 }} key={matrix._id}>
+                <GlassCard sx={sx.rosterCard}>
+                  <Stack
+                    direction="row"
+                    justifyContent="space-between"
+                    alignItems="flex-start"
+                    mb={1}
                   >
-                    {matrix.description}
+                    <AppText variant="h6" sx={sx.cardTitle} noWrap>
+                      {matrix.name}
+                    </AppText>
+                    <Chip
+                      label={isMatrixActive ? 'Active' : 'Inactive'}
+                      color={isMatrixActive ? 'success' : 'default'}
+                      size="small"
+                      sx={{ fontWeight: 700 }}
+                    />
+                  </Stack>
+                  {matrix.description && (
+                    <AppText
+                      variant="body2"
+                      sx={{ color: colors.secondaryText, mt: 0.5 }}
+                    >
+                      {matrix.description}
+                    </AppText>
+                  )}
+                  <AppText variant="body2" sx={{ color: colors.secondaryText, mt: 1.5, mb: 2 }}>
+                    Layout: <strong>{matrix.rosterTemplateName}</strong>
+                    <br />
+                    Assigned duties: <strong>{matrix.assignments?.length || 0}</strong>
                   </AppText>
-                )}
-                <AppText variant="body2" sx={{ color: colors.secondaryText, mt: 1.5, mb: 2 }}>
-                  Layout: <strong>{matrix.rosterTemplateName}</strong>
-                  <br />
-                  Assigned duties: <strong>{matrix.assignments?.length || 0}</strong>
-                </AppText>
-                <Stack direction="row" spacing={1} sx={{ mt: 'auto' }}>
-                  <AppButton
-                    variant="outlined"
-                    size="small"
-                    startIcon={<EditOutlined />}
-                    onClick={() => onOpenEditMatrixTemplate(matrix)}
-                    fullWidth
-                  >
-                    Edit
-                  </AppButton>
-                  <AppButton
-                    variant="outlined"
-                    color="danger"
-                    size="small"
-                    startIcon={<DeleteOutlineRounded />}
-                    onClick={() => onDeleteMatrixTemplate(matrix)}
-                    fullWidth
-                  >
-                    Delete
-                  </AppButton>
-                </Stack>
-              </GlassCard>
-            </Grid>
-          ))}
+                  <Stack spacing={1} sx={{ mt: 'auto' }}>
+                    {isMatrixActive && onUseMatrixForRoster && (
+                      <AppButton
+                        variant="primary"
+                        size="small"
+                        startIcon={<AddRounded />}
+                        onClick={() => onUseMatrixForRoster(matrix)}
+                        fullWidth
+                      >
+                        Create Roster with Matrix
+                      </AppButton>
+                    )}
+                    <Stack direction="row" spacing={1}>
+                      <AppButton
+                        variant="outlined"
+                        size="small"
+                        startIcon={<EditOutlined />}
+                        onClick={() => onOpenEditMatrixTemplate(matrix)}
+                        fullWidth
+                      >
+                        Edit
+                      </AppButton>
+                      {onToggleMatrixTemplateStatus && (
+                        <AppButton
+                          variant="secondary"
+                          size="small"
+                          startIcon={
+                            isMatrixActive ? <ToggleOffRounded /> : <ToggleOnRounded />
+                          }
+                          onClick={() => onToggleMatrixTemplateStatus(matrix)}
+                          fullWidth
+                        >
+                          {isMatrixActive ? 'Deactivate' : 'Activate'}
+                        </AppButton>
+                      )}
+                      <AppButton
+                        variant="outlined"
+                        color="danger"
+                        size="small"
+                        startIcon={<DeleteOutlineRounded />}
+                        onClick={() => onDeleteMatrixTemplate(matrix)}
+                        fullWidth
+                      >
+                        Delete
+                      </AppButton>
+                    </Stack>
+                  </Stack>
+                </GlassCard>
+              </Grid>
+            );
+          })}
         </Grid>
       )}
     </Box>

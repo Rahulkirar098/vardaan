@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Eye, History, RotateCcw } from 'lucide-react-native';
+import { Copy, Eye, History, RotateCcw } from 'lucide-react-native';
 import {
   AppBadge,
   AppButton,
@@ -25,10 +25,17 @@ import {
 
 export interface HistoryTabProps {
   historyRosters: readonly RosterRecord[];
+  canManage?: boolean;
   onOpenRoster: (rosterId: string) => void;
+  onCloneRoster?: (roster: RosterRecord) => void;
 }
 
-export function HistoryTab({ historyRosters, onOpenRoster }: HistoryTabProps) {
+export function HistoryTab({
+  historyRosters,
+  canManage = false,
+  onOpenRoster,
+  onCloneRoster,
+}: HistoryTabProps) {
   const [search, setSearch] = React.useState('');
   const [monthFilter, setMonthFilter] = React.useState('');
   const [yearFilter, setYearFilter] = React.useState('');
@@ -165,8 +172,8 @@ export function HistoryTab({ historyRosters, onOpenRoster }: HistoryTabProps) {
                     </AppText>
                   </View>
                   <AppBadge
-                    label={roster.status || 'ARCHIVED'}
-                    variant={getRosterBadgeVariant(roster.status)}
+                    label="Historical"
+                    variant={getRosterBadgeVariant('ARCHIVED')}
                   />
                 </View>
 
@@ -174,17 +181,34 @@ export function HistoryTab({ historyRosters, onOpenRoster }: HistoryTabProps) {
                   <AppText variant="caption" color="textSecondary">
                     {roster.columns?.length ?? 0} shifts •{' '}
                     {roster.dutyAreas?.length ?? 0} duty areas
+                    {typeof roster.assignmentCount === 'number'
+                      ? ` • ${roster.assignmentCount} entries`
+                      : ''}
                   </AppText>
-                  <AppButton
-                    title="View Matrix"
-                    variant="outline"
-                    size="small"
-                    leftIcon={
-                      <AppIcon icon={Eye} size="sm" color={colors.primary} />
-                    }
-                    onPress={() => onOpenRoster(roster._id)}
-                    testID={`history-view-${roster._id}`}
-                  />
+                  <View style={styles.actionRow}>
+                    {canManage && onCloneRoster ? (
+                      <AppButton
+                        title="Clone"
+                        variant="outline"
+                        size="small"
+                        leftIcon={
+                          <AppIcon icon={Copy} size="sm" color={colors.primary} />
+                        }
+                        onPress={() => onCloneRoster(roster)}
+                        testID={`history-clone-${roster._id}`}
+                      />
+                    ) : null}
+                    <AppButton
+                      title="View Matrix"
+                      variant="outline"
+                      size="small"
+                      leftIcon={
+                        <AppIcon icon={Eye} size="sm" color={colors.primary} />
+                      }
+                      onPress={() => onOpenRoster(roster._id)}
+                      testID={`history-view-${roster._id}`}
+                    />
+                  </View>
                 </View>
               </AppCard>
             );

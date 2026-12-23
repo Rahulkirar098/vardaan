@@ -86,9 +86,12 @@ export interface RosterUserRef {
 export interface RosterComment {
   _id: string;
   id?: string;
+  userId?: RosterUserRef | string | null;
   authorId?: RosterUserRef | string | null;
   authorName?: string;
   comment: string;
+  resolved?: boolean;
+  resolvedBy?: RosterUserRef | string | null;
   status?: 'OPEN' | 'RESOLVED' | string;
   createdAt?: string;
   resolvedAt?: string;
@@ -145,8 +148,16 @@ export interface RosterMatrixTemplateRecord {
   columns: RosterColumn[];
   dutyAreas: RosterDutyArea[];
   assignments: RosterMatrixTemplateAssignment[];
+  isActive?: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface DuplicateRosterPayload {
+  title?: string;
+  startDate: string;
+  endDate: string;
+  includeAssignments?: boolean;
 }
 
 export interface CreateRosterPayload {
@@ -185,7 +196,9 @@ export interface CreateMatrixTemplatePayload {
   assignments: MatrixTemplateAssignmentPayload[];
 }
 
-export type UpdateMatrixTemplatePayload = Partial<CreateMatrixTemplatePayload>;
+export type UpdateMatrixTemplatePayload = Partial<CreateMatrixTemplatePayload> & {
+  isActive?: boolean;
+};
 
 export interface AddRosterAssignmentPayload {
   employeeId: string;
@@ -202,6 +215,7 @@ export interface AddBulkRangeAssignmentPayload {
   employeeId: string;
   startDate: string;
   endDate: string;
+  dates?: string[];
   shiftColumnIds: string[];
   dutyArea: string;
   notes?: string | null;
@@ -211,8 +225,12 @@ export interface AddBulkRangeAssignmentPayload {
 
 export interface UpdateRosterAssignmentPayload {
   employeeId?: string;
+  date?: string;
+  columnId?: string;
+  shiftTitle?: string;
   startTime?: string;
   endTime?: string;
+  dutyArea?: string;
   notes?: string | null;
 }
 
@@ -224,9 +242,12 @@ export type RemovalScope =
 export interface ConflictAssignmentInfo {
   date: string;
   shiftTitle?: string;
+  conflictingShiftTitle?: string;
+  conflictingTimes?: string;
   dutyArea?: string;
   startTime?: string;
   endTime?: string;
+  reason?: string;
 }
 
 export type RosterListResponse = ApiSuccessResponse<RosterRecord[]>;

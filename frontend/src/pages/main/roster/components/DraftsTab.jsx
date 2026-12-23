@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Box, Grid, Stack } from '@mui/material';
 import {
+  ContentCopyRounded,
   DeleteOutlineRounded,
   EditOutlined,
   PublishRounded,
@@ -32,6 +33,7 @@ export function DraftsTab({
   onOpenNewRoster,
   onOpenMatrix,
   onOpenEditRoster,
+  onOpenCloneRoster,
   onDeleteDraft,
   onShareRoster,
   onPublishRoster,
@@ -152,7 +154,7 @@ export function DraftsTab({
       ) : (
         <Grid container spacing={2.5}>
           {filteredDrafts.map((r) => (
-            <Grid xs={12} md={6} lg={4} key={r._id}>
+            <Grid size={{ xs: 12, md: 6, lg: 4 }} key={r._id}>
               <GlassCard sx={sx.rosterCard}>
                 <Stack
                   direction="row"
@@ -172,8 +174,13 @@ export function DraftsTab({
                 </Stack>
 
                 <AppText variant="body2" sx={{ color: colors.secondaryText, mb: 2 }}>
-                  Assigned Entries: <strong>{r.assignments?.length || 0}</strong> •
-                  Shared Reviewers: <strong>{r.sharedWith?.length || 0}</strong>
+                  Assigned Entries:{' '}
+                  <strong>
+                    {typeof r.assignmentCount === 'number'
+                      ? r.assignmentCount
+                      : r.assignments?.length || 0}
+                  </strong>{' '}
+                  • Shared Reviewers: <strong>{r.sharedWith?.length || 0}</strong>
                 </AppText>
 
                 <Stack spacing={1} sx={{ mt: 'auto' }}>
@@ -197,6 +204,15 @@ export function DraftsTab({
                           fullWidth
                         >
                           Edit
+                        </AppButton>
+                        <AppButton
+                          variant="outlined"
+                          size="small"
+                          startIcon={<ContentCopyRounded />}
+                          onClick={() => onOpenCloneRoster?.(r)}
+                          fullWidth
+                        >
+                          Clone
                         </AppButton>
                         <AppButton
                           variant="outlined"

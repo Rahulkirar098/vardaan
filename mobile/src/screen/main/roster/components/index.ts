@@ -6,6 +6,7 @@ export {
   type PublishedMatrixTabProps,
 } from './PublishedMatrixTab';
 export {
+  buildMatrixCellKey,
   createRosterItemId,
   DEFAULT_ROSTER_COLUMNS,
   DEFAULT_ROSTER_DUTY_AREAS,
@@ -18,6 +19,7 @@ export {
   getRosterBadgeVariant,
   getRosterDateKey,
   parseLocalDateKey,
+  resolveRosterDefaultDate,
 } from './RosterHelpers';
 export {
   TemplatesTab,

@@ -5,7 +5,11 @@ import {
   Grid,
   Stack,
 } from '@mui/material';
-import { EventNoteRounded, VisibilityOutlined } from '@mui/icons-material';
+import {
+  ContentCopyRounded,
+  EventNoteRounded,
+  VisibilityOutlined,
+} from '@mui/icons-material';
 
 import { colors } from '../../../../theme/tokens';
 import { formatDate } from '../../../../utils/date';
@@ -24,7 +28,12 @@ import {
   GlassCard,
 } from '../../../../components/common';
 
-export function HistoryTab({ historyRosters, onViewRoster }) {
+export function HistoryTab({
+  historyRosters,
+  canManage,
+  onViewRoster,
+  onOpenCloneRoster,
+}) {
   const [search, setSearch] = useState('');
   const [monthFilter, setMonthFilter] = useState('');
   const [yearFilter, setYearFilter] = useState('');
@@ -135,7 +144,7 @@ export function HistoryTab({ historyRosters, onViewRoster }) {
       ) : (
         <Grid container spacing={2.5}>
           {filteredRosters.map((hr) => (
-            <Grid xs={12} md={6} lg={4} key={hr._id}>
+            <Grid size={{ xs: 12, md: 6, lg: 4 }} key={hr._id}>
               <GlassCard sx={sx.rosterCard}>
                 <Stack
                   direction="row"
@@ -159,9 +168,15 @@ export function HistoryTab({ historyRosters, onViewRoster }) {
                   <strong>
                     {hr.publishedAt ? formatDate(hr.publishedAt) : 'Previous Period'}
                   </strong>
+                  {typeof hr.assignmentCount === 'number' && (
+                    <>
+                      {' '}
+                      • Entries: <strong>{hr.assignmentCount}</strong>
+                    </>
+                  )}
                 </AppText>
 
-                <Stack spacing={1} sx={{ mt: 'auto' }}>
+                <Stack direction="row" spacing={1} sx={{ mt: 'auto' }}>
                   <AppButton
                     variant="primary"
                     startIcon={<VisibilityOutlined />}
@@ -170,6 +185,16 @@ export function HistoryTab({ historyRosters, onViewRoster }) {
                   >
                     View
                   </AppButton>
+                  {canManage && onOpenCloneRoster && (
+                    <AppButton
+                      variant="outlined"
+                      startIcon={<ContentCopyRounded />}
+                      onClick={() => onOpenCloneRoster(hr)}
+                      fullWidth
+                    >
+                      Clone
+                    </AppButton>
+                  )}
                 </Stack>
               </GlassCard>
             </Grid>

@@ -25,6 +25,7 @@ import {
 import type {
   ConflictAssignmentInfo,
   EmployeeRecord,
+  LeaveRecord,
   RemovalScope,
   RosterAssignmentRecord,
   RosterColumn,
@@ -137,7 +138,9 @@ export function RosterBuilderModal({
   const matrixOptions = React.useMemo(
     () => [
       { label: 'None', value: '' },
-      ...matrixTemplates.map(m => ({ label: m.name, value: m._id })),
+      ...matrixTemplates
+        .filter(m => m.isActive !== false)
+        .map(m => ({ label: m.name, value: m._id })),
     ],
     [matrixTemplates],
   );
@@ -267,9 +270,16 @@ export function RosterBuilderModal({
           </View>
         </View>
 
-        <AppDivider />
+        {!editingRoster && rosterForm.matrixTemplateId ? (
+          <AppAlert
+            variant="info"
+            message="Columns, duty areas, and staff assignments will be initialized from the selected Assigned Matrix Template."
+          />
+        ) : (
+          <>
+            <AppDivider />
 
-        <View style={styles.rowBetweenWrap}>
+            <View style={styles.rowBetweenWrap}>
           <AppText variant="label" weight="bold">
             Shift Columns ({rosterForm.columns.length})
           </AppText>
@@ -428,6 +438,8 @@ export function RosterBuilderModal({
             />
           </View>
         ))}
+          </>
+        )}
       </View>
     </AppModal>
   );
@@ -952,6 +964,8 @@ export interface AssignmentModalProps {
   selectedShiftColumnIds: string[];
   setSelectedShiftColumnIds: React.Dispatch<React.SetStateAction<string[]>>;
   activeEmployees: readonly EmployeeRecord[];
+  existingShifts?: readonly RosterAssignmentRecord[];
+  leaveWarnings?: readonly LeaveRecord[];
   submitting: boolean;
   error: string | null;
   onDismissError: () => void;
@@ -972,6 +986,8 @@ export function AssignmentModal({
   selectedShiftColumnIds,
   setSelectedShiftColumnIds,
   activeEmployees,
+  existingShifts = [],
+  leaveWarnings = [],
   submitting,
   error,
   onDismissError,
@@ -987,7 +1003,32 @@ export function AssignmentModal({
     [activeEmployees],
   );
 
-  const rosterColumns = activeRoster?.columns || [];
+  const rosterColumns = React.useMemo(
+    () => activeRoster?.columns || [],
+    [activeRoster?.columns],
+  );
+  const rosterDutyAreas = React.useMemo(
+    () => activeRoster?.dutyAreas || [],
+    [activeRoster?.dutyAreas],
+  );
+
+  const dutyAreaOptions = React.useMemo(
+    () =>
+      rosterDutyAreas.map(da => ({
+        label: da.name,
+        value: da.name,
+      })),
+    [rosterDutyAreas],
+  );
+
+  const shiftColumnOptions = React.useMemo(
+    () =>
+      rosterColumns.map(col => ({
+        label: `${col.title} (${col.startTime} – ${col.endTime})`,
+        value: col.id || col._id || '',
+      })),
+    [rosterColumns],
+  );
 
   const toggleShiftColumn = React.useCallback(
     (colId: string) => {
@@ -1015,7 +1056,7 @@ export function AssignmentModal({
       title={editingAssignment ? 'Edit Duty Assignment' : 'Assign Staff to Duty'}
       description={
         editingAssignment
-          ? 'Update time override or notes for this single date.'
+          ? 'Update date, shift, duty area, time override, or notes.'
           : `Duty Area: ${assignmentForm.dutyArea}`
       }
       size="large"
@@ -1078,18 +1119,71 @@ export function AssignmentModal({
           label="Employee"
           required
           searchable
-          disabled={Boolean(editingAssignment)}
+          disabled={submitting}
           value={assignmentForm.employeeId}
           options={employeeOptions}
           onChange={val =>
             setAssignmentForm(prev => ({ ...prev, employeeId: val ?? '' }))
           }
-          placeholder="Select active employee..."
+          placeholder="Select roster-eligible employee..."
           testID="assignment-employee-select"
         />
 
+        {leaveWarnings.length > 0 ? (
+          <AppAlert
+            variant="warning"
+            message={`Leave Alert: ${leaveWarnings.length} leave entry overlap (${leaveWarnings
+              .slice(0, 2)
+              .map(
+                lv =>
+                  `${formatDisplayDate(getRosterDateKey(lv.startDate))} • ${lv.leaveType} (${lv.status})`,
+              )
+              .join(', ')}).`}
+          />
+        ) : null}
+
+        {existingShifts.length > 0 ? (
+          <AppAlert
+            variant="info"
+            message={`Existing shifts in selected window (${existingShifts.length}): ${existingShifts
+              .slice(0, 3)
+              .map(
+                s =>
+                  `${getRosterDateKey(s.date)} ${s.shiftTitle} (${s.startTime}–${s.endTime})`,
+              )
+              .join(' • ')}`}
+          />
+        ) : null}
+
         {!editingAssignment && assignmentMode === 'range' ? (
           <>
+            {dutyAreaOptions.length > 0 ? (
+              <AppSelect
+                label="Duty Area"
+                value={assignmentForm.dutyArea}
+                options={dutyAreaOptions}
+                onChange={val =>
+                  setAssignmentForm(prev => ({
+                    ...prev,
+                    dutyArea: val || prev.dutyArea,
+                  }))
+                }
+              />
+            ) : null}
+            {activeRoster?.startDate && activeRoster?.endDate ? (
+              <AppButton
+                title={`Select Entire Roster (${getRosterDateKey(activeRoster.startDate)} – ${getRosterDateKey(activeRoster.endDate)})`}
+                variant="outline"
+                size="small"
+                onPress={() =>
+                  setRangeForm({
+                    startDate: getRosterDateKey(activeRoster.startDate),
+                    endDate: getRosterDateKey(activeRoster.endDate),
+                  })
+                }
+                testID="assignment-select-entire-roster-btn"
+              />
+            ) : null}
             <View style={styles.pairRow}>
               <View style={styles.pairItem}>
                 <AppDatePicker
@@ -1177,10 +1271,59 @@ export function AssignmentModal({
           </>
         ) : (
           <>
-            <AppText variant="bodySmall" color="textSecondary">
-              Date: {formatDisplayDate(getRosterDateKey(assignmentForm.date))} •{' '}
-              Shift: {assignmentForm.shiftTitle}
-            </AppText>
+            <View style={styles.pairRow}>
+              <View style={styles.pairItem}>
+                <AppDatePicker
+                  label="Duty Date"
+                  required
+                  value={parseLocalDateKey(assignmentForm.date)}
+                  minimumDate={
+                    parseLocalDateKey(activeRoster?.startDate) ?? undefined
+                  }
+                  maximumDate={
+                    parseLocalDateKey(activeRoster?.endDate) ?? undefined
+                  }
+                  onChange={date =>
+                    setAssignmentForm(prev => ({
+                      ...prev,
+                      date: date ? getLocalDateKey(date) : prev.date,
+                    }))
+                  }
+                />
+              </View>
+              <View style={styles.pairItem}>
+                <AppSelect
+                  label="Duty Area"
+                  value={assignmentForm.dutyArea}
+                  options={dutyAreaOptions}
+                  onChange={val =>
+                    setAssignmentForm(prev => ({
+                      ...prev,
+                      dutyArea: val || prev.dutyArea,
+                    }))
+                  }
+                />
+              </View>
+            </View>
+            {shiftColumnOptions.length > 0 ? (
+              <AppSelect
+                label="Shift Column"
+                value={assignmentForm.columnId}
+                options={shiftColumnOptions}
+                onChange={val => {
+                  const col = rosterColumns.find(
+                    c => (c.id || c._id) === val,
+                  );
+                  setAssignmentForm(prev => ({
+                    ...prev,
+                    columnId: val || prev.columnId,
+                    shiftTitle: col?.title || prev.shiftTitle,
+                    startTime: col?.startTime || prev.startTime,
+                    endTime: col?.endTime || prev.endTime,
+                  }));
+                }}
+              />
+            ) : null}
             <View style={styles.pairRow}>
               <View style={styles.pairItem}>
                 <AppTimePicker
@@ -1279,12 +1422,21 @@ export function ConflictConfirmModal({
           {
             key: 'shiftTitle',
             label: 'Shift',
-            empty: 'Existing Shift',
+            render: item => (
+              <AppText variant="bodySmall">
+                {item.conflictingShiftTitle || item.shiftTitle || 'Existing Shift'}
+                {item.conflictingTimes ? ` (${item.conflictingTimes})` : ''}
+              </AppText>
+            ),
           },
           {
             key: 'dutyArea',
-            label: 'Duty Area',
-            empty: 'Duty Area',
+            label: 'Details',
+            render: item => (
+              <AppText variant="caption" color="textSecondary">
+                {item.dutyArea || item.reason || 'Conflict'}
+              </AppText>
+            ),
           },
         ]}
         getRowKey={(item, idx) => `${item.date}-${idx}`}
@@ -1344,7 +1496,7 @@ export function ShareReviewModal({
       visible={visible}
       onClose={onClose}
       title="Share Roster for Review"
-      description="Select authorized roster managers or admins to review this roster."
+      description="Select active staff with Roster View or Management permission to review this roster."
       size="medium"
       testID="roster-share-modal"
       footer={
@@ -1448,13 +1600,21 @@ export function FeedbackModal({
           </AppText>
         ) : (
           comments.map(comment => {
+            const populatedUser =
+              typeof comment.userId === 'object' && comment.userId
+                ? comment.userId
+                : typeof comment.authorId === 'object' && comment.authorId
+                  ? comment.authorId
+                  : null;
             const author =
               comment.authorName ||
-              (typeof comment.authorId === 'object'
-                ? comment.authorId?.name
-                : '') ||
+              populatedUser?.name ||
+              populatedUser?.email ||
               'Reviewer';
-            const resolved = comment.status === 'RESOLVED';
+            const resolved =
+              typeof comment.resolved === 'boolean'
+                ? comment.resolved
+                : comment.status === 'RESOLVED';
             return (
               <View key={comment._id} style={styles.commentItem}>
                 <View style={styles.rowBetweenWrap}>
@@ -1467,6 +1627,11 @@ export function FeedbackModal({
                   />
                 </View>
                 <AppText variant="bodySmall">{comment.comment}</AppText>
+                {comment.createdAt ? (
+                  <AppText variant="caption" color="textSecondary">
+                    {new Date(comment.createdAt).toLocaleString()}
+                  </AppText>
+                ) : null}
                 {canManage && !resolved ? (
                   <AppButton
                     title="Mark Resolved"
@@ -1484,24 +1649,20 @@ export function FeedbackModal({
           })
         )}
 
-        {canManage ? (
-          <>
-            <AppDivider />
-            <AppInput
-              label="Add Feedback Comment"
-              value={newCommentText}
-              onChangeText={setNewCommentText}
-              placeholder="Write a review note..."
-            />
-            <AppButton
-              title={submitting ? 'Posting...' : 'Post Comment'}
-              onPress={onAddComment}
-              loading={submitting}
-              disabled={submitting || !newCommentText.trim()}
-              testID="feedback-post-btn"
-            />
-          </>
-        ) : null}
+        <AppDivider />
+        <AppInput
+          label="Add Feedback Comment"
+          value={newCommentText}
+          onChangeText={setNewCommentText}
+          placeholder="Write a review note..."
+        />
+        <AppButton
+          title={submitting ? 'Posting...' : 'Post Comment'}
+          onPress={onAddComment}
+          loading={submitting}
+          disabled={submitting || !newCommentText.trim()}
+          testID="feedback-post-btn"
+        />
       </View>
     </AppModal>
   );
@@ -1615,5 +1776,104 @@ export function RosterConfirmModal({
       title={title}
       visible={visible}
     />
+  );
+}
+
+export interface CloneRosterFormState {
+  title: string;
+  startDate: string;
+  endDate: string;
+  includeAssignments: boolean;
+}
+
+export interface CloneRosterModalProps {
+  visible: boolean;
+  cloneForm: CloneRosterFormState;
+  setCloneForm: React.Dispatch<React.SetStateAction<CloneRosterFormState>>;
+  submitting: boolean;
+  onClose: () => void;
+  onSubmit: () => void;
+}
+
+export function CloneRosterModal({
+  visible,
+  cloneForm,
+  setCloneForm,
+  submitting,
+  onClose,
+  onSubmit,
+}: CloneRosterModalProps) {
+  return (
+    <AppModal
+      visible={visible}
+      onClose={onClose}
+      title="Clone Roster to New Draft"
+      description="Copy columns, duty areas, and optionally map scheduled assignments onto a new period."
+      size="medium"
+      testID="roster-clone-modal"
+      footer={
+        <View style={styles.footerRow}>
+          <AppButton
+            title="Cancel"
+            variant="outline"
+            onPress={onClose}
+            disabled={submitting}
+          />
+          <AppButton
+            title={submitting ? 'Cloning...' : 'Clone to Draft'}
+            onPress={onSubmit}
+            loading={submitting}
+            disabled={submitting}
+            testID="roster-clone-submit-btn"
+          />
+        </View>
+      }
+    >
+      <View style={styles.sectionBody}>
+        <AppInput
+          label="New Draft Title"
+          required
+          value={cloneForm.title}
+          onChangeText={title => setCloneForm(prev => ({ ...prev, title }))}
+          testID="roster-clone-title-input"
+        />
+        <View style={styles.pairRow}>
+          <View style={styles.pairItem}>
+            <AppDatePicker
+              label="Start Date"
+              required
+              value={parseLocalDateKey(cloneForm.startDate)}
+              onChange={date =>
+                setCloneForm(prev => ({
+                  ...prev,
+                  startDate: date ? getLocalDateKey(date) : prev.startDate,
+                }))
+              }
+            />
+          </View>
+          <View style={styles.pairItem}>
+            <AppDatePicker
+              label="End Date"
+              required
+              value={parseLocalDateKey(cloneForm.endDate)}
+              minimumDate={parseLocalDateKey(cloneForm.startDate) ?? undefined}
+              onChange={date =>
+                setCloneForm(prev => ({
+                  ...prev,
+                  endDate: date ? getLocalDateKey(date) : prev.endDate,
+                }))
+              }
+            />
+          </View>
+        </View>
+        <AppCheckbox
+          checked={cloneForm.includeAssignments}
+          onChange={checked =>
+            setCloneForm(prev => ({ ...prev, includeAssignments: checked }))
+          }
+          label="Copy staff assignments (mapped by day offset)"
+        />
+      </View>
+    </AppModal>
   );
 }

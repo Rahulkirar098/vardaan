@@ -385,4 +385,42 @@ describe('PositionsScreen', () => {
     });
     expect(collectTexts(activeRenderer!)).toContain('Senior Nurse');
   });
+
+  test('filters positions by search, status, and roster schedule model', async () => {
+    dispatchPositionUser('employee', [PERMISSIONS.POSITION_VIEW]);
+    jest.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { success: true, data: SAMPLE_POSITIONS },
+    });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <PositionsScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    expect(collectTexts(activeRenderer!)).toContain('Senior Nurse');
+    expect(collectTexts(activeRenderer!)).toContain('Front Desk Executive');
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer!.root
+        .findByProps({ testID: 'positions-status-filter' })
+        .props.onChange('inactive');
+      await flushPromises();
+    });
+
+    expect(collectTexts(activeRenderer!)).not.toContain('Senior Nurse');
+    expect(collectTexts(activeRenderer!)).toContain('Front Desk Executive');
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer!.root
+        .findByProps({ testID: 'positions-roster-filter' })
+        .props.onChange('eligible');
+      await flushPromises();
+    });
+
+    expect(collectTexts(activeRenderer!)).toContain('No Matching Positions');
+  });
 });

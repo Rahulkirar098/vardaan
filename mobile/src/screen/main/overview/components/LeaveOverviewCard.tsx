@@ -21,11 +21,16 @@ export interface LeaveOverviewData {
 
 export interface LeaveOverviewCardProps {
   data: LeaveOverviewData;
+  periodLabel?: string;
 }
 
-export function LeaveOverviewCard({ data }: LeaveOverviewCardProps) {
+export function LeaveOverviewCard({
+  data,
+  periodLabel,
+}: LeaveOverviewCardProps) {
   const now = new Date();
-  const monthLabel = `${MONTHS_LONG[now.getMonth()]} ${now.getFullYear()}`;
+  const monthLabel =
+    periodLabel || `${MONTHS_LONG[now.getMonth()]} ${now.getFullYear()}`;
 
   const items: Array<{
     label: string;

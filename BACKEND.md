@@ -83,9 +83,9 @@ backend/
 | **Hospital Structure** | `/structure/*`, `/hospitals/:id/floors/*` | Floors and room spaces CRUD with active-child deactivation guards |
 | **Positions Master** | `/positions/*` | Designation CRUD, `defaultModules[]`, `rosterEligible` dual-model toggle, per-day `workSchedule` |
 | **Access Management** | `/access-management/*` | List workforce users, inspect/update permissions & modules with escalation & self-lock guards |
-| **Employees & Invites** | `/hrms/employees/*`, `/hrms/employee-invitations/:token` | Reciprocal `User` ↔ `Employee`, 48h SHA-256 invitations, resend/cancel, LWD boundary rules |
-| **Attendance & Reg.** | `/hrms/attendance/*`, `/hrms/attendance/regularization/*` | Check-in/out, `my` & `stats` (`month`, `year`), workforce logs (`month`, `year`, `search`, `dateStr`, `limit` up to `500`), atomic regularization approval |
-| **Leave Management** | `/hrms/leaves/*` | Server-side day math (full/half-day), `my`, `calendar`, `stats`, approve/reject/cancel, coworker privacy |
+| **Employees & Invites** | `/hrms/employees/*`, `/hrms/employee-invitations/:token` | Reciprocal `User` ↔ `Employee`, `positionId`/`status`/`search` filters, 48h SHA-256 invitations, resend/cancel, LWD boundary rules |
+| **Attendance & Reg.** | `/hrms/attendance/*`, `/hrms/attendance/regularization/*` | Check-in/out, `my` & `stats` (`month`, `year`), workforce attendance & regularizations (`month`, `year`, `search`, `status`, `limit` up to `500`), atomic regularization approval |
+| **Leave Management** | `/hrms/leaves/*` | Server-side day math (full/half-day), `my`, `calendar`, hospital list (`month`, `year`, `status`, `leaveType`, `search`), `stats`, approve/reject/cancel, coworker privacy |
 | **Rosters & Templates** | `/hrms/rosters/*`, `/hrms/roster-templates/*`, `/hrms/roster-matrix-templates/*` | Multi-shift & bulk range assignments (409 `SHIFT_OVERLAP`), drafts, history immutability, review comments, matrix templates |
 | **Modules & SuperAdmin** | `/modules/*`, `/super-admin/*` | Platform module registry and cross-tenant Super Admin hospital directory |
 
@@ -102,6 +102,6 @@ backend/
 ## 🧪 Test Suite (`backend/tests/`, 23 Files)
 
 - **Core & Security:** `pagination.test.js`, `schema.test.js`, `auth-foundation.test.js`, `structure.test.js`, `permission.test.js`, `core-platform.test.js`, `access-management.test.js`, `full-qa-audit.test.js`.
-- **Employees & Policies:** `unified-employees.test.js`, `invitation-resend.test.js`, `employee-lwd.test.js`, `datetime-policy.test.js`.
-- **Leave & Attendance:** `leave-management.test.js` (40 scenarios), `attendance.test.js` (23 checks incl. `month`/`year`/`search`), `attendance-regularization.test.js`, `attendance-leave-integration.test.js`, `attendance-normal-schedule.test.js`.
+- **Employees & Policies:** `unified-employees.test.js` (82 cases incl. `positionId` filter), `invitation-resend.test.js`, `employee-lwd.test.js`, `datetime-policy.test.js`.
+- **Leave & Attendance:** `leave-management.test.js` (41 scenarios incl. `month`/`year` filtering on `/my` & workforce), `attendance.test.js` (`month`/`year`/`search` on attendance & regularizations), `attendance-regularization.test.js`, `attendance-leave-integration.test.js`, `attendance-normal-schedule.test.js`.
 - **Roster & Scheduling:** `roster.test.js`, `roster-r2.test.js`, `roster-dropdown-pagination.test.js`, `roster-history.test.js`, `roster-multishift.test.js`, `roster-bulk-multishift.test.js`.

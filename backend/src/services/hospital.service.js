@@ -6,7 +6,7 @@ const Leave = require("../models/leave.model");
 const Attendance = require("../models/attendance.model");
 const RosterAssignment = require("../models/rosterAssignment.model");
 const AttendanceRegularization = require("../models/attendanceRegularization.model");
-const { isValidTimezone } = require("../utils/timezone.utils");
+const { getHospitalTodayDateStr, isValidTimezone } = require("../utils/timezone.utils");
 
 const getMyHospital = async (userId) => {
     const hospital = await Hospital.findOne({ createdBy: userId })
@@ -80,7 +80,7 @@ const getHospitals = async (userId) => {
         .sort({ createdAt: -1 });
 };
 
-const getHospitalOverview = async (userId) => {
+const getHospitalOverview = async (userId, query = {}) => {
     let hospital = await Hospital.findOne({ createdBy: userId });
     if (!hospital) {
         hospital = await Hospital.findOne({ adminId: userId });
@@ -92,9 +92,33 @@ const getHospitalOverview = async (userId) => {
         }
     }
 
+    const tz = hospital?.timezone || "Asia/Kolkata";
+    const todayStr = getHospitalTodayDateStr(new Date(), tz);
+    const todayYear = Number(todayStr.slice(0, 4));
+    const todayMonth = Number(todayStr.slice(5, 7));
+
+    const hasMonth = query.month !== undefined && query.month !== "";
+    const hasYear = query.year !== undefined && query.year !== "";
+    const targetMonth = hasMonth ? Number(query.month) : todayMonth;
+    const targetYear = hasYear ? Number(query.year) : todayYear;
+
+    if (
+        !Number.isInteger(targetMonth) ||
+        targetMonth < 1 ||
+        targetMonth > 12 ||
+        !Number.isInteger(targetYear) ||
+        targetYear < 1970 ||
+        targetYear > 2100
+    ) {
+        const err = new Error("Valid month (1-12) and year parameters are required");
+        err.code = "BAD_REQUEST";
+        throw err;
+    }
+
     if (!hospital) {
         return {
             hospital: null,
+            period: { month: targetMonth, year: targetYear },
             stats: {
                 totalEmployees: 0,
                 activeEmployees: 0,
@@ -104,13 +128,20 @@ const getHospitalOverview = async (userId) => {
                 pendingRegularizations: 0,
                 hrCount: 0,
                 pendingInvitationCount: 0,
+                monthlyAttendance: 0,
+                monthlyRosterAssigned: 0,
+                monthlyPendingLeaves: 0,
+                monthlyPendingRegularizations: 0,
             },
         };
     }
 
-    const now = new Date();
-    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-    const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    const todayStart = new Date(`${todayStr}T00:00:00.000Z`);
+    const todayEnd = new Date(`${todayStr}T23:59:59.999Z`);
+    const mm = String(targetMonth).padStart(2, "0");
+    const lastDay = String(new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate()).padStart(2, "0");
+    const monthStart = new Date(`${targetYear}-${mm}-01T00:00:00.000Z`);
+    const monthEnd = new Date(`${targetYear}-${mm}-${lastDay}T23:59:59.999Z`);
 
     const [
         totalEmployees,
@@ -120,20 +151,41 @@ const getHospitalOverview = async (userId) => {
         todayRosterAssigned,
         pendingRegularizations,
         hrCount,
-        pendingInvitationCount
+        pendingInvitationCount,
+        monthlyAttendance,
+        monthlyRosterAssigned,
+        monthlyPendingLeaves,
+        monthlyPendingRegularizations,
     ] = await Promise.all([
         Employee.countDocuments({ hospitalId: hospital._id }),
         Employee.countDocuments({ hospitalId: hospital._id, employmentStatus: "ACTIVE" }),
         Leave.countDocuments({ hospitalId: hospital._id, status: { $in: ["PENDING", "pending"] } }),
-        Attendance.countDocuments({ hospitalId: hospital._id, date: { $gte: startOfDay, $lte: endOfDay } }),
-        RosterAssignment.countDocuments({ hospitalId: hospital._id, date: { $gte: startOfDay, $lte: endOfDay } }),
+        Attendance.countDocuments({
+            hospitalId: hospital._id,
+            $or: [{ dateStr: todayStr }, { date: { $gte: todayStart, $lte: todayEnd } }],
+        }),
+        RosterAssignment.countDocuments({ hospitalId: hospital._id, date: { $gte: todayStart, $lte: todayEnd } }),
         AttendanceRegularization.countDocuments({ hospitalId: hospital._id, status: "PENDING" }),
         User.countDocuments({ hospitalId: hospital._id, role: "employee" }),
         Invitation.countDocuments({ hospitalId: hospital._id, status: "pending" }),
+        Attendance.countDocuments({ hospitalId: hospital._id, dateStr: { $regex: `^${targetYear}-${mm}` } }),
+        RosterAssignment.countDocuments({ hospitalId: hospital._id, date: { $gte: monthStart, $lte: monthEnd } }),
+        Leave.countDocuments({
+            hospitalId: hospital._id,
+            status: { $in: ["PENDING", "pending"] },
+            startDate: { $lte: monthEnd },
+            endDate: { $gte: monthStart },
+        }),
+        AttendanceRegularization.countDocuments({
+            hospitalId: hospital._id,
+            status: "PENDING",
+            dateStr: { $regex: `^${targetYear}-${mm}` },
+        }),
     ]);
 
     return {
         hospital,
+        period: { month: targetMonth, year: targetYear },
         stats: {
             totalEmployees,
             activeEmployees,
@@ -143,6 +195,10 @@ const getHospitalOverview = async (userId) => {
             pendingRegularizations,
             hrCount,
             pendingInvitationCount,
+            monthlyAttendance,
+            monthlyRosterAssigned,
+            monthlyPendingLeaves,
+            monthlyPendingRegularizations,
         },
     };
 };

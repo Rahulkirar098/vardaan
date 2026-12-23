@@ -8,7 +8,7 @@ import { overviewStyles as sx } from '../styles';
 const DONUT_RADIUS = 54;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
 
-const AttendanceDonutGraph = ({ data }) => {
+const AttendanceDonutGraph = ({ data, periodLabel }) => {
   const theme = useTheme();
   const todayDateStr = useMemo(() => {
     return new Date().toLocaleDateString('en-US', {
@@ -63,7 +63,9 @@ const AttendanceDonutGraph = ({ data }) => {
       <Box>
         <Stack direction="row" sx={sx.headerRow}>
           <AppText sx={sx.sectionTitle(theme)}>ATTENDANCE</AppText>
-          <AppText sx={sx.donutDate(theme)}>Today · {todayDateStr}</AppText>
+          <AppText sx={sx.donutDate(theme)}>
+            {periodLabel || `Today · ${todayDateStr}`}
+          </AppText>
         </Stack>
 
         <Box sx={sx.donutWrapper}>

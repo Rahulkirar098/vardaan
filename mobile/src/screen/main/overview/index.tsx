@@ -39,6 +39,7 @@ import {
 import {
   AdminOverviewView,
   EmployeeOverviewView,
+  MonthYearFilterBar,
   SuperAdminOverviewView,
   WelcomeCard,
   type AttendanceOverviewData,
@@ -118,8 +119,18 @@ function OverviewScreen() {
   const nowDate = new Date();
   const currentMonth = nowDate.getMonth() + 1;
   const currentYear = nowDate.getFullYear();
-  const monthLabel = `${MONTHS_LONG[nowDate.getMonth()]} ${currentYear}`;
   const todayDateKey = getLocalDateKey(nowDate);
+
+  const [selectedMonth, setSelectedMonth] = React.useState(currentMonth);
+  const [selectedYear, setSelectedYear] = React.useState(currentYear);
+  const monthLabel = `${MONTHS_LONG[selectedMonth - 1]} ${selectedYear}`;
+  const isCurrentMonth =
+    selectedMonth === currentMonth && selectedYear === currentYear;
+
+  const handleResetCurrentMonth = React.useCallback(() => {
+    setSelectedMonth(currentMonth);
+    setSelectedYear(currentYear);
+  }, [currentMonth, currentYear]);
 
   const isEmployee = user?.role === 'employee';
   const isAdmin = user?.role === 'admin';
@@ -320,7 +331,11 @@ function OverviewScreen() {
 
         if (canViewAttendanceGraph) {
           graphTasks.push(
-            getAttendanceStats({ scope: 'hospital' })
+            getAttendanceStats({
+              scope: 'hospital',
+              month: selectedMonth,
+              year: selectedYear,
+            })
               .then(res => {
                 if (!isMountedRef.current) return;
                 const d = res?.data;
@@ -342,7 +357,10 @@ function OverviewScreen() {
 
         if (canViewLeaveGraph) {
           graphTasks.push(
-            getLeaveStats()
+            getLeaveStats({
+              month: selectedMonth,
+              year: selectedYear,
+            })
               .then(res => {
                 if (!isMountedRef.current) return;
                 const d = res?.data?.stats;
@@ -362,7 +380,7 @@ function OverviewScreen() {
 
         if (isAdmin) {
           const [overviewRes] = await Promise.all([
-            getHospitalOverview(),
+            getHospitalOverview({ month: selectedMonth, year: selectedYear }),
             Promise.allSettled(graphTasks),
           ]);
           if (!isMountedRef.current) {
@@ -380,14 +398,21 @@ function OverviewScreen() {
               ? getTodayAttendance(todayDateKey)
               : Promise.resolve(null),
             canViewMonthlyAttendance
-              ? getAttendanceStats({ month: currentMonth, year: currentYear })
+              ? getAttendanceStats({ month: selectedMonth, year: selectedYear })
               : Promise.resolve(null),
             canViewMyRoster ? getMyRoster('current') : Promise.resolve(null),
             canViewMyLeaves
-              ? getMyLeaves({ limit: 50 })
+              ? getMyLeaves({
+                  month: selectedMonth,
+                  year: selectedYear,
+                  limit: 100,
+                })
               : Promise.resolve(null),
             canViewTodayAttendance
-              ? getMyRegularizations()
+              ? getMyRegularizations({
+                  month: selectedMonth,
+                  year: selectedYear,
+                })
               : Promise.resolve(null),
             ...graphTasks,
           ]);
@@ -435,8 +460,8 @@ function OverviewScreen() {
       canViewMyRoster,
       canViewTodayAttendance,
       canViewWorkforceGraph,
-      currentMonth,
-      currentYear,
+      selectedMonth,
+      selectedYear,
       hasAnyEmployeeCard,
       isAdmin,
       isEmployee,
@@ -534,6 +559,18 @@ function OverviewScreen() {
           subtitleText={subtitleText}
         />
 
+        {!isSuperAdmin && (isAdmin || hasAnyEmployeeCard) ? (
+          <MonthYearFilterBar
+            isCurrentMonth={isCurrentMonth}
+            monthLabel={monthLabel}
+            onChangeMonth={setSelectedMonth}
+            onChangeYear={setSelectedYear}
+            onResetCurrentMonth={handleResetCurrentMonth}
+            selectedMonth={selectedMonth}
+            selectedYear={selectedYear}
+          />
+        ) : null}
+
         {isSuperAdmin ? (
           <SuperAdminOverviewView
             error={loadError}
@@ -553,9 +590,11 @@ function OverviewScreen() {
             canViewRoster={canViewRosterModule}
             canViewWorkforceGraph={canViewWorkforceGraph}
             error={loadError}
+            isCurrentMonth={isCurrentMonth}
             isLoading={isLoading}
             isRefreshing={isRefreshing}
             leaveGraphData={leaveGraphData}
+            monthLabel={monthLabel}
             onNavigate={handleNavigate}
             onRetry={() => fetchOverviewData(false)}
             stats={hospitalStats}
@@ -572,8 +611,8 @@ function OverviewScreen() {
             canViewMyRoster={canViewMyRoster}
             canViewTodayAttendance={canViewTodayAttendance}
             canViewWorkforceGraph={canViewWorkforceGraph}
-            currentMonth={currentMonth}
-            currentYear={currentYear}
+            currentMonth={selectedMonth}
+            currentYear={selectedYear}
             isActionLoading={isActionLoading}
             leaveGraphData={leaveGraphData}
             monthLabel={monthLabel}

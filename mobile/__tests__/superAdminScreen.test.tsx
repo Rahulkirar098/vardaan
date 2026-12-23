@@ -182,4 +182,28 @@ describe('SuperAdminHospitalsScreen', () => {
     expect(getSpy).toHaveBeenCalledTimes(2);
     expect(collectTexts(activeRenderer!)).toContain('Apollo Care Hospital');
   });
+
+  test('filters hospitals by status dropdown', async () => {
+    jest.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { success: true, data: SAMPLE_HOSPITALS },
+    });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(<SuperAdminHospitalsScreen />);
+      await flushPromises();
+    });
+
+    expect(collectTexts(activeRenderer!)).toContain('Apollo Care Hospital');
+    expect(collectTexts(activeRenderer!)).toContain('Sunrise Clinic');
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer!.root
+        .findByProps({ testID: 'super-admin-hospitals-status-filter' })
+        .props.onChange('pending');
+      await flushPromises();
+    });
+
+    expect(collectTexts(activeRenderer!)).not.toContain('Apollo Care Hospital');
+    expect(collectTexts(activeRenderer!)).toContain('Sunrise Clinic');
+  });
 });

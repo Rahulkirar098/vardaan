@@ -67,17 +67,17 @@ frontend/src/
 ├── pages/                     # Aligned with mobile/src/screen/ (auth/ & main/)
 │   ├── auth/                  # acceptInvitation/, deleteAccount/, forgotPassword/, landing/, login/, notFound/, privacyPolicy/, register/, resetPassword/, index.js
 │   └── main/
-│       ├── accessManagement/  # index.jsx, styles.js, modal.jsx, components/
-│       ├── attendance/        # Month/year My Attendance + Workforce month/year/search/date filters
-│       ├── employees/         # Employees & invitations lifecycle
+│       ├── accessManagement/  # Permissions/modules table + search, module & status filters
+│       ├── attendance/        # Month/year My Attendance, Workforce status/month/search/date filters, Regularization filters
+│       ├── employees/         # Employees (search/status/positionId) & invitations search/status filter
 │       ├── hospital/          # Hospital overview & edit
-│       ├── leave/             # Requests, Who's On Leave calendar, KPIs
-│       ├── overview/          # Role-aware Admin & Employee views, KPIs, operational graphs
-│       ├── positions/         # Position master, schedule editor & Roster Eligible switch
-│       ├── profile/           # User profile & password modal
-│       ├── roster/            # Matrix, drafts, history, templates, matrix templates, PDF export
-│       ├── structure/         # Floors & rooms hierarchy
-│       └── superAdmin/        # SuperAdminDashboard, SuperAdminHospitals, SuperAdminHospitalDetails, styles.js
+│       ├── leave/             # My Leave (status/month/year), Workforce Action (month/year), Calendar, KPIs
+│       ├── overview/          # Role-aware Admin (actionable leave/reg KPIs) & Employee views, operational graphs
+│       ├── positions/         # Position master + search/status/roster-model filters & ScheduleEditor
+│       ├── profile/           # User profile, password modal & snackbar feedback
+│       ├── roster/            # Matrix (Find Staff search), drafts/history search+period filters, templates, PDF export
+│       ├── structure/         # Floors & rooms hierarchy + search & status filters
+│       └── superAdmin/        # SuperAdminDashboard, SuperAdminHospitals (search & status filter), SuperAdminHospitalDetails
 ├── redux/                     # Store, hooks, rootReducer, auth & common slices, types
 ├── services/
 │   ├── api/                   # provider/ + 10 feature modules (accessManagement, attendance, auth, employee, hospital, leave, position, roster, structure, superAdmin)

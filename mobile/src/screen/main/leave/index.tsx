@@ -266,6 +266,7 @@ function LeaveScreen() {
     return () => clearTimeout(timer);
   }, [search]);
 
+  const hasLoadedRef = React.useRef(false);
   const didMountQueryRef = React.useRef(false);
   const latestQueryRef = React.useRef({
     activeTab,
@@ -389,6 +390,7 @@ function LeaveScreen() {
 
       setLeaves(rows);
       setTotalPages(computedPages);
+      hasLoadedRef.current = true;
     },
     [canViewManagement, canViewOwn],
   );
@@ -482,7 +484,13 @@ function LeaveScreen() {
     [fetchLeaveData],
   );
 
-  if (isLoading && !isRefreshing && leaves.length === 0 && !loadError) {
+  if (
+    isLoading &&
+    !hasLoadedRef.current &&
+    !isRefreshing &&
+    leaves.length === 0 &&
+    !loadError
+  ) {
     return (
       <AppContainer
         backgroundColor="background"

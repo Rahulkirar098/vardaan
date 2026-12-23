@@ -105,9 +105,13 @@ const getHospitalOverview = async (req, res) => {
             return res.status(403).json({ success: false, message: "Only admins can access hospital overview" });
         }
 
-        const data = await hospitalService.getHospitalOverview(req.user.id);
+        const { month, year } = req.query || {};
+        const data = await hospitalService.getHospitalOverview(req.user.id, { month, year });
         return res.status(200).json({ success: true, message: "Hospital overview retrieved successfully", data });
     } catch (error) {
+        if (error.code === "BAD_REQUEST") {
+            return res.status(400).json({ success: false, message: error.message });
+        }
         if (error.code === "NOT_FOUND") {
             return res.status(404).json({ success: false, message: error.message });
         }

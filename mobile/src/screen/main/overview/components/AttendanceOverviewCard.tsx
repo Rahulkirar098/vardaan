@@ -15,9 +15,13 @@ export interface AttendanceOverviewData {
 
 export interface AttendanceOverviewCardProps {
   data: AttendanceOverviewData;
+  periodLabel?: string;
 }
 
-export function AttendanceOverviewCard({ data }: AttendanceOverviewCardProps) {
+export function AttendanceOverviewCard({
+  data,
+  periodLabel,
+}: AttendanceOverviewCardProps) {
   const present = data.present || 0;
   const late = data.late || 0;
   const absent = data.absent || 0;
@@ -40,7 +44,7 @@ export function AttendanceOverviewCard({ data }: AttendanceOverviewCardProps) {
       <View style={styles.sectionBody}>
         <FeatureCardHeader
           icon={Clock}
-          rightText={`${total} Recorded`}
+          rightText={periodLabel ? `${periodLabel} · ${total}` : `${total} Recorded`}
           title="Attendance Overview"
         />
 

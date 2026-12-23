@@ -627,6 +627,46 @@ const runTests = async () => {
         assert.strictEqual(noMatchRes.body.data.length, 0);
         console.log("  ✓ Workforce Attendance filters accurately by month, year, and employee search.");
 
+        // ─────────────────────────────────────────────────────────────
+        // 9. Month, year, and employee search filtering on workforce regularizations.
+        console.log("\n--- 9. Workforce Regularization month/year + employee search filtering ---");
+        await AttendanceRegularization.create([
+            {
+                hospitalId: hospitalA._id,
+                employeeId: independentEmployee._id,
+                date: new Date("2026-11-15T00:00:00.000Z"),
+                dateStr: "2026-11-15",
+                requestedStatus: "PRESENT",
+                reason: "Biometric terminal offline",
+                status: "PENDING",
+            },
+            {
+                hospitalId: hospitalA._id,
+                employeeId: independentEmployee._id,
+                date: new Date("2026-10-15T00:00:00.000Z"),
+                dateStr: "2026-10-15",
+                requestedStatus: "PRESENT",
+                reason: "October regularization",
+                status: "PENDING",
+            },
+        ]);
+
+        const regNovSearchRes = await request(
+            "/api/v1/hrms/attendance/regularization?month=11&year=2026&search=Independent",
+            { headers: { Authorization: `Bearer ${generateToken({ id: adminUser._id, role: "admin" })}` } },
+        );
+        assert.strictEqual(regNovSearchRes.status, 200);
+        assert.strictEqual(regNovSearchRes.body.data.length, 1);
+        assert.strictEqual(regNovSearchRes.body.data[0].dateStr, "2026-11-15");
+
+        const regNoMatchRes = await request(
+            "/api/v1/hrms/attendance/regularization?month=11&year=2026&search=NoSuchEmployeeXYZ",
+            { headers: { Authorization: `Bearer ${generateToken({ id: adminUser._id, role: "admin" })}` } },
+        );
+        assert.strictEqual(regNoMatchRes.status, 200);
+        assert.strictEqual(regNoMatchRes.body.data.length, 0);
+        console.log("  ✓ Workforce Regularizations filter accurately by month, year, and employee search.");
+
     } catch (err) {
         console.error("\n❌ TEST FAILED:", err);
         process.exitCode = 1;

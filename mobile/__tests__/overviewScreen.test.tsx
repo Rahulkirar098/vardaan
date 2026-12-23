@@ -218,7 +218,7 @@ describe('OverviewScreen', () => {
       params: { tab: 'current' },
     });
     expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.leaves.my, {
-      params: { limit: 50 },
+      params: { month: currentMonth, year: currentYear, limit: 100 },
     });
 
     expect(
@@ -382,7 +382,10 @@ describe('OverviewScreen', () => {
       await flushPromises();
     });
 
-    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hospital.overview);
+    const now = new Date();
+    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hospital.overview, {
+      params: { month: now.getMonth() + 1, year: now.getFullYear() },
+    });
     expect(
       activeRenderer!.root.findByProps({ testID: 'overview-welcome-card' }),
     ).toBeDefined();
@@ -818,5 +821,78 @@ describe('OverviewScreen', () => {
     expect(texts).toContain('No duty scheduled for today.');
     expect(texts).toContain('Night Shift (08:00 PM – 06:00 AM)');
     expect(texts).toContain('No leaves applied this month.');
+  });
+
+  test('refetches hospital overview and graph stats when admin changes month filter', async () => {
+    const now = new Date();
+    const curYear = now.getFullYear();
+
+    const getSpy = jest.spyOn(apiClient, 'get').mockImplementation(async url => {
+      if (url === API_ENDPOINTS.hospital.overview) {
+        return {
+          data: {
+            success: true,
+            data: {
+              hospital: { _id: 'h-1', name: 'Vardaan Care', code: 'VC01' },
+              stats: {
+                totalEmployees: 10,
+                activeEmployees: 10,
+                monthlyAttendance: 45,
+                monthlyRosterAssigned: 30,
+                monthlyPendingLeaves: 1,
+                monthlyPendingRegularizations: 2,
+              },
+            },
+          },
+        };
+      }
+      if (url === API_ENDPOINTS.hrms.employees.base) {
+        return { data: { success: true, data: { employees: [] } } };
+      }
+      if (url === API_ENDPOINTS.hrms.attendance.stats) {
+        return { data: { success: true, data: { present: 20, halfDay: 1, absent: 2 } } };
+      }
+      if (url === API_ENDPOINTS.hrms.leaves.stats) {
+        return {
+          data: {
+            success: true,
+            data: { stats: { pending: 1, approved: 4, rejected: 0, total: 5 } },
+          },
+        };
+      }
+      return { data: { success: true, data: [] } };
+    });
+
+    dispatchOverviewUser('admin', ['core', 'hrms'], []);
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <OverviewScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    const monthSelect = activeRenderer!.root.findByProps({
+      testID: 'overview-month-select',
+    });
+    await ReactTestRenderer.act(async () => {
+      monthSelect.props.onChange('11');
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hospital.overview, {
+      params: { month: 11, year: curYear },
+    });
+    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.attendance.stats, {
+      params: { scope: 'hospital', month: 11, year: curYear },
+    });
+    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.leaves.stats, {
+      params: { month: 11, year: curYear },
+    });
+    expect(collectTexts(activeRenderer!)).toContain(
+      `Dashboard Period: November ${curYear}`,
+    );
   });
 });

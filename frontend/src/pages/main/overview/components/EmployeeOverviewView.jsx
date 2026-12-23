@@ -3,6 +3,7 @@ import {
   AccessTimeRounded,
   ArrowForwardRounded,
   BadgeRounded,
+  CalendarMonthRounded,
   EventNoteRounded,
   FingerprintRounded,
   RefreshRounded,
@@ -18,9 +19,17 @@ import {
   MainContentLoader,
   PageHeader,
 } from '../../../../components/common';
-import { TodayAttendanceCard } from '../../../../components/features';
+import {
+  FeatureCardHeader,
+  FeatureStatTile,
+  TodayAttendanceCard,
+} from '../../../../components/features';
 import { KPIGrid } from '../../../../layout';
-import { formatTime12h as format12h } from '../../../../utils/date';
+import {
+  formatDuration,
+  formatTime12h as format12h,
+} from '../../../../utils/date';
+import { MonthYearFilterBar } from './MonthYearFilterBar';
 import OperationalGraphsSection from './OperationalGraphsSection';
 import { overviewStyles as sx } from '../styles';
 
@@ -32,6 +41,13 @@ const EmployeeOverviewView = ({
   error,
   onRetry,
   onRefresh,
+  selectedMonth,
+  selectedYear,
+  monthLabel,
+  isCurrentMonth,
+  onChangeMonth,
+  onChangeYear,
+  onResetCurrentMonth,
   canViewTodayAttendance,
   canViewMyRoster,
   canViewMyLeaves,
@@ -39,6 +55,14 @@ const EmployeeOverviewView = ({
   canViewAttendanceGraph,
   canViewLeaveGraph,
   todayAttendanceState,
+  monthlyAttendance = {
+    present: 0,
+    halfDay: 0,
+    absent: 0,
+    workingDays: 0,
+    totalWorkingMinutes: 0,
+    averageWorkingHoursPerDay: '0.0',
+  },
   todayRosterDuty,
   myLeaves,
   pendingLeavesCount,
@@ -114,6 +138,18 @@ const EmployeeOverviewView = ({
         <MainContentLoader />
       ) : (
         <>
+          <Box sx={{ mb: 2.5 }}>
+            <MonthYearFilterBar
+              selectedMonth={selectedMonth}
+              selectedYear={selectedYear}
+              monthLabel={monthLabel}
+              isCurrentMonth={isCurrentMonth}
+              onChangeMonth={onChangeMonth}
+              onChangeYear={onChangeYear}
+              onResetCurrentMonth={onResetCurrentMonth}
+            />
+          </Box>
+
           {(canViewTodayAttendance || canViewMyRoster) && (
             <Grid container spacing={2.5}>
               {canViewTodayAttendance && (
@@ -182,15 +218,58 @@ const EmployeeOverviewView = ({
             </Grid>
           )}
 
+          {canViewTodayAttendance && (
+            <GlassCard sx={{ p: 3, mb: 2.5 }}>
+              <FeatureCardHeader
+                icon={CalendarMonthRounded}
+                title="Monthly Attendance"
+                subtitle={monthLabel}
+                rightContent={
+                  <AppText variant="body2" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                    {`Total Hours: ${formatDuration(monthlyAttendance.totalWorkingMinutes)} • Avg / Day: ${monthlyAttendance.averageWorkingHoursPerDay || '0.0'}h`}
+                  </AppText>
+                }
+              />
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: {
+                    xs: 'repeat(2, minmax(0, 1fr))',
+                    sm: 'repeat(4, minmax(0, 1fr))',
+                  },
+                  gap: 2,
+                  mt: 2,
+                }}
+              >
+                <FeatureStatTile
+                  label="Present"
+                  value={monthlyAttendance.present || 0}
+                />
+                <FeatureStatTile
+                  label="Half Day"
+                  value={monthlyAttendance.halfDay || 0}
+                />
+                <FeatureStatTile
+                  label="Absent"
+                  value={monthlyAttendance.absent || 0}
+                />
+                <FeatureStatTile
+                  label="Working Days"
+                  value={monthlyAttendance.workingDays || 0}
+                />
+              </Box>
+            </GlassCard>
+          )}
+
           <KPIGrid>
             {canViewMyLeaves && (
               <KPICardWithAction
-                title="My Leaves"
+                title={`My Leaves (${monthLabel})`}
                 value={myLeaves.length}
                 description={
                   pendingLeavesCount
                     ? `${pendingLeavesCount} request pending approval`
-                    : 'No pending requests'
+                    : `No pending requests in ${monthLabel}`
                 }
                 icon={EventNoteRounded}
                 actionLabel="Apply Leave →"
@@ -200,18 +279,20 @@ const EmployeeOverviewView = ({
             {canViewTodayAttendance && (
               <>
                 <KPICardWithAction
-                  title="My Attendance"
+                  title="Today's Status"
                   value={attendanceSummaryValue}
-                  description="View past attendance history"
+                  description={`Working days in ${monthLabel}: ${monthlyAttendance.workingDays || 0}`}
                   icon={AccessTimeRounded}
                   actionLabel="Attendance History →"
                   onAction={() => navigate('/attendance')}
                 />
                 <KPICardWithAction
-                  title="Regularization"
+                  title={`Regularizations (${monthLabel})`}
                   value={pendingRegsCount}
                   description={
-                    pendingRegsCount ? 'Pending manager action' : 'No pending requests'
+                    pendingRegsCount
+                      ? 'Pending manager action'
+                      : `No pending requests in ${monthLabel}`
                   }
                   icon={FingerprintRounded}
                   actionLabel="Request Regularization →"
@@ -236,6 +317,7 @@ const EmployeeOverviewView = ({
             workforceData={workforceGraphData}
             attendanceData={attendanceGraphData || fallbackAttendanceGraph}
             leaveData={leaveGraphData || fallbackLeaveGraph}
+            periodLabel={monthLabel}
           />
         </>
       )}

@@ -47,17 +47,17 @@ mobile/src/
 ├── screen/                   # Feature screens grouped by flow (auth, main)
 │   ├── auth/                 # forgotPassword/, login/, splash/, index.ts
 │   └── main/
-│       ├── accessManagement/ # index.tsx, styles.ts, modal.tsx, components/
-│       ├── attendance/       # Check-in/out, Month/Year My Attendance, Workforce month/year/search/date filters, Regularizations
-│       ├── employees/        # KPIs, employee search/filter, invitations resend/cancel
+│       ├── accessManagement/ # Permissions/modules cards + search, module, status filters & pagination
+│       ├── attendance/       # Check-in/out, My Attendance, Workforce status/month/search filters, Regularization filters
+│       ├── employees/        # KPIs, employee search/status/positionId filter, invitations search & actions
 │       ├── hospital/         # Hospital details (admin edit + read-only staff view)
-│       ├── leave/            # Requests, approvals, Who's On Leave calendar
+│       ├── leave/            # My Leave status/month/year filters, Workforce Action, Calendar, approvals
 │       ├── overview/         # Role-aware Admin, SuperAdmin & Employee dashboards + operational graphs
-│       ├── positions/        # KPIs, ScheduleEditor, Roster Eligible toggle, status confirm
+│       ├── positions/        # KPIs, search/status/roster-model filters, ScheduleEditor, pagination
 │       ├── profile/          # Profile, password change, hosted Privacy Policy & Account Deletion links
-│       ├── roster/           # Published matrix, drafts, history, templates, matrix templates, My Roster, schedule share export
-│       ├── structure/        # Floors & rooms hierarchy + AppConfirmDialog deactivation
-│       └── superAdmin/       # Platform hospitals directory & details
+│       ├── roster/           # Published matrix (Find Staff), drafts/history filters, templates, schedule export
+│       ├── structure/        # Floors & rooms hierarchy + search/status filters & confirmation dialog
+│       └── superAdmin/       # Platform hospitals directory (search & status filter) & details
 ├── services/
 │   ├── api/                  # provider/ + 10 typed feature modules (accessManagement, attendance, auth, employee, hospital, leave, position, roster, structure, superAdmin)
 │   └── storage/              # Keychain-backed token storage (authTokenStorage.ts)

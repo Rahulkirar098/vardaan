@@ -28,6 +28,8 @@ import styles from '../styles';
 
 export interface AdminOverviewViewProps {
   stats: HospitalOverviewStats;
+  monthLabel: string;
+  isCurrentMonth: boolean;
   isLoading: boolean;
   isRefreshing: boolean;
   error: string | null;
@@ -46,6 +48,8 @@ export interface AdminOverviewViewProps {
 
 export function AdminOverviewView({
   stats,
+  monthLabel,
+  isCurrentMonth,
   isLoading,
   isRefreshing,
   error,
@@ -65,9 +69,14 @@ export function AdminOverviewView({
     stats.totalEmployees ?? stats.activeEmployees ?? stats.hrCount ?? 0;
   const activeStaff = stats.activeEmployees ?? stats.totalEmployees ?? 0;
   const todayAttendance = stats.todayAttendance ?? 0;
-  const pendingLeaves = stats.pendingLeaves ?? 0;
   const todayRosterAssigned = stats.todayRosterAssigned ?? 0;
-  const pendingRegularizations = stats.pendingRegularizations ?? 0;
+  const monthlyAttendance = stats.monthlyAttendance ?? todayAttendance;
+  const monthlyPendingLeaves =
+    stats.monthlyPendingLeaves ?? stats.pendingLeaves ?? 0;
+  const monthlyRosterAssigned =
+    stats.monthlyRosterAssigned ?? todayRosterAssigned;
+  const monthlyPendingRegs =
+    stats.monthlyPendingRegularizations ?? stats.pendingRegularizations ?? 0;
 
   if (isLoading) {
     return (
@@ -160,26 +169,32 @@ export function AdminOverviewView({
           <AppStatCard
             accentColor={colors.info}
             icon={Clock}
-            label="Today's Attendance"
+            label={`Attendance (${monthLabel})`}
             onPress={() => onNavigate(routes.main.attendance)}
-            subtitle="View attendance log →"
+            subtitle={
+              isCurrentMonth
+                ? `Today: ${todayAttendance} · View log →`
+                : 'View attendance log →'
+            }
             testID="overview-kpi-today-attendance"
-            value={todayAttendance}
+            value={monthlyAttendance}
             variant="compact"
           />
         </View>
 
         <View style={styles.kpiItem}>
           <AppStatCard
-            accentColor={pendingLeaves > 0 ? colors.warning : colors.primary}
+            accentColor={
+              monthlyPendingLeaves > 0 ? colors.warning : colors.primary
+            }
             icon={CalendarDays}
-            label="Pending Leaves"
+            label={`Pending Leaves (${monthLabel})`}
             onPress={() => onNavigate(routes.main.leave)}
             subtitle="Review requests →"
             testID="overview-kpi-pending-leaves"
-            trend={pendingLeaves > 0 ? 'Action Required' : 'Up to date'}
-            trendDirection={pendingLeaves > 0 ? 'neutral' : 'up'}
-            value={pendingLeaves}
+            trend={monthlyPendingLeaves > 0 ? 'Action Required' : 'Up to date'}
+            trendDirection={monthlyPendingLeaves > 0 ? 'neutral' : 'up'}
+            value={monthlyPendingLeaves}
             variant="compact"
           />
         </View>
@@ -188,11 +203,15 @@ export function AdminOverviewView({
           <AppStatCard
             accentColor={colors.info}
             icon={CalendarRange}
-            label="Scheduled Today"
+            label={`Scheduled (${monthLabel})`}
             onPress={() => onNavigate(routes.main.roster)}
-            subtitle="Manage roster →"
+            subtitle={
+              isCurrentMonth
+                ? `Today: ${todayRosterAssigned} · Manage →`
+                : 'Manage roster →'
+            }
             testID="overview-kpi-scheduled-today"
-            value={todayRosterAssigned}
+            value={monthlyRosterAssigned}
             variant="compact"
           />
         </View>
@@ -200,16 +219,16 @@ export function AdminOverviewView({
         <View style={styles.kpiItem}>
           <AppStatCard
             accentColor={
-              pendingRegularizations > 0 ? colors.warning : colors.primary
+              monthlyPendingRegs > 0 ? colors.warning : colors.primary
             }
             icon={Clock}
-            label="Regularizations"
+            label={`Regularizations (${monthLabel})`}
             onPress={() => onNavigate(routes.main.attendance)}
             subtitle="Pending requests"
             testID="overview-kpi-regularizations"
-            trend={pendingRegularizations > 0 ? 'Action Required' : 'None'}
+            trend={monthlyPendingRegs > 0 ? 'Action Required' : 'None'}
             trendDirection="neutral"
-            value={pendingRegularizations}
+            value={monthlyPendingRegs}
             variant="compact"
           />
         </View>
@@ -222,12 +241,13 @@ export function AdminOverviewView({
         canViewWorkforce={canViewWorkforceGraph}
         leaveData={
           leaveGraphData ?? {
-            pending: pendingLeaves,
+            pending: monthlyPendingLeaves,
             approved: 0,
             rejected: 0,
-            total: pendingLeaves,
+            total: monthlyPendingLeaves,
           }
         }
+        periodLabel={monthLabel}
         workforceData={workforceGraphData}
       />
 
@@ -238,9 +258,13 @@ export function AdminOverviewView({
           onAction={() => onNavigate(routes.main.attendance)}
           subtitle="Track attendance records and check-in or check-out times."
           testID="overview-section-attendance"
-          title="Attendance Today"
-          value={todayAttendance}
-          valueLabel="Staff with attendance recorded today"
+          title={`Attendance · ${monthLabel}`}
+          value={monthlyAttendance}
+          valueLabel={
+            isCurrentMonth
+              ? `Records this month (${todayAttendance} today)`
+              : `Attendance records in ${monthLabel}`
+          }
         />
       ) : null}
 
@@ -251,12 +275,12 @@ export function AdminOverviewView({
           onAction={() => onNavigate(routes.main.leave)}
           subtitle="Review and approve staff leave requests."
           testID="overview-section-leaves"
-          title="Leave Management"
-          value={pendingLeaves}
+          title={`Leave Management · ${monthLabel}`}
+          value={monthlyPendingLeaves}
           valueLabel={
-            pendingLeaves === 1
+            monthlyPendingLeaves === 1
               ? '1 request needs review'
-              : `${pendingLeaves} requests need review`
+              : `${monthlyPendingLeaves} requests need review`
           }
         />
       ) : null}
@@ -268,9 +292,13 @@ export function AdminOverviewView({
           onAction={() => onNavigate(routes.main.roster)}
           subtitle="Manage shift templates, published schedules, and duty assignments."
           testID="overview-section-roster"
-          title="Roster & Duty Planning"
-          value={todayRosterAssigned}
-          valueLabel="Staff assigned on published roster today"
+          title={`Roster & Duty Planning · ${monthLabel}`}
+          value={monthlyRosterAssigned}
+          valueLabel={
+            isCurrentMonth
+              ? `Shifts this month (${todayRosterAssigned} today)`
+              : `Shifts scheduled in ${monthLabel}`
+          }
         />
       ) : null}
 
@@ -281,8 +309,8 @@ export function AdminOverviewView({
           onAction={() => onNavigate(routes.main.attendance)}
           subtitle="Approve or decline attendance correction requests."
           testID="overview-section-regularizations"
-          title="Attendance Regularization"
-          value={pendingRegularizations}
+          title={`Attendance Regularization · ${monthLabel}`}
+          value={monthlyPendingRegs}
           valueLabel="Pending regularization requests"
         />
       ) : null}

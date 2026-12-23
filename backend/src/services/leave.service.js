@@ -602,24 +602,34 @@ const getHospitalLeaves = async ({ user, query = {} }) => {
 /**
  * Get leave statistics for the hospital dashboard & metrics cards (using hospital timezone)
  */
-const getLeaveStats = async ({ user }) => {
+const getLeaveStats = async ({ user, query = {} }) => {
     const hospitalId = user.hospitalId;
     const tz = await getHospitalTimezone(hospitalId);
     const todayStr = getHospitalTodayDateStr(new Date(), tz);
     const todayStart = new Date(`${todayStr}T00:00:00.000Z`);
     const todayEnd = new Date(`${todayStr}T23:59:59.999Z`);
 
+    const hasDateFilter =
+        (query.month !== undefined && query.month !== "") ||
+        (query.year !== undefined && query.year !== "") ||
+        Boolean(query.startDate) ||
+        Boolean(query.endDate);
+
+    const periodFilter = hasDateFilter
+        ? resolveCalendarRangeFilter(query, tz, { allowYearOnly: true })
+        : {};
+
     const [pending, approved, rejected, currentlyOnLeave, total] = await Promise.all([
-        Leave.countDocuments({ hospitalId, status: LEAVE_STATUSES.PENDING }),
-        Leave.countDocuments({ hospitalId, status: LEAVE_STATUSES.APPROVED }),
-        Leave.countDocuments({ hospitalId, status: LEAVE_STATUSES.REJECTED }),
+        Leave.countDocuments({ hospitalId, status: LEAVE_STATUSES.PENDING, ...periodFilter }),
+        Leave.countDocuments({ hospitalId, status: LEAVE_STATUSES.APPROVED, ...periodFilter }),
+        Leave.countDocuments({ hospitalId, status: LEAVE_STATUSES.REJECTED, ...periodFilter }),
         Leave.countDocuments({
             hospitalId,
             status: LEAVE_STATUSES.APPROVED,
             startDate: { $lte: todayEnd },
             endDate: { $gte: todayStart },
         }),
-        Leave.countDocuments({ hospitalId }),
+        Leave.countDocuments({ hospitalId, ...periodFilter }),
     ]);
 
     return {

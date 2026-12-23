@@ -1511,8 +1511,35 @@ const runTests = async () => {
         assert.strictEqual(invCheckNoMail, null, "No invitation document created in DB");
         console.log("  ✓ TC-EMAIL-012: Failed duplicate invitation does NOT send email or create DB record");
 
+        // TC-FILTER-001: Position ID filtering on GET /api/v1/hrms/employees
+        const nurseFilterRes = await request(
+            `/api/v1/hrms/employees?limit=100&positionId=${posNurseA._id.toString()}`,
+            { headers: { Authorization: `Bearer ${adminAToken}` } },
+        );
+        assert.strictEqual(nurseFilterRes.status, 200, "Position filter query returns 200");
+        const filteredEmployees = nurseFilterRes.body.data.employees || [];
+        assert.ok(filteredEmployees.length >= 1, "Expected at least one nurse employee");
+        assert.ok(
+            filteredEmployees.every(
+                (emp) => String(emp.positionId?._id || emp.positionId) === posNurseA._id.toString(),
+            ),
+            "All returned employees must match requested positionId",
+        );
+
+        const crossPosFilterRes = await request(
+            `/api/v1/hrms/employees?limit=100&positionId=${posHMB._id.toString()}`,
+            { headers: { Authorization: `Bearer ${adminAToken}` } },
+        );
+        assert.strictEqual(crossPosFilterRes.status, 200);
+        assert.strictEqual(
+            (crossPosFilterRes.body.data.employees || []).length,
+            0,
+            "Another hospital's positionId yields zero employees in Hospital A",
+        );
+        console.log("  ✓ TC-FILTER-001: Employees list filters accurately by positionId and preserves tenant isolation");
+
         console.log("\n=======================================================");
-        console.log("=== ALL 81 LIFECYCLE, AUTH, STATUS, EDIT & MULTI-TENANT UNIQUENESS TESTS PASSED 100% ===");
+        console.log("=== ALL 82 LIFECYCLE, AUTH, STATUS, EDIT & MULTI-TENANT UNIQUENESS TESTS PASSED 100% ===");
         console.log("=======================================================\n");
     } finally {
         if (server) {

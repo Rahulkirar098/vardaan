@@ -9,7 +9,7 @@ import {
 } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
 import { useFocusRefetch } from '../../../utils';
-import { getTodayDateStr } from '../../../utils/date';
+import { getTodayDateStr, MONTHS_LONG } from '../../../utils/date';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import { AdminOverviewView, EmployeeOverviewView } from './components';
 
@@ -43,14 +43,37 @@ const DEFAULT_STATS = {
   todayAttendance: 0,
   todayRosterAssigned: 0,
   pendingRegularizations: 0,
+  monthlyAttendance: 0,
+  monthlyRosterAssigned: 0,
+  monthlyPendingLeaves: 0,
+  monthlyPendingRegularizations: 0,
+};
+
+const DEFAULT_MONTHLY_ATTENDANCE = {
+  present: 0,
+  halfDay: 0,
+  absent: 0,
+  workingDays: 0,
+  totalRecords: 0,
+  totalWorkingMinutes: 0,
+  averageWorkingHoursPerDay: '0.0',
 };
 
 const OverviewPage = () => {
   const userRole = getUserRoleFromStorage();
   const userName = localStorage.getItem('userName') || 'User';
 
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1;
+  const currentYear = now.getFullYear();
+
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [selectedYear, setSelectedYear] = useState(currentYear);
   const [hospital, setHospital] = useState(null);
   const [stats, setStats] = useState(DEFAULT_STATS);
+  const [monthlyAttendance, setMonthlyAttendance] = useState(
+    DEFAULT_MONTHLY_ATTENDANCE,
+  );
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -122,27 +145,55 @@ const OverviewPage = () => {
         setError('');
 
         if (userRole === 'admin') {
-          const res = await hospitalService.getHospitalOverview();
+          const res = await hospitalService.getHospitalOverview({
+            month: selectedMonth,
+            year: selectedYear,
+          });
           const data = res?.data || {};
           setHospital(data.hospital || null);
           setStats(data.stats || DEFAULT_STATS);
         } else {
           const todayDateKey = getTodayDateStr();
-          const [attRes, rosterRes, leaveRes, regRes] = await Promise.allSettled([
-            canViewTodayAttendance
-              ? attendanceService.getTodayAttendance(todayDateKey)
-              : Promise.resolve(null),
-            canViewMyRoster ? rosterService.getMyRoster('current') : Promise.resolve(null),
-            canViewMyLeaves
-              ? leaveService.getMyLeaves({ limit: 50 })
-              : Promise.resolve(null),
-            canViewTodayAttendance
-              ? attendanceService.getMyRegularizations()
-              : Promise.resolve(null),
-          ]);
+          const [attRes, monthStatsRes, rosterRes, leaveRes, regRes] =
+            await Promise.allSettled([
+              canViewTodayAttendance
+                ? attendanceService.getTodayAttendance(todayDateKey)
+                : Promise.resolve(null),
+              canViewTodayAttendance
+                ? attendanceService.getAttendanceStats({
+                    month: selectedMonth,
+                    year: selectedYear,
+                  })
+                : Promise.resolve(null),
+              canViewMyRoster
+                ? rosterService.getMyRoster('current')
+                : Promise.resolve(null),
+              canViewMyLeaves
+                ? leaveService.getMyLeaves({
+                    month: selectedMonth,
+                    year: selectedYear,
+                    limit: 100,
+                  })
+                : Promise.resolve(null),
+              canViewTodayAttendance
+                ? attendanceService.getMyRegularizations({
+                    month: selectedMonth,
+                    year: selectedYear,
+                  })
+                : Promise.resolve(null),
+            ]);
 
           if (attRes.status === 'fulfilled' && attRes.value) {
             setTodayAttendanceState(attRes.value?.data || attRes.value || null);
+          }
+
+          if (monthStatsRes.status === 'fulfilled' && monthStatsRes.value?.data) {
+            setMonthlyAttendance({
+              ...DEFAULT_MONTHLY_ATTENDANCE,
+              ...monthStatsRes.value.data,
+            });
+          } else if (monthStatsRes.status === 'fulfilled') {
+            setMonthlyAttendance(DEFAULT_MONTHLY_ATTENDANCE);
           }
 
           if (rosterRes.status === 'fulfilled' && rosterRes.value) {
@@ -202,7 +253,11 @@ const OverviewPage = () => {
         if (canViewAttendanceGraph) {
           graphPromises.push(
             attendanceService
-              .getAttendanceStats({ scope: 'hospital' })
+              .getAttendanceStats({
+                scope: 'hospital',
+                month: selectedMonth,
+                year: selectedYear,
+              })
               .then((res) => {
                 const data = res?.data || res || {};
                 setAttendanceGraphData({
@@ -220,7 +275,10 @@ const OverviewPage = () => {
         if (canViewLeaveGraph) {
           graphPromises.push(
             leaveService
-              .getLeaveStats()
+              .getLeaveStats({
+                month: selectedMonth,
+                year: selectedYear,
+              })
               .then((res) => {
                 const data = res?.data?.stats || res?.data || res || {};
                 setLeaveGraphData({
@@ -247,6 +305,8 @@ const OverviewPage = () => {
     },
     [
       userRole,
+      selectedMonth,
+      selectedYear,
       canViewTodayAttendance,
       canViewMyRoster,
       canViewMyLeaves,
@@ -309,6 +369,14 @@ const OverviewPage = () => {
   );
 
   const greeting = getGreeting();
+  const monthLabel = `${MONTHS_LONG[selectedMonth - 1]} ${selectedYear}`;
+  const isCurrentMonth =
+    selectedMonth === currentMonth && selectedYear === currentYear;
+
+  const handleResetCurrentMonth = useCallback(() => {
+    setSelectedMonth(currentMonth);
+    setSelectedYear(currentYear);
+  }, [currentMonth, currentYear]);
 
   if (userRole === 'employee') {
     return (
@@ -320,6 +388,13 @@ const OverviewPage = () => {
         error={error}
         onRetry={() => fetchOverview(false)}
         onRefresh={() => fetchOverview(true)}
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
+        monthLabel={monthLabel}
+        isCurrentMonth={isCurrentMonth}
+        onChangeMonth={setSelectedMonth}
+        onChangeYear={setSelectedYear}
+        onResetCurrentMonth={handleResetCurrentMonth}
         canViewTodayAttendance={canViewTodayAttendance}
         canViewMyRoster={canViewMyRoster}
         canViewMyLeaves={canViewMyLeaves}
@@ -327,6 +402,7 @@ const OverviewPage = () => {
         canViewAttendanceGraph={canViewAttendanceGraph}
         canViewLeaveGraph={canViewLeaveGraph}
         todayAttendanceState={todayAttendanceState}
+        monthlyAttendance={monthlyAttendance}
         todayRosterDuty={todayRosterDuty}
         myLeaves={myLeaves}
         pendingLeavesCount={pendingLeavesCount}
@@ -352,6 +428,13 @@ const OverviewPage = () => {
       error={error}
       onRetry={() => fetchOverview(false)}
       onRefresh={() => fetchOverview(true)}
+      selectedMonth={selectedMonth}
+      selectedYear={selectedYear}
+      monthLabel={monthLabel}
+      isCurrentMonth={isCurrentMonth}
+      onChangeMonth={setSelectedMonth}
+      onChangeYear={setSelectedYear}
+      onResetCurrentMonth={handleResetCurrentMonth}
       canViewAttendance={canViewAttendance}
       canViewLeaves={canViewLeaves}
       canViewRoster={canViewRoster}

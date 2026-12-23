@@ -220,6 +220,7 @@ export function EmployeeOverviewView({
         canViewLeave={canViewLeaveGraph}
         canViewWorkforce={canViewWorkforceGraph}
         leaveData={leaveGraphData}
+        periodLabel={monthLabel}
         workforceData={workforceGraphData}
       />
     </>

@@ -265,4 +265,44 @@ describe('AccessManagementScreen', () => {
     expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.accessManagement.users);
     expect(collectTexts(activeRenderer!)).toContain('Priya Sharma');
   });
+
+  test('filters workforce accounts by module and status', async () => {
+    dispatchAccessUser('admin', []);
+    jest.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { success: true, data: SAMPLE_USERS },
+    });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <AccessManagementScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    expect(collectTexts(activeRenderer!)).toContain('Priya Sharma');
+    expect(collectTexts(activeRenderer!)).toContain('Rohan Verma');
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer!.root
+        .findByProps({ testID: 'access-module-filter' })
+        .props.onChange('core');
+      await flushPromises();
+    });
+
+    expect(collectTexts(activeRenderer!)).not.toContain('Priya Sharma');
+    expect(collectTexts(activeRenderer!)).toContain('Rohan Verma');
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer!.root
+        .findByProps({ testID: 'access-status-filter' })
+        .props.onChange('active');
+      await flushPromises();
+    });
+
+    expect(collectTexts(activeRenderer!)).toContain(
+      'No matching workforce accounts',
+    );
+  });
 });

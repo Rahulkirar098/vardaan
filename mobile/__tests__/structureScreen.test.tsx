@@ -485,4 +485,50 @@ describe('StructureScreen', () => {
     );
     expect(collectTexts(activeRenderer!)).toContain('Ground Floor');
   });
+
+  test('filters floors by search query and status filter', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+    dispatchStructureUser('employee', [PERMISSIONS.STRUCTURE_VIEW], 'hosp-1');
+
+    jest.spyOn(apiClient, 'get').mockImplementation(async url => {
+      if (url === API_ENDPOINTS.structure.floors('hosp-1')) {
+        return { data: { success: true, data: SAMPLE_FLOORS } };
+      }
+      return { data: { success: true, data: [] } };
+    });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <StructureScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    expect(collectTexts(activeRenderer!)).toContain('Ground Floor');
+    expect(collectTexts(activeRenderer!)).toContain('First Floor');
+
+    const floorSearch = activeRenderer!.root.findByProps({
+      testID: 'structure-floors-search-input',
+    });
+    await ReactTestRenderer.act(async () => {
+      floorSearch.props.onChangeText('First');
+      jest.advanceTimersByTime(250);
+      await flushPromises();
+    });
+
+    expect(collectTexts(activeRenderer!)).not.toContain('Ground Floor');
+    expect(collectTexts(activeRenderer!)).toContain('First Floor');
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer!.root
+        .findByProps({ testID: 'structure-floors-status-filter' })
+        .props.onChange('inactive');
+      await flushPromises();
+    });
+
+    expect(collectTexts(activeRenderer!)).toContain('No matching floors found');
+    jest.useRealTimers();
+  });
 });

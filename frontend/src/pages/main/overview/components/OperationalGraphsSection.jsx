@@ -11,6 +11,7 @@ const OperationalGraphsSection = ({
   workforceData,
   attendanceData,
   leaveData,
+  periodLabel,
 }) => {
   const visibleCards = [];
 
@@ -24,14 +25,18 @@ const OperationalGraphsSection = ({
   if (canViewAttendance && attendanceData) {
     visibleCards.push({
       key: 'attendance',
-      component: <AttendanceDonutGraph data={attendanceData} />,
+      component: (
+        <AttendanceDonutGraph data={attendanceData} periodLabel={periodLabel} />
+      ),
     });
   }
 
   if (canViewLeave) {
     visibleCards.push({
       key: 'leave',
-      component: <LeaveOverviewCard data={leaveData} />,
+      component: (
+        <LeaveOverviewCard data={leaveData} periodLabel={periodLabel} />
+      ),
     });
   }
 

@@ -66,11 +66,19 @@ export async function getHospitalLeaves(
   }
 }
 
-export async function getLeaveStats(): Promise<LeaveStatsResponse> {
+export async function getLeaveStats(params?: {
+  month?: number;
+  year?: number;
+}): Promise<LeaveStatsResponse> {
   try {
-    const response = await apiClient.get<LeaveStatsResponse>(
-      API_ENDPOINTS.hrms.leaves.stats,
-    );
+    const response = params
+      ? await apiClient.get<LeaveStatsResponse>(
+          API_ENDPOINTS.hrms.leaves.stats,
+          { params },
+        )
+      : await apiClient.get<LeaveStatsResponse>(
+          API_ENDPOINTS.hrms.leaves.stats,
+        );
     return response.data;
   } catch (error) {
     throw normalizeApiError(error);

@@ -16,6 +16,7 @@ export interface OperationalGraphsSectionProps {
   workforceData: readonly WorkforcePositionCount[];
   attendanceData: AttendanceOverviewData | null;
   leaveData: LeaveOverviewData | null;
+  periodLabel?: string;
 }
 
 export function OperationalGraphsSection({
@@ -25,6 +26,7 @@ export function OperationalGraphsSection({
   workforceData,
   attendanceData,
   leaveData,
+  periodLabel,
 }: OperationalGraphsSectionProps) {
   if (!canViewWorkforce && !canViewAttendance && !canViewLeave) {
     return null;
@@ -37,11 +39,14 @@ export function OperationalGraphsSection({
       ) : null}
 
       {canViewAttendance && attendanceData ? (
-        <AttendanceOverviewCard data={attendanceData} />
+        <AttendanceOverviewCard
+          data={attendanceData}
+          periodLabel={periodLabel}
+        />
       ) : null}
 
       {canViewLeave && leaveData ? (
-        <LeaveOverviewCard data={leaveData} />
+        <LeaveOverviewCard data={leaveData} periodLabel={periodLabel} />
       ) : null}
     </>
   );

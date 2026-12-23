@@ -654,4 +654,86 @@ describe('AttendanceScreen', () => {
 
     jest.useRealTimers();
   });
+
+  test('passes workforce status filter and regularization search + month/year params to APIs', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+    const currentYear = new Date().getFullYear();
+
+    dispatchAttendanceUser('admin', [], ['core', 'hrms'], 'Admin User');
+
+    const getSpy = jest.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { success: true, data: [] },
+    });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <AttendanceScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    // Workforce status filter
+    const sectionTabs = activeRenderer!.root.findByProps({
+      testID: 'attendance-section-tabs',
+    });
+    await ReactTestRenderer.act(async () => {
+      sectionTabs.props.onChange('overview');
+      await flushPromises();
+    });
+
+    const statusSelect = activeRenderer!.root.findByProps({
+      testID: 'attendance-workforce-status-filter',
+    });
+    await ReactTestRenderer.act(async () => {
+      statusSelect.props.onChange('HALF_DAY');
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.attendance.base, {
+      params: expect.objectContaining({
+        limit: 200,
+        status: 'HALF_DAY',
+      }),
+    });
+
+    // Switch to Action tab -> Regularization search & month/year
+    await ReactTestRenderer.act(async () => {
+      sectionTabs.props.onChange('action');
+      await flushPromises();
+    });
+
+    const regSearch = activeRenderer!.root.findByProps({
+      testID: 'attendance-workforce-reg-search',
+    });
+    const regMonth = activeRenderer!.root.findByProps({
+      testID: 'attendance-workforce-reg-month-filter',
+    });
+
+    await ReactTestRenderer.act(async () => {
+      regSearch.props.onChangeText('Anjali');
+      regMonth.props.onChange('11');
+      await flushPromises();
+    });
+
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(350);
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.attendance.regularization,
+      {
+        params: {
+          limit: 200,
+          month: 11,
+          year: currentYear,
+          search: 'Anjali',
+        },
+      },
+    );
+
+    jest.useRealTimers();
+  });
 });

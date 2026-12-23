@@ -4,7 +4,7 @@ import { useTheme } from '@mui/material/styles';
 import { colors } from '../../../theme/tokens';
 import { AppIconButton, AppText, StyledPanel } from '../../common';
 
-export function LeaveOverviewCard({ data }) {
+export function LeaveOverviewCard({ data, periodLabel }) {
   const theme = useTheme();
   const pending = data?.pending || 0;
   const approved = data?.approved || 0;
@@ -77,7 +77,7 @@ export function LeaveOverviewCard({ data }) {
                 fontWeight: 500,
               }}
             >
-              {currentMonthYear}
+              {periodLabel || currentMonthYear}
             </AppText>
           </Box>
           <AppIconButton

@@ -48,9 +48,12 @@ export async function getHospitalLeaves(params) {
   }
 }
 
-export async function getLeaveStats() {
+export async function getLeaveStats(params) {
   try {
-    const response = await apiClient.get(API_ENDPOINTS.hrms.leaves.stats);
+    const response = await apiClient.get(
+      API_ENDPOINTS.hrms.leaves.stats,
+      params ? { params } : undefined,
+    );
     return response.data;
   } catch (error) {
     throw normalizeApiError(error);

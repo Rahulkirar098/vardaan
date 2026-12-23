@@ -9,9 +9,12 @@ export async function getMyHospital() {
   }
 }
 
-export async function getHospitalOverview() {
+export async function getHospitalOverview(params) {
   try {
-    const response = await apiClient.get(API_ENDPOINTS.hospital.overview);
+    const response = await apiClient.get(
+      API_ENDPOINTS.hospital.overview,
+      params ? { params } : undefined,
+    );
     return response.data;
   } catch (error) {
     throw normalizeApiError(error);

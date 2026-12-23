@@ -19,6 +19,7 @@ import {
   PageHeader,
 } from '../../../../components/common';
 import { KPIGrid } from '../../../../layout';
+import { MonthYearFilterBar } from './MonthYearFilterBar';
 import OperationalGraphsSection from './OperationalGraphsSection';
 import OverviewSectionCard from './OverviewSectionCard';
 import { overviewStyles as sx } from '../styles';
@@ -33,6 +34,13 @@ const AdminOverviewView = ({
   error,
   onRetry,
   onRefresh,
+  selectedMonth,
+  selectedYear,
+  monthLabel,
+  isCurrentMonth,
+  onChangeMonth,
+  onChangeYear,
+  onResetCurrentMonth,
   canViewAttendance,
   canViewLeaves,
   canViewRoster,
@@ -45,6 +53,10 @@ const AdminOverviewView = ({
 }) => {
   const navigate = useNavigate();
   const hospitalDisplayName = hospital?.name || 'Vardaan Multispeciality Hospital';
+  const monthlyAttendance = stats.monthlyAttendance ?? stats.todayAttendance ?? 0;
+  const monthlyPendingLeaves = stats.monthlyPendingLeaves ?? stats.pendingLeaves ?? 0;
+  const monthlyRosterAssigned = stats.monthlyRosterAssigned ?? stats.todayRosterAssigned ?? 0;
+  const monthlyPendingRegs = stats.monthlyPendingRegularizations ?? stats.pendingRegularizations ?? 0;
 
   return (
     <>
@@ -99,6 +111,18 @@ const AdminOverviewView = ({
         <MainContentLoader />
       ) : (
         <>
+          <Box sx={{ mb: 2.5 }}>
+            <MonthYearFilterBar
+              selectedMonth={selectedMonth}
+              selectedYear={selectedYear}
+              monthLabel={monthLabel}
+              isCurrentMonth={isCurrentMonth}
+              onChangeMonth={onChangeMonth}
+              onChangeYear={onChangeYear}
+              onResetCurrentMonth={onResetCurrentMonth}
+            />
+          </Box>
+
           <KPIGrid>
             <KPICard
               title="Total Workforce"
@@ -115,21 +139,25 @@ const AdminOverviewView = ({
             />
 
             <KPICardWithAction
-              title="Today's Attendance"
-              value={stats.todayAttendance}
-              description="Attendance records recorded today"
+              title={`Attendance (${monthLabel})`}
+              value={monthlyAttendance}
+              description={
+                isCurrentMonth
+                  ? `Today: ${stats.todayAttendance ?? 0} recorded`
+                  : `Total logs in ${monthLabel}`
+              }
               icon={AccessTimeRounded}
               actionLabel="View Attendance →"
               onAction={() => navigate('/attendance')}
             />
 
             <KPICardWithAction
-              title="Pending Leave Requests"
-              value={stats.pendingLeaves}
+              title={`Pending Leaves (${monthLabel})`}
+              value={monthlyPendingLeaves}
               description={
-                stats.pendingLeaves > 0
+                monthlyPendingLeaves > 0
                   ? 'Action required — pending staff approvals'
-                  : 'All leave requests are up to date'
+                  : `All leave requests clear in ${monthLabel}`
               }
               icon={EventNoteRounded}
               actionLabel="Review Leaves →"
@@ -137,21 +165,25 @@ const AdminOverviewView = ({
             />
 
             <KPICardWithAction
-              title="Today's Scheduled Staff"
-              value={stats.todayRosterAssigned}
-              description="Assigned in published roster today"
+              title={`Scheduled Shifts (${monthLabel})`}
+              value={monthlyRosterAssigned}
+              description={
+                isCurrentMonth
+                  ? `Today: ${stats.todayRosterAssigned ?? 0} assigned`
+                  : `Roster shifts in ${monthLabel}`
+              }
               icon={ScheduleRounded}
               actionLabel="Manage Roster →"
               onAction={() => navigate('/roster')}
             />
 
             <KPICardWithAction
-              title="Pending Regularization"
-              value={stats.pendingRegularizations}
+              title={`Regularizations (${monthLabel})`}
+              value={monthlyPendingRegs}
               description={
-                stats.pendingRegularizations > 0
+                monthlyPendingRegs > 0
                   ? 'Action required — pending time corrections'
-                  : 'No pending regularization requests'
+                  : `No pending requests in ${monthLabel}`
               }
               icon={AccessTimeRounded}
               actionLabel="Review Requests →"
@@ -165,12 +197,13 @@ const AdminOverviewView = ({
             canViewLeave={canViewLeaveGraph}
             workforceData={workforceGraphData}
             attendanceData={attendanceGraphData}
+            periodLabel={monthLabel}
             leaveData={
               leaveGraphData || {
-                pending: stats.pendingLeaves || 0,
+                pending: monthlyPendingLeaves,
                 approved: leaveGraphData?.approved || 0,
                 rejected: leaveGraphData?.rejected || 0,
-                total: stats.pendingLeaves || 0,
+                total: monthlyPendingLeaves,
               }
             }
           />
@@ -178,10 +211,14 @@ const AdminOverviewView = ({
           <Box sx={sx.operationalGrid}>
             {canViewAttendance && (
               <OverviewSectionCard
-                title="Attendance Today"
+                title={`Attendance · ${monthLabel}`}
                 subtitle="Track attendance records and check-in or check-out times."
-                value={stats.todayAttendance}
-                valueLabel="Staff with attendance recorded today"
+                value={monthlyAttendance}
+                valueLabel={
+                  isCurrentMonth
+                    ? `Records this month (${stats.todayAttendance ?? 0} today)`
+                    : `Attendance records in ${monthLabel}`
+                }
                 icon={AccessTimeRounded}
                 action={
                   <AppButton
@@ -198,13 +235,13 @@ const AdminOverviewView = ({
 
             {canViewLeaves && (
               <OverviewSectionCard
-                title="Leave Management"
+                title={`Leave Management · ${monthLabel}`}
                 subtitle="Review and approve staff leave requests."
-                value={stats.pendingLeaves}
+                value={monthlyPendingLeaves}
                 valueLabel={
-                  stats.pendingLeaves === 1
+                  monthlyPendingLeaves === 1
                     ? '1 request needs review'
-                    : `${stats.pendingLeaves} requests need review`
+                    : `${monthlyPendingLeaves} requests need review`
                 }
                 icon={EventNoteRounded}
                 action={
@@ -222,10 +259,14 @@ const AdminOverviewView = ({
 
             {canViewRoster && (
               <OverviewSectionCard
-                title="Roster & Duty Planning"
+                title={`Roster & Duty Planning · ${monthLabel}`}
                 subtitle="Manage shift templates, published schedules, and duty assignments."
-                value={stats.todayRosterAssigned}
-                valueLabel="Staff assigned on published roster today"
+                value={monthlyRosterAssigned}
+                valueLabel={
+                  isCurrentMonth
+                    ? `Shifts this month (${stats.todayRosterAssigned ?? 0} today)`
+                    : `Shifts scheduled in ${monthLabel}`
+                }
                 icon={ScheduleRounded}
                 action={
                   <AppButton
@@ -242,9 +283,9 @@ const AdminOverviewView = ({
 
             {canViewAttendance && (
               <OverviewSectionCard
-                title="Attendance Regularization"
+                title={`Attendance Regularization · ${monthLabel}`}
                 subtitle="Approve or decline attendance correction requests."
-                value={stats.pendingRegularizations}
+                value={monthlyPendingRegs}
                 valueLabel="Pending regularization requests"
                 icon={AccessTimeRounded}
                 action={

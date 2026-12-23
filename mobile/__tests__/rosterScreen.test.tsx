@@ -571,4 +571,48 @@ describe('RosterScreen', () => {
     );
     expect(shareSpy.mock.calls[0][0].message).toContain('[ICU WARD]');
   });
+
+  test('filters published matrix staff and draft rosters by title and period', async () => {
+    dispatchRosterUser('admin', [PERMISSIONS.ROSTER_MANAGE]);
+    mockRosterGetRequests(false);
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <SafeAreaProvider>
+          <Provider store={store}>
+            <AppToastProvider>
+              <RosterScreen />
+            </AppToastProvider>
+          </Provider>
+        </SafeAreaProvider>,
+      );
+      await flushPromises();
+    });
+
+    // Drafts search
+    const draftsSearch = activeRenderer!.root.findByProps({
+      testID: 'roster-drafts-search',
+    });
+    await ReactTestRenderer.act(async () => {
+      draftsSearch.props.onChangeText('NONEXISTENT');
+      await flushPromises();
+    });
+    expect(collectTexts(activeRenderer!)).toContain('No Matching Draft Rosters');
+
+    // Switch to Published Matrix & Find Staff filter
+    const tabs = activeRenderer!.root.findByProps({ testID: 'roster-tabs' });
+    await ReactTestRenderer.act(async () => {
+      tabs.props.onChange('published-matrix');
+      await flushPromises();
+    });
+
+    const staffSearch = activeRenderer!.root.findByProps({
+      testID: 'roster-matrix-staff-search',
+    });
+    await ReactTestRenderer.act(async () => {
+      staffSearch.props.onChangeText('UnknownPersonXYZ');
+      await flushPromises();
+    });
+    expect(collectTexts(activeRenderer!)).toContain('No Staff Matching Search');
+  });
 });

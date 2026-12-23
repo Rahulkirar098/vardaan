@@ -1,5 +1,6 @@
 import { API_ENDPOINTS, apiClient, normalizeApiError } from '../provider';
 import type {
+  HospitalOverviewParams,
   HospitalOverviewResponse,
   HospitalPayload,
   HospitalResponse,
@@ -16,11 +17,18 @@ export async function getMyHospital(): Promise<HospitalResponse> {
   }
 }
 
-export async function getHospitalOverview(): Promise<HospitalOverviewResponse> {
+export async function getHospitalOverview(
+  params?: HospitalOverviewParams,
+): Promise<HospitalOverviewResponse> {
   try {
-    const response = await apiClient.get<HospitalOverviewResponse>(
-      API_ENDPOINTS.hospital.overview,
-    );
+    const response = params
+      ? await apiClient.get<HospitalOverviewResponse>(
+          API_ENDPOINTS.hospital.overview,
+          { params },
+        )
+      : await apiClient.get<HospitalOverviewResponse>(
+          API_ENDPOINTS.hospital.overview,
+        );
     return response.data;
   } catch (error) {
     throw normalizeApiError(error);

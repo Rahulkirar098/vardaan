@@ -181,7 +181,7 @@ VARDAAN SaaS
   - `/api/v1/structure/*` and `/api/v1/hospitals/:id/floors/*` (Hospital Structure, Floors, Rooms)
 - **Employees & Invitations:**
   - `GET /api/v1/hrms/employees/stats` (Workforce summary stats)
-  - `GET /api/v1/hrms/employees` (List employees with status & position filters)
+  - `GET /api/v1/hrms/employees` (List employees with search, status, role, rosterEligible & positionId filters)
   - `POST /api/v1/hrms/employees/invite` (Send staff invitation)
   - `GET /api/v1/hrms/employees/invitations` (List pending hospital invitations)
   - `PATCH /api/v1/hrms/employees/invitations/:id/cancel` (Cancel pending invitation)
@@ -193,10 +193,10 @@ VARDAAN SaaS
   - `PATCH /api/v1/hrms/employees/:id/status` (Activate/Deactivate employee)
 - **Leave Management:**
   - `POST /api/v1/hrms/leaves` (Submit leave application with server-side duration calculation)
-  - `GET /api/v1/hrms/leaves/my` (Self-service leave history with status, type & reason search)
+  - `GET /api/v1/hrms/leaves/my` (Self-service leave history with status, type, month, year & reason search)
   - `GET /api/v1/hrms/leaves/calendar` (Who's On Leave calendar with month/year & date-range overlap filtering)
   - `GET /api/v1/hrms/leaves/stats` (Workforce leave KPI metrics in hospital timezone)
-  - `GET /api/v1/hrms/leaves` (Workforce leave applications with status, type, employee & search filters)
+  - `GET /api/v1/hrms/leaves` (Workforce leave applications with status, type, month, year, employee & search filters)
   - `GET /api/v1/hrms/leaves/:id` (Single leave detail with ownership/workforce auth)
   - `PATCH /api/v1/hrms/leaves/:id/approve` & `PATCH /api/v1/hrms/leaves/:id/reject`
   - `PATCH /api/v1/hrms/leaves/:id/cancel` (Cancel pending leave)
@@ -207,7 +207,7 @@ VARDAAN SaaS
   - `GET /api/v1/hrms/attendance/stats` (Attendance statistics)
   - `POST /api/v1/hrms/attendance/regularization` (Submit regularization)
   - `GET /api/v1/hrms/attendance/regularization/my` & `PATCH /api/v1/hrms/attendance/regularization/:id/cancel`
-  - `GET /api/v1/hrms/attendance/regularization` (Workforce regularization requests)
+  - `GET /api/v1/hrms/attendance/regularization` (Workforce regularization requests with `status`, `month`, `year`, `search`, `startDate`, `endDate`, `employeeId`, pagination up to `limit=500`)
   - `PATCH /api/v1/hrms/attendance/regularization/:id/approve` & `PATCH /api/v1/hrms/attendance/regularization/:id/reject`
 - **Rosters & Templates:**
   - `/api/v1/hrms/rosters/*` (List, Get, History, Create, Update Draft, Delete Draft, Publish, Review Comments, Assignments, Bulk Range Assignments, My Roster)
@@ -260,12 +260,12 @@ VARDAAN SaaS
   - `structure.test.js` (Hospital floor and room hierarchy isolation)
   - `permission.test.js` (Capability enforcement and authorization middleware)
   - `core-platform.test.js` (Auth, profile, passwords, module catalog)
-  - `unified-employees.test.js` & `invitation-resend.test.js` (Full employee lifecycle, invitation creation, resend, cancel, cross-tenant email uniqueness, and self-protection rules)
+  - `unified-employees.test.js` & `invitation-resend.test.js` (82 lifecycle/auth checks incl. `positionId` filter, invitation creation, resend, cancel, cross-tenant email uniqueness, and self-protection rules)
   - `employee-lwd.test.js` (Employee Last Working Day [LWD] inclusive boundaries, post-LWD auth/JWT blocking, roster assignment blocking, leave suppression, automatic absence suppression, and multi-hospital timezone isolation)
   - `datetime-policy.test.js` (Hospital IANA timezone validation, UTC instant resolution, shift timing boundary cutoffs, and timezone policy enforcement)
   - `access-management.test.js` (Workforce access management, tenant isolation, and privilege escalation protection)
-  - `leave-management.test.js` (40 scenarios: leave lifecycle, server-side day calculation, self-service applications, Who's On Leave visibility & coworker privacy, hospital TZ & date validation, and workforce manager approvals)
-  - `attendance.test.js` (Clock-in/out, workforce logs, tenant isolation)
+  - `leave-management.test.js` (41 scenarios: leave lifecycle, server-side day calculation, self-service applications with month/year filtering, Who's On Leave visibility & coworker privacy, hospital TZ & date validation, and workforce manager approvals)
+  - `attendance.test.js` (Clock-in/out, workforce attendance & regularization `month`/`year`/`search` filtering, tenant isolation)
   - `attendance-regularization.test.js` (Atomic regularization approval transactions & rollbacks)
   - `attendance-leave-integration.test.js` (7 regression cases verifying leave pagination envelope, hospital isolation, date ranges, and status filtering)
   - `attendance-normal-schedule.test.js` (Normal employment working-day scheduling, per-day shift timing persistence, position `workSchedule` regression checks, and automatic absence evaluation)

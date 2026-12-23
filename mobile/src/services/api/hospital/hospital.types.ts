@@ -39,6 +39,11 @@ export interface HospitalRecord {
   updatedAt?: string;
 }
 
+export interface HospitalOverviewParams {
+  month?: number;
+  year?: number;
+}
+
 export interface HospitalOverviewStats {
   totalEmployees?: number;
   employeeCount?: number;
@@ -49,10 +54,15 @@ export interface HospitalOverviewStats {
   todayRosterAssigned?: number;
   pendingRegularizations?: number;
   pendingInvitationCount?: number;
+  monthlyAttendance?: number;
+  monthlyRosterAssigned?: number;
+  monthlyPendingLeaves?: number;
+  monthlyPendingRegularizations?: number;
 }
 
 export interface HospitalOverviewData {
   hospital: HospitalRecord | null;
+  period?: { month: number; year: number };
   stats: HospitalOverviewStats;
 }
 

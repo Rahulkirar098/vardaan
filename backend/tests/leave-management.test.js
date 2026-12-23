@@ -1338,8 +1338,70 @@ const runTests = async () => {
             console.log("  ✓ 40. Leave balance route (/leaves/balance) is completely removed");
         }
 
+        // Test 41: Month & Year overlap filtering on /leaves/my and /leaves
+        {
+            const novLeave = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: staffEmployee._id,
+                leaveType: "CASUAL",
+                startDate: new Date("2028-11-10T00:00:00.000Z"),
+                endDate: new Date("2028-11-12T23:59:59.999Z"),
+                totalDays: 3,
+                reason: "November 2028 leave",
+                status: "pending",
+                appliedBy: staffEmployee.userId || adminA._id,
+            });
+            const decLeave = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: staffEmployee._id,
+                leaveType: "SICK",
+                startDate: new Date("2028-12-05T00:00:00.000Z"),
+                endDate: new Date("2028-12-06T23:59:59.999Z"),
+                totalDays: 2,
+                reason: "December 2028 leave",
+                status: "approved",
+                appliedBy: staffEmployee.userId || adminA._id,
+            });
+
+            const myNovRes = await request("/api/v1/hrms/leaves/my?month=11&year=2028&limit=50", {
+                headers: { Authorization: `Bearer ${staffToken}` },
+            });
+            assert.strictEqual(myNovRes.status, 200);
+            const myNovIds = myNovRes.body.data.leaves.map((l) => String(l._id));
+            assert.ok(myNovIds.includes(String(novLeave._id)), "My leaves month=11&year=2028 includes November leave");
+            assert.ok(!myNovIds.includes(String(decLeave._id)), "My leaves month=11&year=2028 excludes December leave");
+
+            const myYearOnlyRes = await request("/api/v1/hrms/leaves/my?year=2028&limit=50", {
+                headers: { Authorization: `Bearer ${staffToken}` },
+            });
+            assert.strictEqual(myYearOnlyRes.status, 200);
+            const myYearIds = myYearOnlyRes.body.data.leaves.map((l) => String(l._id));
+            assert.ok(myYearIds.includes(String(novLeave._id)) && myYearIds.includes(String(decLeave._id)), "Year-only filter includes all 2028 leaves");
+
+            const wfNovRes = await request("/api/v1/hrms/leaves?month=11&year=2028&limit=50", {
+                headers: { Authorization: `Bearer ${adminAToken}` },
+            });
+            assert.strictEqual(wfNovRes.status, 200);
+            const wfNovIds = wfNovRes.body.data.leaves.map((l) => String(l._id));
+            assert.ok(wfNovIds.includes(String(novLeave._id)), "Hospital leaves month=11&year=2028 includes November leave");
+            assert.ok(!wfNovIds.includes(String(decLeave._id)), "Hospital leaves month=11&year=2028 excludes December leave");
+
+            const badMonthRes = await request("/api/v1/hrms/leaves/my?month=13&year=2028", {
+                headers: { Authorization: `Bearer ${staffToken}` },
+            });
+            assert.strictEqual(badMonthRes.status, 400, "Invalid month parameter must return 400 Bad Request");
+
+            const statsNovRes = await request("/api/v1/hrms/leaves/stats?month=11&year=2028", {
+                headers: { Authorization: `Bearer ${adminAToken}` },
+            });
+            assert.strictEqual(statsNovRes.status, 200);
+            assert.strictEqual(statsNovRes.body.data.stats.pending, 1, "Leave stats month=11&year=2028 counts November pending leave");
+            assert.strictEqual(statsNovRes.body.data.stats.approved, 0, "Leave stats month=11&year=2028 excludes December approved leave");
+            console.log("  ✓ 41. My leaves, hospital leaves & stats filter accurately by month/year overlap and validate params");
+        }
+
         console.log("\n=======================================================");
-        console.log("=== ALL 40 LEAVE MANAGEMENT TESTS PASSED 100% ===");
+        console.log("=== ALL 41 LEAVE MANAGEMENT TESTS PASSED 100% ===");
         console.log("=======================================================\n");
 
         if (server) server.close();

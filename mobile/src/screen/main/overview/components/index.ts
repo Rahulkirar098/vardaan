@@ -27,6 +27,10 @@ export {
   type LeaveOverviewData,
 } from './LeaveOverviewCard';
 export {
+  MonthYearFilterBar,
+  type MonthYearFilterBarProps,
+} from './MonthYearFilterBar';
+export {
   OperationalGraphsSection,
   type OperationalGraphsSectionProps,
 } from './OperationalGraphsSection';

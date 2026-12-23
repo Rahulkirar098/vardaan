@@ -593,6 +593,19 @@ const runTests = async () => {
             const body = await res.json();
             assert.strictEqual(body.success, true);
             assert.ok(body.data.hospital);
+            assert.ok(typeof body.data.stats.monthlyAttendance === "number");
+
+            const monthRes = await fetch(`${baseUrl}/api/v1/hospitals/overview?month=11&year=2026`, {
+                headers: { Authorization: `Bearer ${tokenA}` },
+            });
+            assert.strictEqual(monthRes.status, 200);
+            const monthBody = await monthRes.json();
+            assert.deepStrictEqual(monthBody.data.period, { month: 11, year: 2026 });
+
+            const badMonthRes = await fetch(`${baseUrl}/api/v1/hospitals/overview?month=13&year=2026`, {
+                headers: { Authorization: `Bearer ${tokenA}` },
+            });
+            assert.strictEqual(badMonthRes.status, 400);
         });
 
         // TEST 16: Existing Hospital functionality still works

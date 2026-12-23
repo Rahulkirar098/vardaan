@@ -511,4 +511,52 @@ describe('EmployeesScreen', () => {
     );
     expect(collectTexts(activeRenderer!)).toContain('Anjali Kirar');
   });
+
+  test('filters employees by positionId and searches invitations locally', async () => {
+    dispatchEmployeesUser('admin', Object.values(PERMISSIONS));
+    const getSpy = mockEmployeesApi();
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <EmployeesScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    const positionSelect = activeRenderer!.root.findByProps({
+      testID: 'employees-position-filter-select',
+    });
+    await ReactTestRenderer.act(async () => {
+      positionSelect.props.onChange('pos-1');
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.employees.base,
+      {
+        params: expect.objectContaining({
+          positionId: 'pos-1',
+        }),
+      },
+    );
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer!.root
+        .findByProps({ testID: 'employees-section-tabs' })
+        .props.onChange('invitations');
+      await flushPromises();
+    });
+
+    const invSearch = activeRenderer!.root.findByProps({
+      testID: 'invitations-search-input',
+    });
+    await ReactTestRenderer.act(async () => {
+      invSearch.props.onChangeText('no-such-candidate');
+      await flushPromises();
+    });
+
+    expect(collectTexts(activeRenderer!)).not.toContain('rohit@vardaan.org');
+  });
 });

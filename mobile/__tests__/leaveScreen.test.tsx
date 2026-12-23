@@ -677,4 +677,48 @@ describe('LeaveScreen', () => {
       },
     );
   });
+
+  test('My Leave passes status, month, and year filters to getMyLeaves', async () => {
+    dispatchLeaveUser('employee', []);
+    const getSpy = jest.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        success: true,
+        data: { leaves: [], total: 0, pagination: { total: 0, page: 1, limit: 10, totalPages: 1 } },
+      },
+    });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <LeaveScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    const statusSelect = activeRenderer!.root.findByProps({
+      testID: 'leave-status-filter-select',
+    });
+    const monthSelect = activeRenderer!.root.findByProps({
+      testID: 'leave-month-filter-select',
+    });
+
+    await ReactTestRenderer.act(async () => {
+      statusSelect.props.onChange('approved');
+      await flushPromises();
+    });
+    await ReactTestRenderer.act(async () => {
+      monthSelect.props.onChange('11');
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenLastCalledWith(API_ENDPOINTS.hrms.leaves.my, {
+      params: expect.objectContaining({
+        page: 1,
+        status: 'approved',
+        month: 11,
+        year: new Date().getFullYear(),
+      }),
+    });
+  });
 });

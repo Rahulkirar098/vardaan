@@ -16,8 +16,10 @@ import {
 import { colors } from '../../../../theme/tokens';
 import { attendanceStyles as sx } from '../styles';
 import {
+  AppButton,
   AppDatePicker,
   AppSearchInput,
+  AppSelect,
   AppText,
   DataTable,
   EmptyState,
@@ -25,6 +27,22 @@ import {
   MainContentLoader,
   StatusBadge,
 } from '../../../../components/common';
+
+const WORKFORCE_MONTH_OPTIONS = [
+  { value: '', label: 'All Months' },
+  { value: 1, label: 'January' },
+  { value: 2, label: 'February' },
+  { value: 3, label: 'March' },
+  { value: 4, label: 'April' },
+  { value: 5, label: 'May' },
+  { value: 6, label: 'June' },
+  { value: 7, label: 'July' },
+  { value: 8, label: 'August' },
+  { value: 9, label: 'September' },
+  { value: 10, label: 'October' },
+  { value: 11, label: 'November' },
+  { value: 12, label: 'December' },
+];
 
 const WORKFORCE_COLUMNS = [
   {
@@ -105,18 +123,38 @@ export function WorkforceAttendanceTab({
   workforceHistory,
   workforceSearch,
   onChangeSearch,
+  workforceMonth,
+  onChangeMonth,
+  workforceYear,
+  onChangeYear,
   workforceDateFilter,
   onChangeDateFilter,
+  onClearFilters,
   loading,
 }) {
-  const groupedWorkforceHistory = useMemo(() => {
+  const currentYear = new Date().getFullYear();
+  const yearOptions = useMemo(() => {
+    const base = [currentYear - 2, currentYear - 1, currentYear, currentYear + 1];
+    if (workforceYear && !base.includes(workforceYear)) {
+      base.push(workforceYear);
+    }
+    return base
+      .sort((a, b) => b - a)
+      .map((y) => ({ value: y, label: String(y) }));
+  }, [currentYear, workforceYear]);
+
+  const filteredRecords = useMemo(() => {
     if (!Array.isArray(workforceHistory) || workforceHistory.length === 0) {
       return [];
     }
 
     const searchLower = workforceSearch.trim().toLowerCase();
+    const monthPrefix =
+      workforceMonth && workforceYear && !workforceDateFilter
+        ? `${workforceYear}-${String(workforceMonth).padStart(2, '0')}`
+        : '';
 
-    const filtered = workforceHistory.filter((item) => {
+    return workforceHistory.filter((item) => {
       const emp = item.employeeId || {};
       const name = `${emp.firstName || ''} ${emp.lastName || ''}`
         .trim()
@@ -133,12 +171,46 @@ export function WorkforceAttendanceTab({
         position.includes(searchLower);
       const matchesDate =
         !workforceDateFilter || itemDate === workforceDateFilter;
+      const matchesMonth = !monthPrefix || itemDate.startsWith(monthPrefix);
 
-      return matchesSearch && matchesDate;
+      return matchesSearch && matchesDate && matchesMonth;
     });
+  }, [
+    workforceHistory,
+    workforceSearch,
+    workforceDateFilter,
+    workforceMonth,
+    workforceYear,
+  ]);
+
+  const summaryStats = useMemo(() => {
+    let present = 0;
+    let halfDay = 0;
+    let absent = 0;
+    let totalMinutes = 0;
+    filteredRecords.forEach((rec) => {
+      const status = String(rec.status || '').toUpperCase();
+      if (status === 'HALF_DAY') halfDay += 1;
+      else if (status === 'ABSENT') absent += 1;
+      else present += 1;
+      totalMinutes += Number(rec.workingMinutes) || 0;
+    });
+    return {
+      total: filteredRecords.length,
+      present,
+      halfDay,
+      absent,
+      totalMinutes,
+    };
+  }, [filteredRecords]);
+
+  const groupedWorkforceHistory = useMemo(() => {
+    if (filteredRecords.length === 0) {
+      return [];
+    }
 
     const groupsMap = new Map();
-    filtered.forEach((item) => {
+    filteredRecords.forEach((item) => {
       const rawDate =
         item.dateStr || (item.date ? getTodayDateStr(item.date) : '');
       if (!groupsMap.has(rawDate)) {
@@ -156,14 +228,18 @@ export function WorkforceAttendanceTab({
       formattedDate: formatDate(dateKey),
       records: groupsMap.get(dateKey),
     }));
-  }, [workforceHistory, workforceSearch, workforceDateFilter]);
+  }, [filteredRecords]);
+
+  const hasActiveFilter = Boolean(
+    workforceSearch.trim() || workforceMonth || workforceDateFilter,
+  );
 
   return (
     <Box>
       <Stack
-        direction={{ xs: 'column', sm: 'row' }}
+        direction={{ xs: 'column', lg: 'row' }}
         justifyContent="space-between"
-        alignItems={{ xs: 'stretch', sm: 'center' }}
+        alignItems={{ xs: 'stretch', lg: 'center' }}
         spacing={2}
         sx={{ mb: 2.5 }}
       >
@@ -172,27 +248,91 @@ export function WorkforceAttendanceTab({
             Hospital Workforce Attendance
           </AppText>
           <AppText variant="body2" sx={sx.sectionSubheading}>
-            Date-wise breakdown of attendance check-ins and working duration for
-            hospital employees.
+            Filter by employee, month &amp; year, or exact date to inspect attendance logs.
           </AppText>
         </Box>
 
-        <Stack direction="row" spacing={1.5} alignItems="center">
+        <Stack
+          direction="row"
+          spacing={1.25}
+          alignItems="center"
+          flexWrap="wrap"
+          useFlexGap
+        >
           <AppSearchInput
             size="small"
-            placeholder="Search employee or ID..."
+            placeholder="Search employee, ID, position..."
             value={workforceSearch}
             onChange={(e) => onChangeSearch(e.target.value)}
             sx={{ width: { xs: '100%', sm: 220 } }}
           />
+          <AppSelect
+            size="small"
+            label="Month"
+            value={workforceMonth}
+            options={WORKFORCE_MONTH_OPTIONS}
+            onChange={(e) => {
+              const val = e.target.value;
+              onChangeMonth(val === '' ? '' : Number(val));
+            }}
+            sx={{ width: { xs: '48%', sm: 145 } }}
+          />
+          <AppSelect
+            size="small"
+            label="Year"
+            value={workforceYear}
+            options={yearOptions}
+            onChange={(e) => onChangeYear(Number(e.target.value))}
+            sx={{ width: { xs: '48%', sm: 105 } }}
+          />
           <AppDatePicker
             size="small"
+            label="Exact Date"
             value={workforceDateFilter}
             onChange={(e) => onChangeDateFilter(e.target.value)}
-            sx={{ width: { xs: '100%', sm: 170 } }}
+            sx={{ width: { xs: '100%', sm: 165 } }}
           />
+          {hasActiveFilter && onClearFilters ? (
+            <AppButton variant="outlined" size="small" onClick={onClearFilters}>
+              Clear
+            </AppButton>
+          ) : null}
         </Stack>
       </Stack>
+
+      {hasActiveFilter && summaryStats.total > 0 ? (
+        <Paper
+          variant="outlined"
+          sx={{
+            p: 1.5,
+            px: 2,
+            mb: 2.5,
+            borderRadius: '12px',
+            backgroundColor: colors.background,
+            border: `1px solid ${colors.border}`,
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 1.5,
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
+            Filtered Summary ({summaryStats.total} record{summaryStats.total === 1 ? '' : 's'})
+          </AppText>
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Chip label={`Present: ${summaryStats.present}`} size="small" color="success" variant="outlined" />
+            <Chip label={`Half Day: ${summaryStats.halfDay}`} size="small" color="warning" variant="outlined" />
+            <Chip label={`Absent: ${summaryStats.absent}`} size="small" color="error" variant="outlined" />
+            <Chip
+              label={`Total Hours: ${formatDuration(summaryStats.totalMinutes)}`}
+              size="small"
+              color="info"
+              variant="outlined"
+            />
+          </Stack>
+        </Paper>
+      ) : null}
 
       {loading ? (
         <MainContentLoader />

@@ -26,6 +26,7 @@ import {
   normalizeApiError,
   type AttendanceRecord,
   type AttendanceStatsData,
+  type HospitalAttendanceQueryParams,
   type RegularizationRecord,
   type WorkforceAttendanceRecord,
 } from '../../../services/api';
@@ -262,8 +263,15 @@ function AttendanceScreen() {
   const nowDate = new Date();
   const currentMonth = nowDate.getMonth() + 1;
   const currentYear = nowDate.getFullYear();
-  const monthLabel = `${MONTHS_LONG[nowDate.getMonth()]} ${currentYear}`;
   const todayDateKey = getLocalDateKey(nowDate);
+
+  const [selectedMyMonth, setSelectedMyMonth] = React.useState(currentMonth);
+  const [selectedMyYear, setSelectedMyYear] = React.useState(currentYear);
+  const [workforceLoading, setWorkforceLoading] = React.useState(false);
+  const workforceQueryRef = React.useRef<HospitalAttendanceQueryParams | undefined>(
+    undefined,
+  );
+  const monthLabel = `${MONTHS_LONG[selectedMyMonth - 1]} ${selectedMyYear}`;
 
   const fetchAttendanceData = React.useCallback(
     async (refresh = false) => {
@@ -299,11 +307,23 @@ function AttendanceScreen() {
             ? getTodayAttendance(todayDateKey)
             : Promise.resolve(null),
           canUseSelfAttendance
-            ? getAttendanceStats({ month: currentMonth, year: currentYear })
+            ? getAttendanceStats({
+                month: selectedMyMonth,
+                year: selectedMyYear,
+              })
             : Promise.resolve(null),
-          canUseSelfAttendance ? getMyAttendance() : Promise.resolve(null),
+          canUseSelfAttendance
+            ? getMyAttendance(
+                selectedMyMonth !== currentMonth ||
+                  selectedMyYear !== currentYear
+                  ? { month: selectedMyMonth, year: selectedMyYear }
+                  : undefined,
+              )
+            : Promise.resolve(null),
           canUseSelfAttendance ? getMyRegularizations() : Promise.resolve(null),
-          canViewWorkforce ? getHospitalAttendance() : Promise.resolve(null),
+          canViewWorkforce
+            ? getHospitalAttendance(workforceQueryRef.current)
+            : Promise.resolve(null),
           canManageRegularizations
             ? getHospitalRegularizations()
             : Promise.resolve(null),
@@ -383,6 +403,8 @@ function AttendanceScreen() {
       canViewWorkforce,
       currentMonth,
       currentYear,
+      selectedMyMonth,
+      selectedMyYear,
       todayDateKey,
     ],
   );
@@ -392,6 +414,56 @@ function AttendanceScreen() {
   }, [fetchAttendanceData]);
 
   useFocusRefetch(refetchAttendanceData);
+
+  const handleChangeMyMonthYear = React.useCallback(
+    async (nextMonth: number, nextYear: number) => {
+      setSelectedMyMonth(nextMonth);
+      setSelectedMyYear(nextYear);
+      const now = new Date();
+      const targetDate =
+        now.getMonth() + 1 === nextMonth && now.getFullYear() === nextYear
+          ? now
+          : new Date(nextYear, nextMonth - 1, 1);
+      setSelectedMyDate(targetDate);
+
+      if (!canUseSelfAttendance) return;
+
+      try {
+        const [statsRes, myRes] = await Promise.allSettled([
+          getAttendanceStats({ month: nextMonth, year: nextYear }),
+          getMyAttendance({ month: nextMonth, year: nextYear }),
+        ]);
+        if (!isMountedRef.current) return;
+        if (statsRes.status === 'fulfilled' && statsRes.value?.data) {
+          setMonthlyStats(statsRes.value.data);
+        }
+        if (myRes.status === 'fulfilled' && Array.isArray(myRes.value?.data)) {
+          setMyHistory(myRes.value.data);
+        }
+      } catch {
+        // Silently preserve previous data if transient network error occurs
+      }
+    },
+    [canUseSelfAttendance],
+  );
+
+  const handleWorkforceQueryChange = React.useCallback(
+    async (params: HospitalAttendanceQueryParams) => {
+      workforceQueryRef.current = params;
+      if (!canViewWorkforce) return;
+      if (isMountedRef.current) setWorkforceLoading(true);
+      try {
+        const res = await getHospitalAttendance(params);
+        if (!isMountedRef.current) return;
+        setWorkforceHistory(Array.isArray(res?.data) ? res.data : []);
+      } catch {
+        // Keep existing list on transient filter error
+      } finally {
+        if (isMountedRef.current) setWorkforceLoading(false);
+      }
+    },
+    [canViewWorkforce],
+  );
 
   const handleAttendanceAction = React.useCallback(
     async (action: 'in' | 'out') => {
@@ -570,9 +642,12 @@ function AttendanceScreen() {
             overviewTab === 'my' &&
             canUseSelfAttendance ? (
               <MyAttendanceTab
+                onChangeMonthYear={handleChangeMyMonthYear}
                 onSelectDate={setSelectedMyDate}
                 records={myHistory}
                 selectedDate={selectedMyDate}
+                selectedMonth={selectedMyMonth}
+                selectedYear={selectedMyYear}
               />
             ) : null}
 
@@ -601,7 +676,11 @@ function AttendanceScreen() {
             {activeSection === 'overview' &&
             overviewTab === 'workforce' &&
             canViewWorkforce ? (
-              <WorkforceAttendanceTab records={workforceHistory} />
+              <WorkforceAttendanceTab
+                loading={workforceLoading}
+                onQueryChange={handleWorkforceQueryChange}
+                records={workforceHistory}
+              />
             ) : null}
           </>
         )}

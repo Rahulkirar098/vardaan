@@ -9,11 +9,28 @@ import {
 import { colors } from '../../../../theme/tokens';
 import { attendanceStyles as sx } from '../styles';
 import {
+  AppButton,
+  AppSelect,
   AppText,
   DataTable,
   StatusBadge,
   UnifiedCalendar,
 } from '../../../../components/common';
+
+const MONTH_OPTIONS = [
+  { value: 1, label: 'January' },
+  { value: 2, label: 'February' },
+  { value: 3, label: 'March' },
+  { value: 4, label: 'April' },
+  { value: 5, label: 'May' },
+  { value: 6, label: 'June' },
+  { value: 7, label: 'July' },
+  { value: 8, label: 'August' },
+  { value: 9, label: 'September' },
+  { value: 10, label: 'October' },
+  { value: 11, label: 'November' },
+  { value: 12, label: 'December' },
+];
 
 const MY_COLUMNS = [
   {
@@ -72,8 +89,22 @@ export function MyAttendanceTab({
   myHistory,
   selectedDateStr,
   onSelectDate,
+  selectedMonth,
+  selectedYear,
+  onChangeMonthYear,
   loading,
 }) {
+  const currentYear = new Date().getFullYear();
+  const yearOptions = useMemo(() => {
+    const base = [currentYear - 2, currentYear - 1, currentYear, currentYear + 1];
+    if (selectedYear && !base.includes(selectedYear)) {
+      base.push(selectedYear);
+    }
+    return base
+      .sort((a, b) => b - a)
+      .map((y) => ({ value: y, label: String(y) }));
+  }, [currentYear, selectedYear]);
+
   const combinedCalendarEvents = useMemo(
     () =>
       myHistory.map((att) => {
@@ -97,11 +128,62 @@ export function MyAttendanceTab({
 
   return (
     <Box sx={sx.sectionWrap}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'stretch', sm: 'center' }}
+        spacing={1.5}
+        sx={{ mb: 2 }}
+      >
+        <Box>
+          <AppText variant="h6" sx={sx.sectionHeading}>
+            Month-wise Attendance
+          </AppText>
+          <AppText variant="body2" sx={sx.sectionSubheading}>
+            Select any month and year or browse the calendar to view your monthly logs.
+          </AppText>
+        </Box>
+
+        <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap">
+          <AppSelect
+            size="small"
+            label="Month"
+            value={selectedMonth}
+            options={MONTH_OPTIONS}
+            onChange={(e) => onChangeMonthYear(Number(e.target.value), selectedYear)}
+            sx={{ width: 150 }}
+          />
+          <AppSelect
+            size="small"
+            label="Year"
+            value={selectedYear}
+            options={yearOptions}
+            onChange={(e) => onChangeMonthYear(selectedMonth, Number(e.target.value))}
+            sx={{ width: 110 }}
+          />
+          <AppButton
+            variant="outlined"
+            size="small"
+            onClick={() => {
+              const now = new Date();
+              onChangeMonthYear(now.getMonth() + 1, now.getFullYear());
+            }}
+          >
+            This Month
+          </AppButton>
+        </Stack>
+      </Stack>
+
       <Box sx={sx.fullWidthMinZero}>
         <UnifiedCalendar
           events={combinedCalendarEvents}
           selectedDate={selectedDateStr}
           onDateSelect={onSelectDate}
+          onMonthChange={(year, month) => {
+            if (year !== selectedYear || month !== selectedMonth) {
+              onChangeMonthYear(month, year);
+            }
+          }}
           legend={
             <Stack direction="row" spacing={{ xs: 1.5, sm: 2.5 }} sx={sx.legendStack}>
               <Stack direction="row" spacing={0.75} alignItems="center">

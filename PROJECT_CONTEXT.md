@@ -202,8 +202,8 @@ VARDAAN SaaS
   - `PATCH /api/v1/hrms/leaves/:id/cancel` (Cancel pending leave)
 - **Attendance & Regularization:**
   - `POST /api/v1/hrms/attendance/check-in` & `POST /api/v1/hrms/attendance/check-out`
-  - `GET /api/v1/hrms/attendance/today` & `GET /api/v1/hrms/attendance/my`
-  - `GET /api/v1/hrms/attendance` (Workforce attendance records)
+  - `GET /api/v1/hrms/attendance/today` & `GET /api/v1/hrms/attendance/my` (`month`, `year`, `startDate`, `endDate`, `status`)
+  - `GET /api/v1/hrms/attendance` (Workforce attendance records with `month`, `year`, `search`, `dateStr`, `startDate`, `endDate`, `employeeId`, `status`, pagination up to `limit=500`)
   - `GET /api/v1/hrms/attendance/stats` (Attendance statistics)
   - `POST /api/v1/hrms/attendance/regularization` (Submit regularization)
   - `GET /api/v1/hrms/attendance/regularization/my` & `PATCH /api/v1/hrms/attendance/regularization/:id/cancel`
@@ -234,7 +234,7 @@ VARDAAN SaaS
   - `AuthLayout/`: Dedicated wrapper for authentication, invitation onboarding, and legal pages.
   - `KPIGrid/`: Standardized responsive CSS Grid wrapper for metric summary cards.
 - **Navigation Layer (`navigation/`):**
-  - Aligned with `mobile/src/navigation/`: `routes.js`, `navigationConfig.js`, `guards.jsx`, `drawer.jsx`, `stack.jsx`, `index.jsx`.
+  - Aligned with `mobile/src/navigation/`: `routes.js`, `menuConfig.js` (acyclic sidebar/navbar metadata), `navigationConfig.js`, `guards.jsx`, `drawer.jsx`, `stack.jsx`, `index.jsx`.
 - **Redux & Services Layer (`redux/`, `services/`):**
   - `redux/`: Store (`index.js`), `rootReducer.js`, slices (`reducer/auth/`, `reducer/common/`), `types/`.
   - `services/api/`: Unified provider (`apiConfig.js`, `apiError.js`, `apiInterceptor.js`, `axios.js`, `endpoints.js`) plus feature directories (`accessManagement/`, `attendance/`, `auth/`, `employee/`, `hospital/`, `leave/`, `position/`, `roster/`, `structure/`, `superAdmin/`) and `services/storage/authTokenStorage.js`.
@@ -274,5 +274,5 @@ VARDAAN SaaS
   - `roster-multishift.test.js` (Phase 1 Multi-Shift: same nurse multiple non-overlapping shifts on one date, shift overlap detection, duplicate prevention, independent shift deletion, attendance protection, and concurrent assignment safety)
   - `roster-bulk-multishift.test.js` (Phase 2 Bulk Multi-Shift: multi-shift assignment across date ranges or entire roster, atomic all-or-nothing conflict checking, overnight shifts across adjacent dates, leave conflict blocking, and concurrent safety)
   - `full-qa-audit.test.js` (Complete Access Management permissions matrix audit across all system modules)
-- **Frontend Verification (`frontend/`):** `npm run lint` (`oxlint`, `0` warnings / `0` errors across `218` files) and `npm run build` (`vite build`).
-- **Mobile Verification (`mobile/`):** `npx tsc --noEmit`, `npm run lint` (`eslint .`), and `npm test` (`28` Jest test files in `mobile/__tests__/`).
+- **Frontend Verification (`frontend/`):** `npm run lint` (`oxlint`, `0` warnings / `0` errors across `240` files, `0` import cycles) and `npm run build` (`vite build`).
+- **Mobile Verification (`mobile/`):** `npx tsc --noEmit`, `npm run lint` (`eslint .`), and `npm test` (`29` Jest test suites / `143` tests in `mobile/__tests__/`).

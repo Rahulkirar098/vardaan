@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Box } from '@mui/material';
 import { RefreshRounded } from '@mui/icons-material';
 
@@ -6,7 +6,7 @@ import { TodayAttendanceCard } from '../../../components/features';
 import { attendanceService, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
 import { useFocusRefetch } from '../../../utils';
-import { getTodayDateStr } from '../../../utils/date';
+import { getTodayDateStr, MONTHS_LONG } from '../../../utils/date';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import {
   MonthlyAttendanceKpis,
@@ -68,13 +68,22 @@ const AttendancePage = () => {
   );
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [myLoading, setMyLoading] = useState(false);
+  const [workforceLoading, setWorkforceLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const hasLoadedRef = useRef(false);
   const [todayAttendance, setTodayAttendance] = useState(null);
   const [myHistory, setMyHistory] = useState([]);
   const [workforceHistory, setWorkforceHistory] = useState([]);
   const [workforceSearch, setWorkforceSearch] = useState('');
+  const [debouncedWorkforceSearch, setDebouncedWorkforceSearch] = useState('');
+  const [workforceMonth, setWorkforceMonth] = useState('');
+  const [workforceYear, setWorkforceYear] = useState(() =>
+    new Date().getFullYear(),
+  );
   const [workforceDateFilter, setWorkforceDateFilter] = useState('');
+  const [myMonth, setMyMonth] = useState(() => new Date().getMonth() + 1);
+  const [myYear, setMyYear] = useState(() => new Date().getFullYear());
   const [myRegularizations, setMyRegularizations] = useState([]);
   const [workforceRegularizations, setWorkforceRegularizations] = useState([]);
   const [stats, setStats] = useState({
@@ -110,33 +119,131 @@ const AttendancePage = () => {
   const [rejectReason, setRejectReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
-  const loadData = useCallback(async (isRefresh = false) => {
-    if (isRefresh) {
-      setRefreshing(true);
-    } else if (!hasLoadedRef.current) {
-      setLoading(true);
-    }
-    try {
-      const now = new Date();
-      const todayDateKey = getTodayDateStr(now);
-      const currentMonth = now.getMonth() + 1;
-      const currentYear = now.getFullYear();
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedWorkforceSearch(workforceSearch.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [workforceSearch]);
 
-      if (canUseSelfAttendance) {
-        const [todayRes, myRes, statsRes, regRes] = await Promise.all([
+  const buildWorkforceQueryParams = useCallback(
+    () => ({
+      limit: 200,
+      ...(workforceDateFilter ? { dateStr: workforceDateFilter } : {}),
+      ...(!workforceDateFilter && workforceMonth
+        ? { month: workforceMonth, year: workforceYear }
+        : {}),
+      ...(debouncedWorkforceSearch ? { search: debouncedWorkforceSearch } : {}),
+    }),
+    [
+      workforceDateFilter,
+      workforceMonth,
+      workforceYear,
+      debouncedWorkforceSearch,
+    ],
+  );
+
+  const loadData = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else if (!hasLoadedRef.current) {
+        setLoading(true);
+      }
+      try {
+        const todayDateKey = getTodayDateStr(new Date());
+
+        if (canUseSelfAttendance) {
+          const [todayRes, myRes, statsRes, regRes] = await Promise.all([
+            attendanceService
+              .getTodayAttendance(todayDateKey)
+              .catch(() => ({ data: null })),
+            attendanceService
+              .getMyAttendance({ month: myMonth, year: myYear })
+              .catch(() => ({ data: [] })),
+            attendanceService
+              .getAttendanceStats({ month: myMonth, year: myYear })
+              .catch(() => ({
+                data: { present: 0, halfDay: 0, absent: 0, workingDays: 0 },
+              })),
+            attendanceService.getMyRegularizations().catch(() => ({ data: [] })),
+          ]);
+
+          setTodayAttendance(todayRes?.data || null);
+          setMyHistory(Array.isArray(myRes?.data) ? myRes.data : []);
+          setStats(
+            statsRes?.data || {
+              present: 0,
+              halfDay: 0,
+              absent: 0,
+              workingDays: 0,
+            },
+          );
+          setMyRegularizations(Array.isArray(regRes?.data) ? regRes.data : []);
+        }
+
+        if (canViewWorkforce) {
+          const wfRes = await attendanceService
+            .getHospitalAttendance(buildWorkforceQueryParams())
+            .catch(() => ({ data: [] }));
+          setWorkforceHistory(Array.isArray(wfRes?.data) ? wfRes.data : []);
+        }
+
+        if (canManageRegularization) {
+          const wfRegRes = await attendanceService
+            .getHospitalRegularizations()
+            .catch(() => ({ data: [] }));
+          setWorkforceRegularizations(
+            Array.isArray(wfRegRes?.data) ? wfRegRes.data : [],
+          );
+        }
+        hasLoadedRef.current = true;
+      } catch {
+        setToast({
+          open: true,
+          message: 'Failed to load attendance data.',
+          severity: 'error',
+        });
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [
+      canUseSelfAttendance,
+      canViewWorkforce,
+      canManageRegularization,
+      myMonth,
+      myYear,
+      buildWorkforceQueryParams,
+      setToast,
+    ],
+  );
+
+  const handleChangeMyMonthYear = useCallback(
+    async (nextMonth, nextYear) => {
+      setMyMonth(nextMonth);
+      setMyYear(nextYear);
+      const mm = String(nextMonth).padStart(2, '0');
+      const now = new Date();
+      const day =
+        now.getMonth() + 1 === nextMonth && now.getFullYear() === nextYear
+          ? String(now.getDate()).padStart(2, '0')
+          : '01';
+      setSelectedDateStr(`${nextYear}-${mm}-${day}`);
+      if (!canUseSelfAttendance) return;
+      setMyLoading(true);
+      try {
+        const [myRes, statsRes] = await Promise.all([
           attendanceService
-            .getTodayAttendance(todayDateKey)
-            .catch(() => ({ data: null })),
-          attendanceService.getMyAttendance().catch(() => ({ data: [] })),
+            .getMyAttendance({ month: nextMonth, year: nextYear })
+            .catch(() => ({ data: [] })),
           attendanceService
-            .getAttendanceStats({ month: currentMonth, year: currentYear })
+            .getAttendanceStats({ month: nextMonth, year: nextYear })
             .catch(() => ({
               data: { present: 0, halfDay: 0, absent: 0, workingDays: 0 },
             })),
-          attendanceService.getMyRegularizations().catch(() => ({ data: [] })),
         ]);
-
-        setTodayAttendance(todayRes?.data || null);
         setMyHistory(Array.isArray(myRes?.data) ? myRes.data : []);
         setStats(
           statsRes?.data || {
@@ -146,36 +253,32 @@ const AttendancePage = () => {
             workingDays: 0,
           },
         );
-        setMyRegularizations(Array.isArray(regRes?.data) ? regRes.data : []);
+      } finally {
+        setMyLoading(false);
       }
+    },
+    [canUseSelfAttendance],
+  );
 
-      if (canViewWorkforce) {
-        const wfRes = await attendanceService
-          .getHospitalAttendance()
-          .catch(() => ({ data: [] }));
-        setWorkforceHistory(Array.isArray(wfRes?.data) ? wfRes.data : []);
-      }
-
-      if (canManageRegularization) {
-        const wfRegRes = await attendanceService
-          .getHospitalRegularizations()
-          .catch(() => ({ data: [] }));
-        setWorkforceRegularizations(
-          Array.isArray(wfRegRes?.data) ? wfRegRes.data : [],
-        );
-      }
-      hasLoadedRef.current = true;
-    } catch {
-      setToast({
-        open: true,
-        message: 'Failed to load attendance data.',
-        severity: 'error',
+  useEffect(() => {
+    if (!hasLoadedRef.current || !canViewWorkforce) return undefined;
+    let active = true;
+    setWorkforceLoading(true);
+    attendanceService
+      .getHospitalAttendance(buildWorkforceQueryParams())
+      .then((wfRes) => {
+        if (active) {
+          setWorkforceHistory(Array.isArray(wfRes?.data) ? wfRes.data : []);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setWorkforceLoading(false);
       });
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [canUseSelfAttendance, canViewWorkforce, canManageRegularization, setToast]);
+    return () => {
+      active = false;
+    };
+  }, [canViewWorkforce, buildWorkforceQueryParams]);
 
   const refetchData = useCallback(() => {
     loadData(false);
@@ -333,7 +436,10 @@ const AttendancePage = () => {
             onCheckIn={handleCheckIn}
             onCheckOut={handleCheckOut}
           />
-          <MonthlyAttendanceKpis stats={stats} />
+          <MonthlyAttendanceKpis
+            stats={stats}
+            monthLabel={`${MONTHS_LONG[myMonth - 1]} ${myYear}`}
+          />
         </>
       )}
 
@@ -411,16 +517,38 @@ const AttendancePage = () => {
           myHistory={myHistory}
           selectedDateStr={selectedDateStr}
           onSelectDate={setSelectedDateStr}
-          loading={loading}
+          selectedMonth={myMonth}
+          selectedYear={myYear}
+          onChangeMonthYear={handleChangeMyMonthYear}
+          loading={loading || myLoading}
         />
       ) : canViewWorkforce ? (
         <WorkforceAttendanceTab
           workforceHistory={workforceHistory}
           workforceSearch={workforceSearch}
           onChangeSearch={setWorkforceSearch}
+          workforceMonth={workforceMonth}
+          onChangeMonth={(m) => {
+            setWorkforceMonth(m);
+            if (m !== '') setWorkforceDateFilter('');
+          }}
+          workforceYear={workforceYear}
+          onChangeYear={(y) => {
+            setWorkforceYear(y);
+            if (workforceDateFilter) setWorkforceDateFilter('');
+          }}
           workforceDateFilter={workforceDateFilter}
-          onChangeDateFilter={setWorkforceDateFilter}
-          loading={loading}
+          onChangeDateFilter={(d) => {
+            setWorkforceDateFilter(d);
+            if (d) setWorkforceMonth('');
+          }}
+          onClearFilters={() => {
+            setWorkforceSearch('');
+            setDebouncedWorkforceSearch('');
+            setWorkforceMonth('');
+            setWorkforceDateFilter('');
+          }}
+          loading={loading || workforceLoading}
         />
       ) : null}
 

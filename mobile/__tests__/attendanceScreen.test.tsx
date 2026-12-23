@@ -556,4 +556,102 @@ describe('AttendanceScreen', () => {
       'Regularization request submitted successfully.',
     );
   });
+
+  test('supports month-wise lookup in My Attendance and month + employee search in Workforce Attendance', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+    const currentYear = new Date().getFullYear();
+
+    dispatchAttendanceUser('admin', [], ['core', 'hrms'], 'Admin User');
+
+    const getSpy = jest
+      .spyOn(apiClient, 'get')
+      .mockImplementation(async (url, config) => {
+        if (url === API_ENDPOINTS.hrms.attendance.regularization) {
+          return { data: { success: true, data: [] } };
+        }
+        if (url === API_ENDPOINTS.hrms.attendance.base) {
+          const params = config?.params as
+            | { month?: number; search?: string }
+            | undefined;
+          const month = params?.month;
+          const search = params?.search;
+          if (month === 11 && search === 'Neha') {
+            return {
+              data: {
+                success: true,
+                data: [
+                  {
+                    _id: 'wf-nov-1',
+                    dateStr: `${currentYear}-11-14`,
+                    status: 'PRESENT',
+                    workingMinutes: 480,
+                    employeeId: {
+                      _id: 'emp-1',
+                      firstName: 'Neha',
+                      lastName: 'Verma',
+                      employeeId: 'EMP-021',
+                      positionId: { name: 'Nurse' },
+                    },
+                  },
+                ],
+              },
+            };
+          }
+          return { data: { success: true, data: [] } };
+        }
+        throw new Error(`Unexpected GET ${url}`);
+      });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <AttendanceScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    const sectionTabsNode = activeRenderer!.root.findByProps({
+      testID: 'attendance-section-tabs',
+    });
+    await ReactTestRenderer.act(async () => {
+      sectionTabsNode.props.onChange('overview');
+      await flushPromises();
+    });
+
+    const searchInput = activeRenderer!.root.findByProps({
+      testID: 'attendance-workforce-search',
+    });
+    const monthSelect = activeRenderer!.root.findByProps({
+      testID: 'attendance-workforce-month-filter',
+    });
+
+    await ReactTestRenderer.act(async () => {
+      searchInput.props.onChangeText('Neha');
+      monthSelect.props.onChange('11');
+      await flushPromises();
+    });
+
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(350);
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.attendance.base, {
+      params: {
+        limit: 200,
+        month: 11,
+        year: currentYear,
+        search: 'Neha',
+      },
+    });
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'attendance-workforce-summary',
+      }),
+    ).toBeDefined();
+    expect(collectTexts(activeRenderer!)).toContain('Neha Verma');
+
+    jest.useRealTimers();
+  });
 });

@@ -84,10 +84,10 @@ VARDAAN SaaS
 
 ### 6. Attendance & Background Automatic Absence
 - Employee check-in/out tracking with working duration computation.
-- **Workforce Attendance Table:**
-  - Date-wise collapsible accordion grouping displaying daily attendance metrics.
-  - Search by employee name, employee code, or position title.
-  - Multi-filtering by date range and status (`PRESENT`, `HALF_DAY`, `ABSENT`).
+- **Workforce Attendance Table & Month Lookup:**
+  - Date-wise accordion/grouped attendance logs displaying check-ins and working duration.
+  - Server-backed employee `search` (employee name, ID, email, or position), `month` & `year` filtering, exact date filtering, and a Filtered Summary strip (`Present`, `Half Day`, `Absent`, `Total Hours`).
+  - `My Attendance` Month/Year selection synced with KPI summary cards and calendar browsing.
 - **Dual Expectation Evaluation Model:**
   - Roster assignments for `rosterEligible = true`.
   - Position `workSchedule` for `rosterEligible = false`.
@@ -135,12 +135,12 @@ VARDAAN SaaS
 - **Framework & Build:** React 19, Vite (v8)
 - **UI Library & Styling:** Material UI (v9), Emotion (`@emotion/react`, `@emotion/styled`), Material Icons, `@fontsource/inter`
 - **Routing, State & Networking:** React Router DOM (v7), Redux Toolkit, Axios (`services/api/provider/`)
-- **Navigation & Layout Architecture:** React Router stack + drawer navigation layer (`src/navigation/`), layout shells (`AppLayout`, `AuthLayout`, `KPIGrid`)
+- **Navigation & Layout Architecture:** React Router stack + drawer navigation layer (`src/navigation/`, with `menuConfig.js` keeping menu metadata acyclic), layout shells (`AppLayout`, `AuthLayout`, `KPIGrid`)
 - **Document Generation:** jsPDF (`jspdf`, `jspdf-autotable`)
 - **Unified Design System (`src/theme/`):**
   - Unified Brand Color Palette (aligned with Mobile): Navy Primary (`#20263D`), Soft Ice (`#E8EAF0`), Primary Bright (`#343B56`), Canvas (`#F4F5F9`), Surface (`#FFFFFF`), Border (`#C7CCDA`).
   - Semantic Status Colors: Success (`#16845B`), Warning (`#D99027`), Error (`#D64545`), Info (`#426B9B`).
-  - `28` modular `App*` common primitives (`src/components/common/App*/{index.jsx,styles.js}`): `AppAlert`, `AppAvatar`, `AppBadge`, `AppButton`, `AppCalendar`, `AppCard`, `AppCheckbox`, `AppConfirmDialog`, `AppContainer`, `AppDataTable`, `AppDatePicker`, `AppDivider`, `AppEmptyState`, `AppErrorState`, `AppHeader`, `AppIconButton`, `AppInput`, `AppListItem`, `AppLoader`, `AppModal`, `AppRadio`, `AppSearchInput`, `AppSelect`, `AppStatCard`, `AppTabs`, `AppText`, `AppTimePicker`, `AppToast`.
+  - `32` modular `App*` common primitives matching `mobile/` (`src/components/common/App*/{index.jsx,styles.js}`): `AppAlert`, `AppAvatar`, `AppBadge`, `AppButton`, `AppCalendar`, `AppCard`, `AppCheckbox`, `AppConfirmDialog`, `AppContainer`, `AppDataTable`, `AppDatePicker`, `AppDivider`, `AppEmptyState`, `AppErrorState`, `AppHeader`, `AppIcon`, `AppIconButton`, `AppInput`, `AppListItem`, `AppLoader`, `AppModal`, `AppPagination`, `AppRadio`, `AppSearchInput`, `AppSelect`, `AppSkeleton`, `AppStatCard`, `AppSwitch`, `AppTabs`, `AppText`, `AppTimePicker`, `AppToast`.
   - Global toast notification system (`SnackbarProvider` + `useSnackbar.js` + `AppToast`).
   - Unified loading, focus-refetch (`useFocusRefetch`), and non-flickering `Refresh` controls matching Mobile across all 10 screens (`0` `oxlint` warnings/errors).
 - **Public Compliance Routes:** Privacy Policy (`/privacy-policy`) and Account Deletion (`/delete-account`).
@@ -148,8 +148,8 @@ VARDAAN SaaS
 ### Mobile (`mobile/`)
 - **Framework:** React Native CLI (`0.88.1`), React `19.3.0`, TypeScript `^6.0.3` (New Architecture + Hermes)
 - **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
-- **Design & Common UI:** Matching Navy tokens (`src/theme/`), responsive scaling (`src/utils/scale.ts`), shared API provider/feature structure (`src/services/api/`), and `29` modular `App*` common primitives (`src/components/common/App*/{index.tsx,styles.ts,types.ts}`).
-- **Implemented Screens:** Overview, Hospital, Hospital Structure, Positions, Employees, Attendance, Leave Management, Roster, Access Management, My Profile
+- **Design & Common UI:** Matching Navy tokens (`src/theme/`), responsive scaling (`src/utils/scale.ts`), roster schedule export (`src/utils/rosterPdfGenerator.ts`), shared API provider/feature structure (`src/services/api/`), and `32` modular `App*` common primitives (`src/components/common/App*/{index.tsx,styles.ts,types.ts}`).
+- **Implemented Screens:** Overview (role-aware Admin, Super Admin & Employee views with KPIs and operational graphs), Hospital, Hospital Structure, Positions, Employees, Attendance (with month/year & employee search filtering), Leave Management, Roster, Access Management, Super Admin Hospitals, My Profile
 - **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
 
 ## ⚙️ Setup & Running Locally
@@ -200,7 +200,7 @@ npm test
 cd frontend
 npm run lint && npm run build
 
-# Mobile static checks & Jest suite (28 test files)
+# Mobile static checks & Jest suite (29 test suites)
 cd mobile
 npx tsc --noEmit && npm run lint && npm test
 ```

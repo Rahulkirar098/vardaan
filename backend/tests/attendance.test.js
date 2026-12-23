@@ -596,6 +596,37 @@ const runTests = async () => {
         assert.strictEqual(app.runAutomaticAbsenceJob, undefined);
         console.log("  ✓ Roster and leave data do not generate attendance; absence scheduler is stopped.");
 
+        // ─────────────────────────────────────────────────────────────
+        // 8. Month, year, and employee search filtering on hospital attendance.
+        console.log("\n--- 8. Workforce Attendance month/year + employee search filtering ---");
+        await Attendance.create({
+            hospitalId: hospitalA._id,
+            employeeId: independentEmployee._id,
+            userId: independentUser._id,
+            dateStr: "2026-11-12",
+            date: new Date("2026-11-12T00:00:00.000Z"),
+            status: "PRESENT",
+            checkIn: new Date("2026-11-12T09:00:00.000Z"),
+            checkOut: new Date("2026-11-12T17:30:00.000Z"),
+            workingMinutes: 510,
+        });
+
+        const novSearchRes = await request(
+            "/api/v1/hrms/attendance?month=11&year=2026&search=Independent",
+            { headers: { Authorization: `Bearer ${generateToken({ id: adminUser._id, role: "admin" })}` } },
+        );
+        assert.strictEqual(novSearchRes.status, 200);
+        assert.strictEqual(novSearchRes.body.data.length, 1);
+        assert.strictEqual(novSearchRes.body.data[0].dateStr, "2026-11-12");
+
+        const noMatchRes = await request(
+            "/api/v1/hrms/attendance?month=11&year=2026&search=NoSuchEmployeeXYZ",
+            { headers: { Authorization: `Bearer ${generateToken({ id: adminUser._id, role: "admin" })}` } },
+        );
+        assert.strictEqual(noMatchRes.status, 200);
+        assert.strictEqual(noMatchRes.body.data.length, 0);
+        console.log("  ✓ Workforce Attendance filters accurately by month, year, and employee search.");
+
     } catch (err) {
         console.error("\n❌ TEST FAILED:", err);
         process.exitCode = 1;

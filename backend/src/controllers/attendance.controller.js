@@ -192,13 +192,16 @@ const getMyAttendance = async (req, res) => {
 const getHospitalAttendance = async (req, res) => {
   try {
     const hospitalId = req.user.hospitalId;
-    const { dateStr, startDate, endDate, employeeId, status, page, limit } = req.query;
+    const { dateStr, startDate, endDate, month, year, search, employeeId, status, page, limit } = req.query;
 
     const result = await attendanceService.getHospitalAttendance({
       hospitalId,
       dateStr,
       startDate,
       endDate,
+      month,
+      year,
+      search,
       employeeId,
       status,
       page,

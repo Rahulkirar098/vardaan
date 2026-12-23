@@ -102,6 +102,9 @@ export interface HospitalAttendanceQueryParams {
   dateStr?: string;
   startDate?: string;
   endDate?: string;
+  month?: number;
+  year?: number;
+  search?: string;
   employeeId?: string;
   status?: AttendanceStatus;
   page?: number;

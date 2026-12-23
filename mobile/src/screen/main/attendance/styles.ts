@@ -68,6 +68,18 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: FILTER_DATE_MIN_WIDTH,
   },
+  monthFilterWrap: {
+    flex: 1,
+    minWidth: PAIR_MIN_WIDTH,
+  },
+  yearFilterWrap: {
+    minWidth: 100,
+  },
+  summaryBadgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
   detailPanel: {
     backgroundColor: colors.background,
     borderRadius: radius.md,

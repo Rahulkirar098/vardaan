@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Attendance = require("../models/attendance.model");
 const AttendanceRegularization = require("../models/attendanceRegularization.model");
 const Employee = require("../models/employee.model");
+const Position = require("../models/position.model");
 const {
   ATTENDANCE_STATUSES,
   REGULARIZATION_STATUSES,
@@ -246,6 +247,9 @@ const getHospitalAttendance = async ({
   dateStr,
   startDate,
   endDate,
+  month,
+  year,
+  search,
   employeeId,
   status,
   page = 1,
@@ -255,19 +259,88 @@ const getHospitalAttendance = async ({
 
   if (employeeId && mongoose.Types.ObjectId.isValid(employeeId)) {
     query.employeeId = employeeId;
+  } else if (search && String(search).trim()) {
+    const escaped = String(search)
+      .trim()
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(escaped, "i");
+
+    const matchingPositions = await Position.find({
+      hospitalId,
+      name: regex,
+    })
+      .select("_id")
+      .lean();
+    const posIds = matchingPositions.map((p) => p._id);
+
+    const empOrConditions = [
+      { firstName: regex },
+      { lastName: regex },
+      { employeeId: regex },
+      { email: regex },
+      {
+        $expr: {
+          $regexMatch: {
+            input: {
+              $concat: [
+                { $ifNull: ["$firstName", ""] },
+                " ",
+                { $ifNull: ["$lastName", ""] },
+              ],
+            },
+            regex: escaped,
+            options: "i",
+          },
+        },
+      },
+    ];
+    if (posIds.length > 0) {
+      empOrConditions.push({ positionId: { $in: posIds } });
+    }
+
+    const matchedEmployees = await Employee.find({
+      hospitalId,
+      $or: empOrConditions,
+    })
+      .select("_id")
+      .lean();
+
+    const matchedIds = matchedEmployees.map((e) => e._id);
+    if (matchedIds.length === 0) {
+      const { page: emptyPage, limit: emptyLimit } = parsePagination(
+        { page, limit },
+        { defaultLimit: 20, maxLimit: 500 },
+      );
+      const meta = buildPaginationMeta(0, emptyPage, emptyLimit);
+      return {
+        records: [],
+        data: [],
+        ...meta,
+        pagination: meta,
+      };
+    }
+    query.employeeId = { $in: matchedIds };
   }
 
   if (dateStr) {
     query.dateStr = dateStr;
   } else if (startDate && endDate) {
     query.dateStr = { $gte: startDate, $lte: endDate };
+  } else if (month && year) {
+    const mm = String(month).padStart(2, "0");
+    query.dateStr = { $regex: `^${year}-${mm}` };
+  } else if (year) {
+    query.dateStr = { $regex: `^${year}` };
   }
 
   if (status && Object.values(ATTENDANCE_STATUSES).includes(status)) {
     query.status = status;
   }
 
-  const { page: currPage, limit: take, skip } = parsePagination({ page, limit }, { defaultLimit: 20 });
+  const { page: currPage, limit: take, skip } = parsePagination(
+    { page, limit },
+    { defaultLimit: 20, maxLimit: 500 },
+  );
 
   const [records, total] = await Promise.all([
     Attendance.find(query)

@@ -81,7 +81,7 @@ mobile/
     │       ├── overview/             # index.tsx, styles.ts, components/ (Role-aware Admin/SuperAdmin/Employee views, KPIs, Operational Graphs)
     │       ├── positions/            # index.tsx, styles.ts, modal.tsx, components/ (Position Master KPIs, ScheduleEditor, Roster Eligible toggle, Create/Edit/Status Modals)
     │       ├── profile/              # index.tsx, styles.ts, modal.tsx
-    │       ├── roster/               # index.tsx, styles.ts, modal.tsx, components/ (Roster Matrix, Drafts, History, Layout & Matrix Templates, My Roster Calendar)
+    │       ├── roster/               # index.tsx, styles.ts, modal.tsx, components/ (Roster Matrix, Drafts, History, Layout & Matrix Templates, My Roster Calendar, Schedule Export)
     │       ├── structure/            # index.tsx, styles.ts, modal.tsx, components/ (Hospital Structure Floors & Room Spaces hierarchy + CRUD)
     │       └── superAdmin/           # index.tsx, styles.ts (Platform hospitals directory & hospital details)
     ├── services/
@@ -93,9 +93,10 @@ mobile/
     │   │   ├── position/         # Positions list, create, update & status service & types
     │   │   ├── structure/        # Hospital structure floors & rooms CRUD service & types
     │   │   ├── employee/         # HRMS employee & invitation service & types
-    │   │   ├── attendance/       # HRMS attendance & regularization service & types
+    │   │   ├── attendance/       # HRMS attendance (month/year/search filtering) & regularization service & types
     │   │   ├── roster/           # HRMS rosters, history, assignments, layout/matrix templates & my-roster service & types
-    │   │   └── leave/            # HRMS leave service & types (`{ leaves, pagination }` envelopes: apply, my, calendar, workforce list/stats, approve/reject/cancel)
+    │   │   ├── leave/            # HRMS leave service & types (`{ leaves, pagination }` envelopes: apply, my, calendar, workforce list/stats, approve/reject/cancel)
+    │   │   └── superAdmin/       # Super Admin hospitals directory & details service & types
     │   └── storage/              # Keychain-backed auth token storage (authTokenStorage.ts)
     ├── theme/                    # Design tokens (colors, typography, spacing, radius, shadows, animations, icons)
     └── utils/                    # Responsive scaling (scale.ts), date helpers (date.ts), roster export (rosterPdfGenerator.ts), access/permissions (permissions.ts), useFocusRefetch.ts, barrel index.ts
@@ -241,7 +242,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
   - `__DEV__` defaults: `http://10.0.2.2:3000/api/v1` (Android emulator) and `http://localhost:3000/api/v1` (iOS simulator).
   - Non-dev builds use `PRODUCTION_API_BASE_URL_PLACEHOLDER` unless overridden via `setApiBaseUrl(...)`.
   - Default request timeout: `15_000` ms (`DEFAULT_API_TIMEOUT_MS`).
-- **`endpoints.ts`:** Centralized path constants relative to `/api/v1` (`API_ENDPOINTS.accessManagement.*`, `API_ENDPOINTS.auth.*`, `API_ENDPOINTS.hospital.*`, `API_ENDPOINTS.structure.*`, `API_ENDPOINTS.positions.*`, `API_ENDPOINTS.hrms.*`) and `PUBLIC_AUTH_ENDPOINTS`. Always add new endpoints here rather than inline strings inside services.
+- **`endpoints.ts`:** Centralized path constants relative to `/api/v1` (`API_ENDPOINTS.accessManagement.*`, `API_ENDPOINTS.auth.*`, `API_ENDPOINTS.hospital.*`, `API_ENDPOINTS.structure.*`, `API_ENDPOINTS.positions.*`, `API_ENDPOINTS.superAdmin.*`, `API_ENDPOINTS.hrms.*`) and `PUBLIC_AUTH_ENDPOINTS`. Always add new endpoints here rather than inline strings inside services.
 - **`axios.ts`:** Exports the single shared `apiClient` instance with interceptors registered. **Do not create additional Axios instances or use raw `fetch`.**
 - **`apiInterceptor.ts`:**
   - Uses `configureApiAuthHandlers({ getAccessToken, onUnauthorized })` so the HTTP provider remains decoupled from Redux, navigation, and Keychain.
@@ -251,7 +252,7 @@ Follow the pattern established in `src/screen/auth/login/index.tsx` and `src/scr
 - **`api.types.ts`:** Shared response contracts matching the backend `{ success, message, data }` envelope (`ApiResponse`, `ApiSuccessResponse`, `ApiMessageResponse`, `ApiPaginatedResponse`, `ApiPaginationMeta`). Leave list endpoints return clean `{ leaves, pagination }` objects inside `data`.
 
 ### 10.2 Feature Services (`src/services/api/<feature>/`)
-Examples (`accessManagement/`, `auth/`, `hospital/`, `structure/`, `position/`, `employee/`, `attendance/`, `roster/`, `leave/`):
+Examples (`accessManagement/`, `auth/`, `hospital/`, `structure/`, `position/`, `employee/`, `attendance/`, `roster/`, `leave/`, `superAdmin/`):
 - `<feature>.types.ts` defines exact request/response DTOs matching backend controllers.
 - `<feature>.service.ts` calls `apiClient` with `API_ENDPOINTS.*`, returns `response.data`, and catches errors with `throw normalizeApiError(error);`.
 - Services stay pure transport functions — token storage, Redux dispatch, toast display, and navigation happen in the caller/state layer.

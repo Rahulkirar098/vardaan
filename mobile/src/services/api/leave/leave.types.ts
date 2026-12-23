@@ -24,6 +24,7 @@ export type LeaveStatus =
 export interface LeaveEmployeeSummary {
   _id?: string;
   id?: string;
+  userId?: string;
   firstName?: string;
   lastName?: string;
   email?: string;
@@ -45,6 +46,7 @@ export interface LeaveActorSummary {
 export interface LeaveRecord {
   _id?: string;
   id?: string;
+  hospitalId?: string;
   employeeId?: LeaveEmployeeSummary | string | null;
   appliedBy?: LeaveActorSummary | string | null;
   approvedBy?: LeaveActorSummary | null;
@@ -63,6 +65,7 @@ export interface LeaveRecord {
   rejectedAt?: string | null;
   cancelledAt?: string | null;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface LeaveQueryParams {
@@ -96,6 +99,7 @@ export interface LeaveStatsData {
   pending: number;
   approved: number;
   rejected: number;
+  cancelled?: number;
   currentlyOnLeave: number;
   total: number;
 }

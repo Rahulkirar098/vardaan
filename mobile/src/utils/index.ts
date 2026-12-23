@@ -19,6 +19,7 @@ export {
   type AccessRule,
 } from './permissions';
 export {
+  formatCalendarDisplayDate,
   formatDateTimeDisplay,
   formatDisplayDate,
   formatHoursMinutes,
@@ -26,6 +27,7 @@ export {
   formatTimerHms,
   formatUtcDisplayDate,
   formatUtcShortDate,
+  getCalendarDateKey,
   getLocalDateKey,
   MONTHS_LONG,
   MONTHS_SHORT,

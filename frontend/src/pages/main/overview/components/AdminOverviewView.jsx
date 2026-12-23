@@ -18,7 +18,7 @@ import {
   PageHeader,
 } from '../../../../components/common';
 import { KPIGrid } from '../../../../layout';
-import { formatDate, formatTime12h } from '../../../../utils/date';
+import { formatCalendarDate, formatDate, formatTime12h } from '../../../../utils/date';
 import { MonthYearFilterBar } from './MonthYearFilterBar';
 import OperationalGraphsSection from './OperationalGraphsSection';
 import { QueueListCard } from './QueueListCard';
@@ -72,7 +72,7 @@ const AdminOverviewView = ({
     id: lv._id,
     avatarName: formatEmpName(lv.employeeId),
     primary: formatEmpName(lv.employeeId),
-    secondary: `${formatDate(lv.startDate)} – ${formatDate(lv.endDate)} · ${lv.totalDays || 1} day${lv.totalDays === 1 ? '' : 's'}`,
+    secondary: `${formatCalendarDate(lv.startDate)} – ${formatCalendarDate(lv.endDate)} · ${lv.totalDays || 1} day${lv.totalDays === 1 ? '' : 's'}`,
     tag: lv.leaveType || 'LEAVE',
     status: lv.status || 'pending',
   }));
@@ -90,7 +90,7 @@ const AdminOverviewView = ({
     id: lv._id,
     avatarName: formatEmpName(lv.employeeId),
     primary: formatEmpName(lv.employeeId),
-    secondary: `${lv.employeeId?.positionId?.name || 'Staff'} · Until ${formatDate(lv.endDate)}`,
+    secondary: `${lv.employeeId?.positionId?.name || 'Staff'} · Until ${formatCalendarDate(lv.endDate)}`,
     tag: lv.leaveType || 'LEAVE',
   }));
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { AppBadge, type AppBadgeVariant } from '../../../../components/common';
 import type { LeaveRecord, LeaveType } from '../../../../services/api';
+import { getCalendarDateKey, getLocalDateKey } from '../../../../utils';
 
 export interface LeaveTypeMeta {
   value: LeaveType;
@@ -79,8 +80,80 @@ export function getLeaveRequesterId(record?: LeaveRecord | null): string {
   return String(record.appliedBy);
 }
 
+export function isLeaveRecordOwner(
+  record?: LeaveRecord | null,
+  currentUserId?: string,
+  currentEmployeeId?: string,
+): boolean {
+  if (!record) return false;
+  const requesterId = getLeaveRequesterId(record);
+  const empId =
+    record.employeeId && typeof record.employeeId === 'object'
+      ? String(record.employeeId._id || record.employeeId.id || '')
+      : record.employeeId
+        ? String(record.employeeId)
+        : '';
+  const empUserId =
+    record.employeeId && typeof record.employeeId === 'object'
+      ? String(record.employeeId.userId || '')
+      : '';
+
+  return Boolean(
+    (currentEmployeeId && empId && empId === currentEmployeeId) ||
+      (currentUserId && empUserId && empUserId === currentUserId) ||
+      (currentUserId && requesterId && requesterId === currentUserId),
+  );
+}
+
 export function getLeaveRecordId(record?: LeaveRecord | null): string {
   return String(record?._id || record?.id || '');
+}
+
+export interface LeaveActionCapabilityInput {
+  currentUserId?: string;
+  currentEmployeeId?: string;
+  canApprove?: boolean;
+  canReject?: boolean;
+  canCancelOwn?: boolean;
+  canManage?: boolean;
+  todayKey?: string;
+}
+
+export function getLeaveActionCapabilities(
+  record: LeaveRecord | null | undefined,
+  {
+    currentUserId,
+    currentEmployeeId,
+    canApprove = false,
+    canReject = false,
+    canCancelOwn = false,
+    canManage = false,
+    todayKey = getLocalDateKey(new Date()),
+  }: LeaveActionCapabilityInput,
+) {
+  if (!record) {
+    return {
+      isOwn: false,
+      canApproveRecord: false,
+      canRejectRecord: false,
+      canCancelRecord: false,
+    };
+  }
+  const isOwn = isLeaveRecordOwner(record, currentUserId, currentEmployeeId);
+  const statusLower = String(record.status || '').toLowerCase();
+  const isPending = statusLower === 'pending';
+  const isFutureApproved =
+    statusLower === 'approved' &&
+    getCalendarDateKey(record.startDate) >= todayKey;
+
+  return {
+    isOwn,
+    canApproveRecord: isPending && canApprove && !isOwn,
+    canRejectRecord: isPending && canReject && !isOwn,
+    canCancelRecord:
+      (isPending || isFutureApproved) &&
+      ((isOwn && canCancelOwn) || canManage),
+  };
 }
 
 export function LeaveStatusBadge({

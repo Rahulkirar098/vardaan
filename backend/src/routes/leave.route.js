@@ -44,14 +44,26 @@ leaveRoute.get(
 // Stats
 leaveRoute.get(
     "/stats",
-    authorizeAnyPermission(PERMISSIONS.LEAVE_VIEW_WORKFORCE, PERMISSIONS.LEAVE_VIEW, PERMISSIONS.LEAVE_MANAGE),
+    authorizeAnyPermission(
+        PERMISSIONS.LEAVE_VIEW_WORKFORCE,
+        PERMISSIONS.LEAVE_VIEW,
+        PERMISSIONS.LEAVE_APPROVE,
+        PERMISSIONS.LEAVE_REJECT,
+        PERMISSIONS.LEAVE_MANAGE
+    ),
     getLeaveStats
 );
 
 // List hospital leaves
 leaveRoute.get(
     "/",
-    authorizeAnyPermission(PERMISSIONS.LEAVE_VIEW_WORKFORCE, PERMISSIONS.LEAVE_VIEW, PERMISSIONS.LEAVE_MANAGE),
+    authorizeAnyPermission(
+        PERMISSIONS.LEAVE_VIEW_WORKFORCE,
+        PERMISSIONS.LEAVE_VIEW,
+        PERMISSIONS.LEAVE_APPROVE,
+        PERMISSIONS.LEAVE_REJECT,
+        PERMISSIONS.LEAVE_MANAGE
+    ),
     getHospitalLeaves
 );
 
@@ -85,13 +97,11 @@ leaveRoute.patch(
     rejectLeave
 );
 
-// Cancel leave (requires leave.cancel_own, leave.apply, leave.view_own, or leave.manage)
+// Cancel leave (requires explicit leave.cancel_own or leave.manage permission)
 leaveRoute.patch(
     "/:id/cancel",
     authorizeAnyPermission(
         PERMISSIONS.LEAVE_CANCEL_OWN,
-        PERMISSIONS.LEAVE_APPLY,
-        PERMISSIONS.LEAVE_VIEW_OWN,
         PERMISSIONS.LEAVE_MANAGE
     ),
     cancelLeave

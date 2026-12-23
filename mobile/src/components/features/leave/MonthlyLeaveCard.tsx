@@ -8,12 +8,25 @@ import {
   type AppBadgeVariant,
 } from '../../common';
 import type { LeaveRecord } from '../../../services/api';
-import { formatUtcShortDate } from '../../../utils';
+import { formatUtcShortDate, getCalendarDateKey, pad2 } from '../../../utils';
 import {
   FeatureCardHeader,
   FeatureStatTile,
   featureStyles,
 } from '../shared';
+
+const LEAVE_TYPE_LABELS: Record<string, string> = {
+  CASUAL: 'Casual Leave',
+  SICK: 'Sick Leave',
+  ANNUAL: 'Annual Leave',
+  EMERGENCY: 'Emergency Leave',
+  UNPAID: 'Unpaid Leave',
+};
+
+function formatLeaveTypeLabel(leaveType?: string | null): string {
+  const key = String(leaveType ?? '').trim().toUpperCase();
+  return LEAVE_TYPE_LABELS[key] || leaveType || 'Leave';
+}
 
 function getLeaveBadgeVariant(status: string): AppBadgeVariant {
   const upper = status.toUpperCase();
@@ -52,24 +65,18 @@ export function MonthlyLeaveCard({
   testIDPrefix = 'overview',
 }: MonthlyLeaveCardProps) {
   const monthlyLeaves = React.useMemo(() => {
-    const monthStartMs = new Date(currentYear, currentMonth - 1, 1).getTime();
-    const monthEndMs = new Date(
-      currentYear,
-      currentMonth,
-      0,
-      23,
-      59,
-      59,
-      999,
-    ).getTime();
+    const mm = pad2(currentMonth);
+    const lastDay = new Date(Date.UTC(currentYear, currentMonth, 0)).getUTCDate();
+    const monthStartKey = `${currentYear}-${mm}-01`;
+    const monthEndKey = `${currentYear}-${mm}-${pad2(lastDay)}`;
 
     return leaves.filter(leave => {
-      const startMs = new Date(leave.startDate).getTime();
-      const endMs = new Date(leave.endDate || leave.startDate).getTime();
-      if (Number.isNaN(startMs) || Number.isNaN(endMs)) {
+      const startKey = getCalendarDateKey(leave.startDate);
+      const endKey = getCalendarDateKey(leave.endDate || leave.startDate);
+      if (!startKey || !endKey) {
         return false;
       }
-      return startMs <= monthEndMs && endMs >= monthStartMs;
+      return startKey <= monthEndKey && endKey >= monthStartKey;
     });
   }, [leaves, currentMonth, currentYear]);
 
@@ -158,9 +165,14 @@ export function MonthlyLeaveCard({
                 key={leave._id ?? leave.id ?? `${leave.startDate}-${idx}`}
                 showDivider={idx < visibleLeaves.length - 1}
                 subtitle={`${formatUtcShortDate(leave.startDate)} – ${formatUtcShortDate(leave.endDate)}${leave.totalDays ? ` (${leave.totalDays}d)` : ''}`}
-                title={leave.leaveType}
+                title={formatLeaveTypeLabel(leave.leaveType)}
               />
             ))}
+            {monthlyLeaves.length > visibleLeaves.length ? (
+              <AppText color="textSecondary" variant="caption">
+                {`+${monthlyLeaves.length - visibleLeaves.length} more leave${monthlyLeaves.length - visibleLeaves.length === 1 ? '' : 's'} this month`}
+              </AppText>
+            ) : null}
           </View>
         )}
       </View>

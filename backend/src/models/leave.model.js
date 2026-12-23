@@ -1,5 +1,10 @@
 const mongoose = require("mongoose");
-const { VALID_LEAVE_TYPES, VALID_LEAVE_STATUSES, LEAVE_STATUSES } = require("../constants/leave.constants");
+const {
+    VALID_LEAVE_TYPES,
+    VALID_LEAVE_STATUSES,
+    VALID_HALF_DAY_SESSIONS,
+    LEAVE_STATUSES,
+} = require("../constants/leave.constants");
 
 /**
  * Leave Model
@@ -51,7 +56,7 @@ const leaveSchema = new mongoose.Schema(
 
         halfDaySession: {
             type: String,
-            enum: ["FIRST_HALF", "SECOND_HALF", null],
+            enum: [...VALID_HALF_DAY_SESSIONS, null],
             default: null,
         },
 
@@ -59,6 +64,7 @@ const leaveSchema = new mongoose.Schema(
             type: String,
             required: true,
             trim: true,
+            maxlength: [1000, "Reason cannot exceed 1000 characters"],
         },
 
         status: {
@@ -100,6 +106,7 @@ const leaveSchema = new mongoose.Schema(
             type: String,
             default: null,
             trim: true,
+            maxlength: [500, "Rejection reason cannot exceed 500 characters"],
         },
 
         cancelledBy: {

@@ -18,8 +18,17 @@ const handleServiceError = (res, error, defaultMsg = "Internal Server Error") =>
     if (error.code === "CONFLICT") {
         return res.status(409).json({ success: false, message: error.message });
     }
-    if (error.code === "EMPLOYMENT_ENDED" || error.code === "BAD_REQUEST" || error.name === "ValidationError") {
-        return res.status(400).json({ success: false, message: error.message });
+    if (
+        error.code === "EMPLOYMENT_ENDED" ||
+        error.code === "BAD_REQUEST" ||
+        error.name === "ValidationError" ||
+        error.name === "CastError"
+    ) {
+        const msg =
+            error.name === "CastError"
+                ? `Invalid ${error.path || "identifier"} format`
+                : error.message;
+        return res.status(400).json({ success: false, message: msg });
     }
     console.error("Leave Controller Error:", error);
     return res.status(500).json({ success: false, message: defaultMsg });
@@ -213,6 +222,7 @@ const rejectLeave = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: validation.errors[0] || "Rejection reason is required",
+                errors: validation.errors,
             });
         }
 

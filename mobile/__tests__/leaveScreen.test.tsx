@@ -10,7 +10,7 @@ import {
   API_ENDPOINTS,
   type AuthUserRole,
 } from '../src/services/api';
-import { getLocalDateKey, PERMISSIONS } from '../src/utils';
+import { getLocalDateKey, hasPermission, PERMISSIONS } from '../src/utils';
 
 jest.mock(
   'react-native-safe-area-context',
@@ -36,11 +36,13 @@ function dispatchLeaveUser(
   permissions: readonly string[] = [],
   modules: readonly string[] = ['core', 'hrms'],
   id = 'u-leave-1',
+  employeeId: string | null = null,
 ) {
   store.dispatch(
     setAuthenticated({
       user: {
         id,
+        employeeId,
         name: 'Priya Sharma',
         email: 'priya@vardaan.org',
         role,
@@ -601,7 +603,7 @@ describe('LeaveScreen', () => {
       {
         params: {
           page: 1,
-          limit: 200,
+          limit: 500,
           month: now.getMonth() + 1,
           year: now.getFullYear(),
         },
@@ -670,7 +672,7 @@ describe('LeaveScreen', () => {
       {
         params: {
           page: 1,
-          limit: 200,
+          limit: 500,
           month: nextMonthDate.getMonth() + 1,
           year: nextMonthDate.getFullYear(),
         },
@@ -720,5 +722,473 @@ describe('LeaveScreen', () => {
         year: new Date().getFullYear(),
       }),
     });
+  });
+
+  test('renders UTC ISO leave bounds identically without day shift and marks 1-day range accurately on calendar', async () => {
+    dispatchLeaveUser('employee', [], ['core', 'hrms'], 'u-utc-1');
+
+    jest.spyOn(apiClient, 'get').mockImplementation(async url => {
+      if (url === API_ENDPOINTS.hrms.leaves.my) {
+        return {
+          data: {
+            success: true,
+            data: {
+              leaves: [
+                {
+                  _id: 'lv-utc-1',
+                  leaveType: 'CASUAL',
+                  startDate: '2026-03-31T00:00:00.000Z',
+                  endDate: '2026-03-31T23:59:59.999Z',
+                  totalDays: 1,
+                  reason: 'UTC end-of-month check',
+                  status: 'approved',
+                  createdAt: '2026-03-20T10:00:00.000Z',
+                },
+              ],
+              total: 1,
+              pagination: { total: 1, page: 1, limit: 10, totalPages: 1 },
+            },
+          },
+        };
+      }
+      if (url === API_ENDPOINTS.hrms.leaves.calendar) {
+        return {
+          data: {
+            success: true,
+            data: {
+              leaves: [
+                {
+                  _id: 'lv-cal-utc',
+                  employeeId: {
+                    firstName: 'Kavya',
+                    lastName: 'Nair',
+                    positionId: { name: 'Nurse' },
+                  },
+                  leaveType: 'SICK',
+                  startDate: '2026-03-31T00:00:00.000Z',
+                  endDate: '2026-03-31T23:59:59.999Z',
+                  totalDays: 1,
+                  status: 'approved',
+                },
+              ],
+              total: 1,
+            },
+          },
+        };
+      }
+      return { data: { success: true, data: null } };
+    });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <LeaveScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    const listTexts = collectTexts(activeRenderer!);
+    expect(listTexts).toContain('31 Mar 2026');
+    expect(listTexts.join('')).not.toContain('01 Apr 2026');
+
+    const overviewTabs = activeRenderer!.root.findByProps({
+      testID: 'leave-overview-tabs',
+    });
+    await ReactTestRenderer.act(async () => {
+      overviewTabs.props.onChange('calendar');
+      await flushPromises();
+    });
+
+    const calendarEl = activeRenderer!.root.findByProps({
+      testID: 'leave-calendar',
+    });
+    expect(calendarEl.props.events).toEqual([
+      expect.objectContaining({
+        id: 'lv-cal-utc',
+        startDate: '2026-03-31T00:00:00.000Z',
+        endDate: '2026-03-31T23:59:59.999Z',
+      }),
+    ]);
+
+    await ReactTestRenderer.act(async () => {
+      calendarEl.props.onDateSelect('2026-03-31');
+      await flushPromises();
+    });
+    expect(collectTexts(activeRenderer!)).toContain('Kavya Nair');
+
+    await ReactTestRenderer.act(async () => {
+      calendarEl.props.onDateSelect('2026-04-01');
+      await flushPromises();
+    });
+    expect(collectTexts(activeRenderer!)).toContain(
+      'No one is on leave for this date.',
+    );
+  });
+
+  test('RejectLeaveModal validates, submits rejection, resets form, and supports LEAVE_APPROVE -> LEAVE_REJECT inheritance', async () => {
+    expect(
+      hasPermission(PERMISSIONS.LEAVE_REJECT, 'employee', [
+        PERMISSIONS.LEAVE_APPROVE,
+      ]),
+    ).toBe(true);
+    dispatchLeaveUser(
+      'employee',
+      [PERMISSIONS.LEAVE_VIEW_WORKFORCE, PERMISSIONS.LEAVE_APPROVE],
+      ['core', 'hrms'],
+      'u-mgr-1',
+      'emp-mgr-1',
+    );
+    const todayKey = getLocalDateKey(new Date());
+
+    jest.spyOn(apiClient, 'get').mockImplementation(async url => {
+      if (url === API_ENDPOINTS.hrms.leaves.stats) {
+        return {
+          data: {
+            success: true,
+            data: {
+              stats: { pending: 1, approved: 0, rejected: 0, cancelled: 0, currentlyOnLeave: 0, total: 1 },
+            },
+          },
+        };
+      }
+      if (url === API_ENDPOINTS.hrms.leaves.base) {
+        return {
+          data: {
+            success: true,
+            data: {
+              leaves: [
+                {
+                  _id: 'lv-rej-1',
+                  employeeId: {
+                    _id: 'emp-other-1',
+                    firstName: 'Meera',
+                    lastName: 'Patel',
+                  },
+                  appliedBy: { _id: 'u-other-1', name: 'Meera Patel' },
+                  leaveType: 'CASUAL',
+                  startDate: todayKey,
+                  endDate: todayKey,
+                  totalDays: 1,
+                  reason: 'Break',
+                  status: 'pending',
+                },
+              ],
+              total: 1,
+              pagination: { total: 1, page: 1, limit: 10, totalPages: 1 },
+            },
+          },
+        };
+      }
+      return { data: { success: true, data: { leaves: [], total: 0 } } };
+    });
+
+    const patchSpy = jest.spyOn(apiClient, 'patch').mockResolvedValueOnce({
+      data: { success: true, message: 'Leave request rejected', data: { leave: { _id: 'lv-rej-1', status: 'rejected' } } },
+    });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <LeaveScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    const sectionTabs = activeRenderer!.root.findByProps({
+      testID: 'leave-section-tabs',
+    });
+    await ReactTestRenderer.act(async () => {
+      sectionTabs.props.onChange('action');
+      await flushPromises();
+    });
+
+    const rejectBtn = activeRenderer!.root.findByProps({
+      testID: 'leave-reject-btn-lv-rej-1',
+    });
+    await ReactTestRenderer.act(async () => {
+      rejectBtn.props.onPress();
+      await flushPromises();
+    });
+
+    const confirmRejectBtn = activeRenderer!.root.findByProps({
+      testID: 'leave-reject-confirm-button',
+    });
+    await ReactTestRenderer.act(async () => {
+      confirmRejectBtn.props.onPress();
+      await flushPromises();
+    });
+    expect(collectTexts(activeRenderer!)).toContain('Rejection reason is required.');
+
+    const reasonInput = activeRenderer!.root.findByProps({
+      testID: 'leave-reject-reason-input',
+    });
+    await ReactTestRenderer.act(async () => {
+      reasonInput.props.onChangeText('Ward staffing shortage');
+      await flushPromises();
+    });
+    await ReactTestRenderer.act(async () => {
+      confirmRejectBtn.props.onPress();
+      await flushPromises();
+    });
+
+    expect(patchSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.leaves.reject('lv-rej-1'),
+      { rejectionReason: 'Ward staffing shortage' },
+    );
+
+    await ReactTestRenderer.act(async () => {
+      rejectBtn.props.onPress();
+      await flushPromises();
+    });
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'leave-reject-reason-input',
+      }).props.value,
+    ).toBe('');
+  });
+
+  test('supports admin-applied ownership, future approved leave cancellation, and LeaveDetailsModal quick actions', async () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 2);
+    const tomorrowKey = getLocalDateKey(tomorrow);
+
+    dispatchLeaveUser(
+      'employee',
+      [
+        PERMISSIONS.LEAVE_VIEW_OWN,
+        PERMISSIONS.LEAVE_CANCEL_OWN,
+        PERMISSIONS.LEAVE_VIEW_WORKFORCE,
+        PERMISSIONS.LEAVE_APPROVE,
+      ],
+      ['core', 'hrms'],
+      'u-emp-own',
+      'emp-own-42',
+    );
+
+    jest.spyOn(apiClient, 'get').mockImplementation(async url => {
+      if (url === API_ENDPOINTS.hrms.leaves.stats) {
+        return {
+          data: {
+            success: true,
+            data: { stats: { pending: 1, approved: 1, rejected: 0, cancelled: 0, currentlyOnLeave: 0, total: 2 } },
+          },
+        };
+      }
+      if (url === API_ENDPOINTS.hrms.leaves.my) {
+        return {
+          data: {
+            success: true,
+            data: {
+              leaves: [
+                {
+                  _id: 'lv-admin-applied',
+                  employeeId: { _id: 'emp-own-42', firstName: 'Priya', lastName: 'Sharma' },
+                  appliedBy: { _id: 'u-admin-99', name: 'HR Admin' },
+                  leaveType: 'ANNUAL',
+                  startDate: tomorrowKey,
+                  endDate: tomorrowKey,
+                  totalDays: 1,
+                  reason: 'Admin scheduled leave',
+                  status: 'approved',
+                },
+              ],
+              total: 1,
+              pagination: { total: 1, page: 1, limit: 10, totalPages: 1 },
+            },
+          },
+        };
+      }
+      if (url === API_ENDPOINTS.hrms.leaves.base) {
+        return {
+          data: {
+            success: true,
+            data: {
+              leaves: [
+                {
+                  _id: 'lv-admin-applied',
+                  employeeId: { _id: 'emp-own-42', firstName: 'Priya', lastName: 'Sharma' },
+                  appliedBy: { _id: 'u-admin-99', name: 'HR Admin' },
+                  leaveType: 'ANNUAL',
+                  startDate: tomorrowKey,
+                  endDate: tomorrowKey,
+                  totalDays: 1,
+                  reason: 'Admin scheduled leave',
+                  status: 'approved',
+                },
+                {
+                  _id: 'lv-peer-pending',
+                  employeeId: { _id: 'emp-peer-7', firstName: 'Rohan', lastName: 'Das' },
+                  appliedBy: { _id: 'u-peer-7', name: 'Rohan Das' },
+                  leaveType: 'SICK',
+                  startDate: tomorrowKey,
+                  endDate: tomorrowKey,
+                  totalDays: 1,
+                  reason: 'Fever',
+                  status: 'pending',
+                },
+              ],
+              total: 2,
+              pagination: { total: 2, page: 1, limit: 10, totalPages: 1 },
+            },
+          },
+        };
+      }
+      return { data: { success: true, data: { leaves: [], total: 0 } } };
+    });
+
+    const patchSpy = jest.spyOn(apiClient, 'patch').mockResolvedValue({
+      data: { success: true, message: 'Action completed', data: { leave: { _id: 'lv-admin-applied', status: 'cancelled' } } },
+    });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <LeaveScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    const detailsBtn = activeRenderer!.root.findByProps({
+      testID: 'leave-details-btn-lv-admin-applied',
+    });
+    await ReactTestRenderer.act(async () => {
+      detailsBtn.props.onPress();
+      await flushPromises();
+    });
+
+    const quickCancel = activeRenderer!.root.findByProps({
+      testID: 'leave-details-cancel-button',
+    });
+    await ReactTestRenderer.act(async () => {
+      quickCancel.props.onPress();
+      await flushPromises();
+    });
+
+    const confirmCancel = activeRenderer!.root.findByProps({
+      testID: 'leave-cancel-confirm-button',
+    });
+    await ReactTestRenderer.act(async () => {
+      confirmCancel.props.onPress();
+      await flushPromises();
+    });
+
+    expect(patchSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.hrms.leaves.cancel('lv-admin-applied'),
+    );
+
+    const sectionTabs = activeRenderer!.root.findByProps({
+      testID: 'leave-section-tabs',
+    });
+    await ReactTestRenderer.act(async () => {
+      sectionTabs.props.onChange('action');
+      await flushPromises();
+    });
+
+    expect(
+      activeRenderer!.root.findAllByProps({
+        testID: 'leave-approve-btn-lv-admin-applied',
+      }),
+    ).toHaveLength(0);
+
+    const peerDetails = activeRenderer!.root.findByProps({
+      testID: 'leave-details-btn-lv-peer-pending',
+    });
+    await ReactTestRenderer.act(async () => {
+      peerDetails.props.onPress();
+      await flushPromises();
+    });
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'leave-details-approve-button',
+      }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'leave-details-reject-button',
+      }),
+    ).toBeDefined();
+  });
+
+  test('clamps page > totalPages, retries list/calendar errors, and shows no-access fallback without hrms module', async () => {
+    dispatchLeaveUser('employee', [PERMISSIONS.LEAVE_VIEW_OWN], ['core', 'hrms'], 'u-page-1');
+
+    let myCall = 0;
+    const getSpy = jest.spyOn(apiClient, 'get').mockImplementation(async url => {
+      if (url === API_ENDPOINTS.hrms.leaves.my) {
+        myCall += 1;
+        if (myCall === 1) {
+          return {
+            data: {
+              success: true,
+              data: {
+                leaves: [
+                  { _id: 'lv-p1', leaveType: 'CASUAL', startDate: '2026-04-01', endDate: '2026-04-01', status: 'pending' },
+                ],
+                total: 25,
+                pagination: { total: 25, page: 1, limit: 10, totalPages: 3 },
+              },
+            },
+          };
+        }
+        return {
+          data: {
+            success: true,
+            data: {
+              leaves: [],
+              total: 15,
+              pagination: { total: 15, page: 3, limit: 10, totalPages: 2 },
+            },
+          },
+        };
+      }
+      if (url === API_ENDPOINTS.hrms.leaves.calendar) {
+        throw new Error('Calendar service unavailable');
+      }
+      return { data: { success: true, data: null } };
+    });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <LeaveScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    const pagination = activeRenderer!.root.findByProps({
+      testID: 'leave-pagination',
+    });
+    await ReactTestRenderer.act(async () => {
+      pagination.props.onPageChange(3);
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenLastCalledWith(API_ENDPOINTS.hrms.leaves.my, {
+      params: expect.objectContaining({ page: 2 }),
+    });
+
+    const overviewTabs = activeRenderer!.root.findByProps({
+      testID: 'leave-overview-tabs',
+    });
+    await ReactTestRenderer.act(async () => {
+      overviewTabs.props.onChange('calendar');
+      await flushPromises();
+    });
+
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'leave-calendar-error' }),
+    ).toBeDefined();
+
+    await ReactTestRenderer.act(async () => {
+      dispatchLeaveUser('employee', [], ['core'], 'u-no-hrms');
+      await flushPromises();
+    });
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'leave-no-access-state' }),
+    ).toBeDefined();
   });
 });

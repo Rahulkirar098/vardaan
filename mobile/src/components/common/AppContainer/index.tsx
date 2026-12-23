@@ -30,6 +30,7 @@ const resolveColor = (
 
 export function AppContainer({
   children,
+  scrollRef,
   padding,
   paddingHorizontal,
   paddingVertical,
@@ -72,6 +73,7 @@ export function AppContainer({
   if (scrollable) {
     const scrollView = (
       <ScrollView
+        ref={scrollRef}
         style={[
           styles.flex,
           !safeArea && { backgroundColor: resolvedBackgroundColor },

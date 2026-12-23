@@ -23,8 +23,10 @@ import {
   type LeaveType,
 } from '../../../services/api';
 import {
+  formatCalendarDisplayDate,
   formatDateTimeDisplay,
   formatDisplayDate,
+  getCalendarDateKey,
   getLocalDateKey,
 } from '../../../utils';
 import {
@@ -103,18 +105,20 @@ export function ApplyLeaveModal({
   const [dateError, setDateError] = React.useState<string | undefined>();
   const [apiError, setApiError] = React.useState<string | null>(null);
   const submitRef = React.useRef<(() => void) | null>(null);
+  const resetFormRef = React.useRef<(() => void) | null>(null);
   const [isFormSubmitting, setIsFormSubmitting] = React.useState(false);
-
-  const todayDate = React.useMemo(() => new Date(), []);
+  const [todayDate, setTodayDate] = React.useState<Date>(() => new Date());
 
   React.useEffect(() => {
     if (visible) {
       const now = new Date();
+      setTodayDate(now);
       setStartDate(now);
       setEndDate(now);
       setDateError(undefined);
       setApiError(null);
       setIsFormSubmitting(false);
+      resetFormRef.current?.();
     }
   }, [visible]);
 
@@ -153,6 +157,15 @@ export function ApplyLeaveModal({
       return;
     }
 
+    const startKey = getLocalDateKey(startDate);
+    const endKey = getLocalDateKey(endDate);
+    const todayKey = getLocalDateKey(new Date());
+    if (startKey < todayKey) {
+      setDateError('Start Date cannot be in the past.');
+      helpers.setSubmitting(false);
+      return;
+    }
+
     const computedDays = calculateTotalDays(startDate, endDate, values.dayType);
     if (computedDays <= 0) {
       setDateError('End Date cannot be before Start Date.');
@@ -168,8 +181,8 @@ export function ApplyLeaveModal({
       const isHalf = values.dayType === 'HALF_DAY';
       const response = await applyLeave({
         leaveType: values.leaveType,
-        startDate: getLocalDateKey(startDate),
-        endDate: getLocalDateKey(endDate),
+        startDate: startKey,
+        endDate: endKey,
         isHalfDay: isHalf,
         halfDaySession: isHalf ? values.halfDaySession : null,
         totalDays: computedDays,
@@ -189,6 +202,8 @@ export function ApplyLeaveModal({
 
   return (
     <AppModal
+      closeOnBackButton={!isFormSubmitting}
+      closeOnBackdropPress={!isFormSubmitting}
       description="Submit a new leave request for authorization."
       footer={
         <View style={styles.modalFooter}>
@@ -213,6 +228,7 @@ export function ApplyLeaveModal({
       }
       onClose={onClose}
       scrollable
+      showCloseButton={!isFormSubmitting}
       size="large"
       testID="apply-leave-modal"
       title="Apply for Leave"
@@ -237,9 +253,11 @@ export function ApplyLeaveModal({
           setFieldValue,
           setFieldTouched,
           handleSubmit,
+          resetForm,
           isSubmitting,
         }) => {
           submitRef.current = handleSubmit;
+          resetFormRef.current = resetForm;
 
           const totalDays = calculateTotalDays(
             startDate,
@@ -300,6 +318,7 @@ export function ApplyLeaveModal({
 
               <AppDatePicker
                 disabled={isSubmitting}
+                error={dateError}
                 label="End Date"
                 minimumDate={startDate ?? todayDate}
                 onChange={nextDate => {
@@ -423,13 +442,15 @@ export function RejectLeaveModal({
   const [apiError, setApiError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const submitRef = React.useRef<(() => void) | null>(null);
+  const resetRejectFormRef = React.useRef<(() => void) | null>(null);
 
   React.useEffect(() => {
     if (visible) {
       setApiError(null);
       setIsSubmitting(false);
+      resetRejectFormRef.current?.();
     }
-  }, [visible]);
+  }, [visible, leave]);
 
   const handleSubmit = async (
     values: RejectLeaveFormValues,
@@ -460,6 +481,8 @@ export function RejectLeaveModal({
 
   return (
     <AppModal
+      closeOnBackButton={!isSubmitting}
+      closeOnBackdropPress={!isSubmitting}
       description="Specify the justification for rejecting this leave request."
       footer={
         <View style={styles.modalFooter}>
@@ -484,6 +507,7 @@ export function RejectLeaveModal({
       }
       onClose={onClose}
       scrollable
+      showCloseButton={!isSubmitting}
       size="medium"
       testID="reject-leave-modal"
       title="Reject Leave Request"
@@ -503,8 +527,10 @@ export function RejectLeaveModal({
           setFieldValue,
           setFieldTouched,
           handleSubmit: formikSubmit,
+          resetForm,
         }) => {
           submitRef.current = formikSubmit;
+          resetRejectFormRef.current = resetForm;
           const reasonError =
             touched.rejectionReason || submitCount > 0
               ? errors.rejectionReason
@@ -530,9 +556,13 @@ export function RejectLeaveModal({
                     {getLeaveTypeMeta(leave.leaveType).label})
                   </AppText>
                   <AppText color="textSecondary" variant="caption">
-                    {formatDisplayDate(leave.startDate)} →{' '}
-                    {formatDisplayDate(leave.endDate)} ({leave.totalDays ?? 1}{' '}
-                    {(leave.totalDays ?? 1) === 1 ? 'Day' : 'Days'})
+                    {formatCalendarDisplayDate(leave.startDate)} →{' '}
+                    {formatCalendarDisplayDate(leave.endDate)} ({leave.totalDays ?? 1}{' '}
+                    {(leave.totalDays ?? 1) === 1 ? 'Day' : 'Days'}
+                    {leave.isHalfDay
+                      ? `, ${leave.halfDaySession === 'SECOND_HALF' ? '2nd Half' : '1st Half'}`
+                      : ''}
+                    )
                   </AppText>
                 </View>
               ) : null}
@@ -561,12 +591,24 @@ export function RejectLeaveModal({
 export interface LeaveDetailsModalProps {
   visible: boolean;
   leave: LeaveRecord | null;
+  canApprove?: boolean;
+  canReject?: boolean;
+  canCancel?: boolean;
+  onApprove?: (leave: LeaveRecord) => void;
+  onReject?: (leave: LeaveRecord) => void;
+  onCancel?: (leave: LeaveRecord) => void;
   onClose: () => void;
 }
 
 export function LeaveDetailsModal({
   visible,
   leave,
+  canApprove = false,
+  canReject = false,
+  canCancel = false,
+  onApprove,
+  onReject,
+  onCancel,
   onClose,
 }: LeaveDetailsModalProps) {
   if (!leave) {
@@ -575,6 +617,9 @@ export function LeaveDetailsModal({
 
   const statusLower = String(leave.status || '').toLowerCase();
   const totalDays = leave.totalDays ?? 1;
+  const isMultiDayHalf =
+    Boolean(leave.isHalfDay) &&
+    getCalendarDateKey(leave.startDate) !== getCalendarDateKey(leave.endDate);
 
   return (
     <AppModal
@@ -588,6 +633,42 @@ export function LeaveDetailsModal({
             title="Close"
             variant="outline"
           />
+          {canCancel && onCancel ? (
+            <AppButton
+              onPress={() => {
+                onClose();
+                onCancel(leave);
+              }}
+              size="small"
+              testID="leave-details-cancel-button"
+              title="Cancel Request"
+              variant="outline"
+            />
+          ) : null}
+          {canReject && onReject ? (
+            <AppButton
+              onPress={() => {
+                onClose();
+                onReject(leave);
+              }}
+              size="small"
+              testID="leave-details-reject-button"
+              title="Reject"
+              variant="danger"
+            />
+          ) : null}
+          {canApprove && onApprove ? (
+            <AppButton
+              onPress={() => {
+                onClose();
+                onApprove(leave);
+              }}
+              size="small"
+              testID="leave-details-approve-button"
+              title="Approve"
+              variant="primary"
+            />
+          ) : null}
         </View>
       }
       onClose={onClose}
@@ -634,9 +715,14 @@ export function LeaveDetailsModal({
                 : ''}
             </AppText>
             <AppText color="textSecondary" variant="caption">
-              {formatDisplayDate(leave.startDate)} →{' '}
-              {formatDisplayDate(leave.endDate)}
+              {formatCalendarDisplayDate(leave.startDate)} →{' '}
+              {formatCalendarDisplayDate(leave.endDate)}
             </AppText>
+            {isMultiDayHalf ? (
+              <AppText color="textSecondary" variant="caption">
+                {`Half day applies on end date (${formatCalendarDisplayDate(leave.endDate)})`}
+              </AppText>
+            ) : null}
           </View>
         </View>
 
@@ -742,7 +828,9 @@ export function ApproveLeaveModal({
 
   return (
     <AppModal
-      description={`Approve the ${getLeaveTypeMeta(leave?.leaveType).label} request for ${getLeaveEmployeeName(leave)} (${leave?.totalDays ?? 1} ${(leave?.totalDays ?? 1) === 1 ? 'Day' : 'Days'})?`}
+      closeOnBackButton={!submitting}
+      closeOnBackdropPress={!submitting}
+      description={`Approve the ${getLeaveTypeMeta(leave?.leaveType).label} request for ${getLeaveEmployeeName(leave)} (${formatCalendarDisplayDate(leave?.startDate)} → ${formatCalendarDisplayDate(leave?.endDate)}, ${leave?.totalDays ?? 1} ${(leave?.totalDays ?? 1) === 1 ? 'Day' : 'Days'})?`}
       footer={
         <View style={styles.modalFooter}>
           <AppButton
@@ -765,6 +853,7 @@ export function ApproveLeaveModal({
         </View>
       }
       onClose={onClose}
+      showCloseButton={!submitting}
       size="small"
       testID="approve-leave-modal"
       title="Approve Leave Request"
@@ -813,9 +902,15 @@ export function CancelLeaveModal({
     }
   };
 
+  const isApproved = String(leave?.status || '').toLowerCase() === 'approved';
+  const empName = getLeaveEmployeeName(leave);
+  const dateRange = `${formatCalendarDisplayDate(leave?.startDate)} → ${formatCalendarDisplayDate(leave?.endDate)}`;
+
   return (
     <AppModal
-      description="Are you sure you want to cancel this pending leave request?"
+      closeOnBackButton={!submitting}
+      closeOnBackdropPress={!submitting}
+      description={`Cancel ${empName}'s${isApproved ? ' approved' : ''} ${getLeaveTypeMeta(leave?.leaveType).label} (${dateRange}, ${leave?.totalDays ?? 1} ${(leave?.totalDays ?? 1) === 1 ? 'Day' : 'Days'})?`}
       footer={
         <View style={styles.modalFooter}>
           <AppButton
@@ -838,6 +933,7 @@ export function CancelLeaveModal({
         </View>
       }
       onClose={onClose}
+      showCloseButton={!submitting}
       size="small"
       testID="cancel-leave-modal"
       title="Cancel Leave Request"

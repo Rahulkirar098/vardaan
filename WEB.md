@@ -71,7 +71,7 @@ frontend/src/
 │       ├── attendance/        # Check-in/out notes & checkout confirm, My Attendance (selected-day card + overnight reg), Hospital KPIs, paginated Workforce & Regularization filters
 │       ├── employees/         # Employees (search/status/positionId) & invitations search/status filter
 │       ├── hospital/          # Hospital overview & edit
-│       ├── leave/             # My Leave (status/month/year), Workforce Action (month/year), Calendar, KPIs
+│       ├── leave/             # My Leave & Workforce Action (isolated filters, Cancelled tab), UTC-safe Calendar w/ click-to-inspect & quick modal actions, KPIs
 │       ├── overview/          # Role-aware Admin (Today's Pulse, actionable queues, Monthly Analytics) & Employee (Shift/Next Duty, Monthly Attendance, requests) views
 │       ├── positions/         # Position master + search/status/roster-model filters & ScheduleEditor
 │       ├── profile/           # User profile, password modal & snackbar feedback

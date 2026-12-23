@@ -2,17 +2,24 @@ const mongoose = require("mongoose");
 const Leave = require("../models/leave.model");
 const Employee = require("../models/employee.model");
 const Hospital = require("../models/hospital.model");
-const { LEAVE_STATUSES } = require("../constants/leave.constants");
+const { LEAVE_STATUSES, VALID_LEAVE_STATUSES, VALID_LEAVE_TYPES } = require("../constants/leave.constants");
 const { PERMISSIONS } = require("../config/permissions");
 const { hasPermission } = require("../config/rolePermissions");
 const { isEmployeeEmployedOnDate } = require("../utils/employment.utils");
 const { parsePagination, buildPaginationMeta } = require("../utils/pagination.util");
 const { getHospitalTodayDateStr, isValidTimezone } = require("../utils/timezone.utils");
-const { parseDate } = require("../validators/leave.validator");
+const { isValidObjectId, parseDate } = require("../validators/leave.validator");
 
 const WORKFORCE_CALENDAR_PERMISSIONS = [
     PERMISSIONS.LEAVE_VIEW_WORKFORCE,
     PERMISSIONS.LEAVE_VIEW,
+    PERMISSIONS.LEAVE_MANAGE,
+];
+
+const WORKFORCE_FULL_DETAILS_PERMISSIONS = [
+    PERMISSIONS.LEAVE_VIEW,
+    PERMISSIONS.LEAVE_APPROVE,
+    PERMISSIONS.LEAVE_REJECT,
     PERMISSIONS.LEAVE_MANAGE,
 ];
 
@@ -29,6 +36,14 @@ const createServiceError = (message, code) => {
 };
 
 const getUserId = (user) => user?.id || user?._id || null;
+
+const assertHospitalContext = (user) => {
+    const hospitalId = user?.hospitalId;
+    if (!hospitalId) {
+        throw createServiceError("Hospital context is required", "BAD_REQUEST");
+    }
+    return hospitalId;
+};
 
 const hasAnyLeavePermission = (user, permissions = []) => {
     if (!user) return false;
@@ -64,22 +79,12 @@ const resolveDateStrInTimezone = (dateVal, timezone = "Asia/Kolkata") => {
 };
 
 /**
- * Converts a canonical `YYYY-MM-DD` date string (or date input) into start/end UTC day boundaries.
- */
-const normalizeToMidnight = (dateVal, isEndOfDay = false, timezone = "Asia/Kolkata") => {
-    const dateStr = resolveDateStrInTimezone(dateVal, timezone);
-    if (!dateStr) {
-        return new Date(NaN);
-    }
-    return new Date(`${dateStr}T${isEndOfDay ? "23:59:59.999" : "00:00:00.000"}Z`);
-};
-
-/**
  * Calculates total calendar days inclusively between two dates using UTC calendar days.
  */
 const calculateTotalDays = (startDate, endDate, options = {}) => {
-    const startStr = resolveDateStrInTimezone(startDate);
-    const endStr = resolveDateStrInTimezone(endDate);
+    const tz = options.timezone || "Asia/Kolkata";
+    const startStr = resolveDateStrInTimezone(startDate, tz);
+    const endStr = resolveDateStrInTimezone(endDate, tz);
 
     let startUTC;
     let endUTC;
@@ -97,7 +102,9 @@ const calculateTotalDays = (startDate, endDate, options = {}) => {
     }
 
     const diffDays = Math.floor((endUTC - startUTC) / (1000 * 60 * 60 * 24)) + 1;
-    if (diffDays <= 0) return 0.5;
+    if (diffDays <= 0) {
+        throw createServiceError("End date cannot be before start date", "BAD_REQUEST");
+    }
 
     if (diffDays === 1 && options.isHalfDay) {
         return 0.5;
@@ -107,7 +114,7 @@ const calculateTotalDays = (startDate, endDate, options = {}) => {
         return diffDays - 0.5;
     }
 
-    return diffDays > 0 ? diffDays : 1;
+    return diffDays;
 };
 
 /**
@@ -249,7 +256,7 @@ const getPendingHospitalLeave = async ({ hospitalId, leaveId, action }) => {
  * Shared self-protection guard for approval/rejection
  */
 const assertNotOwnLeaveAction = async ({ leave, user, hospitalId, action }) => {
-    const userEmployee = await getEmployeeForUser(getUserId(user), hospitalId);
+    const userEmployee = await getEmployeeForUser(user, hospitalId);
     if (isLeaveOwner(leave, user, userEmployee)) {
         throw createServiceError(`You cannot ${action} your own leave request`, "FORBIDDEN");
     }
@@ -269,6 +276,14 @@ const sanitizePublicEmployee = (emp) => {
     };
 };
 
+const stripEmployeeUserId = (leave) => {
+    if (leave?.employeeId && typeof leave.employeeId === "object" && "userId" in leave.employeeId) {
+        const { userId: _removed, ...restEmp } = leave.employeeId;
+        return { ...leave, employeeId: restEmp };
+    }
+    return leave;
+};
+
 const toPublicCalendarLeave = (leave) => ({
     _id: leave._id,
     hospitalId: leave.hospitalId,
@@ -283,20 +298,42 @@ const toPublicCalendarLeave = (leave) => ({
     createdAt: leave.createdAt,
 });
 
+const hasLeaveOverlapConflict = ({
+    existingLeaves = [],
+    start,
+    end,
+    isHalfDay,
+    halfDaySession,
+    isSingleDay,
+}) => {
+    return existingLeaves.some((existing) => {
+        if (!isHalfDay || !isSingleDay) {
+            return true;
+        }
+        const existingIsSameSingleDayHalf =
+            existing.isHalfDay === true &&
+            existing.startDate?.getTime() === start.getTime() &&
+            existing.endDate?.getTime() === end.getTime();
+        if (!existingIsSameSingleDayHalf) {
+            return true;
+        }
+        return (existing.halfDaySession || "FIRST_HALF") === halfDaySession;
+    });
+};
+
 /**
  * Apply for a new leave request
  */
 const applyLeave = async ({ user, leaveData }) => {
-    const hospitalId = user.hospitalId;
-    if (!hospitalId) {
-        throw createServiceError("Hospital context is required", "BAD_REQUEST");
-    }
+    const hospitalId = assertHospitalContext(user);
 
     const currentUserId = getUserId(user);
+    const canManageOnBehalf =
+        user.role === "admin" || hasAnyLeavePermission(user, [PERMISSIONS.LEAVE_MANAGE]);
     let employeeRecord = null;
 
-    if (user.role === "employee") {
-        employeeRecord = await getEmployeeForUser(currentUserId, hospitalId);
+    if (!canManageOnBehalf) {
+        employeeRecord = await getEmployeeForUser(user, hospitalId);
         if (!employeeRecord) {
             throw createServiceError("No active employee profile found for this user", "NOT_FOUND");
         }
@@ -307,6 +344,9 @@ const applyLeave = async ({ user, leaveData }) => {
             throw createServiceError("You cannot submit leave requests for another employee", "FORBIDDEN");
         }
     } else if (leaveData.employeeId) {
+        if (!isValidObjectId(leaveData.employeeId)) {
+            throw createServiceError("Invalid employeeId format", "BAD_REQUEST");
+        }
         employeeRecord = await Employee.findOne({
             _id: leaveData.employeeId,
             hospitalId,
@@ -314,10 +354,16 @@ const applyLeave = async ({ user, leaveData }) => {
         if (!employeeRecord) {
             throw createServiceError("Employee not found in this hospital", "NOT_FOUND");
         }
+        if (employeeRecord.employmentStatus === "INACTIVE") {
+            throw createServiceError("Inactive employees cannot submit leave requests", "FORBIDDEN");
+        }
     } else {
-        employeeRecord = await getEmployeeForUser(currentUserId, hospitalId);
+        employeeRecord = await getEmployeeForUser(user, hospitalId);
         if (!employeeRecord) {
             throw createServiceError("Employee ID is required", "BAD_REQUEST");
+        }
+        if (employeeRecord.employmentStatus === "INACTIVE") {
+            throw createServiceError("Inactive employees cannot submit leave requests", "FORBIDDEN");
         }
     }
 
@@ -346,39 +392,70 @@ const applyLeave = async ({ user, leaveData }) => {
 
     const start = new Date(`${startDateStr}T00:00:00.000Z`);
     const end = new Date(`${endDateStr}T23:59:59.999Z`);
-    const isHalfDay = Boolean(leaveData.isHalfDay);
+    const isHalfDay = leaveData.isHalfDay === true;
+    const isSingleDay = startDateStr === endDateStr;
     const halfDaySession = isHalfDay ? (leaveData.halfDaySession || "FIRST_HALF") : null;
 
     // Server-authoritative duration calculation (never trust client-submitted totalDays)
-    const totalDays = calculateTotalDays(startDateStr, endDateStr, { isHalfDay });
+    const totalDays = calculateTotalDays(startDateStr, endDateStr, { isHalfDay, timezone: tz });
 
-    const overlappingLeave = await Leave.findOne({
-        hospitalId,
-        employeeId: employeeRecord._id,
-        status: { $in: [LEAVE_STATUSES.PENDING, LEAVE_STATUSES.APPROVED] },
-        startDate: { $lte: end },
-        endDate: { $gte: start },
-    }).lean();
+    const session = await mongoose.startSession();
+    let createdLeaveId = null;
 
-    if (overlappingLeave) {
-        throw createServiceError("You already have an active leave request covering the selected dates", "CONFLICT");
+    try {
+        await session.withTransaction(async () => {
+            const existingLeaves = await Leave.find({
+                hospitalId,
+                employeeId: employeeRecord._id,
+                status: { $in: [LEAVE_STATUSES.PENDING, LEAVE_STATUSES.APPROVED] },
+                startDate: { $lte: end },
+                endDate: { $gte: start },
+            })
+                .select("startDate endDate isHalfDay halfDaySession")
+                .session(session)
+                .lean();
+
+            if (
+                hasLeaveOverlapConflict({
+                    existingLeaves,
+                    start,
+                    end,
+                    isHalfDay,
+                    halfDaySession,
+                    isSingleDay,
+                })
+            ) {
+                throw createServiceError(
+                    "You already have an active leave request covering the selected dates",
+                    "CONFLICT"
+                );
+            }
+
+            const [created] = await Leave.create(
+                [
+                    {
+                        hospitalId,
+                        employeeId: employeeRecord._id,
+                        leaveType: leaveData.leaveType,
+                        startDate: start,
+                        endDate: end,
+                        totalDays,
+                        isHalfDay,
+                        halfDaySession,
+                        reason: String(leaveData.reason).trim(),
+                        status: LEAVE_STATUSES.PENDING,
+                        appliedBy: currentUserId,
+                    },
+                ],
+                { session }
+            );
+            createdLeaveId = created._id;
+        });
+    } finally {
+        await session.endSession();
     }
 
-    const leave = await Leave.create({
-        hospitalId,
-        employeeId: employeeRecord._id,
-        leaveType: leaveData.leaveType,
-        startDate: start,
-        endDate: end,
-        totalDays,
-        isHalfDay,
-        halfDaySession,
-        reason: String(leaveData.reason).trim(),
-        status: LEAVE_STATUSES.PENDING,
-        appliedBy: currentUserId,
-    });
-
-    return await applyLeavePopulates(Leave.findById(leave._id), {
+    return await applyLeavePopulates(Leave.findById(createdLeaveId), {
         includeDecisionUsers: false,
     }).lean();
 };
@@ -387,13 +464,14 @@ const applyLeave = async ({ user, leaveData }) => {
  * Get leave requests for the authenticated employee
  */
 const getMyLeaves = async ({ user, query = {} }) => {
-    const hospitalId = user.hospitalId;
-    const employeeRecord = await getEmployeeForUser(getUserId(user), hospitalId);
+    const hospitalId = assertHospitalContext(user);
+    const employeeRecord = await getEmployeeForUser(user, hospitalId);
 
     if (!employeeRecord) {
+        const { page, limit } = parsePagination(query, { defaultLimit: 20 });
         return {
             leaves: [],
-            pagination: buildPaginationMeta(0, 1, 20),
+            pagination: buildPaginationMeta(0, page, limit),
         };
     }
 
@@ -402,11 +480,17 @@ const getMyLeaves = async ({ user, query = {} }) => {
         employeeId: employeeRecord._id,
     };
 
-    if (query.status && Object.values(LEAVE_STATUSES).includes(query.status)) {
+    if (query.status !== undefined && query.status !== "") {
+        if (!VALID_LEAVE_STATUSES.includes(query.status)) {
+            throw createServiceError("Invalid status filter parameter", "BAD_REQUEST");
+        }
         filter.status = query.status;
     }
 
-    if (query.leaveType) {
+    if (query.leaveType !== undefined && query.leaveType !== "") {
+        if (!VALID_LEAVE_TYPES.includes(query.leaveType)) {
+            throw createServiceError("Invalid leaveType filter parameter", "BAD_REQUEST");
+        }
         filter.leaveType = query.leaveType;
     }
 
@@ -512,17 +596,23 @@ const resolveCalendarRangeFilter = (query = {}, timezone = "Asia/Kolkata", { all
  * - Rejected and Cancelled leaves are never included on Who's On Leave.
  */
 const getLeaveCalendar = async ({ user, query = {} }) => {
-    const hospitalId = user.hospitalId;
-    if (!hospitalId) {
-        throw createServiceError("Hospital context is required", "BAD_REQUEST");
-    }
+    const hospitalId = assertHospitalContext(user);
 
     const tz = await getHospitalTimezone(hospitalId);
     const rangeFilter = resolveCalendarRangeFilter(query, tz);
     const canViewWorkforce = hasAnyLeavePermission(user, WORKFORCE_CALENDAR_PERMISSIONS);
-    const employeeRecord = canViewWorkforce
+    const canViewFullDetails =
+        user.role === "admin" ||
+        user.role === "super_admin" ||
+        hasAnyLeavePermission(user, [
+            PERMISSIONS.LEAVE_APPROVE,
+            PERMISSIONS.LEAVE_REJECT,
+            PERMISSIONS.LEAVE_MANAGE,
+        ]) ||
+        (Array.isArray(user.permissions) && user.permissions.includes(PERMISSIONS.LEAVE_VIEW));
+    const employeeRecord = canViewFullDetails
         ? null
-        : await getEmployeeForUser(getUserId(user), hospitalId);
+        : await getEmployeeForUser(user, hospitalId);
 
     const filter = {
         hospitalId,
@@ -532,9 +622,12 @@ const getLeaveCalendar = async ({ user, query = {} }) => {
         ...rangeFilter,
     };
 
-    const transform = canViewWorkforce
-        ? null
-        : (leave) => (isLeaveOwner(leave, user, employeeRecord) ? leave : toPublicCalendarLeave(leave));
+    const transform = (leave) => {
+        if (canViewFullDetails || isLeaveOwner(leave, user, employeeRecord)) {
+            return stripEmployeeUserId(leave);
+        }
+        return toPublicCalendarLeave(leave);
+    };
 
     return await fetchPaginatedLeaves({
         filter,
@@ -551,18 +644,27 @@ const getLeaveCalendar = async ({ user, query = {} }) => {
  * Get hospital-wide leave requests (for Admins / Authorized HR)
  */
 const getHospitalLeaves = async ({ user, query = {} }) => {
-    const hospitalId = user.hospitalId;
+    const hospitalId = assertHospitalContext(user);
     const filter = { hospitalId };
 
-    if (query.status && Object.values(LEAVE_STATUSES).includes(query.status)) {
+    if (query.status !== undefined && query.status !== "") {
+        if (!VALID_LEAVE_STATUSES.includes(query.status)) {
+            throw createServiceError("Invalid status filter parameter", "BAD_REQUEST");
+        }
         filter.status = query.status;
     }
 
-    if (query.leaveType) {
+    if (query.leaveType !== undefined && query.leaveType !== "") {
+        if (!VALID_LEAVE_TYPES.includes(query.leaveType)) {
+            throw createServiceError("Invalid leaveType filter parameter", "BAD_REQUEST");
+        }
         filter.leaveType = query.leaveType;
     }
 
-    if (query.employeeId && mongoose.Types.ObjectId.isValid(query.employeeId)) {
+    if (query.employeeId !== undefined && query.employeeId !== "") {
+        if (!isValidObjectId(query.employeeId)) {
+            throw createServiceError("Invalid employeeId filter parameter", "BAD_REQUEST");
+        }
         filter.employeeId = query.employeeId;
     } else if (query.search && String(query.search).trim()) {
         const escaped = String(query.search).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -603,7 +705,7 @@ const getHospitalLeaves = async ({ user, query = {} }) => {
  * Get leave statistics for the hospital dashboard & metrics cards (using hospital timezone)
  */
 const getLeaveStats = async ({ user, query = {} }) => {
-    const hospitalId = user.hospitalId;
+    const hospitalId = assertHospitalContext(user);
     const tz = await getHospitalTimezone(hospitalId);
     const todayStr = getHospitalTodayDateStr(new Date(), tz);
     const todayStart = new Date(`${todayStr}T00:00:00.000Z`);
@@ -619,10 +721,11 @@ const getLeaveStats = async ({ user, query = {} }) => {
         ? resolveCalendarRangeFilter(query, tz, { allowYearOnly: true })
         : {};
 
-    const [pending, approved, rejected, currentlyOnLeave, total] = await Promise.all([
+    const [pending, approved, rejected, cancelled, currentlyOnLeave, total] = await Promise.all([
         Leave.countDocuments({ hospitalId, status: LEAVE_STATUSES.PENDING, ...periodFilter }),
         Leave.countDocuments({ hospitalId, status: LEAVE_STATUSES.APPROVED, ...periodFilter }),
         Leave.countDocuments({ hospitalId, status: LEAVE_STATUSES.REJECTED, ...periodFilter }),
+        Leave.countDocuments({ hospitalId, status: LEAVE_STATUSES.CANCELLED, ...periodFilter }),
         Leave.countDocuments({
             hospitalId,
             status: LEAVE_STATUSES.APPROVED,
@@ -636,6 +739,7 @@ const getLeaveStats = async ({ user, query = {} }) => {
         pending,
         approved,
         rejected,
+        cancelled,
         currentlyOnLeave,
         total,
     };
@@ -645,7 +749,7 @@ const getLeaveStats = async ({ user, query = {} }) => {
  * Get a single leave request by ID
  */
 const getLeaveById = async ({ user, leaveId }) => {
-    const hospitalId = user.hospitalId;
+    const hospitalId = assertHospitalContext(user);
     const leave = await applyLeavePopulates(
         Leave.findOne({ _id: leaveId, hospitalId }),
         { includeEmployeeUserId: true }
@@ -658,28 +762,58 @@ const getLeaveById = async ({ user, leaveId }) => {
     const canViewWorkforce = hasAnyLeavePermission(user, WORKFORCE_READ_PERMISSIONS);
     const userEmployee = canViewWorkforce
         ? null
-        : await getEmployeeForUser(getUserId(user), hospitalId);
+        : await getEmployeeForUser(user, hospitalId);
 
     if (!canViewWorkforce && !isLeaveOwner(leave, user, userEmployee)) {
         throw createServiceError("You do not have permission to view this leave request", "FORBIDDEN");
     }
 
-    return leave;
+    return stripEmployeeUserId(leave);
 };
 
 /**
  * Approve a pending leave request
  */
 const approveLeave = async ({ user, leaveId }) => {
-    const hospitalId = user.hospitalId;
+    const hospitalId = assertHospitalContext(user);
     const leave = await getPendingHospitalLeave({ hospitalId, leaveId, action: "approve" });
     await assertNotOwnLeaveAction({ leave, user, hospitalId, action: "approve" });
 
-    leave.status = LEAVE_STATUSES.APPROVED;
-    leave.approvedBy = getUserId(user);
-    leave.approvedAt = new Date();
+    const employee = leave.employeeId;
+    if (!employee || employee.employmentStatus === "INACTIVE") {
+        throw createServiceError("Cannot approve leave for an inactive employee", "EMPLOYMENT_ENDED");
+    }
 
-    await leave.save();
+    const tz = await getHospitalTimezone(hospitalId);
+    const startDateStr = leave.startDate ? leave.startDate.toISOString().slice(0, 10) : null;
+    const endDateStr = leave.endDate ? leave.endDate.toISOString().slice(0, 10) : null;
+    if (
+        !startDateStr ||
+        !endDateStr ||
+        !isEmployeeEmployedOnDate(employee, startDateStr, tz) ||
+        !isEmployeeEmployedOnDate(employee, endDateStr, tz)
+    ) {
+        throw createServiceError(
+            "Cannot approve leave for dates outside employment period / after last working day.",
+            "EMPLOYMENT_ENDED"
+        );
+    }
+
+    const updated = await Leave.findOneAndUpdate(
+        { _id: leaveId, hospitalId, status: LEAVE_STATUSES.PENDING },
+        {
+            $set: {
+                status: LEAVE_STATUSES.APPROVED,
+                approvedBy: getUserId(user),
+                approvedAt: new Date(),
+            },
+        },
+        { returnDocument: "after" }
+    );
+
+    if (!updated) {
+        throw createServiceError("Leave request is no longer pending", "BAD_REQUEST");
+    }
 
     return await getLeaveById({ user, leaveId });
 };
@@ -688,7 +822,7 @@ const approveLeave = async ({ user, leaveId }) => {
  * Reject a pending leave request
  */
 const rejectLeave = async ({ user, leaveId, rejectionReason }) => {
-    const hospitalId = user.hospitalId;
+    const hospitalId = assertHospitalContext(user);
     const leave = await getPendingHospitalLeave({ hospitalId, leaveId, action: "reject" });
     await assertNotOwnLeaveAction({ leave, user, hospitalId, action: "reject" });
 
@@ -696,37 +830,76 @@ const rejectLeave = async ({ user, leaveId, rejectionReason }) => {
         throw createServiceError("Rejection reason is required", "BAD_REQUEST");
     }
 
-    leave.status = LEAVE_STATUSES.REJECTED;
-    leave.rejectedBy = getUserId(user);
-    leave.rejectedAt = new Date();
-    leave.rejectionReason = String(rejectionReason).trim();
+    const updated = await Leave.findOneAndUpdate(
+        { _id: leaveId, hospitalId, status: LEAVE_STATUSES.PENDING },
+        {
+            $set: {
+                status: LEAVE_STATUSES.REJECTED,
+                rejectedBy: getUserId(user),
+                rejectedAt: new Date(),
+                rejectionReason: String(rejectionReason).trim(),
+            },
+        },
+        { returnDocument: "after" }
+    );
 
-    await leave.save();
+    if (!updated) {
+        throw createServiceError("Leave request is no longer pending", "BAD_REQUEST");
+    }
 
     return await getLeaveById({ user, leaveId });
 };
 
 /**
- * Cancel a pending leave request (by owner or admin)
+ * Cancel a pending or future approved leave request (by owner or admin/manager)
  */
 const cancelLeave = async ({ user, leaveId }) => {
-    const hospitalId = user.hospitalId;
-    const leave = await getPendingHospitalLeave({ hospitalId, leaveId, action: "cancel" });
+    const hospitalId = assertHospitalContext(user);
+    const leave = await Leave.findOne({ _id: leaveId, hospitalId }).populate("employeeId");
+    if (!leave) {
+        throw createServiceError("Leave request not found", "NOT_FOUND");
+    }
 
-    const canManageAll = hasAnyLeavePermission(user, [PERMISSIONS.LEAVE_MANAGE]);
+    const canManageAll = user.role === "admin" || hasAnyLeavePermission(user, [PERMISSIONS.LEAVE_MANAGE]);
     const userEmployee = canManageAll
         ? null
-        : await getEmployeeForUser(getUserId(user), hospitalId);
+        : await getEmployeeForUser(user, hospitalId);
 
     if (user.role === "employee" && !canManageAll && !isLeaveOwner(leave, user, userEmployee)) {
         throw createServiceError("You can only cancel your own leave requests", "FORBIDDEN");
     }
 
-    leave.status = LEAVE_STATUSES.CANCELLED;
-    leave.cancelledBy = getUserId(user);
-    leave.cancelledAt = new Date();
+    if (leave.status !== LEAVE_STATUSES.PENDING && leave.status !== LEAVE_STATUSES.APPROVED) {
+        throw createServiceError(`Cannot cancel leave request with status: ${leave.status}`, "BAD_REQUEST");
+    }
 
-    await leave.save();
+    if (leave.status === LEAVE_STATUSES.APPROVED) {
+        const tz = await getHospitalTimezone(hospitalId);
+        const hospitalTodayStr = getHospitalTodayDateStr(new Date(), tz);
+        const startDateStr = leave.startDate ? leave.startDate.toISOString().slice(0, 10) : null;
+        if (!startDateStr || startDateStr < hospitalTodayStr) {
+            throw createServiceError(
+                "Cannot cancel an approved leave that has already started",
+                "BAD_REQUEST"
+            );
+        }
+    }
+
+    const updated = await Leave.findOneAndUpdate(
+        { _id: leaveId, hospitalId, status: leave.status },
+        {
+            $set: {
+                status: LEAVE_STATUSES.CANCELLED,
+                cancelledBy: getUserId(user),
+                cancelledAt: new Date(),
+            },
+        },
+        { returnDocument: "after" }
+    );
+
+    if (!updated) {
+        throw createServiceError("Leave request status changed concurrently", "BAD_REQUEST");
+    }
 
     return await getLeaveById({ user, leaveId });
 };

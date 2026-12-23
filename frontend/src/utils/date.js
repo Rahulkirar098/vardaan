@@ -96,6 +96,35 @@ export function formatDisplayDate(input) {
   return `${pad2(date.getDate())} ${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+/** Returns canonical calendar `YYYY-MM-DD` key from a Date or ISO date string without timezone day-shifting. */
+export function getCalendarDateKey(input) {
+  if (!input) {
+    return '';
+  }
+  if (input instanceof Date) {
+    if (Number.isNaN(input.getTime())) {
+      return '';
+    }
+    return `${input.getUTCFullYear()}-${pad2(input.getUTCMonth() + 1)}-${pad2(input.getUTCDate())}`;
+  }
+  const trimmed = String(input).trim();
+  const match = trimmed.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (match) {
+    return match[1];
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    return '';
+  }
+  return `${parsed.getUTCFullYear()}-${pad2(parsed.getUTCMonth() + 1)}-${pad2(parsed.getUTCDate())}`;
+}
+
+/** Parses a calendar date (`YYYY-MM-DD` or UTC boundary ISO string) into a local midnight Date. */
+export const parseCalendarDateStr = (input) => {
+  const key = getCalendarDateKey(input);
+  return key ? parseLocalDateStr(key) : null;
+};
+
 /** Formats a UTC date string as `DD MMM YYYY` (e.g. `01 Jan 2026`). */
 export function formatUtcDisplayDate(input) {
   if (!input) {
@@ -133,6 +162,16 @@ export const formatDate = (
   } catch {
     return String(dateInput);
   }
+};
+
+/** Format a canonical calendar date string (`YYYY-MM-DD` or UTC boundary ISO) without local TZ day shifts */
+export const formatCalendarDate = (
+  dateInput,
+  options = { month: 'short', day: 'numeric', year: 'numeric' },
+) => {
+  const key = getCalendarDateKey(dateInput);
+  if (!key) return dateInput ? String(dateInput) : '—';
+  return formatDate(key, options);
 };
 
 /** Format date to full day display (e.g., "Wednesday, September 30, 2026") */

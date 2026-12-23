@@ -1,5 +1,5 @@
 import React from 'react';
-import { RefreshControl, View } from 'react-native';
+import { RefreshControl, type ScrollView, View } from 'react-native';
 import { CalendarDays, Plus } from 'lucide-react-native';
 import {
   AppAlert,
@@ -25,8 +25,14 @@ import {
   type LeaveStatsData,
 } from '../../../services/api';
 import { colors } from '../../../theme';
-import { canAccessRule, PERMISSIONS, useFocusRefetch } from '../../../utils';
 import {
+  canAccessRule,
+  getLocalDateKey,
+  PERMISSIONS,
+  useFocusRefetch,
+} from '../../../utils';
+import {
+  getLeaveActionCapabilities,
   LeaveCalendarTab,
   LeaveKpis,
   LeaveRequestsTab,
@@ -42,23 +48,52 @@ import styles from './styles';
 
 type LeaveSectionKey = 'overview' | 'action';
 type LeaveOverviewTabKey = 'my' | 'calendar';
-type LeaveActionTabKey = 'all' | 'pending' | 'approved' | 'rejected';
+type LeaveActionTabKey =
+  | 'all'
+  | 'pending'
+  | 'approved'
+  | 'rejected'
+  | 'cancelled';
 type LeaveTabKey = LeaveOverviewTabKey | LeaveActionTabKey;
+
+interface LeaveFilterState {
+  page: number;
+  search: string;
+  typeFilter: string;
+  statusFilter: string;
+  monthFilter: string;
+  yearFilter: string;
+}
 
 const DEFAULT_STATS: LeaveStatsData = {
   pending: 0,
   approved: 0,
   rejected: 0,
+  cancelled: 0,
   currentlyOnLeave: 0,
   total: 0,
 };
 
+const DEFAULT_FILTERS: LeaveFilterState = {
+  page: 1,
+  search: '',
+  typeFilter: '',
+  statusFilter: '',
+  monthFilter: '',
+  yearFilter: '',
+};
+
 const PAGE_LIMIT = 10;
+const CALENDAR_LIMIT = 500;
 
 function LeaveScreen() {
   const user = useAppSelector(state => state.auth.user);
   const currentUserId = String(user?.id ?? '');
+  const currentEmployeeId = String(user?.employeeId ?? '');
   const isMountedRef = React.useRef(true);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView> | null>(
+    null,
+  );
 
   React.useEffect(() => {
     isMountedRef.current = true;
@@ -97,6 +132,43 @@ function LeaveScreen() {
     [user?.role, user?.permissions, user?.modules],
   );
 
+  const canCancelOwn = React.useMemo(
+    () =>
+      canAccessRule(
+        {
+          allowedRoles: ['employee'],
+          requiredModule: 'hrms',
+          requiredPermission: PERMISSIONS.LEAVE_CANCEL_OWN,
+        },
+        user?.role,
+        user?.permissions,
+        user?.modules,
+      ),
+    [user?.role, user?.permissions, user?.modules],
+  );
+
+  const canViewCalendar = React.useMemo(
+    () =>
+      canAccessRule(
+        {
+          allowedRoles: ['admin', 'employee'],
+          requiredModule: 'hrms',
+          requiredAnyPermission: [
+            PERMISSIONS.LEAVE_VIEW_OWN,
+            PERMISSIONS.LEAVE_VIEW_WORKFORCE,
+            PERMISSIONS.LEAVE_VIEW,
+            PERMISSIONS.LEAVE_APPROVE,
+            PERMISSIONS.LEAVE_REJECT,
+            PERMISSIONS.LEAVE_MANAGE,
+          ],
+        },
+        user?.role,
+        user?.permissions,
+        user?.modules,
+      ),
+    [user?.role, user?.permissions, user?.modules],
+  );
+
   const canViewManagement = React.useMemo(
     () =>
       canAccessRule(
@@ -106,6 +178,8 @@ function LeaveScreen() {
           requiredAnyPermission: [
             PERMISSIONS.LEAVE_VIEW_WORKFORCE,
             PERMISSIONS.LEAVE_VIEW,
+            PERMISSIONS.LEAVE_APPROVE,
+            PERMISSIONS.LEAVE_REJECT,
             PERMISSIONS.LEAVE_MANAGE,
           ],
         },
@@ -170,13 +244,12 @@ function LeaveScreen() {
 
   const [stats, setStats] = React.useState<LeaveStatsData>(DEFAULT_STATS);
   const [leaves, setLeaves] = React.useState<LeaveRecord[]>([]);
-  const [page, setPage] = React.useState(1);
   const [totalPages, setTotalPages] = React.useState(1);
-  const [search, setSearch] = React.useState('');
-  const [typeFilter, setTypeFilter] = React.useState('');
-  const [myStatusFilter, setMyStatusFilter] = React.useState('');
-  const [listMonth, setListMonth] = React.useState('');
-  const [listYear, setListYear] = React.useState('');
+  const [calendarTruncated, setCalendarTruncated] = React.useState(false);
+  const [myFilters, setMyFilters] =
+    React.useState<LeaveFilterState>(DEFAULT_FILTERS);
+  const [workforceFilters, setWorkforceFilters] =
+    React.useState<LeaveFilterState>(DEFAULT_FILTERS);
   const [calendarPeriod, setCalendarPeriod] = React.useState<{
     year: number;
     month: number;
@@ -184,25 +257,31 @@ function LeaveScreen() {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
   });
+  const [selectedDateKey, setSelectedDateKey] = React.useState(() =>
+    getLocalDateKey(new Date()),
+  );
 
   const sectionTabs = React.useMemo<AppTabItem[]>(() => {
-    const items: AppTabItem[] = [
-      { label: 'Leave Overview', value: 'overview' },
-    ];
+    const items: AppTabItem[] = [];
+    if (canViewOwn || canViewCalendar) {
+      items.push({ label: 'Leave Overview', value: 'overview' });
+    }
     if (canViewManagement) {
       items.push({ label: 'Action', value: 'action' });
     }
     return items;
-  }, [canViewManagement]);
+  }, [canViewOwn, canViewCalendar, canViewManagement]);
 
   const overviewSubTabs = React.useMemo<AppTabItem[]>(() => {
     const items: AppTabItem[] = [];
     if (canViewOwn) {
       items.push({ label: 'My Leave', value: 'my' });
     }
-    items.push({ label: "Who's On Leave", value: 'calendar' });
+    if (canViewCalendar) {
+      items.push({ label: "Who's On Leave", value: 'calendar' });
+    }
     return items;
-  }, [canViewOwn]);
+  }, [canViewOwn, canViewCalendar]);
 
   const actionSubTabs = React.useMemo<AppTabItem[]>(
     () => [
@@ -210,6 +289,7 @@ function LeaveScreen() {
       { label: `Pending (${stats.pending})`, value: 'pending' },
       { label: 'Approved', value: 'approved' },
       { label: 'Rejected', value: 'rejected' },
+      { label: 'Cancelled', value: 'cancelled' },
     ],
     [stats.pending],
   );
@@ -227,13 +307,20 @@ function LeaveScreen() {
     if (!canViewManagement && activeSection === 'action') {
       setActiveSection('overview');
     }
-    if (!canViewOwn && overviewTab === 'my') {
+    if (!canViewOwn && !canViewCalendar && canViewManagement && activeSection === 'overview') {
+      setActiveSection('action');
+    }
+    if (!canViewOwn && overviewTab === 'my' && canViewCalendar) {
       setOverviewTab('calendar');
     }
-  }, [canViewManagement, canViewOwn, activeSection, overviewTab]);
+  }, [canViewManagement, canViewOwn, canViewCalendar, activeSection, overviewTab]);
 
   const activeTab: LeaveTabKey =
     activeSection === 'action' && canViewManagement ? actionTab : overviewTab;
+
+  const isMyActiveTab = activeTab === 'my';
+  const activeFilters = isMyActiveTab ? myFilters : workforceFilters;
+  const setActiveFilters = isMyActiveTab ? setMyFilters : setWorkforceFilters;
 
   const [isLoading, setIsLoading] = React.useState(true);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
@@ -242,6 +329,14 @@ function LeaveScreen() {
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+
+  React.useEffect(() => {
+    if (!actionFeedback) return undefined;
+    const timer = setTimeout(() => {
+      setActionFeedback(null);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [actionFeedback]);
 
   const [isApplyModalOpen, setIsApplyModalOpen] = React.useState(false);
   const [detailsLeave, setDetailsLeave] = React.useState<LeaveRecord | null>(
@@ -254,53 +349,42 @@ function LeaveScreen() {
   const [cancellingLeave, setCancellingLeave] =
     React.useState<LeaveRecord | null>(null);
 
-  const [debouncedSearch, setDebouncedSearch] = React.useState('');
-  React.useEffect(() => {
-    if (!search) {
-      setDebouncedSearch('');
-      return undefined;
-    }
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
-
   const hasLoadedRef = React.useRef(false);
   const didMountQueryRef = React.useRef(false);
+  const requestSeqRef = React.useRef(0);
   const latestQueryRef = React.useRef({
     activeTab,
     month: calendarPeriod.month,
     year: calendarPeriod.year,
-    page,
-    search: debouncedSearch,
-    typeFilter,
-    myStatusFilter,
-    listMonth,
-    listYear,
+    page: activeFilters.page,
+    search: activeFilters.search,
+    typeFilter: activeFilters.typeFilter,
+    myStatusFilter: activeFilters.statusFilter,
+    listMonth: activeFilters.monthFilter,
+    listYear: activeFilters.yearFilter,
   });
   React.useEffect(() => {
     latestQueryRef.current = {
       activeTab,
       month: calendarPeriod.month,
       year: calendarPeriod.year,
-      page,
-      search: debouncedSearch,
-      typeFilter,
-      myStatusFilter,
-      listMonth,
-      listYear,
+      page: activeFilters.page,
+      search: activeFilters.search,
+      typeFilter: activeFilters.typeFilter,
+      myStatusFilter: activeFilters.statusFilter,
+      listMonth: activeFilters.monthFilter,
+      listYear: activeFilters.yearFilter,
     };
   }, [
     activeTab,
     calendarPeriod.month,
     calendarPeriod.year,
-    page,
-    debouncedSearch,
-    typeFilter,
-    myStatusFilter,
-    listMonth,
-    listYear,
+    activeFilters.page,
+    activeFilters.search,
+    activeFilters.typeFilter,
+    activeFilters.statusFilter,
+    activeFilters.monthFilter,
+    activeFilters.yearFilter,
   ]);
 
   const fetchLeaveStats = React.useCallback(async () => {
@@ -331,6 +415,7 @@ function LeaveScreen() {
         listYear: string;
       },
     ) => {
+      const seq = ++requestSeqRef.current;
       const q = queryOverride ?? latestQueryRef.current;
       const isCalendarTab = q.activeTab === 'calendar';
       const isMyLeaveTab = q.activeTab === 'my';
@@ -342,12 +427,13 @@ function LeaveScreen() {
         if (q.activeTab === 'pending') statusParam = 'pending';
         if (q.activeTab === 'approved') statusParam = 'approved';
         if (q.activeTab === 'rejected') statusParam = 'rejected';
+        if (q.activeTab === 'cancelled') statusParam = 'cancelled';
       }
 
       const queryParams: LeaveQueryParams = isCalendarTab
         ? {
             page: 1,
-            limit: 200,
+            limit: CALENDAR_LIMIT,
             month: q.month,
             year: q.year,
           }
@@ -362,14 +448,29 @@ function LeaveScreen() {
           };
 
       if (isCalendarTab) {
+        if (!canViewCalendar) {
+          if (isMountedRef.current && seq === requestSeqRef.current) {
+            setLeaves([]);
+            setTotalPages(1);
+            setCalendarTruncated(false);
+            hasLoadedRef.current = true;
+          }
+          return;
+        }
         const calRes = await getLeaveCalendar(queryParams);
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || seq !== requestSeqRef.current) return;
         const calPayload = calRes?.data;
         const calRows = calPayload?.leaves ?? calPayload?.data ?? [];
+        const calTotal =
+          calPayload?.pagination?.total ?? calPayload?.total ?? calRows.length;
         setLeaves(calRows);
         setTotalPages(1);
+        setCalendarTruncated(calTotal > calRows.length);
+        hasLoadedRef.current = true;
         return;
       }
+
+      setCalendarTruncated(false);
 
       const leavesRes = isMyLeaveTab
         ? canViewOwn
@@ -379,7 +480,13 @@ function LeaveScreen() {
           ? await getHospitalLeaves(queryParams)
           : null;
 
-      if (!isMountedRef.current || !leavesRes) return;
+      if (!isMountedRef.current || seq !== requestSeqRef.current) return;
+      if (!leavesRes) {
+        setLeaves([]);
+        setTotalPages(1);
+        hasLoadedRef.current = true;
+        return;
+      }
 
       const payload = leavesRes.data;
       const rows = payload?.leaves ?? payload?.data ?? [];
@@ -387,12 +494,18 @@ function LeaveScreen() {
       const computedPages =
         payload?.pagination?.totalPages ??
         Math.max(1, Math.ceil(total / PAGE_LIMIT));
+      const safeTotalPages = Math.max(1, computedPages);
 
       setLeaves(rows);
-      setTotalPages(computedPages);
+      setTotalPages(safeTotalPages);
       hasLoadedRef.current = true;
+
+      if (computedPages > 0 && q.page > safeTotalPages) {
+        const updateTarget = isMyLeaveTab ? setMyFilters : setWorkforceFilters;
+        updateTarget(prev => ({ ...prev, page: safeTotalPages }));
+      }
     },
-    [canViewManagement, canViewOwn],
+    [canViewCalendar, canViewManagement, canViewOwn],
   );
 
   const fetchLeaveData = React.useCallback(
@@ -438,26 +551,27 @@ function LeaveScreen() {
       didMountQueryRef.current = true;
       return;
     }
+    const seq = requestSeqRef.current + 1;
     setLoadError(null);
     setIsLoading(true);
     fetchLeavesList({
       activeTab,
       month: calendarPeriod.month,
       year: calendarPeriod.year,
-      page,
-      search: debouncedSearch,
-      typeFilter,
-      myStatusFilter,
-      listMonth,
-      listYear,
+      page: activeFilters.page,
+      search: activeFilters.search,
+      typeFilter: activeFilters.typeFilter,
+      myStatusFilter: activeFilters.statusFilter,
+      listMonth: activeFilters.monthFilter,
+      listYear: activeFilters.yearFilter,
     })
       .catch(error => {
-        if (isMountedRef.current) {
+        if (isMountedRef.current && seq === requestSeqRef.current) {
           setLoadError(normalizeApiError(error).message);
         }
       })
       .finally(() => {
-        if (isMountedRef.current) {
+        if (isMountedRef.current && seq === requestSeqRef.current) {
           setIsLoading(false);
         }
       });
@@ -465,12 +579,12 @@ function LeaveScreen() {
     activeTab,
     calendarPeriod.month,
     calendarPeriod.year,
-    page,
-    debouncedSearch,
-    typeFilter,
-    myStatusFilter,
-    listMonth,
-    listYear,
+    activeFilters.page,
+    activeFilters.search,
+    activeFilters.typeFilter,
+    activeFilters.statusFilter,
+    activeFilters.monthFilter,
+    activeFilters.yearFilter,
     fetchLeavesList,
   ]);
 
@@ -524,6 +638,7 @@ function LeaveScreen() {
           tintColor={colors.primary}
         />
       }
+      scrollRef={scrollRef}
       scrollable
       showsVerticalScrollIndicator={false}
     >
@@ -578,7 +693,7 @@ function LeaveScreen() {
               <AppTabs
                 onChange={nextSection => {
                   setActiveSection(nextSection as LeaveSectionKey);
-                  setPage(1);
+                  setActionFeedback(null);
                 }}
                 tabs={sectionTabs}
                 testID="leave-section-tabs"
@@ -592,10 +707,14 @@ function LeaveScreen() {
                 onChange={nextSub => {
                   if (activeSection === 'action') {
                     setActionTab(nextSub as LeaveActionTabKey);
+                    setWorkforceFilters(prev => ({ ...prev, page: 1 }));
                   } else {
                     setOverviewTab(nextSub as LeaveOverviewTabKey);
+                    if (nextSub === 'my') {
+                      setMyFilters(prev => ({ ...prev, page: 1 }));
+                    }
                   }
-                  setPage(1);
+                  setActionFeedback(null);
                 }}
                 tabs={
                   activeSection === 'action' && canViewManagement
@@ -615,11 +734,18 @@ function LeaveScreen() {
             {activeTab === 'calendar' ? (
               <LeaveCalendarTab
                 canViewPending={canViewManagement}
+                error={loadError}
                 leaves={leaves}
+                loading={isLoading}
                 month={calendarPeriod.month}
+                onInspectLeave={row => setDetailsLeave(row)}
                 onMonthChange={(nextYear, nextMonth) =>
                   setCalendarPeriod({ year: nextYear, month: nextMonth })
                 }
+                onRetry={() => fetchLeaveData(false)}
+                onSelectDateKey={setSelectedDateKey}
+                selectedDateKey={selectedDateKey}
+                truncationWarning={calendarTruncated}
                 year={calendarPeriod.year}
               />
             ) : (
@@ -632,61 +758,76 @@ function LeaveScreen() {
                 activeTab={activeTab}
                 canApply={canApply}
                 canApprove={canApprove}
+                canCancelOwn={canCancelOwn}
                 canManage={canManage}
                 canReject={canReject}
+                currentEmployeeId={currentEmployeeId}
                 currentUserId={currentUserId}
                 error={loadError}
                 leaves={leaves}
-                monthFilter={listMonth}
+                loading={isLoading}
+                monthFilter={activeFilters.monthFilter}
                 onApproveLeave={row => setApprovingLeave(row)}
                 onCancelLeave={row => setCancellingLeave(row)}
                 onClearFilters={() => {
-                  setSearch('');
-                  setTypeFilter('');
-                  setMyStatusFilter('');
-                  setListMonth('');
-                  setListYear('');
-                  setPage(1);
+                  setActiveFilters(DEFAULT_FILTERS);
                 }}
                 onInspectLeave={row => setDetailsLeave(row)}
                 onMonthFilterChange={val => {
                   const next = val ?? '';
-                  setListMonth(next);
-                  if (next && !listYear) {
-                    setListYear(String(new Date().getFullYear()));
-                  }
-                  setPage(1);
+                  setActiveFilters(prev => ({
+                    ...prev,
+                    monthFilter: next,
+                    yearFilter:
+                      next && !prev.yearFilter
+                        ? String(new Date().getFullYear())
+                        : prev.yearFilter,
+                    page: 1,
+                  }));
                 }}
                 onOpenApply={() => setIsApplyModalOpen(true)}
-                onPageChange={nextPage => setPage(nextPage)}
+                onPageChange={nextPage => {
+                  setActiveFilters(prev => ({ ...prev, page: nextPage }));
+                  scrollRef.current?.scrollTo({ y: 0, animated: true });
+                }}
                 onRejectLeave={row => setRejectingLeave(row)}
                 onRetry={() => fetchLeaveData(false)}
                 onSearchChange={text => {
-                  setSearch(text);
-                  setPage(1);
+                  setActiveFilters(prev => ({
+                    ...prev,
+                    search: text,
+                    page: 1,
+                  }));
                 }}
                 onStatusFilterChange={val => {
-                  setMyStatusFilter(val ?? '');
-                  setPage(1);
+                  setMyFilters(prev => ({
+                    ...prev,
+                    statusFilter: val ?? '',
+                    page: 1,
+                  }));
                 }}
                 onTypeFilterChange={val => {
-                  setTypeFilter(val ?? '');
-                  setPage(1);
+                  setActiveFilters(prev => ({
+                    ...prev,
+                    typeFilter: val ?? '',
+                    page: 1,
+                  }));
                 }}
                 onYearFilterChange={val => {
                   const next = val ?? '';
-                  setListYear(next);
-                  if (!next) {
-                    setListMonth('');
-                  }
-                  setPage(1);
+                  setActiveFilters(prev => ({
+                    ...prev,
+                    yearFilter: next,
+                    monthFilter: next ? prev.monthFilter : '',
+                    page: 1,
+                  }));
                 }}
-                page={page}
-                search={search}
-                statusFilter={myStatusFilter}
+                page={activeFilters.page}
+                search={activeFilters.search}
+                statusFilter={myFilters.statusFilter}
                 totalPages={totalPages}
-                typeFilter={typeFilter}
-                yearFilter={listYear}
+                typeFilter={activeFilters.typeFilter}
+                yearFilter={activeFilters.yearFilter}
               />
             )}
           </>
@@ -712,11 +853,29 @@ function LeaveScreen() {
         visible={isApplyModalOpen}
       />
 
-      <LeaveDetailsModal
-        leave={detailsLeave}
-        onClose={() => setDetailsLeave(null)}
-        visible={Boolean(detailsLeave)}
-      />
+      {(() => {
+        const detailsCaps = getLeaveActionCapabilities(detailsLeave, {
+          currentUserId,
+          currentEmployeeId,
+          canApprove,
+          canReject,
+          canCancelOwn,
+          canManage,
+        });
+        return (
+          <LeaveDetailsModal
+            canApprove={detailsCaps.canApproveRecord}
+            canCancel={detailsCaps.canCancelRecord}
+            canReject={detailsCaps.canRejectRecord}
+            leave={detailsLeave}
+            onApprove={row => setApprovingLeave(row)}
+            onCancel={row => setCancellingLeave(row)}
+            onClose={() => setDetailsLeave(null)}
+            onReject={row => setRejectingLeave(row)}
+            visible={Boolean(detailsLeave)}
+          />
+        );
+      })()}
 
       <ApproveLeaveModal
         leave={approvingLeave}

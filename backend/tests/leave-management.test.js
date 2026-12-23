@@ -1400,8 +1400,359 @@ const runTests = async () => {
             console.log("  ✓ 41. My leaves, hospital leaves & stats filter accurately by month/year overlap and validate params");
         }
 
+        // Test 42: Negative-UTC timezone (America/New_York) DOJ/LWD boundary & timestamp ordering
+        {
+            const usCreatorId = new mongoose.Types.ObjectId();
+            const usHospital = await Hospital.create({
+                name: `US Hospital ${testTimestamp}`,
+                code: `HUS_${testTimestamp}`,
+                contactEmail: `us_${testTimestamp}@hospital.com`,
+                contactPhone: "9876543299",
+                timezone: "America/New_York",
+                createdBy: usCreatorId,
+            });
+            const usPos = await Position.create({
+                name: "US Nurse",
+                code: `USN_${testTimestamp}`,
+                hospitalId: usHospital._id,
+                status: "active",
+            });
+            const usUser = await User.create({
+                name: `US Staff ${testTimestamp}`,
+                email: `usstaff_${testTimestamp}@hospital.com`,
+                password: passwordHash,
+                role: "employee",
+                hospitalId: usHospital._id,
+                status: "active",
+                modules: ["core", "hrms"],
+                permissions: [],
+            });
+            const usEmp = await Employee.create({
+                employeeId: `EMP_US_${testTimestamp}`,
+                firstName: "Grace",
+                lastName: "West",
+                email: `usstaff_${testTimestamp}@hospital.com`,
+                positionId: usPos._id,
+                hospitalId: usHospital._id,
+                userId: usUser._id,
+                employmentStatus: "ACTIVE",
+                dateOfJoining: new Date("2026-06-15T00:00:00.000Z"),
+                lastWorkingDay: new Date("2028-06-20T00:00:00.000Z"),
+                createdBy: usCreatorId,
+            });
+            usUser.employeeId = usEmp._id;
+            await usUser.save();
+            const usToken = generateToken({ id: usUser._id.toString(), role: "employee", hospitalId: usHospital._id });
+
+            const usAdmin = await User.create({
+                _id: usCreatorId,
+                name: `US Admin ${testTimestamp}`,
+                email: `usadmin_${testTimestamp}@hospital.com`,
+                password: passwordHash,
+                role: "admin",
+                hospitalId: usHospital._id,
+                status: "active",
+                modules: ["core", "hrms"],
+                permissions: [],
+            });
+            const usAdminToken = generateToken({ id: usAdmin._id.toString(), role: "admin", hospitalId: usHospital._id });
+
+            const lwdLeaveRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${usToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: "2028-06-20",
+                    endDate: "2028-06-20",
+                    reason: "On exact LWD in negative UTC TZ",
+                },
+            });
+            assert.strictEqual(lwdLeaveRes.status, 201, `Should allow applying on exact LWD in America/New_York. Got: ${lwdLeaveRes.status} (${JSON.stringify(lwdLeaveRes.body)})`);
+
+            const afterLwdRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${usToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: "2028-06-21",
+                    endDate: "2028-06-21",
+                    reason: "Day after LWD",
+                },
+            });
+            assert.strictEqual(afterLwdRes.status, 400, "Day after LWD must be blocked");
+
+            const futureDojEmp = await Employee.create({
+                employeeId: `EMP_USF_${testTimestamp}`,
+                firstName: "Future",
+                lastName: "Joiner",
+                email: `usfuture_${testTimestamp}@hospital.com`,
+                positionId: usPos._id,
+                hospitalId: usHospital._id,
+                employmentStatus: "ACTIVE",
+                dateOfJoining: new Date("2028-06-15T00:00:00.000Z"),
+                createdBy: usCreatorId,
+            });
+            const beforeDojRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${usAdminToken}` },
+                body: {
+                    employeeId: futureDojEmp._id.toString(),
+                    leaveType: "CASUAL",
+                    startDate: "2028-06-14",
+                    endDate: "2028-06-14",
+                    reason: "Before DOJ",
+                },
+            });
+            assert.strictEqual(beforeDojRes.status, 400, "Before DOJ must be blocked");
+
+            const exactDojRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${usAdminToken}` },
+                body: {
+                    employeeId: futureDojEmp._id.toString(),
+                    leaveType: "CASUAL",
+                    startDate: "2028-06-15",
+                    endDate: "2028-06-15",
+                    reason: "On exact DOJ in America/New_York",
+                },
+            });
+            assert.strictEqual(exactDojRes.status, 201, "On exact DOJ in America/New_York must be allowed");
+
+            // 2028-06-19T02:00:00.000Z is 2028-06-18 22:00 EDT in America/New_York -> valid with endDate 2028-06-18
+            const tzOrderRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${usToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: "2028-06-19T02:00:00.000Z",
+                    endDate: "2028-06-18",
+                    reason: "EDT boundary ordering check",
+                },
+            });
+            assert.strictEqual(tzOrderRes.status, 201, `EDT boundary timestamp should match 2028-06-18 cleanly. Got: ${tzOrderRes.status}`);
+            console.log("  ✓ 42. Negative-UTC (America/New_York) DOJ/LWD boundaries and timestamp ordering enforced cleanly");
+        }
+
+        // Test 43: Invalid employeeId (400) & non-boolean isHalfDay coercion (400)
+        {
+            const badEmpRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${adminAToken}` },
+                body: {
+                    employeeId: "not-a-valid-object-id",
+                    leaveType: "CASUAL",
+                    startDate: futureDate(80),
+                    endDate: futureDate(80),
+                    reason: "Invalid employee ID test",
+                },
+            });
+            assert.strictEqual(badEmpRes.status, 400, "Invalid employeeId must return 400 instead of 500");
+
+            const badHalfRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${staffToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: futureDate(80),
+                    endDate: futureDate(80),
+                    isHalfDay: "false",
+                    reason: "String isHalfDay test",
+                },
+            });
+            assert.strictEqual(badHalfRes.status, 400, "Non-boolean isHalfDay string must return 400");
+            console.log("  ✓ 43. Invalid employeeId and string isHalfDay coercion rejected with 400");
+        }
+
+        // Test 44: Same-day split half-days (FIRST_HALF + SECOND_HALF allowed; duplicate session 409)
+        {
+            const splitDay = futureDate(85);
+            const firstHalf = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${staffToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: splitDay,
+                    endDate: splitDay,
+                    isHalfDay: true,
+                    halfDaySession: "FIRST_HALF",
+                    reason: "Morning errand",
+                },
+            });
+            assert.strictEqual(firstHalf.status, 201);
+
+            const secondHalf = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${staffToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: splitDay,
+                    endDate: splitDay,
+                    isHalfDay: true,
+                    halfDaySession: "SECOND_HALF",
+                    reason: "Afternoon appointment",
+                },
+            });
+            assert.strictEqual(secondHalf.status, 201, `Second half on same day should be allowed. Got: ${secondHalf.status}`);
+
+            const dupFirstHalf = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${staffToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: splitDay,
+                    endDate: splitDay,
+                    isHalfDay: true,
+                    halfDaySession: "FIRST_HALF",
+                    reason: "Duplicate morning session",
+                },
+            });
+            assert.strictEqual(dupFirstHalf.status, 409, "Duplicate FIRST_HALF on same day must return 409");
+            console.log("  ✓ 44. Same-day split FIRST_HALF + SECOND_HALF allowed while duplicate session rejected (409)");
+        }
+
+        // Test 45: Future approved leave cancellation, started approved leave blocked, and stats.cancelled count
+        {
+            const futureAppRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${staffToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: futureDate(90),
+                    endDate: futureDate(91),
+                    reason: "Cancel after approval test",
+                },
+            });
+            assert.strictEqual(futureAppRes.status, 201);
+            const futureAppId = futureAppRes.body.data.leave._id;
+
+            const approveRes = await request(`/api/v1/hrms/leaves/${futureAppId}/approve`, {
+                method: "PATCH",
+                headers: { Authorization: `Bearer ${adminAToken}` },
+            });
+            assert.strictEqual(approveRes.status, 200);
+
+            const cancelFutureAppRes = await request(`/api/v1/hrms/leaves/${futureAppId}/cancel`, {
+                method: "PATCH",
+                headers: { Authorization: `Bearer ${staffToken}` },
+            });
+            assert.strictEqual(cancelFutureAppRes.status, 200, "Future approved leave should be cancellable by owner");
+            assert.strictEqual(cancelFutureAppRes.body.data.leave.status, "cancelled");
+
+            const pastStartedLeave = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: staffEmployee._id,
+                leaveType: "CASUAL",
+                startDate: new Date("2025-01-05T00:00:00.000Z"),
+                endDate: new Date("2025-01-06T23:59:59.999Z"),
+                totalDays: 2,
+                reason: "Already started approved leave",
+                status: "approved",
+                appliedBy: staffEmployee.userId || adminA._id,
+            });
+            const cancelStartedRes = await request(`/api/v1/hrms/leaves/${pastStartedLeave._id}/cancel`, {
+                method: "PATCH",
+                headers: { Authorization: `Bearer ${adminAToken}` },
+            });
+            assert.strictEqual(cancelStartedRes.status, 400, "Started approved leave must NOT be cancellable");
+
+            const statsWithCancelledRes = await request("/api/v1/hrms/leaves/stats", {
+                headers: { Authorization: `Bearer ${adminAToken}` },
+            });
+            assert.strictEqual(statsWithCancelledRes.status, 200);
+            assert.ok(statsWithCancelledRes.body.data.stats.cancelled >= 1, "stats.cancelled must include cancelled leaves");
+            console.log("  ✓ 45. Future approved leave cancellable, started approved blocked (400), and stats.cancelled tracked");
+        }
+
+        // Test 46: user.employeeId fallback when Employee.userId is null + invalid query filters (400)
+        {
+            const oneWayUser = await User.create({
+                name: `OneWay Fallback ${testTimestamp}`,
+                email: `oneway_${testTimestamp}@hospital.com`,
+                password: passwordHash,
+                role: "employee",
+                hospitalId: hospitalA._id,
+                status: "active",
+                modules: ["core", "hrms"],
+                permissions: [],
+            });
+            const oneWayEmp = await Employee.create({
+                employeeId: `EMP_OW_${testTimestamp}`,
+                firstName: "One",
+                lastName: "Way",
+                email: `oneway_${testTimestamp}@hospital.com`,
+                positionId: posNurse._id,
+                hospitalId: hospitalA._id,
+                userId: null,
+                employmentStatus: "ACTIVE",
+                createdBy: adminA._id,
+            });
+            oneWayUser.employeeId = oneWayEmp._id;
+            await oneWayUser.save();
+            const oneWayToken = generateToken({ id: oneWayUser._id.toString(), role: "employee", hospitalId: hospitalA._id });
+
+            const owApplyRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${oneWayToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: futureDate(95),
+                    endDate: futureDate(95),
+                    reason: "One-way employeeId link check",
+                },
+            });
+            assert.strictEqual(owApplyRes.status, 201, `getEmployeeForUser fallback should resolve employee. Got: ${owApplyRes.status}`);
+
+            const badFilterRes = await request("/api/v1/hrms/leaves/my?status=invalid_status", {
+                headers: { Authorization: `Bearer ${oneWayToken}` },
+            });
+            assert.strictEqual(badFilterRes.status, 400, "Invalid status filter must return 400");
+            console.log("  ✓ 46. user.employeeId fallback resolves employee and invalid query filters return 400");
+        }
+
+        // Test 47: Calendar privacy under leave.view_workforce strips userId/email/reason & approveLeave blocks deactivated/post-LWD
+        {
+            await request(`/api/v1/access-management/${staffUserId}`, {
+                method: "PATCH",
+                headers: { Authorization: `Bearer ${adminAToken}` },
+                body: { permissions: [PERMISSIONS.LEAVE_VIEW_WORKFORCE], modules: ["hrms"] },
+            });
+            const wfCalRes = await request("/api/v1/hrms/leaves/calendar?month=3&year=2027", {
+                headers: { Authorization: `Bearer ${staffToken}` },
+            });
+            assert.strictEqual(wfCalRes.status, 200);
+            const peerWfItem = wfCalRes.body.data.leaves.find(
+                (l) => String(l.employeeId?._id || l.employeeId) === String(hrEmployee._id)
+            );
+            assert.ok(peerWfItem);
+            assert.strictEqual(peerWfItem.reason, undefined, "Calendar-only permission must strip coworker reason");
+            assert.strictEqual(peerWfItem.employeeId.userId, undefined, "Calendar must strip coworker userId");
+            assert.strictEqual(peerWfItem.employeeId.email, undefined, "Calendar-only permission must strip coworker email");
+
+            // Deactivate temp employee after pending leave created, then block approveLeave
+            const tempPending = await Leave.create({
+                hospitalId: hospitalA._id,
+                employeeId: staffEmployee._id,
+                leaveType: "CASUAL",
+                startDate: new Date("2029-02-10T00:00:00.000Z"),
+                endDate: new Date("2029-02-10T23:59:59.999Z"),
+                totalDays: 1,
+                reason: "Post-LWD approval block check",
+                status: "pending",
+                appliedBy: staffEmployee.userId || adminA._id,
+            });
+            await Employee.findByIdAndUpdate(staffEmployee._id, {
+                lastWorkingDay: new Date("2029-02-05T00:00:00.000Z"),
+            });
+            const blockApproveRes = await request(`/api/v1/hrms/leaves/${tempPending._id}/approve`, {
+                method: "PATCH",
+                headers: { Authorization: `Bearer ${adminAToken}` },
+            });
+            assert.strictEqual(blockApproveRes.status, 400, "Approving leave past updated LWD must fail with 400");
+            console.log("  ✓ 47. Calendar strips coworker privacy fields for leave.view_workforce & approveLeave blocks post-LWD requests");
+        }
+
         console.log("\n=======================================================");
-        console.log("=== ALL 41 LEAVE MANAGEMENT TESTS PASSED 100% ===");
+        console.log("=== ALL 47 LEAVE MANAGEMENT TESTS PASSED 100% ===");
         console.log("=======================================================\n");
 
         if (server) server.close();

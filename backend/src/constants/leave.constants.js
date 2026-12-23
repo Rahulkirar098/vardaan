@@ -25,13 +25,21 @@ const LEAVE_STATUSES = Object.freeze({
     CANCELLED: "cancelled",
 });
 
+const HALF_DAY_SESSIONS = Object.freeze({
+    FIRST_HALF: "FIRST_HALF",
+    SECOND_HALF: "SECOND_HALF",
+});
+
 const VALID_LEAVE_TYPES = Object.values(LEAVE_TYPES);
 const VALID_LEAVE_STATUSES = Object.values(LEAVE_STATUSES);
+const VALID_HALF_DAY_SESSIONS = Object.values(HALF_DAY_SESSIONS);
 
 module.exports = {
     LEAVE_TYPES,
     LEAVE_TYPE_LABELS,
     LEAVE_STATUSES,
+    HALF_DAY_SESSIONS,
     VALID_LEAVE_TYPES,
     VALID_LEAVE_STATUSES,
+    VALID_HALF_DAY_SESSIONS,
 };

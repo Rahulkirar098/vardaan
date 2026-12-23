@@ -9,6 +9,8 @@ import { KPIGrid } from '../../../../layout';
 import { colors } from '../../../../theme/tokens';
 
 export function LeaveKpis({ stats }) {
+  const cancelledCount = Number(stats?.cancelled) || 0;
+
   return (
     <KPIGrid>
       <KPICard
@@ -26,6 +28,7 @@ export function LeaveKpis({ stats }) {
       <KPICard
         title="Rejected Leaves"
         value={stats.rejected}
+        description={cancelledCount > 0 ? `${cancelledCount} cancelled` : undefined}
         icon={HighlightOffRounded}
         color={colors.status.danger.main}
       />

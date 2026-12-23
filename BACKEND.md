@@ -85,7 +85,7 @@ backend/
 | **Access Management** | `/access-management/*` | List workforce users, inspect/update permissions & modules with escalation & self-lock guards |
 | **Employees & Invites** | `/hrms/employees/*`, `/hrms/employee-invitations/:token` | Reciprocal `User` ↔ `Employee`, `positionId`/`status`/`search` filters, 48h SHA-256 invitations, resend/cancel, LWD boundary rules |
 | **Attendance & Reg.** | `/hrms/attendance/*`, `/hrms/attendance/regularization/*` | Hospital-TZ check-in/out (overnight check-out supported, `ON_LEAVE` 409 guard), `my` & scoped `stats` (`scope=hospital` restricted to `ATTENDANCE_VIEW`/`MANAGE`), workforce & regularization server filters (`month`, `year`, `search`, `status`, pagination), atomic approval & self-review guards |
-| **Leave Management** | `/hrms/leaves/*` | Server-side day math (full/half-day), `my`, `calendar`, hospital list (`month`, `year`, `status`, `leaveType`, `search`), `stats`, approve/reject/cancel, coworker privacy |
+| **Leave Management** | `/hrms/leaves/*` | Server-side day math (full/half-day w/ same-day split `FIRST_HALF`+`SECOND_HALF`), `my`, `calendar` (w/ coworker privacy), hospital list (`month`, `year`, `status`, `leaveType`, `search`), `stats` (`cancelled` tracked), atomic transactions & future approved cancel |
 | **Rosters & Templates** | `/hrms/rosters/*`, `/hrms/roster-templates/*`, `/hrms/roster-matrix-templates/*` | Multi-shift & bulk range assignments (409 `SHIFT_OVERLAP`), draft `assignmentCount`, `duplicate` clone, `ROSTER_VIEW` review sharing, move edits, matrix templates |
 | **Modules & SuperAdmin** | `/modules/*`, `/super-admin/*` | Platform module registry and cross-tenant Super Admin hospital directory |
 
@@ -103,5 +103,5 @@ backend/
 
 - **Core & Security:** `pagination.test.js`, `schema.test.js`, `auth-foundation.test.js`, `structure.test.js`, `permission.test.js`, `core-platform.test.js`, `access-management.test.js`, `full-qa-audit.test.js`.
 - **Employees & Policies:** `unified-employees.test.js` (82 cases incl. `positionId` filter), `invitation-resend.test.js`, `employee-lwd.test.js`, `datetime-policy.test.js`.
-- **Leave & Attendance:** `leave-management.test.js` (41 scenarios incl. `month`/`year` filtering on `/my` & workforce), `attendance.test.js` (`month`/`year`/`search` on attendance & regularizations), `attendance-regularization.test.js`, `attendance-leave-integration.test.js`, `attendance-normal-schedule.test.js`.
+- **Leave & Attendance:** `leave-management.test.js` (47 scenarios incl. `month`/`year` filtering, negative-UTC LWD bounds, same-day split half-days & future approved cancel), `attendance.test.js` (`month`/`year`/`search` on attendance & regularizations), `attendance-regularization.test.js`, `attendance-leave-integration.test.js` (9 cases), `attendance-normal-schedule.test.js`.
 - **Roster & Scheduling:** `roster.test.js`, `roster-r2.test.js`, `roster-dropdown-pagination.test.js`, `roster-history.test.js`, `roster-multishift.test.js`, `roster-bulk-multishift.test.js`.

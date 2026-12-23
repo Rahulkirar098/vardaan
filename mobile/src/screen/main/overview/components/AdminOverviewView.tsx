@@ -23,7 +23,7 @@ import type {
   HospitalOverviewStats,
 } from '../../../../services/api';
 import { colors } from '../../../../theme';
-import { formatDisplayDate, formatTime12h } from '../../../../utils';
+import { formatCalendarDisplayDate, formatDisplayDate, formatTime12h } from '../../../../utils';
 import type { AttendanceOverviewData } from './AttendanceOverviewCard';
 import type { LeaveOverviewData } from './LeaveOverviewCard';
 import { MonthYearFilterBar } from './MonthYearFilterBar';
@@ -109,7 +109,7 @@ export function AdminOverviewView({
       id: lv._id ?? `lv-${idx}`,
       avatarName: name,
       primary: name,
-      secondary: `${formatDisplayDate(lv.startDate)} – ${formatDisplayDate(lv.endDate)} · ${lv.totalDays ?? 1}d`,
+      secondary: `${formatCalendarDisplayDate(lv.startDate)} – ${formatCalendarDisplayDate(lv.endDate)} · ${lv.totalDays ?? 1}d`,
       tag: lv.leaveType || 'LEAVE',
       status: lv.status || 'PENDING',
     };
@@ -140,7 +140,7 @@ export function AdminOverviewView({
         id: lv._id ?? `onlv-${idx}`,
         avatarName: name,
         primary: name,
-        secondary: `${pos} · Until ${formatDisplayDate(lv.endDate)}`,
+        secondary: `${pos} · Until ${formatCalendarDisplayDate(lv.endDate)}`,
         tag: lv.leaveType || 'LEAVE',
       };
     },

@@ -24,6 +24,7 @@ import {
 } from '../../../../components/features';
 import { KPIGrid } from '../../../../layout';
 import {
+  formatCalendarDate,
   formatDate,
   formatDuration,
   formatTime12h as format12h,
@@ -91,7 +92,7 @@ const EmployeeOverviewView = ({
   const leaveRequestItems = myLeaves.slice(0, 5).map((lv) => ({
     id: lv._id,
     primary: `${lv.leaveType || 'Leave'} (${lv.totalDays || 1} day${lv.totalDays === 1 ? '' : 's'})`,
-    secondary: `${formatDate(lv.startDate)} – ${formatDate(lv.endDate)}${lv.reason ? ` · ${lv.reason}` : ''}`,
+    secondary: `${formatCalendarDate(lv.startDate)} – ${formatCalendarDate(lv.endDate)}${lv.reason ? ` · ${lv.reason}` : ''}`,
     status: lv.status || 'pending',
   }));
 

@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   ColorValue,
+  ScrollView,
   ScrollViewProps,
   StyleProp,
   ViewStyle,
@@ -13,6 +14,7 @@ export type AppContainerProps = Omit<
   'style' | 'contentContainerStyle' | 'children'
 > & {
   children?: React.ReactNode;
+  scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
   padding?: SpacingToken | number;
   paddingHorizontal?: SpacingToken | number;
   paddingVertical?: SpacingToken | number;

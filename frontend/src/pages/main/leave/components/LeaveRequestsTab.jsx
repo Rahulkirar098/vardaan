@@ -15,7 +15,13 @@ import {
 } from '@mui/icons-material';
 
 import { colors, uiStyles } from '../../../../theme/tokens';
-import { formatDate, MONTHS_LONG } from '../../../../utils/date';
+import {
+  formatCalendarDate,
+  formatDate,
+  getCalendarDateKey,
+  getTodayDateStr,
+  MONTHS_LONG,
+} from '../../../../utils/date';
 import { leaveStyles as sx } from '../styles';
 import { getLeaveTypeMeta, LEAVE_TYPES } from './LeaveConstants';
 import {
@@ -46,7 +52,9 @@ export function LeaveRequestsTab({
   tableLoading,
   error,
   currentUserId,
+  currentEmployeeId = '',
   canApply,
+  canCancelOwn = true,
   canApprove,
   canReject,
   canManage,
@@ -111,6 +119,17 @@ export function LeaveRequestsTab({
     return baseCols;
   }, [activeTab]);
 
+  const isLeaveOwner = (row) => {
+    const empId = String(row.employeeId?._id || row.employeeId || '');
+    const empUserId = String(row.employeeId?.userId || '');
+    const appliedById = String(row.appliedBy?._id || row.appliedBy || '');
+    return Boolean(
+      (currentEmployeeId && empId && empId === String(currentEmployeeId)) ||
+        (currentUserId && empUserId && empUserId === String(currentUserId)) ||
+        (currentUserId && appliedById && appliedById === String(currentUserId)),
+    );
+  };
+
   const renderLeaveCell = (row, column) => {
     switch (column.key) {
       case 'employee': {
@@ -118,11 +137,10 @@ export function LeaveRequestsTab({
         const name = emp.firstName
           ? `${emp.firstName} ${emp.lastName}`
           : row.appliedBy?.name || 'Staff Employee';
-        const isMe =
-          String(row.appliedBy?._id || row.appliedBy) === String(currentUserId);
+        const isMe = isLeaveOwner(row);
         return (
           <Stack direction="row" spacing={1.5} alignItems="center">
-            <InitialsAvatar name={name} size={34} src={emp.avatarUrl} />
+            <InitialsAvatar name={name} size={34} />
             <Box sx={{ minWidth: 0 }}>
               <AppText
                 variant="body2"
@@ -174,13 +192,13 @@ export function LeaveRequestsTab({
       case 'from':
         return (
           <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
-            {formatDate(row.startDate)}
+            {formatCalendarDate(row.startDate)}
           </AppText>
         );
       case 'to':
         return (
           <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
-            {formatDate(row.endDate)}
+            {formatCalendarDate(row.endDate)}
           </AppText>
         );
       case 'days':
@@ -221,13 +239,25 @@ export function LeaveRequestsTab({
     }
   };
 
+  const todayKey = getTodayDateStr();
+
   const renderLeaveActions = (row) => {
-    const isOwn =
-      String(row.appliedBy?._id || row.appliedBy) === String(currentUserId);
-    const isPending = String(row.status || '').toLowerCase() === 'pending';
+    const isOwn = isLeaveOwner(row);
+    const statusLower = String(row.status || '').toLowerCase();
+    const isPending = statusLower === 'pending';
+    const isFutureApproved =
+      statusLower === 'approved' && getCalendarDateKey(row.startDate) >= todayKey;
+    const canShowCancel =
+      (isPending || isFutureApproved) &&
+      ((isOwn && canCancelOwn) || canManage);
 
     return (
-      <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-start' }}>
+      <Stack
+        direction="row"
+        spacing={0.5}
+        sx={{ justifyContent: 'flex-start' }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <Tooltip title="View Details">
           <AppIconButton size="small" onClick={() => onInspectLeave(row)}>
             <VisibilityRounded fontSize="small" />
@@ -260,7 +290,7 @@ export function LeaveRequestsTab({
           </Tooltip>
         )}
 
-        {isPending && (isOwn || canManage || activeTab === 'my') && (
+        {canShowCancel && (
           <Tooltip title="Cancel Request">
             <AppIconButton
               size="small"
@@ -427,6 +457,7 @@ export function LeaveRequestsTab({
           getRowKey={(row) => row._id}
           renderCell={renderLeaveCell}
           renderActions={renderLeaveActions}
+          onRowClick={onInspectLeave}
           loading={tableLoading}
           pagination={{
             server: true,

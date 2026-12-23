@@ -21,7 +21,7 @@ import type {
   RegularizationRecord,
 } from '../../../../services/api';
 import { colors } from '../../../../theme';
-import { formatDisplayDate } from '../../../../utils';
+import { formatCalendarDisplayDate, formatDisplayDate } from '../../../../utils';
 import type { AttendanceOverviewData } from './AttendanceOverviewCard';
 import type { LeaveOverviewData } from './LeaveOverviewCard';
 import { MonthYearFilterBar } from './MonthYearFilterBar';
@@ -112,12 +112,25 @@ export function EmployeeOverviewView({
 
   const leaveRequestItems = React.useMemo<QueueListRow[]>(
     () =>
-      myLeaves.slice(0, 5).map((lv, idx) => ({
-        id: lv._id ?? lv.id ?? `lv-${idx}`,
-        primary: `${lv.leaveType || 'Leave'} (${lv.totalDays ?? 1}d)`,
-        secondary: `${formatDisplayDate(lv.startDate)} – ${formatDisplayDate(lv.endDate)}${lv.reason ? ` · ${lv.reason}` : ''}`,
-        status: lv.status || 'PENDING',
-      })),
+      myLeaves.slice(0, 5).map((lv, idx) => {
+        const typeLabelMap: Record<string, string> = {
+          CASUAL: 'Casual Leave',
+          SICK: 'Sick Leave',
+          ANNUAL: 'Annual Leave',
+          EMERGENCY: 'Emergency Leave',
+          UNPAID: 'Unpaid Leave',
+        };
+        const label =
+          typeLabelMap[String(lv.leaveType ?? '').toUpperCase()] ||
+          lv.leaveType ||
+          'Leave';
+        return {
+          id: lv._id ?? lv.id ?? `lv-${idx}`,
+          primary: `${label} (${lv.totalDays ?? 1}d)`,
+          secondary: `${formatCalendarDisplayDate(lv.startDate)} – ${formatCalendarDisplayDate(lv.endDate)}${lv.reason ? ` · ${lv.reason}` : ''}`,
+          status: lv.status || 'PENDING',
+        };
+      }),
     [myLeaves],
   );
 

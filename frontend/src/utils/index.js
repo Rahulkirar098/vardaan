@@ -20,6 +20,7 @@ export {
   ROLE_PERMISSIONS,
 } from './permissions';
 export {
+  formatCalendarDate,
   formatDate,
   formatDateTime,
   formatDateTimeDisplay,
@@ -31,11 +32,13 @@ export {
   formatTimerHms,
   formatUtcDisplayDate,
   formatUtcShortDate,
+  getCalendarDateKey,
   getLocalDateKey,
   getTodayDateStr,
   MONTHS_LONG,
   MONTHS_SHORT,
   pad2,
+  parseCalendarDateStr,
   parseLocalDateStr,
 } from './date';
 export { useFocusRefetch } from './useFocusRefetch';

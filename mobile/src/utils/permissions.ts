@@ -158,6 +158,18 @@ export function hasPermission(
   }
 
   if (
+    assigned.includes(PERMISSIONS.LEAVE_APPROVE) &&
+    (
+      [
+        PERMISSIONS.LEAVE_APPROVE,
+        PERMISSIONS.LEAVE_REJECT,
+      ] as readonly string[]
+    ).includes(permission)
+  ) {
+    return true;
+  }
+
+  if (
     (assigned.includes(PERMISSIONS.LEAVE_VIEW) ||
       assigned.includes(PERMISSIONS.LEAVE_VIEW_WORKFORCE)) &&
     (
@@ -302,9 +314,11 @@ const MODULE_CAPABILITIES: readonly ModuleCapability[] = [
     requiredAnyPermission: [
       PERMISSIONS.LEAVE_APPLY,
       PERMISSIONS.LEAVE_VIEW_OWN,
+      PERMISSIONS.LEAVE_CANCEL_OWN,
       PERMISSIONS.LEAVE_VIEW_WORKFORCE,
       PERMISSIONS.LEAVE_VIEW,
       PERMISSIONS.LEAVE_APPROVE,
+      PERMISSIONS.LEAVE_REJECT,
       PERMISSIONS.LEAVE_MANAGE,
     ],
   },

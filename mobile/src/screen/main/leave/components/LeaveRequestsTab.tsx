@@ -9,6 +9,7 @@ import {
   AppEmptyState,
   AppErrorState,
   AppIcon,
+  AppLoader,
   AppPagination,
   AppSearchInput,
   AppSelect,
@@ -16,13 +17,17 @@ import {
 } from '../../../../components/common';
 import type { LeaveRecord } from '../../../../services/api';
 import { colors } from '../../../../theme';
-import { formatDisplayDate, MONTHS_LONG } from '../../../../utils';
+import {
+  formatCalendarDisplayDate,
+  formatDisplayDate,
+  MONTHS_LONG,
+} from '../../../../utils';
 import styles from '../styles';
 import {
+  getLeaveActionCapabilities,
   getLeaveEmployeeMeta,
   getLeaveEmployeeName,
   getLeaveRecordId,
-  getLeaveRequesterId,
   LEAVE_TYPE_OPTIONS,
   LeaveStatusBadge,
   LeaveTypeBadge,
@@ -39,9 +44,12 @@ export interface LeaveRequestsTabProps {
   monthFilter?: string;
   yearFilter?: string;
   error: string | null;
+  loading?: boolean;
   actionLoading: boolean;
   currentUserId: string;
+  currentEmployeeId?: string;
   canApply: boolean;
+  canCancelOwn?: boolean;
   canApprove: boolean;
   canReject: boolean;
   canManage: boolean;
@@ -71,9 +79,12 @@ export function LeaveRequestsTab({
   monthFilter = '',
   yearFilter = '',
   error,
+  loading = false,
   actionLoading,
   currentUserId,
+  currentEmployeeId = '',
   canApply,
+  canCancelOwn = true,
   canApprove,
   canReject,
   canManage,
@@ -252,6 +263,15 @@ export function LeaveRequestsTab({
             title="Unable to load leave requests"
           />
         </AppCard>
+      ) : loading ? (
+        <AppCard
+          padding="lg"
+          radius="xl"
+          style={styles.cardSurface}
+          variant="elevated"
+        >
+          <AppLoader label="Loading leave requests..." />
+        </AppCard>
       ) : leaves.length === 0 ? (
         <AppCard
           padding="lg"
@@ -284,13 +304,19 @@ export function LeaveRequestsTab({
         <View style={styles.groupList} testID="leave-requests-list">
           {leaves.map((row, idx) => {
             const recordId = getLeaveRecordId(row) || String(idx);
-            const requesterId = getLeaveRequesterId(row);
-            const isOwn =
-              Boolean(currentUserId) &&
-              Boolean(requesterId) &&
-              requesterId === String(currentUserId);
-            const isPending =
-              String(row.status || '').toLowerCase() === 'pending';
+            const {
+              isOwn,
+              canApproveRecord,
+              canRejectRecord,
+              canCancelRecord: canShowCancel,
+            } = getLeaveActionCapabilities(row, {
+              currentUserId,
+              currentEmployeeId,
+              canApprove,
+              canReject,
+              canCancelOwn,
+              canManage,
+            });
             const employeeName = getLeaveEmployeeName(row);
             const employeeMeta = getLeaveEmployeeMeta(row);
             const totalDays = row.totalDays ?? 1;
@@ -360,8 +386,8 @@ export function LeaveRequestsTab({
                         variant="bodySmall"
                         weight="bold"
                       >
-                        {formatDisplayDate(row.startDate)} →{' '}
-                        {formatDisplayDate(row.endDate)}
+                        {formatCalendarDisplayDate(row.startDate)} →{' '}
+                        {formatCalendarDisplayDate(row.endDate)}
                       </AppText>
                     </View>
 
@@ -407,7 +433,7 @@ export function LeaveRequestsTab({
                       variant="outline"
                     />
 
-                    {isPending && !isOwn && !isMyTab && canApprove && (
+                    {!isMyTab && canApproveRecord && (
                       <AppButton
                         disabled={actionLoading}
                         leftIcon={
@@ -425,7 +451,7 @@ export function LeaveRequestsTab({
                       />
                     )}
 
-                    {isPending && !isOwn && !isMyTab && canReject && (
+                    {!isMyTab && canRejectRecord && (
                       <AppButton
                         disabled={actionLoading}
                         leftIcon={
@@ -439,7 +465,7 @@ export function LeaveRequestsTab({
                       />
                     )}
 
-                    {isPending && (isOwn || canManage || isMyTab) && (
+                    {canShowCancel && (
                       <AppButton
                         disabled={actionLoading}
                         leftIcon={

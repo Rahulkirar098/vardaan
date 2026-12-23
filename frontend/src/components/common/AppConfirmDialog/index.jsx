@@ -35,7 +35,11 @@ const ConfirmDialog = ({
   const effectiveCancelLabel = cancelLabel || cancelText;
   const effectiveOnClose = onCancel || onClose;
   const isSubmitting = submitting || loading;
-  const isDanger = danger || destructive || confirmColor === 'error';
+  const isDanger =
+    danger ||
+    destructive ||
+    confirmColor === 'error' ||
+    confirmColor === 'warning';
 
   const handleClose = (event, reason) => {
     if (isSubmitting) return;

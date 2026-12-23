@@ -192,14 +192,14 @@ VARDAAN SaaS
   - `PATCH /api/v1/hrms/employees/:id` (Update profile details)
   - `PATCH /api/v1/hrms/employees/:id/status` (Activate/Deactivate employee)
 - **Leave Management:**
-  - `POST /api/v1/hrms/leaves` (Submit leave application with server-side duration calculation)
+  - `POST /api/v1/hrms/leaves` (Submit leave application with server-side duration calculation, negative-UTC DOJ/LWD boundary enforcement & same-day split half-day support)
   - `GET /api/v1/hrms/leaves/my` (Self-service leave history with status, type, month, year & reason search)
-  - `GET /api/v1/hrms/leaves/calendar` (Who's On Leave calendar with month/year & date-range overlap filtering)
-  - `GET /api/v1/hrms/leaves/stats` (Workforce leave KPI metrics in hospital timezone)
+  - `GET /api/v1/hrms/leaves/calendar` (Who's On Leave calendar with month/year, date-range overlap filtering & coworker privacy stripping)
+  - `GET /api/v1/hrms/leaves/stats` (Workforce leave KPI metrics incl. `cancelled` in hospital timezone)
   - `GET /api/v1/hrms/leaves` (Workforce leave applications with status, type, month, year, employee & search filters)
   - `GET /api/v1/hrms/leaves/:id` (Single leave detail with ownership/workforce auth)
-  - `PATCH /api/v1/hrms/leaves/:id/approve` & `PATCH /api/v1/hrms/leaves/:id/reject`
-  - `PATCH /api/v1/hrms/leaves/:id/cancel` (Cancel pending leave)
+  - `PATCH /api/v1/hrms/leaves/:id/approve` & `PATCH /api/v1/hrms/leaves/:id/reject` (Atomic transitions & live employment/LWD re-check on approve)
+  - `PATCH /api/v1/hrms/leaves/:id/cancel` (Cancel pending or future `approved` leave by owner w/ `LEAVE_CANCEL_OWN` or HR/Admin w/ `LEAVE_MANAGE`)
 - **Attendance & Regularization:**
   - `POST /api/v1/hrms/attendance/check-in` & `POST /api/v1/hrms/attendance/check-out`
   - `GET /api/v1/hrms/attendance/today` & `GET /api/v1/hrms/attendance/my` (`month`, `year`, `startDate`, `endDate`, `status`)
@@ -265,15 +265,15 @@ VARDAAN SaaS
   - `employee-lwd.test.js` (Employee Last Working Day [LWD] inclusive boundaries, post-LWD auth/JWT blocking, roster assignment blocking, leave suppression, automatic absence suppression, and multi-hospital timezone isolation)
   - `datetime-policy.test.js` (Hospital IANA timezone validation, UTC instant resolution, shift timing boundary cutoffs, and timezone policy enforcement)
   - `access-management.test.js` (Workforce access management, tenant isolation, and privilege escalation protection)
-  - `leave-management.test.js` (41 scenarios: leave lifecycle, server-side day calculation, self-service applications with month/year filtering, Who's On Leave visibility & coworker privacy, hospital TZ & date validation, and workforce manager approvals)
+  - `leave-management.test.js` (47 scenarios: leave lifecycle, server-side day calculation, self-service applications with month/year filtering, Who's On Leave visibility & coworker privacy, hospital TZ & negative-UTC LWD/DOJ validation, same-day split half-days, future approved cancellation, `user.employeeId` fallback & workforce manager approvals)
   - `attendance.test.js` (Clock-in/out, workforce attendance & regularization `month`/`year`/`search` filtering, tenant isolation)
   - `attendance-regularization.test.js` (Atomic regularization approval transactions & rollbacks)
-  - `attendance-leave-integration.test.js` (7 regression cases verifying leave pagination envelope, hospital isolation, date ranges, and status filtering)
+  - `attendance-leave-integration.test.js` (9 regression cases verifying leave pagination envelope, hospital isolation, date ranges, status filtering, and `ON_LEAVE` check-in block vs decoupled leave approval)
   - `attendance-normal-schedule.test.js` (Normal employment working-day scheduling, per-day shift timing persistence, position `workSchedule` regression checks, and automatic absence evaluation)
   - `roster.test.js`, `roster-r2.test.js`, & `roster-dropdown-pagination.test.js` (Roster creation, draft updates, review comments, paginated employee dropdown search, shift assignments, single-assignment date rules, delete draft roster scenarios, roster history & read-only immutability, roster templates lifecycle, bulk-range assignment, dedicated Leave ↔ Roster assignment blocking)
   - `roster-history.test.js` (Hospital-timezone roster history & `my-roster` cutoff regression checks)
   - `roster-multishift.test.js` (Phase 1 Multi-Shift: same nurse multiple non-overlapping shifts on one date, shift overlap detection, duplicate prevention, independent shift deletion, attendance protection, and concurrent assignment safety)
   - `roster-bulk-multishift.test.js` (Phase 2 Bulk Multi-Shift: multi-shift assignment across date ranges or entire roster, atomic all-or-nothing conflict checking, overnight shifts across adjacent dates, leave conflict blocking, and concurrent safety)
   - `full-qa-audit.test.js` (Complete Access Management permissions matrix audit across all system modules)
-- **Frontend Verification (`frontend/`):** `npm run lint` (`oxlint`, `0` warnings / `0` errors across `240` files, `0` import cycles) and `npm run build` (`vite build`).
-- **Mobile Verification (`mobile/`):** `npx tsc --noEmit`, `npm run lint` (`eslint .`), and `npm test` (`29` Jest test suites / `143` tests in `mobile/__tests__/`).
+- **Frontend Verification (`frontend/`):** `npm run lint` (`oxlint`, `0` warnings / `0` errors across `243` files, `0` import cycles) and `npm run build` (`vite build`).
+- **Mobile Verification (`mobile/`):** `npx tsc --noEmit`, `npm run lint` (`eslint .`), and `npm test` (`29` Jest test suites / `159` tests in `mobile/__tests__/`).

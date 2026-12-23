@@ -14,8 +14,10 @@ import {
 import { leaveService, normalizeApiError } from '../../../services/api';
 import { colors } from '../../../theme/tokens';
 import {
+  formatCalendarDate,
   formatDate,
   formatDateTime,
+  getCalendarDateKey,
   getTodayDateStr,
   parseLocalDateStr,
 } from '../../../utils/date';
@@ -23,6 +25,7 @@ import { getLeaveTypeMeta, LEAVE_TYPES } from './components';
 import { leaveStyles as sx } from './styles';
 import {
   AppAlert,
+  AppButton,
   AppDatePicker,
   AppInput,
   AppSelect,
@@ -33,7 +36,7 @@ import {
 } from '../../../components/common';
 
 function ApplyLeaveModalContent({ open, onClose, onSuccess }) {
-  const todayStr = useMemo(() => getTodayDateStr(), []);
+  const todayStr = getTodayDateStr();
   const [leaveType, setLeaveType] = useState('CASUAL');
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState(todayStr);
@@ -72,6 +75,11 @@ function ApplyLeaveModalContent({ open, onClose, onSuccess }) {
       return;
     }
 
+    if (startDate < todayStr) {
+      setError('Start Date cannot be in the past.');
+      return;
+    }
+
     if (totalDays <= 0) {
       setError('End Date cannot be before Start Date.');
       return;
@@ -92,7 +100,6 @@ function ApplyLeaveModalContent({ open, onClose, onSuccess }) {
         endDate,
         isHalfDay: isHalf,
         halfDaySession: isHalf ? halfDaySession : null,
-        totalDays,
         reason: reason.trim(),
       });
       onSuccess?.(res?.message);
@@ -131,7 +138,7 @@ function ApplyLeaveModalContent({ open, onClose, onSuccess }) {
         )}
 
         <AppSelect
-          label="Leave Type *"
+          label="Leave Type"
           value={leaveType}
           onChange={(e) => setLeaveType(e.target.value)}
           required
@@ -174,7 +181,7 @@ function ApplyLeaveModalContent({ open, onClose, onSuccess }) {
           }}
         >
           <AppSelect
-            label="Day Type *"
+            label="Day Type"
             value={dayType}
             onChange={(e) => setDayType(e.target.value)}
             required
@@ -187,7 +194,7 @@ function ApplyLeaveModalContent({ open, onClose, onSuccess }) {
 
           {dayType === 'HALF_DAY' && (
             <AppSelect
-              label="Half Day Session *"
+              label="Half Day Session"
               value={halfDaySession}
               onChange={(e) => setHalfDaySession(e.target.value)}
               required
@@ -248,7 +255,7 @@ function ApplyLeaveModalContent({ open, onClose, onSuccess }) {
         </Box>
 
         <AppInput
-          label="Reason for Leave *"
+          label="Reason for Leave"
           multiline
           rows={3}
           fullWidth
@@ -329,8 +336,12 @@ function RejectLeaveModalContent({ open, leave, onClose, onSuccess }) {
             {getLeaveTypeMeta(leave?.leaveType).label})
           </AppText>
           <AppText variant="body2" color="text.secondary">
-            {formatDate(leave?.startDate)} → {formatDate(leave?.endDate)} (
-            {leave?.totalDays} {leave?.totalDays === 1 ? 'Day' : 'Days'})
+            {formatCalendarDate(leave?.startDate)} → {formatCalendarDate(leave?.endDate)} (
+            {leave?.totalDays} {leave?.totalDays === 1 ? 'Day' : 'Days'}
+            {leave?.isHalfDay
+              ? `, ${leave?.halfDaySession === 'SECOND_HALF' ? '2nd Half' : '1st Half'}`
+              : ''}
+            )
           </AppText>
         </Box>
 
@@ -359,12 +370,25 @@ export function RejectLeaveModal(props) {
   );
 }
 
-export function LeaveDetailsModal({ open, leave, onClose }) {
+export function LeaveDetailsModal({
+  open,
+  leave,
+  canApprove = false,
+  canReject = false,
+  canCancel = false,
+  onApprove,
+  onReject,
+  onCancel,
+  onClose,
+}) {
   if (!leave) return null;
 
   const typeMeta = getLeaveTypeMeta(leave.leaveType);
   const emp = leave.employeeId || {};
   const statusLower = String(leave.status || '').toLowerCase();
+  const isMultiDayHalf =
+    Boolean(leave.isHalfDay) &&
+    getCalendarDateKey(leave.startDate) !== getCalendarDateKey(leave.endDate);
 
   return (
     <Modal
@@ -437,8 +461,17 @@ export function LeaveDetailsModal({ open, leave, onClose }) {
               )}
             </AppText>
             <AppText variant="caption" color="text.secondary">
-              {formatDate(leave.startDate)} → {formatDate(leave.endDate)}
+              {formatCalendarDate(leave.startDate)} → {formatCalendarDate(leave.endDate)}
             </AppText>
+            {isMultiDayHalf && (
+              <AppText
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: 'block', mt: 0.25 }}
+              >
+                Half day applies on end date ({formatCalendarDate(leave.endDate)})
+              </AppText>
+            )}
           </Paper>
         </Box>
 
@@ -527,6 +560,57 @@ export function LeaveDetailsModal({ open, leave, onClose }) {
             Ref: {leave._id}
           </AppText>
         </Box>
+
+        {(canApprove || canReject || canCancel) && (
+          <Stack
+            direction="row"
+            spacing={1.25}
+            justifyContent="flex-end"
+            sx={{ pt: 1 }}
+          >
+            {canCancel && onCancel && (
+              <AppButton
+                variant="outlined"
+                color="danger"
+                size="small"
+                onClick={() => {
+                  const target = leave;
+                  onClose();
+                  onCancel(target);
+                }}
+              >
+                Cancel Request
+              </AppButton>
+            )}
+            {canReject && onReject && (
+              <AppButton
+                variant="outlined"
+                color="danger"
+                size="small"
+                onClick={() => {
+                  const target = leave;
+                  onClose();
+                  onReject(target);
+                }}
+              >
+                Reject
+              </AppButton>
+            )}
+            {canApprove && onApprove && (
+              <AppButton
+                variant="primary"
+                size="small"
+                onClick={() => {
+                  const target = leave;
+                  onClose();
+                  onApprove(target);
+                }}
+              >
+                Approve
+              </AppButton>
+            )}
+          </Stack>
+        )}
       </Stack>
     </Modal>
   );
@@ -544,7 +628,7 @@ export function ApproveLeaveDialog({
       title="Approve Leave Request"
       description={`Are you sure you want to approve the ${getLeaveTypeMeta(leave?.leaveType).label} for ${
         leave?.employeeId?.firstName || ''
-      } ${leave?.employeeId?.lastName || ''} (${leave?.totalDays} ${
+      } ${leave?.employeeId?.lastName || ''} (${formatCalendarDate(leave?.startDate)} → ${formatCalendarDate(leave?.endDate)}, ${leave?.totalDays} ${
         leave?.totalDays === 1 ? 'Day' : 'Days'
       })?`}
       confirmLabel="Approve Leave"
@@ -562,13 +646,21 @@ export function CancelLeaveDialog({
   onCancel,
   onConfirm,
 }) {
+  const empName = leave?.employeeId?.firstName
+    ? `${leave.employeeId.firstName} ${leave.employeeId.lastName || ''}`.trim()
+    : '';
+  const typeLabel = getLeaveTypeMeta(leave?.leaveType).label;
+  const dateRange = `${formatCalendarDate(leave?.startDate)} → ${formatCalendarDate(leave?.endDate)}`;
+  const isApproved = String(leave?.status || '').toLowerCase() === 'approved';
+
   return (
     <ConfirmDialog
       open={!!leave}
       title="Cancel Leave Request"
-      description="Are you sure you want to cancel this pending leave request?"
+      description={`Are you sure you want to cancel${empName ? ` ${empName}'s` : ' this'}${isApproved ? ' approved' : ''} ${typeLabel} (${dateRange}, ${leave?.totalDays} ${leave?.totalDays === 1 ? 'Day' : 'Days'})?`}
       confirmLabel="Cancel Request"
       confirmColor="warning"
+      danger
       loading={loading}
       onCancel={onCancel}
       onConfirm={onConfirm}

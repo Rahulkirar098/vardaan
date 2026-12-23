@@ -162,6 +162,14 @@ export const hasPermission = (permission, role, userPermissions) => {
 
   if (
     Array.isArray(assigned) &&
+    assigned.includes(PERMISSIONS.LEAVE_APPROVE) &&
+    [PERMISSIONS.LEAVE_APPROVE, PERMISSIONS.LEAVE_REJECT].includes(permission)
+  ) {
+    return true;
+  }
+
+  if (
+    Array.isArray(assigned) &&
     (assigned.includes(PERMISSIONS.LEAVE_VIEW) ||
       assigned.includes(PERMISSIONS.LEAVE_VIEW_WORKFORCE)) &&
     [PERMISSIONS.LEAVE_VIEW_WORKFORCE, PERMISSIONS.LEAVE_VIEW].includes(permission)
@@ -283,9 +291,11 @@ const MODULE_CAPABILITIES = [
     requiredAnyPermission: [
       PERMISSIONS.LEAVE_APPLY,
       PERMISSIONS.LEAVE_VIEW_OWN,
+      PERMISSIONS.LEAVE_CANCEL_OWN,
       PERMISSIONS.LEAVE_VIEW_WORKFORCE,
       PERMISSIONS.LEAVE_VIEW,
       PERMISSIONS.LEAVE_APPROVE,
+      PERMISSIONS.LEAVE_REJECT,
       PERMISSIONS.LEAVE_MANAGE,
     ],
   },

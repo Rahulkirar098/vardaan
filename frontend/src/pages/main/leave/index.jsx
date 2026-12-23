@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Stack } from '@mui/material';
 import { AddRounded, RefreshRounded } from '@mui/icons-material';
 
+import { useAppSelector } from '../../../redux';
 import { leaveService, normalizeApiError } from '../../../services/api';
 import { useSnackbar } from '../../../theme/useSnackbar';
 import { useFocusRefetch } from '../../../utils';
+import { getCalendarDateKey, getTodayDateStr, pad2 } from '../../../utils/date';
 import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 import {
   LeaveCalendarTab,
@@ -31,15 +33,29 @@ const DEFAULT_STATS = {
   pending: 0,
   approved: 0,
   rejected: 0,
+  cancelled: 0,
   currentlyOnLeave: 0,
   total: 0,
 };
 
+const createInitialFilterState = () => ({
+  search: '',
+  typeFilter: '',
+  statusFilter: '',
+  month: '',
+  year: '',
+  page: 1,
+  limit: 10,
+});
+
 const LeaveManagementPage = () => {
   const { showSnackbar: showSnack } = useSnackbar();
-  const currentUserRole = localStorage.getItem('role') || 'employee';
+  const reduxUser = useAppSelector((state) => state.auth.user);
+  const currentUserRole = reduxUser?.role || localStorage.getItem('role') || 'employee';
 
   const currentUserId = useMemo(() => {
+    const reduxId = reduxUser?.id || reduxUser?._id;
+    if (reduxId) return String(reduxId);
     const stored = localStorage.getItem('userId');
     if (stored) return stored;
     const token = localStorage.getItem('token');
@@ -53,16 +69,22 @@ const LeaveManagementPage = () => {
       }
     }
     return '';
-  }, []);
+  }, [reduxUser?.id, reduxUser?._id]);
+
+  const currentEmployeeId = String(reduxUser?.employeeId || '');
 
   const canApply =
     currentUserRole === 'employee' && hasPermission(PERMISSIONS.LEAVE_APPLY);
   const canViewOwn =
     currentUserRole === 'employee' && hasPermission(PERMISSIONS.LEAVE_VIEW_OWN);
+  const canCancelOwn =
+    currentUserRole === 'employee' && hasPermission(PERMISSIONS.LEAVE_CANCEL_OWN);
   const canViewManagement =
     currentUserRole === 'admin' ||
     hasPermission(PERMISSIONS.LEAVE_VIEW_WORKFORCE) ||
     hasPermission(PERMISSIONS.LEAVE_VIEW) ||
+    hasPermission(PERMISSIONS.LEAVE_APPROVE) ||
+    hasPermission(PERMISSIONS.LEAVE_REJECT) ||
     hasPermission(PERMISSIONS.LEAVE_MANAGE);
   const canApprove =
     currentUserRole === 'admin' ||
@@ -97,19 +119,21 @@ const LeaveManagementPage = () => {
   const [tableLoading, setTableLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [calendarTruncated, setCalendarTruncated] = useState(false);
   const hasLoadedRef = useRef(false);
 
-  const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
-  const [myStatusFilter, setMyStatusFilter] = useState('');
-  const [listMonth, setListMonth] = useState('');
-  const [listYear, setListYear] = useState('');
+  const [myFilters, setMyFilters] = useState(createInitialFilterState);
+  const [workforceFilters, setWorkforceFilters] = useState(createInitialFilterState);
+  const activeFilters = activeTab === 'my' ? myFilters : workforceFilters;
+  const setActiveFilters = activeTab === 'my' ? setMyFilters : setWorkforceFilters;
+
   const [calendarPeriod, setCalendarPeriod] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
   });
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [calendarSelectedDateStr, setCalendarSelectedDateStr] = useState(() =>
+    getTodayDateStr(),
+  );
   const [totalLeaves, setTotalLeaves] = useState(0);
 
   const [isApplyOpen, setIsApplyOpen] = useState(false);
@@ -125,47 +149,50 @@ const LeaveManagementPage = () => {
         const res = await leaveService.getLeaveStats();
         setStats(res?.data?.stats || DEFAULT_STATS);
       }
-    } catch {
-      // non-blocking
+    } catch (err) {
+      showSnack(
+        normalizeApiError(err).message || 'Failed to load leave statistics.',
+        'error',
+      );
     }
-  }, [canViewManagement]);
+  }, [canViewManagement, showSnack]);
 
   const didMountQueryRef = useRef(false);
   const latestQueryRef = useRef({
-    page,
-    limit,
+    page: activeFilters.page,
+    limit: activeFilters.limit,
     activeTab,
-    typeFilter,
-    myStatusFilter,
-    listMonth,
-    listYear,
-    search,
+    typeFilter: activeFilters.typeFilter,
+    myStatusFilter: myFilters.statusFilter,
+    listMonth: activeFilters.month,
+    listYear: activeFilters.year,
+    search: activeFilters.search,
     month: calendarPeriod.month,
     year: calendarPeriod.year,
   });
 
   useEffect(() => {
     latestQueryRef.current = {
-      page,
-      limit,
+      page: activeFilters.page,
+      limit: activeFilters.limit,
       activeTab,
-      typeFilter,
-      myStatusFilter,
-      listMonth,
-      listYear,
-      search,
+      typeFilter: activeFilters.typeFilter,
+      myStatusFilter: myFilters.statusFilter,
+      listMonth: activeFilters.month,
+      listYear: activeFilters.year,
+      search: activeFilters.search,
       month: calendarPeriod.month,
       year: calendarPeriod.year,
     };
   }, [
-    page,
-    limit,
+    activeFilters.page,
+    activeFilters.limit,
+    activeFilters.typeFilter,
+    activeFilters.month,
+    activeFilters.year,
+    activeFilters.search,
     activeTab,
-    typeFilter,
-    myStatusFilter,
-    listMonth,
-    listYear,
-    search,
+    myFilters.statusFilter,
     calendarPeriod.month,
     calendarPeriod.year,
   ]);
@@ -187,12 +214,13 @@ const LeaveManagementPage = () => {
         if (q.activeTab === 'pending') statusParam = 'pending';
         if (q.activeTab === 'approved') statusParam = 'approved';
         if (q.activeTab === 'rejected') statusParam = 'rejected';
+        if (q.activeTab === 'cancelled') statusParam = 'cancelled';
       }
 
       const params = isCalendarTab
         ? {
             page: 1,
-            limit: 200,
+            limit: 500,
             month: q.month,
             year: q.year,
           }
@@ -209,12 +237,15 @@ const LeaveManagementPage = () => {
       if (isCalendarTab) {
         const calRes = await leaveService.getLeaveCalendar(params);
         const calLeaves = calRes?.data?.leaves || calRes?.data?.data || [];
+        const calTotal = calRes?.data?.pagination?.total ?? calLeaves.length;
         setLeaves(calLeaves);
-        setTotalLeaves(calLeaves.length);
+        setTotalLeaves(calTotal);
+        setCalendarTruncated(calTotal > calLeaves.length);
         hasLoadedRef.current = true;
         return;
       }
 
+      setCalendarTruncated(false);
       let res;
       if (isMyLeaveTab) {
         if (!canViewOwn) {
@@ -241,7 +272,7 @@ const LeaveManagementPage = () => {
         res?.data?.pagination?.totalPages ?? Math.ceil(total / q.limit) ?? 1;
 
       if (!isCalendarTab && q.page > totalPages && totalPages > 0) {
-        setPage(totalPages);
+        setActiveFilters((prev) => ({ ...prev, page: totalPages }));
         return;
       }
 
@@ -256,7 +287,7 @@ const LeaveManagementPage = () => {
       setTableLoading(false);
       setInitialLoading(false);
     }
-  }, [canViewManagement, canViewOwn]);
+  }, [canViewManagement, canViewOwn, setActiveFilters]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -280,31 +311,31 @@ const LeaveManagementPage = () => {
       return undefined;
     }
     const q = {
-      page,
-      limit,
+      page: activeFilters.page,
+      limit: activeFilters.limit,
       activeTab,
-      typeFilter,
-      myStatusFilter,
-      listMonth,
-      listYear,
-      search,
+      typeFilter: activeFilters.typeFilter,
+      myStatusFilter: myFilters.statusFilter,
+      listMonth: activeFilters.month,
+      listYear: activeFilters.year,
+      search: activeFilters.search,
       month: calendarPeriod.month,
       year: calendarPeriod.year,
     };
     const timer = setTimeout(() => {
       loadLeaves(false, q);
-    }, search && activeTab !== 'calendar' ? 300 : 0);
+    }, activeFilters.search && activeTab !== 'calendar' ? 300 : 0);
     return () => clearTimeout(timer);
   }, [
     loadLeaves,
-    page,
-    limit,
+    activeFilters.page,
+    activeFilters.limit,
+    activeFilters.typeFilter,
+    activeFilters.month,
+    activeFilters.year,
+    activeFilters.search,
     activeTab,
-    typeFilter,
-    myStatusFilter,
-    listMonth,
-    listYear,
-    search,
+    myFilters.statusFilter,
     calendarPeriod.month,
     calendarPeriod.year,
   ]);
@@ -351,6 +382,38 @@ const LeaveManagementPage = () => {
     }
   };
 
+  const detailsIsOwn = useMemo(() => {
+    if (!detailsLeave) return false;
+    const empId = String(detailsLeave.employeeId?._id || detailsLeave.employeeId || '');
+    const empUserId = String(detailsLeave.employeeId?.userId || '');
+    const appliedById = String(detailsLeave.appliedBy?._id || detailsLeave.appliedBy || '');
+    return Boolean(
+      (currentEmployeeId && empId && empId === currentEmployeeId) ||
+        (currentUserId && empUserId && empUserId === String(currentUserId)) ||
+        (currentUserId && appliedById && appliedById === String(currentUserId)),
+    );
+  }, [detailsLeave, currentEmployeeId, currentUserId]);
+
+  const detailsStatusLower = String(detailsLeave?.status || '').toLowerCase();
+  const detailsCanApprove =
+    Boolean(detailsLeave) &&
+    detailsStatusLower === 'pending' &&
+    !detailsIsOwn &&
+    activeTab !== 'my' &&
+    canApprove;
+  const detailsCanReject =
+    Boolean(detailsLeave) &&
+    detailsStatusLower === 'pending' &&
+    !detailsIsOwn &&
+    activeTab !== 'my' &&
+    canReject;
+  const detailsCanCancel =
+    Boolean(detailsLeave) &&
+    (detailsStatusLower === 'pending' ||
+      (detailsStatusLower === 'approved' &&
+        getCalendarDateKey(detailsLeave.startDate) >= getTodayDateStr())) &&
+    ((detailsIsOwn && canCancelOwn) || canManage);
+
   if (initialLoading) {
     return <MainContentLoader />;
   }
@@ -392,7 +455,6 @@ const LeaveManagementPage = () => {
             value={activeSection}
             onChange={(_, val) => {
               setActiveSection(val);
-              setPage(1);
             }}
             variant="scrollable"
             scrollButtons="auto"
@@ -413,7 +475,6 @@ const LeaveManagementPage = () => {
                   sx={sx.subTabBtn(overviewTab === 'my')}
                   onClick={() => {
                     setOverviewTab('my');
-                    setPage(1);
                   }}
                 >
                   My Leave
@@ -425,7 +486,6 @@ const LeaveManagementPage = () => {
                 sx={sx.subTabBtn(overviewTab === 'calendar')}
                 onClick={() => {
                   setOverviewTab('calendar');
-                  setPage(1);
                 }}
               >
                 Who&apos;s On Leave
@@ -438,6 +498,7 @@ const LeaveManagementPage = () => {
                 { value: 'pending', label: `Pending (${stats.pending})` },
                 { value: 'approved', label: 'Approved' },
                 { value: 'rejected', label: 'Rejected' },
+                { value: 'cancelled', label: 'Cancelled' },
               ].map((item) => (
                 <AppButton
                   key={item.value}
@@ -446,7 +507,7 @@ const LeaveManagementPage = () => {
                   sx={sx.subTabBtn(actionTab === item.value)}
                   onClick={() => {
                     setActionTab(item.value);
-                    setPage(1);
+                    setWorkforceFilters((prev) => ({ ...prev, page: 1 }));
                   }}
                 >
                   {item.label}
@@ -462,9 +523,23 @@ const LeaveManagementPage = () => {
           <LeaveCalendarTab
             canViewPending={canViewManagement}
             leaves={leaves}
-            onMonthChange={(nextYear, nextMonth) =>
-              setCalendarPeriod({ year: nextYear, month: nextMonth })
-            }
+            initialDate={`${calendarPeriod.year}-${pad2(calendarPeriod.month)}-01`}
+            selectedDateStr={calendarSelectedDateStr}
+            onSelectDate={setCalendarSelectedDateStr}
+            loading={tableLoading}
+            error={error}
+            onRetry={() => loadLeaves(false)}
+            onInspectLeave={(leave) => setDetailsLeave(leave)}
+            truncationWarning={calendarTruncated}
+            onMonthChange={(nextYear, nextMonth) => {
+              setCalendarPeriod({ year: nextYear, month: nextMonth });
+              setCalendarSelectedDateStr((prev) => {
+                const targetPrefix = `${nextYear}-${pad2(nextMonth)}-`;
+                return prev && prev.startsWith(targetPrefix)
+                  ? prev
+                  : `${targetPrefix}01`;
+              });
+            }}
           />
         </Box>
       ) : (
@@ -472,60 +547,68 @@ const LeaveManagementPage = () => {
             activeTab={activeTab}
             leaves={leaves}
             totalLeaves={totalLeaves}
-            page={page}
-            limit={limit}
-            search={search}
-            typeFilter={typeFilter}
-            statusFilter={myStatusFilter}
-            monthFilter={listMonth}
-            yearFilter={listYear}
+            page={activeFilters.page}
+            limit={activeFilters.limit}
+            search={activeFilters.search}
+            typeFilter={activeFilters.typeFilter}
+            statusFilter={myFilters.statusFilter}
+            monthFilter={activeFilters.month}
+            yearFilter={activeFilters.year}
             tableLoading={tableLoading}
             error={error}
             currentUserId={currentUserId}
+            currentEmployeeId={currentEmployeeId}
             canApply={canApply}
+            canCancelOwn={canCancelOwn}
             canApprove={canApprove}
             canReject={canReject}
             canManage={canManage}
-            onSearchChange={(val) => {
-              setSearch(val);
-              setPage(1);
-            }}
-            onTypeFilterChange={(val) => {
-              setTypeFilter(val);
-              setPage(1);
-            }}
-            onStatusFilterChange={(val) => {
-              setMyStatusFilter(val);
-              setPage(1);
-            }}
-            onMonthFilterChange={(val) => {
-              setListMonth(val);
-              if (val !== '' && listYear === '') {
-                setListYear(new Date().getFullYear());
-              }
-              setPage(1);
-            }}
-            onYearFilterChange={(val) => {
-              setListYear(val);
-              if (val === '') {
-                setListMonth('');
-              }
-              setPage(1);
-            }}
+            onSearchChange={(val) =>
+              setActiveFilters((prev) => ({ ...prev, search: val, page: 1 }))
+            }
+            onTypeFilterChange={(val) =>
+              setActiveFilters((prev) => ({ ...prev, typeFilter: val, page: 1 }))
+            }
+            onStatusFilterChange={(val) =>
+              setMyFilters((prev) => ({ ...prev, statusFilter: val, page: 1 }))
+            }
+            onMonthFilterChange={(val) =>
+              setActiveFilters((prev) => ({
+                ...prev,
+                month: val,
+                year:
+                  val !== '' && prev.year === ''
+                    ? new Date().getFullYear()
+                    : prev.year,
+                page: 1,
+              }))
+            }
+            onYearFilterChange={(val) =>
+              setActiveFilters((prev) => ({
+                ...prev,
+                year: val,
+                month: val === '' ? '' : prev.month,
+                page: 1,
+              }))
+            }
             onClearFilters={() => {
-              setSearch('');
-              setTypeFilter('');
-              setMyStatusFilter('');
-              setListMonth('');
-              setListYear('');
-              setPage(1);
+              setActiveFilters((prev) => ({
+                ...prev,
+                search: '',
+                typeFilter: '',
+                statusFilter: '',
+                month: '',
+                year: '',
+                page: 1,
+              }));
             }}
-            onPageChange={(newPage) => setPage(newPage)}
-            onLimitChange={(newLimit) => {
-              setLimit(newLimit);
-              setPage(1);
-            }}
-            onRetry={loadLeaves}
+            onPageChange={(newPage) =>
+              setActiveFilters((prev) => ({ ...prev, page: newPage }))
+            }
+            onLimitChange={(newLimit) =>
+              setActiveFilters((prev) => ({ ...prev, limit: newLimit, page: 1 }))
+            }
+            onRetry={() => loadLeaves(false)}
             onOpenApply={() => setIsApplyOpen(true)}
             onInspectLeave={(row) => setDetailsLeave(row)}
             onApproveLeave={(row) => setApprovingLeave(row)}
@@ -547,6 +630,12 @@ const LeaveManagementPage = () => {
       <LeaveDetailsModal
         open={!!detailsLeave}
         leave={detailsLeave}
+        canApprove={detailsCanApprove}
+        canReject={detailsCanReject}
+        canCancel={detailsCanCancel}
+        onApprove={(row) => setApprovingLeave(row)}
+        onReject={(row) => setRejectingLeave(row)}
+        onCancel={(row) => setCancellingLeave(row)}
         onClose={() => setDetailsLeave(null)}
       />
 

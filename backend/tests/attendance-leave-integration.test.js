@@ -10,11 +10,13 @@ const User = require("../src/models/user.model");
 const Hospital = require("../src/models/hospital.model");
 const Position = require("../src/models/position.model");
 const Employee = require("../src/models/employee.model");
+const Attendance = require("../src/models/attendance.model");
 const Leave = require("../src/models/leave.model");
 const { generateToken } = require("../src/utils/jwt");
 const { hashPassword } = require("../src/utils/password");
 const { PERMISSIONS } = require("../src/config/permissions");
 const { LEAVE_STATUSES } = require("../src/constants/leave.constants");
+const { getHospitalTodayDateStr } = require("../src/utils/timezone.utils");
 
 let server;
 let baseUrl;
@@ -349,6 +351,85 @@ const runTests = async () => {
             assert.strictEqual(res.status, 401);
             assert.strictEqual(res.body.success, false);
             console.log("  ✓ TC-ATT-LEAVE-008 Passed: Unauthorized access returns 401 error.");
+        }
+
+        console.log("--- TC-ATT-LEAVE-009: Attendance ON_LEAVE check-in block vs decoupled leave approval ---");
+        {
+            await User.updateOne(
+                { _id: hrUser._id },
+                {
+                    $addToSet: {
+                        permissions: {
+                            $each: [PERMISSIONS.LEAVE_APPROVE, PERMISSIONS.ATTENDANCE_MARK_SELF],
+                        },
+                    },
+                },
+            );
+            await User.updateOne(
+                { _id: staffUser._id },
+                {
+                    $addToSet: {
+                        permissions: {
+                            $each: [PERMISSIONS.LEAVE_APPLY, PERMISSIONS.ATTENDANCE_MARK_SELF],
+                        },
+                    },
+                },
+            );
+            const staffToken = generateToken({
+                id: staffUser._id.toString(),
+                role: staffUser.role,
+                hospitalId: hospitalA._id,
+            });
+            const todayStr = getHospitalTodayDateStr(new Date(), hospitalA.timezone || "Asia/Kolkata");
+            const tomorrowStr = getHospitalTodayDateStr(
+                new Date(Date.now() + 2 * 86400000),
+                hospitalA.timezone || "Asia/Kolkata",
+            );
+
+            const applyRes = await request("/api/v1/hrms/leaves", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${staffToken}` },
+                body: {
+                    leaveType: "CASUAL",
+                    startDate: tomorrowStr,
+                    endDate: tomorrowStr,
+                    reason: "Planned leave check",
+                },
+            });
+            assert.strictEqual(applyRes.status, 201);
+            const leaveId = applyRes.body.data.leave._id;
+
+            const approveRes = await request(`/api/v1/hrms/leaves/${leaveId}/approve`, {
+                method: "PATCH",
+                headers: { Authorization: `Bearer ${hrToken}` },
+            });
+            assert.strictEqual(approveRes.status, 200);
+            assert.strictEqual(approveRes.body.data.leave.status, LEAVE_STATUSES.APPROVED);
+
+            const decoupAtt = await Attendance.findOne({
+                hospitalId: hospitalA._id,
+                employeeId: staffEmployee._id,
+                dateStr: tomorrowStr,
+            });
+            assert.strictEqual(decoupAtt, null, "Leave approval must remain decoupled from Attendance auto-creation");
+
+            await Attendance.create({
+                hospitalId: hospitalA._id,
+                employeeId: staffEmployee._id,
+                dateStr: todayStr,
+                date: new Date(`${todayStr}T00:00:00.000Z`),
+                status: "ON_LEAVE",
+                isManual: true,
+                markedBy: hrUser._id,
+            });
+
+            const checkInRes = await request("/api/v1/hrms/attendance/check-in", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${staffToken}` },
+                body: {},
+            });
+            assert.strictEqual(checkInRes.status, 409, "Check-in on ON_LEAVE attendance day should be blocked with 409");
+            console.log("  ✓ TC-ATT-LEAVE-009 Passed: ON_LEAVE blocks check-in (409) while leave approval stays decoupled.");
         }
 
         console.log("\nAll HR Attendance & Leave Integration tests passed successfully!\n");

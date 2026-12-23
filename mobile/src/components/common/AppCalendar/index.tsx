@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { colors, type ColorToken } from '../../../theme';
-import { getLocalDateKey, MONTHS_LONG, pad2 } from '../../../utils';
+import { getCalendarDateKey, getLocalDateKey, MONTHS_LONG, pad2 } from '../../../utils';
 import { AppButton } from '../AppButton';
 import { AppCard } from '../AppCard';
 import { AppDivider } from '../AppDivider';
@@ -101,12 +101,21 @@ export function AppCalendar({
     const map = new Map<string, AppCalendarEvent[]>();
 
     events.forEach(item => {
+      const resolveBoundKey = (raw?: string | null) => {
+        if (!raw) return '';
+        const trimmed = raw.trim();
+        const isUtcBoundary =
+          /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ||
+          /T(00:00:00(?:\.000)?|23:59:59(?:\.999)?)Z$/i.test(trimmed);
+        return isUtcBoundary ? getCalendarDateKey(trimmed) : getLocalDateKey(trimmed);
+      };
+
       const startKey = item.startDate
-        ? getLocalDateKey(item.startDate)
+        ? resolveBoundKey(item.startDate)
         : item.date
-          ? getLocalDateKey(item.date)
+          ? resolveBoundKey(item.date)
           : '';
-      const endKey = item.endDate ? getLocalDateKey(item.endDate) : startKey;
+      const endKey = item.endDate ? resolveBoundKey(item.endDate) : startKey;
       if (!startKey) return;
 
       const [sy, sm, sd] = startKey.split('-').map(Number);

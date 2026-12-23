@@ -2,11 +2,14 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { CalendarX2, Users } from 'lucide-react-native';
 import {
+  AppAlert,
   AppAvatar,
   AppCalendar,
   AppCard,
   AppEmptyState,
+  AppErrorState,
   AppIcon,
+  AppLoader,
   AppText,
   type AppCalendarEvent,
   type AppCalendarEventStatus,
@@ -14,7 +17,13 @@ import {
 } from '../../../../components/common';
 import type { LeaveRecord } from '../../../../services/api';
 import { colors } from '../../../../theme';
-import { formatDisplayDate, getLocalDateKey, pad2 } from '../../../../utils';
+import {
+  formatCalendarDisplayDate,
+  formatDisplayDate,
+  getCalendarDateKey,
+  getLocalDateKey,
+  pad2,
+} from '../../../../utils';
 import styles from '../styles';
 import {
   getLeaveEmployeeMeta,
@@ -29,7 +38,14 @@ export interface LeaveCalendarTabProps {
   canViewPending?: boolean;
   month?: number;
   year?: number;
+  selectedDateKey?: string;
+  onSelectDateKey?: (dateKey: string) => void;
   onMonthChange?: (year: number, month: number) => void;
+  onInspectLeave?: (leave: LeaveRecord) => void;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  truncationWarning?: boolean;
 }
 
 function mapLeaveStatusToCalendarStatus(status?: string): AppCalendarEventStatus {
@@ -44,11 +60,23 @@ export function LeaveCalendarTab({
   canViewPending = false,
   month,
   year,
+  selectedDateKey: controlledSelectedDateKey,
+  onSelectDateKey,
   onMonthChange,
+  onInspectLeave,
+  loading = false,
+  error = null,
+  onRetry,
+  truncationWarning = false,
 }: LeaveCalendarTabProps) {
-  const [selectedDateKey, setSelectedDateKey] = React.useState<string>(() =>
+  const [internalSelectedDateKey, setInternalSelectedDateKey] = React.useState<string>(() =>
     getLocalDateKey(new Date()),
   );
+  const selectedDateKey = controlledSelectedDateKey ?? internalSelectedDateKey;
+  const setSelectedDateKey = (nextKey: string) => {
+    setInternalSelectedDateKey(nextKey);
+    onSelectDateKey?.(nextKey);
+  };
 
   const visibleLeaves = React.useMemo(
     () =>
@@ -86,8 +114,8 @@ export function LeaveCalendarTab({
     const map = new Map<string, LeaveRecord[]>();
 
     visibleLeaves.forEach(item => {
-      const startKey = getLocalDateKey(item.startDate);
-      const endKey = getLocalDateKey(item.endDate || item.startDate);
+      const startKey = getCalendarDateKey(item.startDate);
+      const endKey = getCalendarDateKey(item.endDate || item.startDate);
       if (!startKey || !endKey) return;
 
       const [sy, sm, sd] = startKey.split('-').map(Number);
@@ -113,23 +141,43 @@ export function LeaveCalendarTab({
 
   const activeLeaves = React.useMemo(
     () =>
-      [...visibleLeaves].sort((a, b) => {
-        const timeA = new Date(a.startDate).getTime() || 0;
-        const timeB = new Date(b.startDate).getTime() || 0;
-        return timeA - timeB;
-      }),
+      [...visibleLeaves].sort((a, b) =>
+        getCalendarDateKey(a.startDate).localeCompare(
+          getCalendarDateKey(b.startDate),
+        ),
+      ),
     [visibleLeaves],
   );
 
   const selectedDateLeaves = leavesByDate.get(selectedDateKey) ?? [];
 
-  const renderLeaveItem = (leave: LeaveRecord, idx: number, selectable = false) => {
+  const renderLeaveItem = (leave: LeaveRecord, idx: number, selectDateFirst = false) => {
     const recordId = getLeaveRecordId(leave) || String(idx);
     const employeeName = getLeaveEmployeeName(leave);
     const employeeMeta = getLeaveEmployeeMeta(leave);
     const typeMeta = getLeaveTypeMeta(leave.leaveType);
     const totalDays = leave.totalDays ?? 1;
-    const startKey = getLocalDateKey(leave.startDate);
+    const startKey = getCalendarDateKey(leave.startDate);
+    const isInteractive = Boolean(onInspectLeave) || (selectDateFirst && Boolean(startKey));
+
+    const handlePress = () => {
+      if (selectDateFirst && startKey) {
+        setSelectedDateKey(startKey);
+        const [sYear, sMonth] = startKey.split('-').map(Number);
+        if (
+          onMonthChange &&
+          sYear &&
+          sMonth &&
+          (sYear !== year || sMonth !== month)
+        ) {
+          onMonthChange(sYear, sMonth);
+        }
+        return;
+      }
+      if (onInspectLeave) {
+        onInspectLeave(leave);
+      }
+    };
 
     const cardContent = (
       <View style={styles.detailPanel}>
@@ -159,8 +207,8 @@ export function LeaveCalendarTab({
 
         <View style={styles.rowBetweenWrap}>
           <AppText color="textSecondary" variant="caption">
-            {formatDisplayDate(leave.startDate)} →{' '}
-            {formatDisplayDate(leave.endDate)}
+            {formatCalendarDisplayDate(leave.startDate)} →{' '}
+            {formatCalendarDisplayDate(leave.endDate)}
           </AppText>
           <AppText
             color="primaryDark"
@@ -176,13 +224,17 @@ export function LeaveCalendarTab({
       </View>
     );
 
-    if (selectable && startKey) {
+    if (isInteractive) {
       return (
         <Pressable
           key={recordId}
           accessibilityRole="button"
-          onPress={() => setSelectedDateKey(startKey)}
-          testID={`leave-scheduled-item-${recordId}`}
+          onPress={handlePress}
+          testID={
+            selectDateFirst
+              ? `leave-scheduled-item-${recordId}`
+              : `leave-calendar-item-${recordId}`
+          }
         >
           {cardContent}
         </Pressable>
@@ -192,8 +244,36 @@ export function LeaveCalendarTab({
     return <View key={recordId}>{cardContent}</View>;
   };
 
+  if (error) {
+    return (
+      <View style={styles.sectionBody} testID="leave-tab-panel-calendar">
+        <AppCard
+          padding="lg"
+          radius="xl"
+          style={styles.cardSurface}
+          variant="elevated"
+        >
+          <AppErrorState
+            message={error}
+            onRetry={onRetry}
+            testID="leave-calendar-error"
+            title="Unable to load leave calendar"
+          />
+        </AppCard>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.sectionBody} testID="leave-tab-panel-calendar">
+      {truncationWarning ? (
+        <AppAlert
+          message="Showing the first 500 leaves for this month. Switch to the table view or filter to see all records."
+          testID="leave-calendar-truncation-alert"
+          variant="warning"
+        />
+      ) : null}
+
       <AppCalendar
         events={calendarEvents}
         legend={calendarLegend}
@@ -224,7 +304,9 @@ export function LeaveCalendarTab({
             </View>
           </View>
 
-          {selectedDateLeaves.length === 0 ? (
+          {loading ? (
+            <AppLoader label="Loading leave calendar..." />
+          ) : selectedDateLeaves.length === 0 ? (
             <View style={styles.sectionBody}>
               <AppEmptyState
                 description={

@@ -77,6 +77,38 @@ export function formatDisplayDate(input?: string | Date | null): string {
   return `${pad2(date.getDate())} ${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+/** Returns canonical calendar `YYYY-MM-DD` key from a Date or ISO date string without timezone day-shifting. */
+export function getCalendarDateKey(input?: Date | string | null): string {
+  if (!input) {
+    return '';
+  }
+  if (input instanceof Date) {
+    if (Number.isNaN(input.getTime())) {
+      return '';
+    }
+    return `${input.getUTCFullYear()}-${pad2(input.getUTCMonth() + 1)}-${pad2(input.getUTCDate())}`;
+  }
+  const trimmed = String(input).trim();
+  const match = trimmed.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (match) {
+    return match[1];
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    return '';
+  }
+  return `${parsed.getUTCFullYear()}-${pad2(parsed.getUTCMonth() + 1)}-${pad2(parsed.getUTCDate())}`;
+}
+
+/** Formats a canonical calendar date (`YYYY-MM-DD` or UTC boundary ISO) as `DD MMM YYYY`. */
+export function formatCalendarDisplayDate(input?: string | Date | null): string {
+  const key = getCalendarDateKey(input);
+  if (!key) {
+    return '—';
+  }
+  return formatDisplayDate(key);
+}
+
 /** Formats a UTC date string as `DD MMM YYYY` (e.g. `01 Jan 2026`). */
 export function formatUtcDisplayDate(input?: string | null): string {
   if (!input) {

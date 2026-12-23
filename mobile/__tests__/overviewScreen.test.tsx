@@ -943,4 +943,113 @@ describe('OverviewScreen', () => {
       `Dashboard Period: November ${curYear}`,
     );
   });
+
+  test('MonthlyLeaveCard filters UTC ISO bounds strictly within selected month and humanizes leaveType codes', async () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+    const prevMonthDate = new Date(year, month - 2, 28);
+    const prevYear = prevMonthDate.getFullYear();
+    const prevMonth = String(prevMonthDate.getMonth() + 1).padStart(2, '0');
+    const curMonth = String(month).padStart(2, '0');
+    const lastDayNum = new Date(year, month, 0).getDate();
+    const lastDayStr = String(lastDayNum).padStart(2, '0');
+
+    jest.spyOn(apiClient, 'get').mockImplementation(async url => {
+      if (url === API_ENDPOINTS.hrms.attendance.today) {
+        return { data: { success: true, data: { attendance: null } } };
+      }
+      if (url === API_ENDPOINTS.hrms.attendance.stats) {
+        return { data: { success: true, data: { present: 0, late: 0, halfDay: 0, onLeave: 0 } } };
+      }
+      if (url === API_ENDPOINTS.hrms.roster.myRoster) {
+        return { data: { success: true, data: [] } };
+      }
+      if (url === API_ENDPOINTS.hrms.leaves.my) {
+        return {
+          data: {
+            success: true,
+            data: {
+              leaves: [
+                {
+                  _id: 'lv-u1',
+                  leaveType: 'CASUAL',
+                  startDate: `${year}-${curMonth}-${lastDayStr}T00:00:00.000Z`,
+                  endDate: `${year}-${curMonth}-${lastDayStr}T23:59:59.999Z`,
+                  totalDays: 1,
+                  status: 'approved',
+                },
+                {
+                  _id: 'lv-u2',
+                  leaveType: 'SICK',
+                  startDate: `${year}-${curMonth}-02T00:00:00.000Z`,
+                  endDate: `${year}-${curMonth}-02T23:59:59.999Z`,
+                  totalDays: 1,
+                  status: 'pending',
+                },
+                {
+                  _id: 'lv-u3',
+                  leaveType: 'ANNUAL',
+                  startDate: `${year}-${curMonth}-03T00:00:00.000Z`,
+                  endDate: `${year}-${curMonth}-03T23:59:59.999Z`,
+                  totalDays: 1,
+                  status: 'approved',
+                },
+                {
+                  _id: 'lv-u4',
+                  leaveType: 'EMERGENCY',
+                  startDate: `${year}-${curMonth}-04T00:00:00.000Z`,
+                  endDate: `${year}-${curMonth}-04T23:59:59.999Z`,
+                  totalDays: 1,
+                  status: 'rejected',
+                },
+                {
+                  _id: 'lv-u5',
+                  leaveType: 'UNPAID',
+                  startDate: `${year}-${curMonth}-05T00:00:00.000Z`,
+                  endDate: `${year}-${curMonth}-05T23:59:59.999Z`,
+                  totalDays: 1,
+                  status: 'approved',
+                },
+                {
+                  _id: 'lv-prev-leak',
+                  leaveType: 'CASUAL',
+                  startDate: `${prevYear}-${prevMonth}-28T23:59:59.999Z`,
+                  endDate: `${prevYear}-${prevMonth}-28T23:59:59.999Z`,
+                  totalDays: 1,
+                  status: 'approved',
+                },
+              ],
+              total: 6,
+            },
+          },
+        };
+      }
+      return { data: { success: true, data: {} } };
+    });
+
+    dispatchOverviewUser('employee', ['core', 'hrms'], [
+      'attendance.read_own',
+      'leave.view_own',
+      'roster.view_own',
+    ]);
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <OverviewScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'overview-leave-total' }).props
+        .children,
+    ).toBe('5');
+    const texts = collectTexts(activeRenderer!);
+    expect(texts).toContain('Casual Leave');
+    expect(texts).not.toContain('CASUAL');
+    expect(texts).toContain('+2 more leaves this month');
+  });
 });

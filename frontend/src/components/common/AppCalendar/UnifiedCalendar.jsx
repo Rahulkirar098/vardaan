@@ -11,7 +11,7 @@ import {
   getTodayString,
   toDateString,
 } from './calendar.utils';
-import { parseLocalDateStr } from '../../../utils/date';
+import { parseCalendarDateStr, parseLocalDateStr } from '../../../utils/date';
 import { colors, radius, shadows } from '../../../theme';
 
 /**
@@ -37,7 +37,12 @@ const UnifiedCalendar = ({
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   // Internal state when uncontrolled
-  const [internalDate, setInternalDate] = useState(() => (initialDate ? new Date(initialDate) : new Date()));
+  const [internalDate, setInternalDate] = useState(() => {
+    if (!initialDate) return new Date();
+    const parsed =
+      typeof initialDate === 'string' ? parseLocalDateStr(initialDate) : new Date(initialDate);
+    return parsed && !Number.isNaN(parsed.getTime()) ? parsed : new Date();
+  });
   const [prevControlledDate, setPrevControlledDate] = useState(controlledSelectedDate);
   const [internalView, setInternalView] = useState(initialView || 'month');
   const [internalSelectedDateStr, setInternalSelectedDateStr] = useState(() => getTodayString());
@@ -82,12 +87,23 @@ const UnifiedCalendar = ({
     events.forEach((item) => {
       if (String(item.status || '').toLowerCase() === 'cancelled') return;
 
-      const start = item.startDate
-        ? parseLocalDateStr(item.startDate)
-        : item.date
-          ? parseLocalDateStr(item.date)
-          : null;
-      const end = item.endDate ? parseLocalDateStr(item.endDate) : start;
+      const rawStart = item.startDate || item.date;
+      const rawEnd = item.endDate || rawStart;
+      const isUtcDayBound = (val) =>
+        typeof val === 'string' &&
+        (/^\d{4}-\d{2}-\d{2}$/.test(val.trim()) ||
+          /T(00:00:00(?:\.000)?|23:59:59(?:\.999)?)Z$/i.test(val.trim()));
+
+      const start = rawStart
+        ? isUtcDayBound(rawStart)
+          ? parseCalendarDateStr(rawStart)
+          : parseLocalDateStr(rawStart)
+        : null;
+      const end = rawEnd
+        ? isUtcDayBound(rawEnd)
+          ? parseCalendarDateStr(rawEnd)
+          : parseLocalDateStr(rawEnd)
+        : start;
 
       if (!start || isNaN(start.getTime())) return;
 
@@ -107,32 +123,34 @@ const UnifiedCalendar = ({
 
   // Navigation handlers
   const handlePrev = useCallback(() => {
-    setInternalDate((prev) => {
-      const next = new Date(prev);
-      if (activeView === 'month') {
-        next.setMonth(next.getMonth() - 1);
-      } else if (activeView === 'week') {
-        next.setDate(next.getDate() - 7);
-      } else {
-        next.setDate(next.getDate() - 1);
-      }
-      return next;
-    });
-  }, [activeView]);
+    const next = new Date(currentDate);
+    if (activeView === 'month') {
+      next.setMonth(next.getMonth() - 1);
+    } else if (activeView === 'week') {
+      next.setDate(next.getDate() - 7);
+    } else {
+      next.setDate(next.getDate() - 1);
+      const nextStr = toDateString(next);
+      setInternalSelectedDateStr(nextStr);
+      controlledOnDateSelect?.(nextStr, next);
+    }
+    setInternalDate(next);
+  }, [activeView, controlledOnDateSelect, currentDate]);
 
   const handleNext = useCallback(() => {
-    setInternalDate((prev) => {
-      const next = new Date(prev);
-      if (activeView === 'month') {
-        next.setMonth(next.getMonth() + 1);
-      } else if (activeView === 'week') {
-        next.setDate(next.getDate() + 7);
-      } else {
-        next.setDate(next.getDate() + 1);
-      }
-      return next;
-    });
-  }, [activeView]);
+    const next = new Date(currentDate);
+    if (activeView === 'month') {
+      next.setMonth(next.getMonth() + 1);
+    } else if (activeView === 'week') {
+      next.setDate(next.getDate() + 7);
+    } else {
+      next.setDate(next.getDate() + 1);
+      const nextStr = toDateString(next);
+      setInternalSelectedDateStr(nextStr);
+      controlledOnDateSelect?.(nextStr, next);
+    }
+    setInternalDate(next);
+  }, [activeView, controlledOnDateSelect, currentDate]);
 
   const handleToday = useCallback(() => {
     const today = new Date();

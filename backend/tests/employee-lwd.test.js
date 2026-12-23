@@ -522,13 +522,16 @@ async function runTests() {
         console.log("✓ TEST 18 PASSED: Normal schedule employee after LWD receives no automatic ABSENT.");
 
         // --- TEST 19: New leave after LWD -> blocked ---
+        const futureStart = new Date(Date.now() + 10 * 86400000).toISOString().split("T")[0];
+        const futureEnd = new Date(Date.now() + 12 * 86400000).toISOString().split("T")[0];
         const leaveRes = await request("/api/v1/hrms/leaves", {
             method: "POST",
-            headers: { Authorization: `Bearer ${targetToken}` },
+            headers: { Authorization: `Bearer ${adminToken}` },
             body: {
+                employeeId: targetEmployee._id.toString(),
                 leaveType: "CASUAL",
-                startDate: "2026-10-20",
-                endDate: "2026-10-22",
+                startDate: futureStart,
+                endDate: futureEnd,
                 reason: "Vacation",
             },
         });

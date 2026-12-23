@@ -44,6 +44,11 @@ export function LeaveKpis({ stats }: LeaveKpisProps) {
           accentColor="error"
           icon={XCircle}
           label="Rejected Leaves"
+          subtitle={
+            (stats.cancelled ?? 0) > 0
+              ? `${stats.cancelled} cancelled`
+              : undefined
+          }
           testID="leave-kpi-rejected"
           value={stats.rejected}
           variant="compact"

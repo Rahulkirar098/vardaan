@@ -39,14 +39,15 @@ const parsePagination = (query = {}, options = {}) => {
  * @returns {{ total: number, page: number, limit: number, totalPages: number, hasNextPage: boolean, hasPrevPage: boolean }}
  */
 const buildPaginationMeta = (total = 0, page = 1, limit = 10) => {
-    const totalPages = limit > 0 ? Math.ceil(total / limit) : 1;
+    const rawTotalPages = limit > 0 ? Math.ceil(total / limit) : 1;
+    const totalPages = total === 0 ? 0 : rawTotalPages || 1;
     return {
         total,
         page,
         limit,
-        totalPages: totalPages || (total === 0 ? 0 : 1),
-        hasNextPage: page < totalPages,
-        hasPrevPage: page > 1,
+        totalPages,
+        hasNextPage: totalPages > 0 && page < totalPages,
+        hasPrevPage: totalPages > 0 && page > 1,
     };
 };
 

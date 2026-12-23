@@ -4,15 +4,21 @@ import { EventBusyRounded, PersonOutlineRounded } from '@mui/icons-material';
 
 import { colors } from '../../../../theme/tokens';
 import {
+  formatCalendarDate,
   formatDate,
+  getCalendarDateKey,
   getTodayDateStr,
-  parseLocalDateStr,
+  parseCalendarDateStr,
 } from '../../../../utils/date';
 import { leaveStyles as sx } from '../styles';
 import { getLeaveTypeMeta } from './LeaveConstants';
 import {
+  AppAlert,
   AppText,
+  ErrorState,
+  GlassCard,
   InitialsAvatar,
+  MainContentLoader,
   StatusBadge,
   UnifiedCalendar,
 } from '../../../../components/common';
@@ -38,10 +44,28 @@ function getLeaveStatusColors(status) {
   return colors.status.neutral;
 }
 
-export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange }) {
-  const [selectedDateStr, setSelectedDateStr] = useState(() =>
+export function LeaveCalendarTab({
+  leaves,
+  canViewPending = false,
+  initialDate,
+  selectedDateStr: controlledSelectedDateStr,
+  onSelectDate,
+  onMonthChange,
+  onInspectLeave,
+  loading = false,
+  error = '',
+  onRetry,
+  truncationWarning = false,
+}) {
+  const [internalSelectedDateStr, setInternalSelectedDateStr] = useState(() =>
     getTodayDateStr(),
   );
+
+  const selectedDateStr = controlledSelectedDateStr || internalSelectedDateStr;
+  const handleSelectDate = (dateStr) => {
+    setInternalSelectedDateStr(dateStr);
+    onSelectDate?.(dateStr);
+  };
 
   const activeLeaves = useMemo(
     () =>
@@ -53,8 +77,8 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
         })
         .sort(
           (a, b) =>
-            (parseLocalDateStr(a.startDate)?.getTime() || 0) -
-            (parseLocalDateStr(b.startDate)?.getTime() || 0),
+            (parseCalendarDateStr(a.startDate)?.getTime() || 0) -
+            (parseCalendarDateStr(b.startDate)?.getTime() || 0),
         ),
     [leaves, canViewPending],
   );
@@ -62,8 +86,8 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
   const leavesByDate = useMemo(() => {
     const map = {};
     activeLeaves.forEach((leave) => {
-      const start = parseLocalDateStr(leave.startDate);
-      const end = parseLocalDateStr(leave.endDate || leave.startDate);
+      const start = parseCalendarDateStr(leave.startDate);
+      const end = parseCalendarDateStr(leave.endDate || leave.startDate);
       if (!start || !end) return;
 
       const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate());
@@ -98,6 +122,14 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
           return (
             <Box
               key={evt._id || evt.id || idx}
+              onClick={
+                onInspectLeave
+                  ? (e) => {
+                      e.stopPropagation();
+                      onInspectLeave(evt);
+                    }
+                  : undefined
+              }
               sx={{
                 px: 0.6,
                 py: 0.2,
@@ -111,6 +143,7 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
+                cursor: onInspectLeave ? 'pointer' : 'inherit',
               }}
               title={`${personName} • ${typeMeta.label} (${evt.status})`}
             >
@@ -143,6 +176,14 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
     return (
       <Box
         key={evt._id || evt.id || idx}
+        onClick={
+          onInspectLeave
+            ? (e) => {
+                e.stopPropagation();
+                onInspectLeave(evt);
+              }
+            : undefined
+        }
         sx={{
           p: 0.75,
           borderRadius: '6px',
@@ -153,6 +194,7 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
           width: '100%',
           boxSizing: 'border-box',
           overflow: 'hidden',
+          cursor: onInspectLeave ? 'pointer' : 'default',
         }}
       >
         <AppText
@@ -173,20 +215,30 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
     );
   };
 
-  const renderLeaveCard = (leave, clickable = false) => {
+  const renderLeaveCard = (leave, selectStartOnClick = false) => {
     const emp = leave.employeeId || {};
     const typeMeta = getLeaveTypeMeta(leave.leaveType);
     const displayName = getLeavePersonName(leave);
-    const startKey = getTodayDateStr(leave.startDate);
+    const startKey = getCalendarDateKey(leave.startDate);
+    const isInteractive = Boolean(onInspectLeave) || (selectStartOnClick && Boolean(startKey));
+
+    const handleCardClick = () => {
+      if (selectStartOnClick && startKey) {
+        handleSelectDate(startKey);
+      }
+      if (onInspectLeave) {
+        onInspectLeave(leave);
+      }
+    };
 
     return (
       <Box
         key={leave._id || leave.id}
-        onClick={clickable && startKey ? () => setSelectedDateStr(startKey) : undefined}
+        onClick={isInteractive ? handleCardClick : undefined}
         sx={{
           ...sx.whosOnLeaveItem,
-          cursor: clickable ? 'pointer' : 'default',
-          ...(clickable
+          cursor: isInteractive ? 'pointer' : 'default',
+          ...(isInteractive
             ? { '&:hover': { borderColor: colors.strongBlue } }
             : {}),
         }}
@@ -211,7 +263,7 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
 
         <Box sx={sx.whosOnLeaveItemFooter}>
           <AppText variant="caption" color="text.secondary" noWrap>
-            {formatDate(leave.startDate)} → {formatDate(leave.endDate)}
+            {formatCalendarDate(leave.startDate)} → {formatCalendarDate(leave.endDate)}
           </AppText>
           <AppText
             variant="caption"
@@ -232,134 +284,155 @@ export function LeaveCalendarTab({ leaves, canViewPending = false, onMonthChange
     );
   };
 
+  if (error) {
+    return (
+      <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
+        <ErrorState message={error} onRetry={onRetry} />
+      </GlassCard>
+    );
+  }
+
   return (
-    <Box sx={sx.calendarLayoutGrid}>
-      <Box sx={{ width: '100%', minWidth: 0 }}>
-        <UnifiedCalendar
-          events={activeLeaves}
-          selectedDate={selectedDateStr}
-          onDateSelect={(dateStr) => setSelectedDateStr(dateStr)}
-          onMonthChange={onMonthChange}
-          renderCellContent={renderMonthCellContent}
-          renderEventItem={renderCalendarEventItem}
-          legend={
-            <Stack
-              direction="row"
-              spacing={{ xs: 1.5, sm: 3 }}
-              sx={{ justifyContent: 'center', flexWrap: 'wrap', gap: 1 }}
-            >
-              <Stack direction="row" spacing={0.75} alignItems="center">
-                <Box
-                  sx={{
-                    width: 7.5,
-                    height: 7.5,
-                    borderRadius: '50%',
-                    backgroundColor: colors.status.success.main,
-                  }}
-                />
-                <AppText variant="caption" color="text.secondary" fontWeight={600}>
-                  Approved Leave
-                </AppText>
-              </Stack>
-              {canViewPending ? (
-                <Stack direction="row" spacing={0.75} alignItems="center">
-                  <Box
-                    sx={{
-                      width: 7.5,
-                      height: 7.5,
-                      borderRadius: '50%',
-                      backgroundColor: colors.status.warning.main,
-                    }}
-                  />
-                  <AppText variant="caption" color="text.secondary" fontWeight={600}>
-                    Pending Leave
-                  </AppText>
-                </Stack>
-              ) : null}
-              <Stack direction="row" spacing={0.75} alignItems="center">
-                <Box
-                  sx={{
-                    width: 7.5,
-                    height: 7.5,
-                    borderRadius: '50%',
-                    backgroundColor: colors.strongBlue,
-                  }}
-                />
-                <AppText variant="caption" color="text.secondary" fontWeight={600}>
-                  Today / Selected Date
-                </AppText>
-              </Stack>
-            </Stack>
-          }
-        />
-      </Box>
+    <Stack spacing={2}>
+      {truncationWarning && (
+        <AppAlert severity="warning" sx={{ borderRadius: '10px' }}>
+          Showing the first 500 leave entries for this month. Switch to the table view or filter by type to see all records.
+        </AppAlert>
+      )}
 
-      <Box sx={{ width: '100%', minWidth: 0 }}>
-        <Paper variant="outlined" sx={sx.whosOnLeavePaper}>
-          <Stack
-            direction="row"
-            spacing={1.25}
-            alignItems="center"
-            sx={{ mb: 0.5 }}
-          >
-            <PersonOutlineRounded color="primary" />
-            <AppText
-              variant="h6"
-              sx={{ fontWeight: 800, fontSize: '1.15rem', color: colors.foreground }}
-            >
-              Who&apos;s On Leave
-            </AppText>
-          </Stack>
-
-          <AppText variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            People who are on leave for{' '}
-            <strong>{formatDate(selectedDateStr)}</strong>.
-          </AppText>
-
-          <Box sx={sx.whosOnLeaveListWrap}>
-            {selectedDateLeaves.length === 0 ? (
-              <Stack spacing={2}>
-                <Box sx={sx.whosOnLeaveEmpty}>
-                  <EventBusyRounded
-                    sx={{ fontSize: 42, color: colors.mutedForeground, mb: 1 }}
-                  />
-                  <AppText
-                    variant="body2"
-                    sx={{ fontWeight: 600, color: 'text.secondary' }}
-                  >
-                    No one is on leave for this date.
-                  </AppText>
-                </Box>
-
-                {activeLeaves.length > 0 && (
-                  <Box>
-                    <AppText
-                      variant="caption"
+      {loading ? (
+        <MainContentLoader />
+      ) : (
+        <Box sx={sx.calendarLayoutGrid}>
+          <Box sx={{ width: '100%', minWidth: 0 }}>
+            <UnifiedCalendar
+              events={activeLeaves}
+              initialDate={initialDate}
+              selectedDate={selectedDateStr}
+              onDateSelect={(dateStr) => handleSelectDate(dateStr)}
+              onMonthChange={onMonthChange}
+              renderCellContent={renderMonthCellContent}
+              renderEventItem={renderCalendarEventItem}
+              legend={
+                <Stack
+                  direction="row"
+                  spacing={{ xs: 1.5, sm: 3 }}
+                  sx={{ justifyContent: 'center', flexWrap: 'wrap', gap: 1 }}
+                >
+                  <Stack direction="row" spacing={0.75} alignItems="center">
+                    <Box
                       sx={{
-                        fontWeight: 700,
-                        color: colors.secondaryText,
-                        textTransform: 'uppercase',
-                        letterSpacing: 0.5,
-                        display: 'block',
-                        mb: 1,
+                        width: 7.5,
+                        height: 7.5,
+                        borderRadius: '50%',
+                        backgroundColor: colors.status.success.main,
                       }}
-                    >
-                      Scheduled Leaves ({activeLeaves.length})
+                    />
+                    <AppText variant="caption" color="text.secondary" fontWeight={600}>
+                      Approved Leave
                     </AppText>
-                    <Stack spacing={1.25}>
-                      {activeLeaves.map((leave) => renderLeaveCard(leave, true))}
+                  </Stack>
+                  {canViewPending ? (
+                    <Stack direction="row" spacing={0.75} alignItems="center">
+                      <Box
+                        sx={{
+                          width: 7.5,
+                          height: 7.5,
+                          borderRadius: '50%',
+                          backgroundColor: colors.status.warning.main,
+                        }}
+                      />
+                      <AppText variant="caption" color="text.secondary" fontWeight={600}>
+                        Pending Leave
+                      </AppText>
                     </Stack>
-                  </Box>
-                )}
-              </Stack>
-            ) : (
-              <Stack spacing={1.5} sx={{ width: '100%', minWidth: 0 }}>
-                {selectedDateLeaves.map((leave) => renderLeaveCard(leave, false))}
-              </Stack>
-            )}
+                  ) : null}
+                  <Stack direction="row" spacing={0.75} alignItems="center">
+                    <Box
+                      sx={{
+                        width: 7.5,
+                        height: 7.5,
+                        borderRadius: '50%',
+                        backgroundColor: colors.strongBlue,
+                      }}
+                    />
+                    <AppText variant="caption" color="text.secondary" fontWeight={600}>
+                      Today / Selected Date
+                    </AppText>
+                  </Stack>
+                </Stack>
+              }
+            />
           </Box>
-        </Paper>
-      </Box>
-    </Box>
+
+          <Box sx={{ width: '100%', minWidth: 0 }}>
+            <Paper variant="outlined" sx={sx.whosOnLeavePaper}>
+              <Stack
+                direction="row"
+                spacing={1.25}
+                alignItems="center"
+                sx={{ mb: 0.5 }}
+              >
+                <PersonOutlineRounded color="primary" />
+                <AppText
+                  variant="h6"
+                  sx={{ fontWeight: 800, fontSize: '1.15rem', color: colors.foreground }}
+                >
+                  Who&apos;s On Leave
+                </AppText>
+              </Stack>
+
+              <AppText variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                People who are on leave for{' '}
+                <strong>{formatDate(selectedDateStr)}</strong>.
+              </AppText>
+
+              <Box sx={sx.whosOnLeaveListWrap}>
+                {selectedDateLeaves.length === 0 ? (
+                  <Stack spacing={2}>
+                    <Box sx={sx.whosOnLeaveEmpty}>
+                      <EventBusyRounded
+                        sx={{ fontSize: 42, color: colors.mutedForeground, mb: 1 }}
+                      />
+                      <AppText
+                        variant="body2"
+                        sx={{ fontWeight: 600, color: 'text.secondary' }}
+                      >
+                        No one is on leave for this date.
+                      </AppText>
+                    </Box>
+
+                    {activeLeaves.length > 0 && (
+                      <Box>
+                        <AppText
+                          variant="caption"
+                          sx={{
+                            fontWeight: 700,
+                            color: colors.secondaryText,
+                            textTransform: 'uppercase',
+                            letterSpacing: 0.5,
+                            display: 'block',
+                            mb: 1,
+                          }}
+                        >
+                          Scheduled Leaves ({activeLeaves.length})
+                        </AppText>
+                        <Stack spacing={1.25}>
+                          {activeLeaves.map((leave) => renderLeaveCard(leave, true))}
+                        </Stack>
+                      </Box>
+                    )}
+                  </Stack>
+                ) : (
+                  <Stack spacing={1.5} sx={{ width: '100%', minWidth: 0 }}>
+                    {selectedDateLeaves.map((leave) => renderLeaveCard(leave, false))}
+                  </Stack>
+                )}
+              </Box>
+            </Paper>
+          </Box>
+        </Box>
+      )}
+    </Stack>
   );
 }

@@ -51,7 +51,7 @@ mobile/src/
 │       ├── attendance/       # Check-in/out notes & confirm, My Attendance, Hospital KPIs, server-paginated Workforce & Regularization filters, overnight reg
 │       ├── employees/        # KPIs, employee search/status/positionId filter, invitations search & actions
 │       ├── hospital/         # Hospital details (admin edit + read-only staff view)
-│       ├── leave/            # My Leave status/month/year filters, Workforce Action, Calendar, approvals
+│       ├── leave/            # My Leave & Workforce Action (isolated filters, Cancelled tab), UTC-safe Calendar w/ click-to-inspect & quick modal actions, Formik reset/validation, approvals
 │       ├── overview/         # Role-aware Admin (Today's Pulse, actionable queues, Monthly Analytics), SuperAdmin & Employee dashboards
 │       ├── positions/        # KPIs, search/status/roster-model filters, ScheduleEditor, pagination
 │       ├── profile/          # Profile, password change, hosted Privacy Policy & Account Deletion links

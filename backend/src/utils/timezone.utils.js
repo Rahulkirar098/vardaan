@@ -26,7 +26,7 @@ const isValidTimezone = (tz) => {
 const getHospitalTodayDateStr = (instant = new Date(), timezone = 'Asia/Kolkata') => {
   const tz = isValidTimezone(timezone) ? timezone : 'Asia/Kolkata';
   const dateObj = instant instanceof Date ? instant : new Date(instant);
-  if (isNaN(dateObj.getTime())) return new Date().toISOString().split('T')[0];
+  if (isNaN(dateObj.getTime())) return null;
 
   const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: tz,

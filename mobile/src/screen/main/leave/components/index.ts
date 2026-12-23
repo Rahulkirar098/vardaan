@@ -5,6 +5,7 @@ export {
   type LeaveRequestsTabProps,
 } from './LeaveRequestsTab';
 export {
+  getLeaveActionCapabilities,
   getLeaveEmployeeMeta,
   getLeaveEmployeeName,
   getLeaveRecordId,
@@ -13,5 +14,6 @@ export {
   LEAVE_TYPE_OPTIONS,
   LeaveStatusBadge,
   LeaveTypeBadge,
+  type LeaveActionCapabilityInput,
   type LeaveTypeMeta,
 } from './LeaveStatusBadge';

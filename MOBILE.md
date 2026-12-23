@@ -52,7 +52,7 @@ mobile/src/
 │       ├── employees/        # KPIs, employee search/status/positionId filter, invitations search & actions
 │       ├── hospital/         # Hospital details (admin edit + read-only staff view)
 │       ├── leave/            # My Leave status/month/year filters, Workforce Action, Calendar, approvals
-│       ├── overview/         # Role-aware Admin, SuperAdmin & Employee dashboards + operational graphs
+│       ├── overview/         # Role-aware Admin (Today's Pulse, actionable queues, Monthly Analytics), SuperAdmin & Employee dashboards
 │       ├── positions/        # KPIs, search/status/roster-model filters, ScheduleEditor, pagination
 │       ├── profile/          # Profile, password change, hosted Privacy Policy & Account Deletion links
 │       ├── roster/           # Published matrix (Find Staff), drafts/history filters, templates, schedule export

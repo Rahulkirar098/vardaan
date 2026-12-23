@@ -328,9 +328,30 @@ describe('OverviewScreen', () => {
                   totalEmployees: 24,
                   activeEmployees: 22,
                   todayAttendance: 19,
+                  onLeaveTodayCount: 1,
                   pendingLeaves: 3,
                   todayRosterAssigned: 16,
                   pendingRegularizations: 2,
+                },
+                workforceByPosition: [
+                  { position: 'Nurse', count: 14 },
+                  { position: 'Doctor', count: 8 },
+                ],
+                queues: {
+                  pendingLeaveRequests: [
+                    {
+                      _id: 'lv-q-1',
+                      employeeId: { firstName: 'Anjali', lastName: 'Kirar' },
+                      leaveType: 'CASUAL',
+                      startDate: '2026-12-24',
+                      endDate: '2026-12-25',
+                      totalDays: 2,
+                      status: 'pending',
+                    },
+                  ],
+                  pendingRegularizationRequests: [],
+                  onLeaveToday: [],
+                  todayRosterShifts: [],
                 },
               },
             },
@@ -393,12 +414,40 @@ describe('OverviewScreen', () => {
       activeRenderer!.root.findByProps({ testID: 'overview-admin-view' }),
     ).toBeDefined();
     expect(
+      activeRenderer!.root.findByProps({ testID: 'overview-kpi-active-staff' }),
+    ).toBeDefined();
+    expect(
       activeRenderer!.root.findByProps({
-        testID: 'overview-kpi-total-workforce',
+        testID: 'overview-kpi-today-attendance',
       }),
     ).toBeDefined();
     expect(
-      activeRenderer!.root.findByProps({ testID: 'overview-kpi-active-staff' }),
+      activeRenderer!.root.findByProps({
+        testID: 'overview-kpi-on-leave-today',
+      }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'overview-kpi-needs-action',
+      }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'overview-queue-leaves' }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'overview-queue-regularizations',
+      }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'overview-queue-on-leave-today',
+      }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'overview-queue-today-roster',
+      }),
     ).toBeDefined();
     expect(
       activeRenderer!.root.findByProps({ testID: 'overview-workforce-graph' }),
@@ -408,17 +457,6 @@ describe('OverviewScreen', () => {
     ).toBeDefined();
     expect(
       activeRenderer!.root.findByProps({ testID: 'overview-leave-graph' }),
-    ).toBeDefined();
-    expect(
-      activeRenderer!.root.findByProps({
-        testID: 'overview-section-attendance',
-      }),
-    ).toBeDefined();
-    expect(
-      activeRenderer!.root.findByProps({ testID: 'overview-section-leaves' }),
-    ).toBeDefined();
-    expect(
-      activeRenderer!.root.findByProps({ testID: 'overview-section-roster' }),
     ).toBeDefined();
     expect(
       activeRenderer!.root.findAllByProps({
@@ -431,8 +469,9 @@ describe('OverviewScreen', () => {
     ).toBe(0);
 
     const texts = collectTexts(activeRenderer!);
-    expect(texts).toContain('24');
     expect(texts).toContain('22');
+    expect(texts).toContain('19');
+    expect(texts).toContain('Anjali Kirar');
     expect(texts).toContain('Nurse');
     expect(texts).toContain('Doctor');
   });

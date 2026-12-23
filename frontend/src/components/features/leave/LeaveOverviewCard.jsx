@@ -1,8 +1,7 @@
 import { Box, Stack } from '@mui/material';
-import { MoreHorizRounded } from '@mui/icons-material';
 import { useTheme } from '@mui/material/styles';
 import { colors } from '../../../theme/tokens';
-import { AppIconButton, AppText, StyledPanel } from '../../common';
+import { AppText, StyledPanel } from '../../common';
 
 export function LeaveOverviewCard({ data, periodLabel }) {
   const theme = useTheme();
@@ -80,12 +79,6 @@ export function LeaveOverviewCard({ data, periodLabel }) {
               {periodLabel || currentMonthYear}
             </AppText>
           </Box>
-          <AppIconButton
-            size="small"
-            sx={{ color: theme.palette.text.secondary, p: 0.5 }}
-          >
-            <MoreHorizRounded />
-          </AppIconButton>
         </Box>
 
         <Stack spacing={1.5} sx={{ mt: 1 }}>

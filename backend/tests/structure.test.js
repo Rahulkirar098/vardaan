@@ -594,6 +594,12 @@ const runTests = async () => {
             assert.strictEqual(body.success, true);
             assert.ok(body.data.hospital);
             assert.ok(typeof body.data.stats.monthlyAttendance === "number");
+            assert.ok(typeof body.data.stats.onLeaveTodayCount === "number");
+            assert.ok(Array.isArray(body.data.workforceByPosition));
+            assert.ok(Array.isArray(body.data.queues?.pendingLeaveRequests));
+            assert.ok(Array.isArray(body.data.queues?.pendingRegularizationRequests));
+            assert.ok(Array.isArray(body.data.queues?.onLeaveToday));
+            assert.ok(Array.isArray(body.data.queues?.todayRosterShifts));
 
             const monthRes = await fetch(`${baseUrl}/api/v1/hospitals/overview?month=11&year=2026`, {
                 headers: { Authorization: `Bearer ${tokenA}` },

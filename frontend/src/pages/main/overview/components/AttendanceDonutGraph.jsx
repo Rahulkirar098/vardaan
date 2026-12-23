@@ -36,7 +36,7 @@ const AttendanceDonutGraph = ({ data, periodLabel }) => {
 
     const items = [
       { count: present, color: colors.success, label: 'Present' },
-      { count: late, color: colors.warning, label: 'Late' },
+      { count: late, color: colors.warning, label: 'Half Day' },
       { count: absent, color: colors.error, label: 'Absent' },
     ];
     let currentOffset = 0;
@@ -54,7 +54,7 @@ const AttendanceDonutGraph = ({ data, periodLabel }) => {
 
   const legendItems = [
     { label: 'Present', count: present, color: colors.success },
-    { label: 'Late', count: late, color: colors.warning },
+    { label: 'Half Day', count: late, color: colors.warning },
     { label: 'Absent', count: absent, color: colors.error },
   ];
 

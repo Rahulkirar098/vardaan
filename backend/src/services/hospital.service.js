@@ -123,6 +123,7 @@ const getHospitalOverview = async (userId, query = {}) => {
                 totalEmployees: 0,
                 activeEmployees: 0,
                 pendingLeaves: 0,
+                onLeaveTodayCount: 0,
                 todayAttendance: 0,
                 todayRosterAssigned: 0,
                 pendingRegularizations: 0,
@@ -132,6 +133,13 @@ const getHospitalOverview = async (userId, query = {}) => {
                 monthlyRosterAssigned: 0,
                 monthlyPendingLeaves: 0,
                 monthlyPendingRegularizations: 0,
+            },
+            workforceByPosition: [],
+            queues: {
+                pendingLeaveRequests: [],
+                pendingRegularizationRequests: [],
+                onLeaveToday: [],
+                todayRosterShifts: [],
             },
         };
     }
@@ -143,10 +151,17 @@ const getHospitalOverview = async (userId, query = {}) => {
     const monthStart = new Date(`${targetYear}-${mm}-01T00:00:00.000Z`);
     const monthEnd = new Date(`${targetYear}-${mm}-${lastDay}T23:59:59.999Z`);
 
+    const employeePopulate = {
+        path: "employeeId",
+        select: "firstName lastName employeeId positionId email",
+        populate: { path: "positionId", select: "name" },
+    };
+
     const [
         totalEmployees,
         activeEmployees,
         pendingLeaves,
+        onLeaveTodayCount,
         todayAttendance,
         todayRosterAssigned,
         pendingRegularizations,
@@ -156,10 +171,21 @@ const getHospitalOverview = async (userId, query = {}) => {
         monthlyRosterAssigned,
         monthlyPendingLeaves,
         monthlyPendingRegularizations,
+        workforceAgg,
+        pendingLeaveRequests,
+        pendingRegularizationRequests,
+        onLeaveToday,
+        todayRosterShifts,
     ] = await Promise.all([
         Employee.countDocuments({ hospitalId: hospital._id }),
         Employee.countDocuments({ hospitalId: hospital._id, employmentStatus: "ACTIVE" }),
         Leave.countDocuments({ hospitalId: hospital._id, status: { $in: ["PENDING", "pending"] } }),
+        Leave.countDocuments({
+            hospitalId: hospital._id,
+            status: { $in: ["APPROVED", "approved"] },
+            startDate: { $lte: todayEnd },
+            endDate: { $gte: todayStart },
+        }),
         Attendance.countDocuments({
             hospitalId: hospital._id,
             $or: [{ dateStr: todayStr }, { date: { $gte: todayStart, $lte: todayEnd } }],
@@ -181,6 +207,55 @@ const getHospitalOverview = async (userId, query = {}) => {
             status: "PENDING",
             dateStr: { $regex: `^${targetYear}-${mm}` },
         }),
+        Employee.aggregate([
+            { $match: { hospitalId: hospital._id, employmentStatus: "ACTIVE" } },
+            {
+                $lookup: {
+                    from: "positions",
+                    localField: "positionId",
+                    foreignField: "_id",
+                    as: "posDoc",
+                },
+            },
+            {
+                $project: {
+                    positionName: {
+                        $ifNull: [{ $arrayElemAt: ["$posDoc.name", 0] }, "Staff"],
+                    },
+                },
+            },
+            { $group: { _id: "$positionName", count: { $sum: 1 } } },
+            { $sort: { count: -1, _id: 1 } },
+            { $project: { _id: 0, position: "$_id", count: 1 } },
+        ]),
+        Leave.find({ hospitalId: hospital._id, status: { $in: ["PENDING", "pending"] } })
+            .populate(employeePopulate)
+            .sort({ createdAt: -1 })
+            .limit(5)
+            .lean(),
+        AttendanceRegularization.find({ hospitalId: hospital._id, status: "PENDING" })
+            .populate(employeePopulate)
+            .sort({ createdAt: -1 })
+            .limit(5)
+            .lean(),
+        Leave.find({
+            hospitalId: hospital._id,
+            status: { $in: ["APPROVED", "approved"] },
+            startDate: { $lte: todayEnd },
+            endDate: { $gte: todayStart },
+        })
+            .populate(employeePopulate)
+            .sort({ startDate: 1 })
+            .limit(5)
+            .lean(),
+        RosterAssignment.find({
+            hospitalId: hospital._id,
+            date: { $gte: todayStart, $lte: todayEnd },
+        })
+            .populate(employeePopulate)
+            .sort({ startTime: 1 })
+            .limit(5)
+            .lean(),
     ]);
 
     return {
@@ -190,6 +265,7 @@ const getHospitalOverview = async (userId, query = {}) => {
             totalEmployees,
             activeEmployees,
             pendingLeaves,
+            onLeaveTodayCount,
             todayAttendance,
             todayRosterAssigned,
             pendingRegularizations,
@@ -199,6 +275,13 @@ const getHospitalOverview = async (userId, query = {}) => {
             monthlyRosterAssigned,
             monthlyPendingLeaves,
             monthlyPendingRegularizations,
+        },
+        workforceByPosition: workforceAgg,
+        queues: {
+            pendingLeaveRequests,
+            pendingRegularizationRequests,
+            onLeaveToday,
+            todayRosterShifts,
         },
     };
 };

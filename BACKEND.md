@@ -79,7 +79,7 @@ backend/
 | Domain | Base / Routes | Highlights |
 | --- | --- | --- |
 | **Auth & Account** | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PATCH /auth/profile`, `POST /auth/change-password`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/delete-account-request` | JWT issuance, `RevokedToken` logout revocation, password confirmation & account deletion requests |
-| **Hospital & Timezone** | `/hospitals/*` (`me`, `overview`, `:id`) | Hospital profile, dashboard stats (`getHospitalOverview`), and IANA `timezone` validation |
+| **Hospital & Timezone** | `/hospitals/*` (`me`, `overview`, `:id`) | Hospital profile, dashboard stats & actionable queues (`getHospitalOverview` w/ `workforceByPosition`, `queues`, `month`/`year`), and IANA `timezone` validation |
 | **Hospital Structure** | `/structure/*`, `/hospitals/:id/floors/*` | Floors and room spaces CRUD with active-child deactivation guards |
 | **Positions Master** | `/positions/*` | Designation CRUD, `defaultModules[]`, `rosterEligible` dual-model toggle, per-day `workSchedule` |
 | **Access Management** | `/access-management/*` | List workforce users, inspect/update permissions & modules with escalation & self-lock guards |

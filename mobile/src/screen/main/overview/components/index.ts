@@ -39,6 +39,11 @@ export {
   type OverviewSectionCardProps,
 } from './OverviewSectionCard';
 export {
+  QueueListCard,
+  type QueueListCardProps,
+  type QueueListRow,
+} from './QueueListCard';
+export {
   SuperAdminOverviewView,
   type SuperAdminOverviewViewProps,
 } from './SuperAdminOverviewView';

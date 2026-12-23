@@ -50,6 +50,7 @@ export interface HospitalOverviewStats {
   activeEmployees?: number;
   hrCount?: number;
   pendingLeaves?: number;
+  onLeaveTodayCount?: number;
   todayAttendance?: number;
   todayRosterAssigned?: number;
   pendingRegularizations?: number;
@@ -60,10 +61,63 @@ export interface HospitalOverviewStats {
   monthlyPendingRegularizations?: number;
 }
 
+export interface HospitalOverviewQueueEmployee {
+  _id?: string;
+  firstName?: string;
+  lastName?: string;
+  employeeId?: string;
+  email?: string;
+  positionId?: { _id?: string; name?: string } | null;
+}
+
+export interface HospitalOverviewLeaveQueueItem {
+  _id?: string;
+  employeeId?: HospitalOverviewQueueEmployee | string | null;
+  leaveType?: string;
+  startDate?: string;
+  endDate?: string;
+  totalDays?: number;
+  status?: string;
+  createdAt?: string;
+}
+
+export interface HospitalOverviewRegQueueItem {
+  _id?: string;
+  employeeId?: HospitalOverviewQueueEmployee | string | null;
+  dateStr?: string;
+  date?: string;
+  requestedStatus?: string;
+  reason?: string;
+  status?: string;
+}
+
+export interface HospitalOverviewRosterQueueItem {
+  _id?: string;
+  employeeId?: HospitalOverviewQueueEmployee | string | null;
+  shiftTitle?: string;
+  startTime?: string;
+  endTime?: string;
+  dutyArea?: string;
+}
+
+export interface HospitalOverviewQueues {
+  pendingLeaveRequests?: HospitalOverviewLeaveQueueItem[];
+  pendingRegularizationRequests?: HospitalOverviewRegQueueItem[];
+  onLeaveToday?: HospitalOverviewLeaveQueueItem[];
+  todayRosterShifts?: HospitalOverviewRosterQueueItem[];
+}
+
+export interface HospitalOverviewWorkforceItem {
+  position: string;
+  count: number;
+}
+
 export interface HospitalOverviewData {
   hospital: HospitalRecord | null;
   period?: { month: number; year: number };
   stats: HospitalOverviewStats;
+  workforceByPosition?: HospitalOverviewWorkforceItem[];
+  queues?: HospitalOverviewQueues;
 }
 
 export interface HospitalPayload {

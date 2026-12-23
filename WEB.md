@@ -72,7 +72,7 @@ frontend/src/
 │       ├── employees/         # Employees (search/status/positionId) & invitations search/status filter
 │       ├── hospital/          # Hospital overview & edit
 │       ├── leave/             # My Leave (status/month/year), Workforce Action (month/year), Calendar, KPIs
-│       ├── overview/          # Role-aware Admin (actionable leave/reg KPIs) & Employee views, operational graphs
+│       ├── overview/          # Role-aware Admin (Today's Pulse, actionable queues, Monthly Analytics) & Employee (Shift/Next Duty, Monthly Attendance, requests) views
 │       ├── positions/         # Position master + search/status/roster-model filters & ScheduleEditor
 │       ├── profile/           # User profile, password modal & snackbar feedback
 │       ├── roster/            # Matrix (Find Staff search), drafts/history search+period filters, templates, PDF export

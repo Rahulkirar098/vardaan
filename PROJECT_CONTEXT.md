@@ -246,6 +246,7 @@ VARDAAN SaaS
 - **Pages (`pages/`, aligned with `mobile/src/screen/`):**
   - `pages/auth/` (`acceptInvitation/`, `deleteAccount/`, `forgotPassword/`, `landing/`, `login/`, `notFound/`, `privacyPolicy/`, `register/`, `resetPassword/`, `index.js`)
   - `pages/main/` (`accessManagement/`, `attendance/`, `employees/`, `hospital/`, `leave/`, `overview/`, `positions/`, `profile/`, `roster/`, `structure/`, `superAdmin/`)
+  - **Actionable Overview Parity:** Both Web and Mobile Admin dashboards separate live Today's Pulse KPIs & actionable queues (`QueueListCard` for pending approvals, who's on leave today, today's roster coverage) from month/year-scoped Monthly Analytics (`workforceByPosition`, attendance & leave breakdown), while Employee views highlight Today's/Next Scheduled Duty alongside month-scoped attendance and personal request status lists.
   - **Loading & Refresh Lifecycle Parity:** All 10 matching feature pages share Mobile's `useFocusRefetch` + `hasLoadedRef` initial-only loader + silent background refresh + header `Refresh` button (`refreshing` state) with `latestQueryRef` pagination/filter synchronization.
   - **Mobile App (`mobile/`):** React Native TypeScript client documented in [`MOBILE.md`](./MOBILE.md) and [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 

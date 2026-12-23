@@ -3,8 +3,6 @@ import { View } from 'react-native';
 import {
   CalendarDays,
   CalendarRange,
-  CircleUserRound,
-  Clock,
   Fingerprint,
 } from 'lucide-react-native';
 import { AppStatCard } from '../../../../components/common';
@@ -23,9 +21,12 @@ import type {
   RegularizationRecord,
 } from '../../../../services/api';
 import { colors } from '../../../../theme';
+import { formatDisplayDate } from '../../../../utils';
 import type { AttendanceOverviewData } from './AttendanceOverviewCard';
 import type { LeaveOverviewData } from './LeaveOverviewCard';
+import { MonthYearFilterBar } from './MonthYearFilterBar';
 import { OperationalGraphsSection } from './OperationalGraphsSection';
+import { QueueListCard, type QueueListRow } from './QueueListCard';
 import type { WorkforcePositionCount } from './WorkforceOverviewCard';
 import styles from '../styles';
 
@@ -35,7 +36,13 @@ export interface EmployeeOverviewViewProps {
   monthlyAttendance: AttendanceStatsData;
   myLeaves: readonly LeaveRecord[];
   myRegularizations?: readonly RegularizationRecord[];
+  selectedMonth: number;
+  selectedYear: number;
   monthLabel: string;
+  isCurrentMonth: boolean;
+  onChangeMonth: (nextMonth: number) => void;
+  onChangeYear: (nextYear: number) => void;
+  onResetCurrentMonth: () => void;
   currentMonth: number;
   currentYear: number;
   todayDateKey: string;
@@ -62,7 +69,13 @@ export function EmployeeOverviewView({
   monthlyAttendance,
   myLeaves,
   myRegularizations = [],
+  selectedMonth,
+  selectedYear,
   monthLabel,
+  isCurrentMonth,
+  onChangeMonth,
+  onChangeYear,
+  onResetCurrentMonth,
   currentMonth,
   currentYear,
   todayDateKey,
@@ -97,6 +110,28 @@ export function EmployeeOverviewView({
     [myRegularizations],
   );
 
+  const leaveRequestItems = React.useMemo<QueueListRow[]>(
+    () =>
+      myLeaves.slice(0, 5).map((lv, idx) => ({
+        id: lv._id ?? lv.id ?? `lv-${idx}`,
+        primary: `${lv.leaveType || 'Leave'} (${lv.totalDays ?? 1}d)`,
+        secondary: `${formatDisplayDate(lv.startDate)} – ${formatDisplayDate(lv.endDate)}${lv.reason ? ` · ${lv.reason}` : ''}`,
+        status: lv.status || 'PENDING',
+      })),
+    [myLeaves],
+  );
+
+  const regularizationItems = React.useMemo<QueueListRow[]>(
+    () =>
+      myRegularizations.slice(0, 5).map((reg, idx) => ({
+        id: reg._id ?? reg.id ?? `reg-${idx}`,
+        primary: `${formatDisplayDate(reg.dateStr || reg.date)} · ${reg.requestedStatus || 'PRESENT'}`,
+        secondary: reg.reason || 'Attendance regularization',
+        status: reg.status || 'PENDING',
+      })),
+    [myRegularizations],
+  );
+
   return (
     <>
       {canViewTodayAttendance ? (
@@ -111,6 +146,18 @@ export function EmployeeOverviewView({
 
       {canViewMyRoster ? (
         <RosterDutyCard duties={rosterDuties} todayDateKey={todayDateKey} />
+      ) : null}
+
+      {canViewTodayAttendance || canViewMonthlyAttendance || canViewMyLeaves ? (
+        <MonthYearFilterBar
+          isCurrentMonth={isCurrentMonth}
+          monthLabel={monthLabel}
+          onChangeMonth={onChangeMonth}
+          onChangeYear={onChangeYear}
+          onResetCurrentMonth={onResetCurrentMonth}
+          selectedMonth={selectedMonth}
+          selectedYear={selectedYear}
+        />
       ) : null}
 
       {canViewMonthlyAttendance ? (
@@ -129,90 +176,90 @@ export function EmployeeOverviewView({
         />
       ) : null}
 
-      <View style={styles.kpiGrid}>
-        {canViewMyLeaves ? (
-          <View style={styles.kpiItem}>
-            <AppStatCard
-              accentColor={colors.warning}
-              icon={CalendarDays}
-              label="My Leaves"
-              onPress={() => onNavigate(routes.main.leave)}
-              subtitle={
-                pendingLeavesCount > 0
-                  ? `${pendingLeavesCount} pending · Apply Leave →`
-                  : 'Apply Leave →'
-              }
-              testID="overview-quick-leaves"
-              value={myLeaves.length}
-              variant="compact"
-            />
-          </View>
-        ) : null}
-
-        {canViewTodayAttendance ? (
-          <>
+      {canViewMyLeaves || canViewTodayAttendance || canViewMyRoster ? (
+        <View style={styles.kpiGrid}>
+          {canViewMyLeaves ? (
             <View style={styles.kpiItem}>
               <AppStatCard
-                accentColor={colors.info}
-                icon={Clock}
-                label="Attendance History"
-                onPress={() => onNavigate(routes.main.attendance)}
-                subtitle="Logs & regularizations →"
-                testID="overview-quick-attendance"
-                value={monthlyAttendance.workingDays || 0}
+                accentColor={colors.warning}
+                icon={CalendarDays}
+                label={`Leaves (${monthLabel})`}
+                onPress={() => onNavigate(routes.main.leave)}
+                subtitle={
+                  pendingLeavesCount > 0
+                    ? `${pendingLeavesCount} pending · Open →`
+                    : 'Apply / View Leaves →'
+                }
+                testID="overview-quick-leaves"
+                value={myLeaves.length}
                 variant="compact"
               />
             </View>
+          ) : null}
 
+          {canViewTodayAttendance ? (
             <View style={styles.kpiItem}>
               <AppStatCard
                 accentColor={
                   pendingRegsCount > 0 ? colors.warning : colors.primary
                 }
                 icon={Fingerprint}
-                label="Regularization"
+                label={`Regularizations (${monthLabel})`}
                 onPress={() => onNavigate(routes.main.attendance)}
                 subtitle={
                   pendingRegsCount > 0
-                    ? 'Pending manager action'
-                    : 'No pending requests'
+                    ? `${pendingRegsCount} awaiting review`
+                    : 'Open Attendance →'
                 }
                 testID="overview-quick-regularizations"
-                value={pendingRegsCount}
+                value={myRegularizations.length}
                 variant="compact"
               />
             </View>
-          </>
-        ) : null}
+          ) : null}
 
-        {canViewMyRoster ? (
-          <View style={styles.kpiItem}>
-            <AppStatCard
-              accentColor={colors.primary}
-              icon={CalendarRange}
-              label="My Roster"
-              onPress={() => onNavigate(routes.main.roster)}
-              subtitle="View schedule →"
-              testID="overview-quick-roster"
-              value={rosterDuties.length}
-              variant="compact"
-            />
-          </View>
-        ) : null}
-
-        <View style={styles.kpiItem}>
-          <AppStatCard
-            accentColor={colors.primaryDark}
-            icon={CircleUserRound}
-            label="My Profile"
-            onPress={() => onNavigate(routes.main.profile)}
-            subtitle="Account & password →"
-            testID="overview-quick-profile"
-            value="Account"
-            variant="compact"
-          />
+          {canViewMyRoster ? (
+            <View style={styles.kpiItem}>
+              <AppStatCard
+                accentColor={colors.primary}
+                icon={CalendarRange}
+                label="My Shifts"
+                onPress={() => onNavigate(routes.main.roster)}
+                subtitle="Full schedule →"
+                testID="overview-quick-roster"
+                value={rosterDuties.length}
+                variant="compact"
+              />
+            </View>
+          ) : null}
         </View>
-      </View>
+      ) : null}
+
+      {canViewMyLeaves ? (
+        <QueueListCard
+          actionLabel="Leaves"
+          count={pendingLeavesCount}
+          emptyMessage={`No leave requests found in ${monthLabel}.`}
+          items={leaveRequestItems}
+          onAction={() => onNavigate(routes.main.leave)}
+          subtitle="Recent leave applications and status"
+          testID="overview-employee-leaves-list"
+          title={`My Leave Requests (${monthLabel})`}
+        />
+      ) : null}
+
+      {canViewTodayAttendance ? (
+        <QueueListCard
+          actionLabel="Attendance"
+          count={pendingRegsCount}
+          emptyMessage={`No regularization requests in ${monthLabel}.`}
+          items={regularizationItems}
+          onAction={() => onNavigate(routes.main.attendance)}
+          subtitle="Attendance correction requests and status"
+          testID="overview-employee-reg-list"
+          title={`My Regularizations (${monthLabel})`}
+        />
+      ) : null}
 
       <OperationalGraphsSection
         attendanceData={attendanceGraphData}

@@ -1,8 +1,6 @@
-import { Box, Grid, Stack } from '@mui/material';
+import { Box, Chip, Grid, Stack } from '@mui/material';
 import {
-  AccessTimeRounded,
   ArrowForwardRounded,
-  BadgeRounded,
   CalendarMonthRounded,
   EventNoteRounded,
   FingerprintRounded,
@@ -26,11 +24,14 @@ import {
 } from '../../../../components/features';
 import { KPIGrid } from '../../../../layout';
 import {
+  formatDate,
   formatDuration,
   formatTime12h as format12h,
+  getTodayDateStr,
 } from '../../../../utils/date';
 import { MonthYearFilterBar } from './MonthYearFilterBar';
 import OperationalGraphsSection from './OperationalGraphsSection';
+import { QueueListCard } from './QueueListCard';
 import { overviewStyles as sx } from '../styles';
 
 const EmployeeOverviewView = ({
@@ -64,7 +65,9 @@ const EmployeeOverviewView = ({
     averageWorkingHoursPerDay: '0.0',
   },
   todayRosterDuty,
-  myLeaves,
+  upcomingDuties = [],
+  myLeaves = [],
+  myRegularizations = [],
   pendingLeavesCount,
   pendingRegsCount,
   actionLoading,
@@ -76,49 +79,34 @@ const EmployeeOverviewView = ({
 }) => {
   const navigate = useNavigate();
 
-  const checkInVal = todayAttendanceState?.checkIn || todayAttendanceState?.checkInTime;
-  const checkOutVal = todayAttendanceState?.checkOut || todayAttendanceState?.checkOutTime;
-  const isCheckedOut =
-    Boolean(checkInVal && checkOutVal) || todayAttendanceState?.status === 'CHECKED_OUT';
-  const isCheckedIn = !isCheckedOut && Boolean(checkInVal);
-  const isAbsent = !checkInVal && todayAttendanceState?.status === 'ABSENT';
-  const hasAttendanceRecord = Boolean(todayAttendanceState);
+  const todayStr = getTodayDateStr();
+  const nextUpcomingDuty = !todayRosterDuty
+    ? upcomingDuties.find((d) => {
+        const key = d.date ? getTodayDateStr(d.date) : '';
+        return key > todayStr;
+      }) || null
+    : null;
+  const featuredDuty = todayRosterDuty || nextUpcomingDuty;
 
-  const attendanceSummaryValue = isCheckedOut
-    ? 'Completed'
-    : isCheckedIn
-      ? 'Active'
-      : isAbsent
-        ? 'Absent'
-        : hasAttendanceRecord
-          ? 'Recorded'
-          : 'None';
+  const leaveRequestItems = myLeaves.slice(0, 5).map((lv) => ({
+    id: lv._id,
+    primary: `${lv.leaveType || 'Leave'} (${lv.totalDays || 1} day${lv.totalDays === 1 ? '' : 's'})`,
+    secondary: `${formatDate(lv.startDate)} – ${formatDate(lv.endDate)}${lv.reason ? ` · ${lv.reason}` : ''}`,
+    status: lv.status || 'pending',
+  }));
 
-  const fallbackAttendanceGraph = (() => {
-    const status = String(todayAttendanceState?.status || '').toUpperCase();
-    const late = status === 'HALF_DAY' ? 1 : 0;
-    const absent = status === 'ABSENT' ? 1 : 0;
-    const present =
-      status === 'PRESENT' ||
-      status === 'CHECKED_OUT' ||
-      (Boolean(checkInVal) && !late && !absent)
-        ? 1
-        : 0;
-    return { present, late, absent, total: present + late + absent };
-  })();
-
-  const fallbackLeaveGraph = {
-    pending: pendingLeavesCount,
-    approved: myLeaves.filter((l) => (l.status || '').toUpperCase() === 'APPROVED').length,
-    rejected: myLeaves.filter((l) => (l.status || '').toUpperCase() === 'REJECTED').length,
-    total: myLeaves.length,
-  };
+  const regularizationItems = myRegularizations.slice(0, 5).map((reg) => ({
+    id: reg._id,
+    primary: `${formatDate(reg.dateStr || reg.date)} · ${reg.requestedStatus || 'PRESENT'}`,
+    secondary: reg.reason || 'Attendance regularization',
+    status: reg.status || 'PENDING',
+  }));
 
   return (
     <>
       <PageHeader
         title={`${greeting}, ${userName}`}
-        description="Here is your personal work and shift summary for today."
+        description="Your daily schedule, check-in status, and monthly summary."
         actions={
           <AppButton
             variant="outlined"
@@ -137,19 +125,7 @@ const EmployeeOverviewView = ({
       {loading ? (
         <MainContentLoader />
       ) : (
-        <>
-          <Box sx={{ mb: 2.5 }}>
-            <MonthYearFilterBar
-              selectedMonth={selectedMonth}
-              selectedYear={selectedYear}
-              monthLabel={monthLabel}
-              isCurrentMonth={isCurrentMonth}
-              onChangeMonth={onChangeMonth}
-              onChangeYear={onChangeYear}
-              onResetCurrentMonth={onResetCurrentMonth}
-            />
-          </Box>
-
+        <Stack spacing={3}>
           {(canViewTodayAttendance || canViewMyRoster) && (
             <Grid container spacing={2.5}>
               {canViewTodayAttendance && (
@@ -171,31 +147,42 @@ const EmployeeOverviewView = ({
                     <Stack spacing={2} sx={sx.cardStack}>
                       <Box>
                         <Stack direction="row" sx={sx.headerRow}>
-                          <AppText sx={sx.rosterTitle}>Today&apos;s Roster Duty</AppText>
+                          <Stack direction="row" spacing={1} alignItems="center">
+                            <AppText sx={sx.rosterTitle}>
+                              {todayRosterDuty ? "Today's Roster Duty" : 'Next Scheduled Duty'}
+                            </AppText>
+                            <Chip
+                              label={todayRosterDuty ? 'Today' : nextUpcomingDuty ? 'Upcoming' : 'Clear'}
+                              size="small"
+                              color={todayRosterDuty ? 'success' : nextUpcomingDuty ? 'info' : 'default'}
+                              sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }}
+                            />
+                          </Stack>
                           <ScheduleRounded sx={sx.rosterIcon} />
                         </Stack>
 
-                        {todayRosterDuty ? (
+                        {featuredDuty ? (
                           <>
                             <AppText sx={sx.rosterDutyArea}>
-                              {todayRosterDuty.dutyArea}
+                              {featuredDuty.dutyArea}
                             </AppText>
                             <AppText sx={sx.rosterShiftText}>
-                              Shift: <strong>{todayRosterDuty.shiftTitle}</strong> (
-                              {format12h(todayRosterDuty.startTime)} –{' '}
-                              {format12h(todayRosterDuty.endTime)})
+                              {nextUpcomingDuty ? `${formatDate(featuredDuty.date)} · ` : ''}
+                              Shift: <strong>{featuredDuty.shiftTitle}</strong> (
+                              {format12h(featuredDuty.startTime)} –{' '}
+                              {format12h(featuredDuty.endTime)})
                             </AppText>
-                            {todayRosterDuty.notes && (
+                            {featuredDuty.notes && (
                               <AppText sx={sx.rosterNotes}>
-                                Notes: {todayRosterDuty.notes}
+                                Notes: {featuredDuty.notes}
                               </AppText>
                             )}
                           </>
                         ) : (
                           <>
-                            <AppText sx={sx.rosterEmptyTitle}>No Roster Assigned</AppText>
+                            <AppText sx={sx.rosterEmptyTitle}>No Upcoming Shifts</AppText>
                             <AppText sx={sx.rosterEmptySubtitle}>
-                              No roster assigned for today.
+                              You have no shifts scheduled in the current published roster.
                             </AppText>
                           </>
                         )}
@@ -208,7 +195,7 @@ const EmployeeOverviewView = ({
                           endIcon={<ArrowForwardRounded fontSize="small" />}
                           onClick={() => navigate('/roster')}
                         >
-                          View My Roster
+                          View My Roster ({upcomingDuties.length})
                         </AppButton>
                       </Box>
                     </Stack>
@@ -218,8 +205,18 @@ const EmployeeOverviewView = ({
             </Grid>
           )}
 
+          <MonthYearFilterBar
+            selectedMonth={selectedMonth}
+            selectedYear={selectedYear}
+            monthLabel={monthLabel}
+            isCurrentMonth={isCurrentMonth}
+            onChangeMonth={onChangeMonth}
+            onChangeYear={onChangeYear}
+            onResetCurrentMonth={onResetCurrentMonth}
+          />
+
           {canViewTodayAttendance && (
-            <GlassCard sx={{ p: 3, mb: 2.5 }}>
+            <GlassCard sx={{ p: 3 }}>
               <FeatureCardHeader
                 icon={CalendarMonthRounded}
                 title="Monthly Attendance"
@@ -261,65 +258,89 @@ const EmployeeOverviewView = ({
             </GlassCard>
           )}
 
-          <KPIGrid>
-            {canViewMyLeaves && (
-              <KPICardWithAction
-                title={`My Leaves (${monthLabel})`}
-                value={myLeaves.length}
-                description={
-                  pendingLeavesCount
-                    ? `${pendingLeavesCount} request pending approval`
-                    : `No pending requests in ${monthLabel}`
-                }
-                icon={EventNoteRounded}
-                actionLabel="Apply Leave →"
-                onAction={() => navigate('/leaves')}
-              />
-            )}
-            {canViewTodayAttendance && (
-              <>
+          {(canViewMyLeaves || canViewTodayAttendance || canViewMyRoster) && (
+            <KPIGrid>
+              {canViewMyLeaves && (
                 <KPICardWithAction
-                  title="Today's Status"
-                  value={attendanceSummaryValue}
-                  description={`Working days in ${monthLabel}: ${monthlyAttendance.workingDays || 0}`}
-                  icon={AccessTimeRounded}
-                  actionLabel="Attendance History →"
-                  onAction={() => navigate('/attendance')}
+                  title={`Leaves (${monthLabel})`}
+                  value={myLeaves.length}
+                  description={
+                    pendingLeavesCount
+                      ? `${pendingLeavesCount} pending approval`
+                      : 'All requests resolved'
+                  }
+                  icon={EventNoteRounded}
+                  actionLabel="Apply / View Leaves →"
+                  onAction={() => navigate('/leaves')}
                 />
+              )}
+              {canViewTodayAttendance && (
                 <KPICardWithAction
                   title={`Regularizations (${monthLabel})`}
-                  value={pendingRegsCount}
+                  value={myRegularizations.length}
                   description={
                     pendingRegsCount
-                      ? 'Pending manager action'
-                      : `No pending requests in ${monthLabel}`
+                      ? `${pendingRegsCount} awaiting review`
+                      : 'No pending requests'
                   }
                   icon={FingerprintRounded}
-                  actionLabel="Request Regularization →"
+                  actionLabel="Manage Regularization →"
                   onAction={() => navigate('/attendance')}
                 />
-              </>
-            )}
-            <KPICardWithAction
-              title="My Profile"
-              value="Account"
-              description="Personal details & credentials"
-              icon={BadgeRounded}
-              actionLabel="View Profile →"
-              onAction={() => navigate('/profile')}
-            />
-          </KPIGrid>
+              )}
+              {canViewMyRoster && (
+                <KPICardWithAction
+                  title="Upcoming Shifts"
+                  value={upcomingDuties.length}
+                  description="From current published roster"
+                  icon={ScheduleRounded}
+                  actionLabel="Full Schedule →"
+                  onAction={() => navigate('/roster')}
+                />
+              )}
+            </KPIGrid>
+          )}
 
-          <OperationalGraphsSection
-            canViewWorkforce={canViewWorkforceGraph}
-            canViewAttendance={canViewAttendanceGraph}
-            canViewLeave={canViewLeaveGraph}
-            workforceData={workforceGraphData}
-            attendanceData={attendanceGraphData || fallbackAttendanceGraph}
-            leaveData={leaveGraphData || fallbackLeaveGraph}
-            periodLabel={monthLabel}
-          />
-        </>
+          {(canViewMyLeaves || canViewTodayAttendance) && (
+            <Box sx={sx.operationalGrid}>
+              {canViewMyLeaves && (
+                <QueueListCard
+                  title={`My Leave Requests (${monthLabel})`}
+                  subtitle="Latest leave applications and approval status"
+                  count={pendingLeavesCount}
+                  items={leaveRequestItems}
+                  emptyMessage={`No leave requests found in ${monthLabel}.`}
+                  actionLabel="Open Leaves"
+                  onAction={() => navigate('/leaves')}
+                />
+              )}
+
+              {canViewTodayAttendance && (
+                <QueueListCard
+                  title={`My Regularizations (${monthLabel})`}
+                  subtitle="Attendance correction requests and status"
+                  count={pendingRegsCount}
+                  items={regularizationItems}
+                  emptyMessage={`No regularization requests in ${monthLabel}.`}
+                  actionLabel="Open Attendance"
+                  onAction={() => navigate('/attendance')}
+                />
+              )}
+            </Box>
+          )}
+
+          {(canViewWorkforceGraph || canViewAttendanceGraph || canViewLeaveGraph) && (
+            <OperationalGraphsSection
+              canViewWorkforce={canViewWorkforceGraph}
+              canViewAttendance={canViewAttendanceGraph}
+              canViewLeave={canViewLeaveGraph}
+              workforceData={workforceGraphData}
+              attendanceData={attendanceGraphData}
+              leaveData={leaveGraphData}
+              periodLabel={monthLabel}
+            />
+          )}
+        </Stack>
       )}
     </>
   );

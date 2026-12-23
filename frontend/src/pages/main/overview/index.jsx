@@ -40,6 +40,7 @@ const DEFAULT_STATS = {
   totalEmployees: 0,
   activeEmployees: 0,
   pendingLeaves: 0,
+  onLeaveTodayCount: 0,
   todayAttendance: 0,
   todayRosterAssigned: 0,
   pendingRegularizations: 0,
@@ -47,6 +48,13 @@ const DEFAULT_STATS = {
   monthlyRosterAssigned: 0,
   monthlyPendingLeaves: 0,
   monthlyPendingRegularizations: 0,
+};
+
+const DEFAULT_QUEUES = {
+  pendingLeaveRequests: [],
+  pendingRegularizationRequests: [],
+  onLeaveToday: [],
+  todayRosterShifts: [],
 };
 
 const DEFAULT_MONTHLY_ATTENDANCE = {
@@ -71,6 +79,7 @@ const OverviewPage = () => {
   const [selectedYear, setSelectedYear] = useState(currentYear);
   const [hospital, setHospital] = useState(null);
   const [stats, setStats] = useState(DEFAULT_STATS);
+  const [queues, setQueues] = useState(DEFAULT_QUEUES);
   const [monthlyAttendance, setMonthlyAttendance] = useState(
     DEFAULT_MONTHLY_ATTENDANCE,
   );
@@ -81,6 +90,7 @@ const OverviewPage = () => {
 
   const [todayAttendanceState, setTodayAttendanceState] = useState(null);
   const [todayRosterDuty, setTodayRosterDuty] = useState(null);
+  const [upcomingDuties, setUpcomingDuties] = useState([]);
   const [myLeaves, setMyLeaves] = useState([]);
   const [myRegularizations, setMyRegularizations] = useState([]);
   const [actionLoading, setActionLoading] = useState(false);
@@ -152,6 +162,10 @@ const OverviewPage = () => {
           const data = res?.data || {};
           setHospital(data.hospital || null);
           setStats(data.stats || DEFAULT_STATS);
+          setQueues(data.queues || DEFAULT_QUEUES);
+          if (Array.isArray(data.workforceByPosition)) {
+            setWorkforceGraphData(data.workforceByPosition);
+          }
         } else {
           const todayDateKey = getTodayDateStr();
           const [attRes, monthStatsRes, rosterRes, leaveRes, regRes] =
@@ -199,13 +213,25 @@ const OverviewPage = () => {
           if (rosterRes.status === 'fulfilled' && rosterRes.value) {
             const assignments = rosterRes.value?.data || rosterRes.value || [];
             const todayStr = getTodayDateStr();
-            const todayDuty = Array.isArray(assignments)
-              ? assignments.find((ass) => {
-                  const d = ass.date ? getTodayDateStr(ass.date) : '';
-                  return d === todayStr;
-                })
-              : null;
-            setTodayRosterDuty(todayDuty || null);
+            const sortedList = Array.isArray(assignments)
+              ? [...assignments]
+                  .filter((ass) => {
+                    const d = ass.date ? getTodayDateStr(ass.date) : '';
+                    return d >= todayStr;
+                  })
+                  .sort((a, b) => {
+                    const da = a.date ? getTodayDateStr(a.date) : '';
+                    const db = b.date ? getTodayDateStr(b.date) : '';
+                    return da.localeCompare(db) || String(a.startTime || '').localeCompare(String(b.startTime || ''));
+                  })
+              : [];
+            const todayDuty =
+              sortedList.find((ass) => {
+                const d = ass.date ? getTodayDateStr(ass.date) : '';
+                return d === todayStr;
+              }) || null;
+            setTodayRosterDuty(todayDuty);
+            setUpcomingDuties(sortedList.slice(0, 5));
           }
 
           if (leaveRes.status === 'fulfilled' && leaveRes.value) {
@@ -221,7 +247,7 @@ const OverviewPage = () => {
 
         const graphPromises = [];
 
-        if (canViewWorkforceGraph) {
+        if (userRole !== 'admin' && canViewWorkforceGraph) {
           graphPromises.push(
             employeeService
               .listEmployees({ limit: 100 })
@@ -404,7 +430,9 @@ const OverviewPage = () => {
         todayAttendanceState={todayAttendanceState}
         monthlyAttendance={monthlyAttendance}
         todayRosterDuty={todayRosterDuty}
+        upcomingDuties={upcomingDuties}
         myLeaves={myLeaves}
+        myRegularizations={myRegularizations}
         pendingLeavesCount={pendingLeavesCount}
         pendingRegsCount={pendingRegsCount}
         actionLoading={actionLoading}
@@ -423,6 +451,7 @@ const OverviewPage = () => {
       userName={userName}
       hospital={hospital}
       stats={stats}
+      queues={queues}
       loading={loading}
       refreshing={refreshing}
       error={error}

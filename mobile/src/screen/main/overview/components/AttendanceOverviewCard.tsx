@@ -29,7 +29,7 @@ export function AttendanceOverviewCard({
 
   const segments = [
     { label: 'Present', count: present, color: colors.success },
-    { label: 'Late', count: late, color: colors.warning },
+    { label: 'Half Day', count: late, color: colors.warning },
     { label: 'Absent', count: absent, color: colors.error },
   ];
 

@@ -130,10 +130,10 @@ VARDAAN SaaS
 
 ### Attendance & Background Automatic Absence (`models/attendance.model.js`, `models/attendanceRegularization.model.js`)
 - **Purpose:** Real-time clock-in/out tracking, atomic regularization approval transactions, date-wise workforce attendance table, and automated background absence scheduler.
-- **Workforce Attendance Table:**
-  - Date-wise collapsible grouping displaying daily attendance metrics.
-  - Search by employee name, employee code, or position title.
-  - Filter by date range and status (`PRESENT`, `HALF_DAY`, `ABSENT`).
+- **Workforce Attendance Table & Month Lookup:**
+  - Date-wise grouping displaying check-ins, check-outs, and working duration.
+  - Server-backed `search` (employee name, ID, email, or position) and `month`/`year` filtering (plus exact `dateStr` and `status`), showing a Filtered Summary (`Present`, `Half Day`, `Absent`, `Total Hours`).
+  - Self-service `My Attendance` Month/Year filtering synced cleanly with KPI stats and the attendance calendar.
 - **Dual-Model Attendance Expectation Logic:**
   - **Roster-Eligible Employees (`rosterEligible = true`):** Evaluated against active published roster assignments. If shift end time has passed in hospital timezone without clock-in and no approved leave exists, marked `ABSENT`.
   - **Normal Employment Employees (`rosterEligible = false`):** Evaluated against Position `workSchedule`. If today is marked `workingDay = true` and scheduled shift end time (or calendar day end) has passed in hospital timezone without clock-in and no approved leave exists, marked `ABSENT`. Non-working days (`workingDay = false`) produce zero absence records.
@@ -247,7 +247,7 @@ VARDAAN SaaS
   - `pages/auth/` (`acceptInvitation/`, `deleteAccount/`, `forgotPassword/`, `landing/`, `login/`, `notFound/`, `privacyPolicy/`, `register/`, `resetPassword/`, `index.js`)
   - `pages/main/` (`accessManagement/`, `attendance/`, `employees/`, `hospital/`, `leave/`, `overview/`, `positions/`, `profile/`, `roster/`, `structure/`, `superAdmin/`)
   - **Loading & Refresh Lifecycle Parity:** All 10 matching feature pages share Mobile's `useFocusRefetch` + `hasLoadedRef` initial-only loader + silent background refresh + header `Refresh` button (`refreshing` state) with `latestQueryRef` pagination/filter synchronization.
-  - **Mobile App (`mobile/`):** React Native TypeScript client documented in [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md).
+  - **Mobile App (`mobile/`):** React Native TypeScript client documented in [`MOBILE.md`](./MOBILE.md) and [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
 ---
 

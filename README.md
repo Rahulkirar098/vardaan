@@ -1,6 +1,20 @@
 # Vardaan
 
-A full-stack hospital management SaaS platform built with Node.js, Express, MongoDB, React, Vite, and Material UI. Designed for role-based hospital administration, multi-tenant isolation, hospital structure (floors and rooms), position management with dual-model attendance expectations (roster-based vs normal working days/shift timing), IANA hospital timezone support, workforce employee management with invitations lifecycle and Last Working Day (LWD) enforcement, leave management, attendance & regularization with date-wise grouping and hospital timezone-aware background automatic absence scheduling, simplified duty roster planning with staff contact visibility, roster history auditing, and generic access management.
+A full-stack multi-tenant Hospital Workforce Management SaaS platform built with Node.js, Express, MongoDB, React, Vite, Material UI, and React Native.
+
+---
+
+## 📚 Documentation Index
+
+All project documentation is organized cleanly at the repository root:
+
+| Document | Audience / Scope |
+| --- | --- |
+| [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) | System overview, Core & HRMS module workflows, business rules, data models, permissions & test inventory |
+| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | Multi-tenant security pipeline, cross-platform structure (`backend/`, `frontend/`, `mobile/`), & shared 32 `App*` UI parity |
+| [`BACKEND.md`](./BACKEND.md) | Node/Express/MongoDB API guide, env vars, schemas, routes, pagination contract & integration tests |
+| [`WEB.md`](./WEB.md) | React 19 + Vite 8 + MUI 9 web app, design tokens, modular pages & scripts |
+| [`MOBILE.md`](./MOBILE.md) | React Native CLI (`0.88.1` TypeScript) Android/iOS setup, Keychain security, navigation & Jest suite |
 
 <p align="center">
   <img src="https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white" alt="Node.js 18+" />
@@ -150,7 +164,7 @@ VARDAAN SaaS
 - **Navigation & State:** React Navigation v7 (Native Stack & Drawer), Redux Toolkit + `redux-persist`, Formik + Yup, `react-native-keychain`
 - **Design & Common UI:** Matching Navy tokens (`src/theme/`), responsive scaling (`src/utils/scale.ts`), roster schedule export (`src/utils/rosterPdfGenerator.ts`), shared API provider/feature structure (`src/services/api/`), and `32` modular `App*` common primitives (`src/components/common/App*/{index.tsx,styles.ts,types.ts}`).
 - **Implemented Screens:** Overview (role-aware Admin, Super Admin & Employee views with KPIs and operational graphs), Hospital, Hospital Structure, Positions, Employees, Attendance (with month/year & employee search filtering), Leave Management, Roster, Access Management, Super Admin Hospitals, My Profile
-- **Architecture Guide:** See [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md) and [`mobile/README.md`](./mobile/README.md).
+- **Architecture Guide:** See [`ARCHITECTURE.md`](./ARCHITECTURE.md) and [`MOBILE.md`](./MOBILE.md).
 
 ## ⚙️ Setup & Running Locally
 

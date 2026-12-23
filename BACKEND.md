@@ -1,0 +1,107 @@
+# Vardaan — Backend API (`backend/`)
+
+Node.js, Express 5, and MongoDB/Mongoose 9 backend powering multi-tenant hospital administration, role/permission authorization, HRMS workflows, and automated scheduling rules.
+
+---
+
+## 🛠️ Tech Stack & Scripts
+
+- **Runtime:** Node.js `18+` (CommonJS)
+- **Framework:** Express `^5.2.1`
+- **Database:** MongoDB Atlas + Mongoose `^9.10.1`
+- **Security & Auth:** `jsonwebtoken`, `bcryptjs`, `crypto` (`RevokedToken` revocation + SHA-256 invitation tokens)
+- **Email & Config:** `nodemailer`, `dotenv`, `cors`
+
+```bash
+cd backend
+npm install
+npm run dev    # nodemon index.js
+npm start      # node index.js
+npm test       # Runs core backend integration test suites
+```
+
+---
+
+## 🌐 Environment Variables (`backend/.env`)
+
+```env
+PORT=3000
+MONGODB_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+JWT_EXPIRES_IN=7d
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=your_email@example.com
+SMTP_PASS=your_email_password
+SMTP_FROM_NAME=Vardaan
+SMTP_FROM_EMAIL=your_email@example.com
+FRONTEND_URL=http://localhost:5173
+```
+
+---
+
+## 📁 Directory Structure
+
+```text
+backend/
+├── index.js                      # Express bootstrap, route mounting (/api/v1/*), Mongo connection
+├── package.json
+└── src/
+    ├── config/                   # modules.config.js, permissions.js, rolePermissions.js
+    ├── constants/                # attendance.constants.js, leave.constants.js
+    ├── controllers/              # HTTP request/response handlers (13 modules)
+    │   ├── accessManagement.controller.js
+    │   ├── attendance.controller.js
+    │   ├── auth.controller.js
+    │   ├── employee.controller.js
+    │   ├── hospital.controller.js
+    │   ├── leave.controller.js
+    │   ├── module.controller.js
+    │   ├── position.controller.js
+    │   ├── roster.controller.js
+    │   ├── rosterMatrixTemplate.controller.js
+    │   ├── rosterTemplate.controller.js
+    │   ├── structure.controller.js
+    │   └── superAdmin.controller.js
+    ├── middleware/               # auth, role, module, permission enforcement
+    ├── models/                   # 16 Mongoose schemas
+    ├── routes/                   # Express route routers (/api/v1/*)
+    ├── services/                 # Domain business logic & Mongo transactions
+    ├── templates/email/          # Email HTML templates
+    ├── utils/                    # employment, jwt, mail, pagination, password, timezone, url, validate
+    └── validators/               # leave.validator.js, structure.validator.js
+```
+
+---
+
+## 🔗 Canonical API Routes (`/api/v1/*`)
+
+| Domain | Base / Routes | Highlights |
+| --- | --- | --- |
+| **Auth & Account** | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PATCH /auth/profile`, `POST /auth/change-password`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/delete-account-request` | JWT issuance, `RevokedToken` logout revocation, password confirmation & account deletion requests |
+| **Hospital & Timezone** | `/hospitals/*` (`me`, `overview`, `:id`) | Hospital profile, dashboard stats (`getHospitalOverview`), and IANA `timezone` validation |
+| **Hospital Structure** | `/structure/*`, `/hospitals/:id/floors/*` | Floors and room spaces CRUD with active-child deactivation guards |
+| **Positions Master** | `/positions/*` | Designation CRUD, `defaultModules[]`, `rosterEligible` dual-model toggle, per-day `workSchedule` |
+| **Access Management** | `/access-management/*` | List workforce users, inspect/update permissions & modules with escalation & self-lock guards |
+| **Employees & Invites** | `/hrms/employees/*`, `/hrms/employee-invitations/:token` | Reciprocal `User` ↔ `Employee`, 48h SHA-256 invitations, resend/cancel, LWD boundary rules |
+| **Attendance & Reg.** | `/hrms/attendance/*`, `/hrms/attendance/regularization/*` | Check-in/out, `my` & `stats` (`month`, `year`), workforce logs (`month`, `year`, `search`, `dateStr`, `limit` up to `500`), atomic regularization approval |
+| **Leave Management** | `/hrms/leaves/*` | Server-side day math (full/half-day), `my`, `calendar`, `stats`, approve/reject/cancel, coworker privacy |
+| **Rosters & Templates** | `/hrms/rosters/*`, `/hrms/roster-templates/*`, `/hrms/roster-matrix-templates/*` | Multi-shift & bulk range assignments (409 `SHIFT_OVERLAP`), drafts, history immutability, review comments, matrix templates |
+| **Modules & SuperAdmin** | `/modules/*`, `/super-admin/*` | Platform module registry and cross-tenant Super Admin hospital directory |
+
+---
+
+## 📄 Centralized Pagination (`src/utils/pagination.util.js`)
+
+- **`parsePagination(query, options)`:** Sanitizes `page` (default `1`) and `limit` (default `10`–`20`, standard `maxLimit: 100`; Workforce Attendance & Leave Calendar support up to `500`), computing `skip`.
+- **`buildPaginationMeta(total, page, limit)`:** Emits `{ total, page, limit, totalPages, hasNextPage, hasPrevPage }`.
+- Leave list endpoints return `{ leaves, pagination }`; Employee, Attendance, and Super Admin endpoints return `{ <resource>, data, ...meta, pagination }`.
+
+---
+
+## 🧪 Test Suite (`backend/tests/`, 23 Files)
+
+- **Core & Security:** `pagination.test.js`, `schema.test.js`, `auth-foundation.test.js`, `structure.test.js`, `permission.test.js`, `core-platform.test.js`, `access-management.test.js`, `full-qa-audit.test.js`.
+- **Employees & Policies:** `unified-employees.test.js`, `invitation-resend.test.js`, `employee-lwd.test.js`, `datetime-policy.test.js`.
+- **Leave & Attendance:** `leave-management.test.js` (40 scenarios), `attendance.test.js` (23 checks incl. `month`/`year`/`search`), `attendance-regularization.test.js`, `attendance-leave-integration.test.js`, `attendance-normal-schedule.test.js`.
+- **Roster & Scheduling:** `roster.test.js`, `roster-r2.test.js`, `roster-dropdown-pagination.test.js`, `roster-history.test.js`, `roster-multishift.test.js`, `roster-bulk-multishift.test.js`.

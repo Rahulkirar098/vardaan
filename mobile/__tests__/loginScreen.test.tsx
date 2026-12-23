@@ -483,7 +483,10 @@ describe('LoginScreen', () => {
         };
       }
 
-      if (config.url?.includes('/hrms/')) {
+      if (
+        config.url?.includes('/hrms/') ||
+        config.url?.includes(API_ENDPOINTS.hospital.overview)
+      ) {
         return {
           data: { success: true, data: null },
           status: 200,
@@ -542,7 +545,11 @@ describe('LoginScreen', () => {
         navigationRefModule.navigationRef.getCurrentRoute()?.name,
       ).toBe(routes.main.overview);
       expect(navigationRefModule.navigationRef.canGoBack()).toBe(false);
-      expect(collectTexts(renderer!)).toContain('Welcome, Admin User');
+      expect(
+        collectTexts(renderer!).some(t =>
+          /^Good (morning|afternoon|evening), Admin User$/.test(t),
+        ),
+      ).toBe(true);
       expect(
         renderer!.root.findByProps({ testID: 'drawer-hamburger-button' }),
       ).toBeDefined();

@@ -56,6 +56,7 @@ import {
 import { colors } from '../../../theme';
 import {
   canAccessRule,
+  exportRosterSchedule,
   getLocalDateKey,
   MONTHS_LONG,
   PERMISSIONS,
@@ -298,6 +299,7 @@ function RosterScreen() {
     title: '',
     description: '',
   });
+  const [exportingSchedule, setExportingSchedule] = React.useState(false);
 
   const showToast = React.useCallback(
     (
@@ -851,6 +853,20 @@ function RosterScreen() {
       setSubmitting(false);
     }
   }, [editingMatrixTemplate, fetchMatrixTemplates, matrixForm, showToast]);
+
+  const handleExportSchedule = React.useCallback(async () => {
+    if (!activeRoster || exportingSchedule) {
+      return;
+    }
+    try {
+      setExportingSchedule(true);
+      await exportRosterSchedule(activeRoster);
+    } catch (err) {
+      showToast(normalizeApiError(err).message, 'error');
+    } finally {
+      setExportingSchedule(false);
+    }
+  }, [activeRoster, exportingSchedule, showToast]);
 
   const handleOpenAddAssignment = React.useCallback(
     (dutyAreaName: string, shiftCol: RosterColumn) => {
@@ -1464,6 +1480,8 @@ function RosterScreen() {
                 headerMonthYearStr={headerMonthYearStr}
                 headerPeriodStr={headerPeriodStr}
                 canManage={canManage}
+                exporting={exportingSchedule}
+                onExport={handleExportSchedule}
                 onSelectRoster={id => handleOpenRosterDetails(id)}
                 onSelectDate={setActiveRosterDate}
                 onOpenFeedback={() => setFeedbackModalVisible(true)}

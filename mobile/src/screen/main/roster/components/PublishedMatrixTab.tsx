@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
   CalendarRange,
+  Download,
   Edit3,
   MessageSquare,
   Plus,
@@ -46,6 +47,8 @@ export interface PublishedMatrixTabProps {
   headerMonthYearStr: string;
   headerPeriodStr: string;
   canManage: boolean;
+  exporting?: boolean;
+  onExport?: () => void;
   onSelectRoster: (rosterId: string) => void;
   onSelectDate: (dateKey: string) => void;
   onOpenFeedback: () => void;
@@ -68,6 +71,8 @@ export function PublishedMatrixTab({
   headerMonthYearStr,
   headerPeriodStr,
   canManage,
+  exporting = false,
+  onExport,
   onSelectRoster,
   onSelectDate,
   onOpenFeedback,
@@ -165,72 +170,112 @@ export function PublishedMatrixTab({
               />
             </View>
 
-            {canManage ? (
+            {canManage ||
+            activeRoster.status === 'PUBLISHED' ||
+            activeRoster.isHistorical ? (
               <View style={[styles.actionRow, styles.dividerRow]}>
-                <AppButton
-                  title={
-                    openCommentsCount > 0
-                      ? `Feedback (${openCommentsCount})`
-                      : 'Feedback'
-                  }
-                  variant="outline"
-                  size="small"
-                  leftIcon={
-                    <AppIcon
-                      icon={MessageSquare}
-                      size="sm"
-                      color={colors.primary}
-                    />
-                  }
-                  onPress={onOpenFeedback}
-                  testID="roster-feedback-btn"
-                />
-                {!activeRoster.isHistorical ? (
+                {canManage ? (
                   <>
                     <AppButton
-                      title="Share"
+                      title={
+                        openCommentsCount > 0
+                          ? `Feedback (${openCommentsCount})`
+                          : 'Feedback'
+                      }
                       variant="outline"
                       size="small"
                       leftIcon={
-                        <AppIcon icon={Share2} size="sm" color={colors.primary} />
+                        <AppIcon
+                          icon={MessageSquare}
+                          size="sm"
+                          color={colors.primary}
+                        />
                       }
-                      onPress={onOpenShare}
-                      testID="roster-share-btn"
+                      onPress={onOpenFeedback}
+                      testID="roster-feedback-btn"
                     />
-                    <AppButton
-                      title="Edit Roster"
-                      variant="outline"
-                      size="small"
-                      leftIcon={
-                        <AppIcon icon={Edit3} size="sm" color={colors.primary} />
-                      }
-                      onPress={() => onOpenEditRoster(activeRoster)}
-                      testID="roster-edit-btn"
-                    />
+                    {!activeRoster.isHistorical ? (
+                      <>
+                        <AppButton
+                          title="Share"
+                          variant="outline"
+                          size="small"
+                          leftIcon={
+                            <AppIcon
+                              icon={Share2}
+                              size="sm"
+                              color={colors.primary}
+                            />
+                          }
+                          onPress={onOpenShare}
+                          testID="roster-share-btn"
+                        />
+                        <AppButton
+                          title="Edit Roster"
+                          variant="outline"
+                          size="small"
+                          leftIcon={
+                            <AppIcon
+                              icon={Edit3}
+                              size="sm"
+                              color={colors.primary}
+                            />
+                          }
+                          onPress={() => onOpenEditRoster(activeRoster)}
+                          testID="roster-edit-btn"
+                        />
+                      </>
+                    ) : null}
+                    {activeRoster.status === 'DRAFT' ? (
+                      <>
+                        <AppButton
+                          title="Publish"
+                          size="small"
+                          leftIcon={
+                            <AppIcon
+                              icon={Send}
+                              size="sm"
+                              color={colors.white}
+                            />
+                          }
+                          onPress={() => onPublishRoster(activeRoster._id)}
+                          testID="roster-publish-btn"
+                        />
+                        <AppButton
+                          title="Delete Draft"
+                          variant="danger"
+                          size="small"
+                          leftIcon={
+                            <AppIcon
+                              icon={Trash2}
+                              size="sm"
+                              color={colors.white}
+                            />
+                          }
+                          onPress={() => onDeleteDraft(activeRoster)}
+                          testID="roster-delete-draft-btn"
+                        />
+                      </>
+                    ) : null}
                   </>
                 ) : null}
-                {activeRoster.status === 'DRAFT' ? (
-                  <>
-                    <AppButton
-                      title="Publish"
-                      size="small"
-                      leftIcon={
-                        <AppIcon icon={Send} size="sm" color={colors.white} />
-                      }
-                      onPress={() => onPublishRoster(activeRoster._id)}
-                      testID="roster-publish-btn"
-                    />
-                    <AppButton
-                      title="Delete Draft"
-                      variant="danger"
-                      size="small"
-                      leftIcon={
-                        <AppIcon icon={Trash2} size="sm" color={colors.white} />
-                      }
-                      onPress={() => onDeleteDraft(activeRoster)}
-                      testID="roster-delete-draft-btn"
-                    />
-                  </>
+
+                {onExport ? (
+                  <AppButton
+                    title={exporting ? 'Preparing…' : 'Export Schedule'}
+                    variant="outline"
+                    size="small"
+                    leftIcon={
+                      <AppIcon
+                        icon={Download}
+                        size="sm"
+                        color={colors.primary}
+                      />
+                    }
+                    loading={exporting}
+                    onPress={onExport}
+                    testID="roster-export-btn"
+                  />
                 ) : null}
               </View>
             ) : null}

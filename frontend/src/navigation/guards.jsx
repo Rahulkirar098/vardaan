@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import AdminDashboard from '../pages/main/AdminDashboard';
+import OverviewPage from '../pages/main/overview';
 import { store } from '../redux';
 import { setUnauthenticated } from '../redux/reducer/auth';
 import {
@@ -50,7 +50,7 @@ export function DashboardRoute() {
     return <Navigate to={routes.main.superAdminDashboard} replace />;
   }
 
-  return <AdminDashboard />;
+  return <OverviewPage />;
 }
 
 export function ProtectedRoute({

@@ -82,7 +82,11 @@ describe('MainDrawer Navigation', () => {
 
     const texts = collectTexts(renderer!);
     expect(texts).toContain('Overview');
-    expect(texts).toContain('Welcome, Dr. Asha Patel');
+    expect(
+      texts.some(t =>
+        /^Good (morning|afternoon|evening), Dr\. Asha Patel$/.test(t),
+      ),
+    ).toBe(true);
     expect(texts).toContain('Vardaan Care • Medical Officer');
 
     // Hamburger button on left side opens the drawer

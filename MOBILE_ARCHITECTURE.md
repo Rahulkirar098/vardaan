@@ -78,11 +78,12 @@ mobile/
     │       ├── employees/            # index.tsx, styles.ts, modal.tsx, components/ (KPIs, Employees list/search/filter, Invitations tab)
     │       ├── hospital/             # index.tsx, styles.ts, modal.tsx (admin overview + edit/create, read-only view for employees)
     │       ├── leave/                # index.tsx, styles.ts, modal.tsx, components/ (KPIs, My/Workforce Requests, month-filtered Who's On Leave Calendar)
-    │       ├── overview/             # index.tsx, styles.ts, components/ (WelcomeCard, RosterDutyCard, etc.)
+    │       ├── overview/             # index.tsx, styles.ts, components/ (Role-aware Admin/SuperAdmin/Employee views, KPIs, Operational Graphs)
     │       ├── positions/            # index.tsx, styles.ts, modal.tsx, components/ (Position Master KPIs, ScheduleEditor, Roster Eligible toggle, Create/Edit/Status Modals)
     │       ├── profile/              # index.tsx, styles.ts, modal.tsx
     │       ├── roster/               # index.tsx, styles.ts, modal.tsx, components/ (Roster Matrix, Drafts, History, Layout & Matrix Templates, My Roster Calendar)
-    │       └── structure/            # index.tsx, styles.ts, modal.tsx, components/ (Hospital Structure Floors & Room Spaces hierarchy + CRUD)
+    │       ├── structure/            # index.tsx, styles.ts, modal.tsx, components/ (Hospital Structure Floors & Room Spaces hierarchy + CRUD)
+    │       └── superAdmin/           # index.tsx, styles.ts (Platform hospitals directory & hospital details)
     ├── services/
     │   ├── api/                  # Shared Axios provider + feature API service modules
     │   │   ├── provider/         # axios instance, apiConfig, endpoints, interceptors, errors, base types
@@ -97,7 +98,7 @@ mobile/
     │   │   └── leave/            # HRMS leave service & types (`{ leaves, pagination }` envelopes: apply, my, calendar, workforce list/stats, approve/reject/cancel)
     │   └── storage/              # Keychain-backed auth token storage (authTokenStorage.ts)
     ├── theme/                    # Design tokens (colors, typography, spacing, radius, shadows, animations, icons)
-    └── utils/                    # Responsive scaling (scale.ts), date helpers (date.ts), access/permissions (permissions.ts), useFocusRefetch.ts, barrel index.ts
+    └── utils/                    # Responsive scaling (scale.ts), date helpers (date.ts), roster export (rosterPdfGenerator.ts), access/permissions (permissions.ts), useFocusRefetch.ts, barrel index.ts
 ```
 
 ---

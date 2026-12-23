@@ -31,4 +31,10 @@ export {
   MONTHS_SHORT,
   pad2,
 } from './date';
+export {
+  buildRosterScheduleSummary,
+  exportRosterSchedule,
+  formatRosterDatePeriod,
+  formatRosterMonthYear,
+} from './rosterPdfGenerator';
 export { useFocusRefetch } from './useFocusRefetch';

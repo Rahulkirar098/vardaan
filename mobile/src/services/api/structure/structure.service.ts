@@ -95,6 +95,21 @@ export async function getRooms(
   }
 }
 
+export async function getRoom(
+  hospitalId: string,
+  floorId: string,
+  roomId: string,
+): Promise<RoomDetailResponse> {
+  try {
+    const response = await apiClient.get<RoomDetailResponse>(
+      API_ENDPOINTS.structure.roomById(hospitalId, floorId, roomId),
+    );
+    return response.data;
+  } catch (error) {
+    throw normalizeApiError(error);
+  }
+}
+
 export async function createRoom(
   hospitalId: string,
   floorId: string,
@@ -150,6 +165,7 @@ export const structureService = {
   updateFloor,
   deactivateFloor,
   getRooms,
+  getRoom,
   createRoom,
   updateRoom,
   deactivateRoom,

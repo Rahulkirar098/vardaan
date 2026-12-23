@@ -81,12 +81,12 @@ frontend/src/
 ├── pages/                     # Aligned with mobile/src/screen/ (auth/ & main/)
 │   ├── auth/                  # AcceptInvitation, DeleteAccount, ForgotPassword, Landing, Login, NotFoundPage, PrivacyPolicy, Register, ResetPassword
 │   └── main/                  # Authenticated application screens:
-│       ├── AdminDashboard.jsx
 │       ├── accessManagement/  # index.jsx, styles.js, modal.jsx, components/
 │       ├── attendance/        # index.jsx, styles.js, modal.jsx, components/
 │       ├── employees/         # index.jsx, styles.js, modal.jsx, components/
 │       ├── hospital/          # index.jsx, styles.js, modal.jsx
 │       ├── leave/             # index.jsx, styles.js, modal.jsx, components/
+│       ├── overview/          # index.jsx, styles.js, components/
 │       ├── positions/         # index.jsx, styles.js, modal.jsx, components/
 │       ├── profile/           # index.jsx, styles.js, modal.jsx
 │       ├── roster/            # index.jsx, styles.js, modal.jsx, components/

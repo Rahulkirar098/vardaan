@@ -16,6 +16,19 @@ export async function listWorkforceUsers(): Promise<WorkforceAccessListResponse>
   }
 }
 
+export async function getUserAccess(
+  userId: string,
+): Promise<UpdateUserAccessResponse> {
+  try {
+    const response = await apiClient.get<UpdateUserAccessResponse>(
+      API_ENDPOINTS.accessManagement.byId(userId),
+    );
+    return response.data;
+  } catch (error) {
+    throw normalizeApiError(error);
+  }
+}
+
 export async function updateUserAccess(
   userId: string,
   payload: UpdateUserAccessPayload,
@@ -33,5 +46,6 @@ export async function updateUserAccess(
 
 export const accessManagementService = {
   listWorkforceUsers,
+  getUserAccess,
   updateUserAccess,
 };

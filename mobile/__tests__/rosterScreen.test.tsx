@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Share, Text } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
@@ -528,5 +528,47 @@ describe('RosterScreen', () => {
       API_ENDPOINTS.hrms.roster.myRoster,
       expect.anything(),
     );
+  });
+
+  test('exports formatted published roster schedule via Share sheet', async () => {
+    dispatchRosterUser('admin', [PERMISSIONS.ROSTER_MANAGE]);
+    mockRosterGetRequests(false);
+    const shareSpy = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <SafeAreaProvider>
+          <Provider store={store}>
+            <AppToastProvider>
+              <RosterScreen />
+            </AppToastProvider>
+          </Provider>
+        </SafeAreaProvider>,
+      );
+      await flushPromises();
+    });
+
+    const tabs = activeRenderer!.root.findByProps({ testID: 'roster-tabs' });
+    await ReactTestRenderer.act(async () => {
+      tabs.props.onChange('published-matrix');
+      await flushPromises();
+    });
+
+    const exportBtn = activeRenderer!.root.findAllByProps({
+      testID: 'roster-export-btn',
+    })[0];
+
+    await ReactTestRenderer.act(async () => {
+      exportBtn.props.onPress();
+      await flushPromises();
+    });
+
+    expect(shareSpy).toHaveBeenCalledTimes(1);
+    expect(shareSpy.mock.calls[0][0].message).toContain(
+      'CURRENT HOSPITAL ROSTER',
+    );
+    expect(shareSpy.mock.calls[0][0].message).toContain('[ICU WARD]');
   });
 });

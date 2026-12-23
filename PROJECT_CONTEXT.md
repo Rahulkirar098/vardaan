@@ -245,7 +245,7 @@ VARDAAN SaaS
 - **Feature Components (`components/features/`):** Cross-screen domain cards (`attendance/TodayAttendanceCard.jsx`, `roster/RosterEmployeeDropdown.jsx`).
 - **Pages (`pages/`, aligned with `mobile/src/screen/`):**
   - `pages/auth/` (`Landing`, `Login`, `Register`, `ForgotPassword`, `ResetPassword`, `AcceptInvitation`, `PrivacyPolicy`, `DeleteAccount`, `NotFoundPage`)
-  - `pages/main/` (`AdminDashboard`, `accessManagement/`, `attendance/`, `employees/`, `hospital/`, `leave/`, `positions/`, `profile/`, `roster/`, `structure/`, `superAdmin/`)
+  - `pages/main/` (`accessManagement/`, `attendance/`, `employees/`, `hospital/`, `leave/`, `overview/`, `positions/`, `profile/`, `roster/`, `structure/`, `superAdmin/`)
   - **Loading & Refresh Lifecycle Parity:** All 10 matching feature pages share Mobile's `useFocusRefetch` + `hasLoadedRef` initial-only loader + silent background refresh + header `Refresh` button (`refreshing` state) with `latestQueryRef` pagination/filter synchronization.
   - **Mobile App (`mobile/`):** React Native TypeScript client documented in [`MOBILE_ARCHITECTURE.md`](./MOBILE_ARCHITECTURE.md).
 

@@ -10,11 +10,20 @@ export interface WelcomeCardProps {
   date: Date;
 }
 
+export function getGreeting(date: Date = new Date()): string {
+  const hour = date.getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export function WelcomeCard({
   displayName,
   subtitleText,
   date,
 }: WelcomeCardProps) {
+  const greeting = getGreeting(date);
+
   return (
     <AppCard
       padding="lg"
@@ -29,7 +38,7 @@ export function WelcomeCard({
             {`OVERVIEW • ${formatDisplayDate(date)}`}
           </AppText>
           <AppText color="primaryDark" variant="h2" weight="bold">
-            {`Welcome, ${displayName}`}
+            {`${greeting}, ${displayName}`}
           </AppText>
           <AppText
             color="textSecondary"

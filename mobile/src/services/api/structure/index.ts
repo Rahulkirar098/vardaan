@@ -5,6 +5,7 @@ export {
   deactivateRoom,
   getFloor,
   getFloors,
+  getRoom,
   getRooms,
   structureService,
   updateFloor,

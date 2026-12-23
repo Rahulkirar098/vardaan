@@ -4,7 +4,7 @@ import { clamp, moderateScale } from '../../../utils';
 
 const CONTENT_MAX_WIDTH = 680;
 const PAIR_TILE_MIN_WIDTH = clamp(moderateScale(128, 0.3), 112, 160);
-const STAT_TILE_MIN_WIDTH = clamp(moderateScale(124, 0.3), 108, 156);
+const STAT_TILE_MIN_WIDTH = clamp(moderateScale(132, 0.3), 118, 172);
 
 const styles = StyleSheet.create({
   scrollContent: {
@@ -52,6 +52,135 @@ const styles = StyleSheet.create({
     minWidth: PAIR_TILE_MIN_WIDTH,
   },
   sectionBody: {
+    gap: spacing.md,
+  },
+  quickActionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  quickActionButton: {
+    flexGrow: 1,
+    minWidth: PAIR_TILE_MIN_WIDTH,
+  },
+  kpiGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  kpiItem: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    minWidth: STAT_TILE_MIN_WIDTH,
+  },
+  graphList: {
+    gap: spacing.md,
+  },
+  barItem: {
+    gap: spacing.xs,
+  },
+  barHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  barLabel: {
+    flex: 1,
+    minWidth: 0,
+  },
+  barTrack: {
+    height: 8,
+    borderRadius: radius.full,
+    backgroundColor: colors.background,
+    overflow: 'hidden',
+  },
+  barFill: {
+    height: '100%',
+    borderRadius: radius.full,
+  },
+  stackedBarTrack: {
+    flexDirection: 'row',
+    height: 12,
+    borderRadius: radius.full,
+    backgroundColor: colors.background,
+    overflow: 'hidden',
+  },
+  emptyStackedBar: {
+    flex: 1,
+    backgroundColor: colors.border,
+  },
+  legendGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  legendTile: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    minWidth: PAIR_TILE_MIN_WIDTH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  legendLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  legendDot: {
+    width: 10,
+    height: 10,
+    borderRadius: radius.full,
+  },
+  leaveSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    backgroundColor: colors.surfaceGreen,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  leaveSummaryRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  leaveSummaryCount: {
+    minWidth: 20,
+    textAlign: 'right',
+  },
+  hospitalItemCard: {
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: spacing.xs,
+  },
+  hospitalItemHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  hospitalNameGroup: {
+    flex: 1,
+    minWidth: PAIR_TILE_MIN_WIDTH,
+    gap: 2,
+  },
+  actionContainer: {
+    alignItems: 'flex-start',
+  },
+  skeletonStack: {
     gap: spacing.md,
   },
   timerPanel: {

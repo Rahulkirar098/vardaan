@@ -109,6 +109,20 @@ describe('OverviewScreen', () => {
         if (url === API_ENDPOINTS.hrms.attendance.today) {
           return { data: { success: true, data: null } };
         }
+        if (url === API_ENDPOINTS.hrms.attendance.myRegularizations) {
+          return {
+            data: {
+              success: true,
+              data: [
+                {
+                  _id: 'reg-1',
+                  requestedStatus: 'PRESENT',
+                  status: 'PENDING',
+                },
+              ],
+            },
+          };
+        }
         if (url === API_ENDPOINTS.hrms.attendance.stats) {
           return {
             data: {
@@ -233,8 +247,15 @@ describe('OverviewScreen', () => {
     ).toBe(0);
 
     const texts = collectTexts(activeRenderer!);
-    expect(texts).toContain('Welcome, Dr. Asha Patel');
+    expect(
+      texts.some(t => /^Good (morning|afternoon|evening), Dr\. Asha Patel$/.test(t)),
+    ).toBe(true);
     expect(texts).toContain('Vardaan Care • Senior Nurse');
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'overview-quick-regularizations',
+      }),
+    ).toBeDefined();
     expect(texts).toContain('Not Checked In');
     expect(
       activeRenderer!.root.findByProps({ testID: 'overview-working-timer' })
@@ -293,54 +314,202 @@ describe('OverviewScreen', () => {
     expect(texts).not.toContain('Old Month Leave');
   });
 
-  test('hides employee attendance, roster, and leave cards for admin and super_admin roles', async () => {
-    for (const role of ['admin', 'super_admin'] as const) {
-      const getSpy = jest.spyOn(apiClient, 'get');
-      dispatchOverviewUser(role, ['core', 'hrms']);
-
-      await ReactTestRenderer.act(async () => {
-        activeRenderer = ReactTestRenderer.create(
-          <Provider store={store}>
-            <OverviewScreen />
-          </Provider>,
-        );
-        await flushPromises();
+  test('renders hospital overview KPIs, operational graphs, and module cards for admin role', async () => {
+    const getSpy = jest
+      .spyOn(apiClient, 'get')
+      .mockImplementation(async url => {
+        if (url === API_ENDPOINTS.hospital.overview) {
+          return {
+            data: {
+              success: true,
+              data: {
+                hospital: { _id: 'h-1', name: 'Vardaan Care', code: 'VC01' },
+                stats: {
+                  totalEmployees: 24,
+                  activeEmployees: 22,
+                  todayAttendance: 19,
+                  pendingLeaves: 3,
+                  todayRosterAssigned: 16,
+                  pendingRegularizations: 2,
+                },
+              },
+            },
+          };
+        }
+        if (url === API_ENDPOINTS.hrms.employees.base) {
+          return {
+            data: {
+              success: true,
+              data: {
+                employees: [
+                  { _id: 'e-1', positionId: { _id: 'p-1', name: 'Nurse' } },
+                  { _id: 'e-2', positionId: { _id: 'p-1', name: 'Nurse' } },
+                  { _id: 'e-3', positionId: { _id: 'p-2', name: 'Doctor' } },
+                ],
+              },
+            },
+          };
+        }
+        if (url === API_ENDPOINTS.hrms.attendance.stats) {
+          return {
+            data: {
+              success: true,
+              data: { present: 15, halfDay: 2, absent: 2 },
+            },
+          };
+        }
+        if (url === API_ENDPOINTS.hrms.leaves.stats) {
+          return {
+            data: {
+              success: true,
+              data: {
+                stats: { pending: 3, approved: 8, rejected: 1, total: 12 },
+              },
+            },
+          };
+        }
+        throw new Error(`Unexpected GET ${url}`);
       });
 
-      expect(getSpy).not.toHaveBeenCalled();
-      expect(
-        activeRenderer!.root.findByProps({ testID: 'overview-welcome-card' }),
-      ).toBeDefined();
-      expect(
-        activeRenderer!.root.findByProps({ testID: 'overview-workspace-card' }),
-      ).toBeDefined();
-      expect(
-        activeRenderer!.root.findAllByProps({
-          testID: 'overview-attendance-card',
-        }).length,
-      ).toBe(0);
-      expect(
-        activeRenderer!.root.findAllByProps({ testID: 'overview-roster-card' })
-          .length,
-      ).toBe(0);
-      expect(
-        activeRenderer!.root.findAllByProps({
-          testID: 'overview-monthly-attendance-card',
-        }).length,
-      ).toBe(0);
-      expect(
-        activeRenderer!.root.findAllByProps({
-          testID: 'overview-monthly-leave-card',
-        }).length,
-      ).toBe(0);
+    dispatchOverviewUser('admin', ['core', 'hrms'], []);
 
-      await ReactTestRenderer.act(async () => {
-        activeRenderer?.unmount();
-        activeRenderer = undefined;
-        await flushPromises();
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <OverviewScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hospital.overview);
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'overview-welcome-card' }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'overview-admin-view' }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'overview-kpi-total-workforce',
+      }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'overview-kpi-active-staff' }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'overview-workforce-graph' }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'overview-attendance-graph' }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'overview-leave-graph' }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'overview-section-attendance',
+      }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'overview-section-leaves' }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'overview-section-roster' }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findAllByProps({
+        testID: 'overview-attendance-card',
+      }).length,
+    ).toBe(0);
+    expect(
+      activeRenderer!.root.findAllByProps({ testID: 'overview-roster-card' })
+        .length,
+    ).toBe(0);
+
+    const texts = collectTexts(activeRenderer!);
+    expect(texts).toContain('24');
+    expect(texts).toContain('22');
+    expect(texts).toContain('Nurse');
+    expect(texts).toContain('Doctor');
+  });
+
+  test('renders platform KPIs and recent hospitals for super_admin role', async () => {
+    const getSpy = jest
+      .spyOn(apiClient, 'get')
+      .mockImplementation(async url => {
+        if (url === API_ENDPOINTS.superAdmin.hospitals) {
+          return {
+            data: {
+              success: true,
+              data: [
+                {
+                  _id: 'hosp-1',
+                  name: 'Apex Heart Center',
+                  code: 'APEX01',
+                  status: 'active',
+                  address: { city: 'Mumbai', state: 'MH' },
+                  createdBy: { name: 'Dr. Mehta', email: 'mehta@apex.org' },
+                  createdAt: '2026-10-01T00:00:00.000Z',
+                },
+                {
+                  _id: 'hosp-2',
+                  name: 'City Trauma Care',
+                  code: 'CITY02',
+                  status: 'pending',
+                  address: { city: 'Pune', state: 'MH' },
+                  createdBy: { name: 'Anita Rao', email: 'anita@city.org' },
+                  createdAt: '2026-10-05T00:00:00.000Z',
+                },
+              ],
+            },
+          };
+        }
+        throw new Error(`Unexpected GET ${url}`);
       });
-      getSpy.mockRestore();
-    }
+
+    dispatchOverviewUser('super_admin', ['core'], []);
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <OverviewScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    expect(getSpy).toHaveBeenCalledWith(
+      API_ENDPOINTS.superAdmin.hospitals,
+      undefined,
+    );
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'overview-superadmin-view' }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'overview-kpi-total-hospitals',
+      }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'overview-kpi-active-hospitals',
+      }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'overview-kpi-pending-hospitals',
+      }),
+    ).toBeDefined();
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'overview-recent-hospitals-card',
+      }),
+    ).toBeDefined();
+
+    const texts = collectTexts(activeRenderer!);
+    expect(texts).toContain('Apex Heart Center');
+    expect(texts).toContain('City Trauma Care');
   });
 
   test('hides HRMS overview cards and skips API calls when employee lacks hrms module', async () => {
@@ -393,6 +562,9 @@ describe('OverviewScreen', () => {
             },
           },
         };
+      }
+      if (url === API_ENDPOINTS.hrms.attendance.myRegularizations) {
+        return { data: { success: true, data: [] } };
       }
       if (url === API_ENDPOINTS.hrms.attendance.stats) {
         return { data: { success: true, data: null } };
@@ -459,6 +631,9 @@ describe('OverviewScreen', () => {
     jest.spyOn(apiClient, 'get').mockImplementation(async url => {
       if (url === API_ENDPOINTS.hrms.attendance.today) {
         return { data: { success: true, data: currentAttendance } };
+      }
+      if (url === API_ENDPOINTS.hrms.attendance.myRegularizations) {
+        return { data: { success: true, data: [] } };
       }
       if (url === API_ENDPOINTS.hrms.attendance.stats) {
         return { data: { success: true, data: null } };
@@ -589,6 +764,9 @@ describe('OverviewScreen', () => {
     jest.spyOn(apiClient, 'get').mockImplementation(async url => {
       if (url === API_ENDPOINTS.hrms.attendance.today) {
         return { data: { success: true, data: null } };
+      }
+      if (url === API_ENDPOINTS.hrms.attendance.myRegularizations) {
+        return { data: { success: true, data: [] } };
       }
       if (url === API_ENDPOINTS.hrms.attendance.stats) {
         return { data: { success: true, data: null } };

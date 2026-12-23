@@ -7,6 +7,7 @@ import {
   AppCard,
   AppEmptyState,
   AppIcon,
+  AppLoader,
   AppSelect,
   AppText,
   type AppCalendarEvent,
@@ -29,7 +30,16 @@ const ATTENDANCE_CALENDAR_LEGEND: readonly AppCalendarLegendItem[] = [
   { label: 'Present', color: 'success' },
   { label: 'Half Day', color: 'warning' },
   { label: 'Absent', color: 'error' },
+  { label: 'On Leave', color: 'info' },
   { label: 'Today / Selected', color: 'info' },
+];
+
+const MY_STATUS_OPTIONS: AppSelectOption[] = [
+  { label: 'All Statuses', value: 'ALL' },
+  { label: 'Present', value: 'PRESENT' },
+  { label: 'Half Day', value: 'HALF_DAY' },
+  { label: 'Absent', value: 'ABSENT' },
+  { label: 'On Leave', value: 'ON_LEAVE' },
 ];
 
 const MONTH_OPTIONS: AppSelectOption[] = MONTHS_LONG.map((label, idx) => ({
@@ -44,6 +54,8 @@ export interface MyAttendanceTabProps {
   selectedMonth?: number;
   selectedYear?: number;
   onChangeMonthYear?: (month: number, year: number) => void;
+  onRequestRegularizationForDate?: (date: Date) => void;
+  loading?: boolean;
 }
 
 export function MyAttendanceTab({
@@ -53,8 +65,12 @@ export function MyAttendanceTab({
   selectedMonth,
   selectedYear,
   onChangeMonthYear,
+  onRequestRegularizationForDate,
+  loading = false,
 }: MyAttendanceTabProps) {
+  const [statusFilter, setStatusFilter] = React.useState('ALL');
   const now = new Date();
+  const todayKey = getLocalDateKey(now);
   const activeMonth = selectedMonth ?? now.getMonth() + 1;
   const activeYear = selectedYear ?? now.getFullYear();
 
@@ -74,12 +90,21 @@ export function MyAttendanceTab({
     [selectedDate],
   );
 
+  const selectedDayRecord = React.useMemo(
+    () =>
+      records.find(att => {
+        const key = att.dateStr || getLocalDateKey(att.date || '');
+        return key === selectedDateKey;
+      }) ?? null,
+    [records, selectedDateKey],
+  );
+
   const calendarEvents = React.useMemo<AppCalendarEvent[]>(
     () =>
       records.map((att, idx) => {
         const upper = String(att.status ?? '').toUpperCase();
         let status: AppCalendarEvent['status'] = 'approved';
-        if (upper === 'HALF_DAY') {
+        if (upper === 'HALF_DAY' || upper === 'ON_LEAVE') {
           status = 'pending';
         } else if (upper === 'ABSENT') {
           status = 'rejected';
@@ -95,6 +120,20 @@ export function MyAttendanceTab({
       }),
     [records],
   );
+
+  const filteredRecords = React.useMemo(() => {
+    if (statusFilter === 'ALL') {
+      return records;
+    }
+    return records.filter(
+      att => String(att.status ?? '').toUpperCase() === statusFilter,
+    );
+  }, [records, statusFilter]);
+
+  const canRegularizeSelectedDate =
+    Boolean(selectedDate) &&
+    selectedDateKey <= todayKey &&
+    typeof onRequestRegularizationForDate === 'function';
 
   return (
     <View style={styles.sectionBody} testID="attendance-tab-panel-my">
@@ -162,11 +201,70 @@ export function MyAttendanceTab({
         year={activeYear}
       />
 
-      <AppText color="primaryDark" variant="h3" weight="bold">
-        Attendance History
-      </AppText>
+      {selectedDate ? (
+        <AppCard
+          padding="md"
+          radius="xl"
+          style={styles.cardSurface}
+          testID="attendance-my-selected-day-card"
+          variant="elevated"
+        >
+          <View style={styles.sectionBody}>
+            <View style={styles.rowBetweenWrap}>
+              <AppText color="primaryDark" variant="body" weight="bold">
+                {formatDisplayDate(selectedDateKey)}
+              </AppText>
+              {selectedDayRecord ? (
+                <AttendanceStatusBadge status={selectedDayRecord.status} />
+              ) : null}
+            </View>
+            {selectedDayRecord ? (
+              <AppText color="textSecondary" variant="bodySmall">
+                {`In: ${formatTime12h(selectedDayRecord.checkIn)} • Out: ${formatTime12h(selectedDayRecord.checkOut)} • ${selectedDayRecord.workingMinutes ? formatHoursMinutes(selectedDayRecord.workingMinutes) : '0m'}`}
+              </AppText>
+            ) : (
+              <AppText color="textSecondary" variant="bodySmall">
+                No attendance log found for this date.
+              </AppText>
+            )}
+            {canRegularizeSelectedDate && selectedDate ? (
+              <AppButton
+                onPress={() => onRequestRegularizationForDate(selectedDate)}
+                size="small"
+                testID="attendance-my-selected-day-reg-btn"
+                title="Request Regularization"
+                variant="outline"
+              />
+            ) : null}
+          </View>
+        </AppCard>
+      ) : null}
 
-      {records.length === 0 ? (
+      <View style={styles.rowBetweenWrap}>
+        <AppText color="primaryDark" variant="h3" weight="bold">
+          Attendance History
+        </AppText>
+        <View style={styles.yearFilterWrap}>
+          <AppSelect
+            label="Status"
+            onChange={val => setStatusFilter(val ?? 'ALL')}
+            options={MY_STATUS_OPTIONS}
+            testID="attendance-my-status-filter"
+            value={statusFilter}
+          />
+        </View>
+      </View>
+
+      {loading ? (
+        <AppCard
+          padding="lg"
+          radius="xl"
+          style={styles.cardSurface}
+          variant="elevated"
+        >
+          <AppLoader label="Loading attendance history..." />
+        </AppCard>
+      ) : filteredRecords.length === 0 ? (
         <AppCard
           padding="lg"
           radius="xl"
@@ -182,7 +280,7 @@ export function MyAttendanceTab({
         </AppCard>
       ) : (
         <View style={styles.groupList} testID="attendance-my-history-list">
-          {records.map((row, idx) => (
+          {filteredRecords.map((row, idx) => (
             <AppCard
               key={row._id ?? row.id ?? `${row.dateStr ?? row.date}-${idx}`}
               padding="md"
@@ -204,7 +302,7 @@ export function MyAttendanceTab({
                       Check In
                     </AppText>
                     <AppText color="primaryDark" variant="bodySmall" weight="bold">
-                      {formatTime12h(row.checkIn ?? row.checkInTime)}
+                      {formatTime12h(row.checkIn)}
                     </AppText>
                   </View>
                   <View style={styles.pairTile}>
@@ -212,7 +310,7 @@ export function MyAttendanceTab({
                       Check Out
                     </AppText>
                     <AppText color="primaryDark" variant="bodySmall" weight="bold">
-                      {formatTime12h(row.checkOut ?? row.checkOutTime)}
+                      {formatTime12h(row.checkOut)}
                     </AppText>
                   </View>
                   <View style={styles.pairTile}>

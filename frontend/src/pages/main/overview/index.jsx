@@ -349,14 +349,18 @@ const OverviewPage = () => {
   useFocusRefetch(refetchOverview);
 
   const handleAttendanceAction = useCallback(
-    async (action) => {
+    async (action, payload = {}) => {
       try {
         setActionLoading(true);
         const dateStr = getTodayDateStr();
+        const requestBody = {
+          dateStr,
+          ...(payload?.notes ? { notes: payload.notes } : {}),
+        };
         const res =
           action === 'in'
-            ? await attendanceService.checkIn({ dateStr })
-            : await attendanceService.checkOut({ dateStr });
+            ? await attendanceService.checkIn(requestBody)
+            : await attendanceService.checkOut(requestBody);
         const attData = res?.data || res;
         if (attData) setTodayAttendanceState(attData);
         showSnack(
@@ -365,8 +369,12 @@ const OverviewPage = () => {
         );
         await fetchOverview();
       } catch (err) {
+        const normalized = normalizeApiError(err);
         console.error(`Check ${action} error:`, err);
-        showSnack(normalizeApiError(err).message || `Check ${action} failed`, 'error');
+        showSnack(normalized.message || `Check ${action} failed`, 'error');
+        if (normalized.statusCode === 400 || normalized.statusCode === 409) {
+          await fetchOverview();
+        }
       } finally {
         setActionLoading(false);
       }
@@ -375,11 +383,11 @@ const OverviewPage = () => {
   );
 
   const handleCheckIn = useCallback(
-    () => handleAttendanceAction('in'),
+    (payload) => handleAttendanceAction('in', payload),
     [handleAttendanceAction]
   );
   const handleCheckOut = useCallback(
-    () => handleAttendanceAction('out'),
+    (payload) => handleAttendanceAction('out', payload),
     [handleAttendanceAction]
   );
 

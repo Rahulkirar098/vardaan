@@ -5,13 +5,17 @@ import {
   AppAlert,
   AppButton,
   AppCard,
+  AppConfirmDialog,
   AppIcon,
+  AppInput,
+  AppSkeleton,
   AppText,
   type AppBadgeVariant,
 } from '../../common';
 import type { AttendanceRecord } from '../../../services/api';
 import { colors } from '../../../theme';
 import {
+  formatDisplayDate,
   formatHoursMinutes,
   formatTime12h,
   formatTimerHms,
@@ -21,31 +25,44 @@ import styles from './styles';
 
 export interface TodayAttendanceCardProps {
   attendance: AttendanceRecord | null;
+  isLoading?: boolean;
   isActionLoading: boolean;
   actionFeedback: { type: 'success' | 'error'; message: string } | null;
-  onCheckIn: () => void;
-  onCheckOut: () => void;
+  onCheckIn: (payload?: { notes?: string }) => void;
+  onCheckOut: (payload?: { notes?: string }) => void;
   testIDPrefix?: string;
 }
 
 export function TodayAttendanceCard({
   attendance,
+  isLoading = false,
   isActionLoading,
   actionFeedback,
   onCheckIn,
   onCheckOut,
   testIDPrefix = 'overview',
 }: TodayAttendanceCardProps) {
-  const checkInVal = attendance?.checkIn ?? attendance?.checkInTime ?? null;
-  const checkOutVal = attendance?.checkOut ?? attendance?.checkOutTime ?? null;
+  const checkInVal = attendance?.checkIn ?? null;
+  const checkOutVal = attendance?.checkOut ?? null;
   const statusUpper = String(attendance?.status ?? '').toUpperCase();
+  const isOnLeave = !checkInVal && statusUpper === 'ON_LEAVE';
   const isAbsent = !checkInVal && statusUpper === 'ABSENT';
-  const isCheckedOut =
-    Boolean(checkInVal && checkOutVal) || statusUpper === 'CHECKED_OUT';
-  const isCheckedIn = !isCheckedOut && !isAbsent && Boolean(checkInVal);
-  const hasUnpunchedRecord = Boolean(attendance) && !checkInVal && !isAbsent;
+  const isHalfDay = statusUpper === 'HALF_DAY';
+  const isCheckedOut = Boolean(checkInVal && checkOutVal);
+  const isCheckedIn = !isCheckedOut && !isAbsent && !isOnLeave && Boolean(checkInVal);
+  const hasUnpunchedRecord =
+    Boolean(attendance) && !checkInVal && !isAbsent && !isOnLeave;
 
+  const punchKey = `${checkInVal ?? ''}|${checkOutVal ?? ''}`;
   const [timerNowMs, setTimerNowMs] = React.useState(() => Date.now());
+  const [notesState, setNotesState] = React.useState(() => ({
+    key: punchKey,
+    value: '',
+  }));
+  const [confirmCheckOutOpen, setConfirmCheckOutOpen] = React.useState(false);
+
+  const notes = notesState.key === punchKey ? notesState.value : '';
+  const setNotes = (value: string) => setNotesState({ key: punchKey, value });
 
   React.useEffect(() => {
     if (!isCheckedIn) {
@@ -105,15 +122,39 @@ export function TodayAttendanceCard({
     return 0;
   }, [attendance?.workingMinutes, checkInVal, checkOutVal]);
 
-  const badge: { label: string; variant: AppBadgeVariant } = isCheckedOut
-    ? { label: 'Present', variant: 'success' }
-    : isCheckedIn
-      ? { label: 'Running', variant: 'info' }
-      : isAbsent
-        ? { label: 'Absent', variant: 'error' }
-        : hasUnpunchedRecord
-          ? { label: 'Recorded', variant: 'info' }
-          : { label: 'Not Checked In', variant: 'neutral' };
+  const badge: { label: string; variant: AppBadgeVariant } =
+    isCheckedOut && isHalfDay
+      ? { label: 'Half Day', variant: 'warning' }
+      : isCheckedOut
+        ? { label: 'Present', variant: 'success' }
+        : isCheckedIn
+          ? { label: 'Running', variant: 'info' }
+          : isOnLeave
+            ? { label: 'On Leave', variant: 'info' }
+            : isAbsent
+              ? { label: 'Absent', variant: 'error' }
+              : hasUnpunchedRecord
+                ? { label: 'Recorded', variant: 'info' }
+                : { label: 'Not Checked In', variant: 'neutral' };
+
+  const canPunch = !isCheckedOut && !isAbsent && !isOnLeave && !hasUnpunchedRecord;
+
+  const handlePrimaryPunch = () => {
+    const trimmedNotes = notes.trim();
+    const payload = trimmedNotes ? { notes: trimmedNotes } : undefined;
+    if (isCheckedIn) {
+      setConfirmCheckOutOpen(true);
+      return;
+    }
+    onCheckIn(payload);
+  };
+
+  const handleConfirmCheckOut = () => {
+    const trimmedNotes = notes.trim();
+    const payload = trimmedNotes ? { notes: trimmedNotes } : undefined;
+    setConfirmCheckOutOpen(false);
+    onCheckOut(payload);
+  };
 
   return (
     <AppCard
@@ -130,6 +171,7 @@ export function TodayAttendanceCard({
           badgeTestID={`${testIDPrefix}-attendance-status-badge`}
           badgeVariant={badge.variant}
           icon={Clock}
+          rightText={formatDisplayDate(new Date(timerNowMs))}
           title="Today's Attendance"
         />
 
@@ -142,21 +184,27 @@ export function TodayAttendanceCard({
         ) : null}
 
         <View style={styles.timerPanel}>
-          <AppText color="textSecondary" variant="caption" weight="semibold">
-            {isCheckedIn
-              ? 'TIMER RUNNING'
-              : isCheckedOut
-                ? 'TOTAL WORKING TIME'
-                : 'WORKING TIMER'}
-          </AppText>
-          <AppText
-            style={styles.timerValue}
-            testID={`${testIDPrefix}-working-timer`}
-            variant="h2"
-            weight="bold"
-          >
-            {timerDisplay}
-          </AppText>
+          {isLoading ? (
+            <AppSkeleton borderRadius="md" height={40} />
+          ) : (
+            <>
+              <AppText color="textSecondary" variant="caption" weight="semibold">
+                {isCheckedIn
+                  ? 'TIMER RUNNING'
+                  : isCheckedOut
+                    ? 'TOTAL WORKING TIME'
+                    : 'WORKING TIMER'}
+              </AppText>
+              <AppText
+                style={styles.timerValue}
+                testID={`${testIDPrefix}-working-timer`}
+                variant="h2"
+                weight="bold"
+              >
+                {timerDisplay}
+              </AppText>
+            </>
+          )}
         </View>
 
         <View style={styles.timePairRow}>
@@ -205,31 +253,65 @@ export function TodayAttendanceCard({
           ) : null}
         </View>
 
-        {!isCheckedOut && !isAbsent && !hasUnpunchedRecord ? (
-          <AppButton
-            accessibilityLabel={isCheckedIn ? 'Check Out' : 'Check In'}
-            disabled={isActionLoading}
-            fullWidth
-            leftIcon={
-              <AppIcon
-                color={colors.white}
-                icon={isCheckedIn ? LogOut : LogIn}
-                size="sm"
-              />
-            }
-            loading={isActionLoading}
-            onPress={isCheckedIn ? onCheckOut : onCheckIn}
-            size="medium"
-            testID={
-              isCheckedIn
-                ? `${testIDPrefix}-checkout-button`
-                : `${testIDPrefix}-checkin-button`
-            }
-            title={isCheckedIn ? 'Check Out' : 'Check In'}
-            variant={isCheckedIn ? 'danger' : 'primary'}
-          />
+        {attendance?.notes ? (
+          <AppText color="textSecondary" variant="caption">
+            {`Note: ${attendance.notes}`}
+          </AppText>
+        ) : null}
+
+        {canPunch ? (
+          <View style={featureStyles.sectionBody}>
+            <AppInput
+              disabled={isLoading || isActionLoading}
+              maxLength={300}
+              onChangeText={setNotes}
+              placeholder={
+                isCheckedIn
+                  ? 'Optional check-out note...'
+                  : 'Optional check-in note...'
+              }
+              testID={`${testIDPrefix}-attendance-notes-input`}
+              value={notes}
+            />
+            <AppButton
+              accessibilityLabel={isCheckedIn ? 'Check Out' : 'Check In'}
+              disabled={isLoading || isActionLoading}
+              fullWidth
+              leftIcon={
+                <AppIcon
+                  color={colors.white}
+                  icon={isCheckedIn ? LogOut : LogIn}
+                  size="sm"
+                />
+              }
+              loading={isActionLoading}
+              onPress={handlePrimaryPunch}
+              size="medium"
+              testID={
+                isCheckedIn
+                  ? `${testIDPrefix}-checkout-button`
+                  : `${testIDPrefix}-checkin-button`
+              }
+              title={isCheckedIn ? 'Check Out' : 'Check In'}
+              variant={isCheckedIn ? 'danger' : 'primary'}
+            />
+          </View>
         ) : null}
       </View>
+
+      <AppConfirmDialog
+        cancelLabel="Cancel"
+        confirmLabel="Check Out"
+        confirmTestID={`${testIDPrefix}-checkout-confirm-dialog-confirm`}
+        description="Are you sure you want to check out? This ends your shift punch for today."
+        destructive
+        loading={isActionLoading}
+        onClose={() => setConfirmCheckOutOpen(false)}
+        onConfirm={handleConfirmCheckOut}
+        testID={`${testIDPrefix}-checkout-confirm-dialog`}
+        title="Confirm Check Out"
+        visible={confirmCheckOutOpen}
+      />
     </AppCard>
   );
 }

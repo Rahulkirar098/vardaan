@@ -136,7 +136,9 @@ describe('AttendanceScreen', () => {
     expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.attendance.today, {
       params: expect.objectContaining({ dateStr: expect.any(String) }),
     });
-    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.attendance.my, undefined);
+    expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.attendance.my, {
+      params: { month: now.getMonth() + 1, year: now.getFullYear() },
+    });
     expect(getSpy).toHaveBeenCalledWith(
       API_ENDPOINTS.hrms.attendance.myRegularizations,
       undefined,
@@ -225,6 +227,23 @@ describe('AttendanceScreen', () => {
     const getSpy = jest
       .spyOn(apiClient, 'get')
       .mockImplementation(async url => {
+        if (url === API_ENDPOINTS.hrms.attendance.stats) {
+          return {
+            data: {
+              success: true,
+              data: {
+                present: 18,
+                halfDay: 1,
+                absent: 1,
+                onLeave: 2,
+                workingDays: 19,
+                totalRecords: 22,
+                totalWorkingMinutes: 9120,
+                averageWorkingHoursPerDay: '8.0',
+              },
+            },
+          };
+        }
         if (url === API_ENDPOINTS.hrms.attendance.base) {
           return {
             data: {
@@ -245,6 +264,23 @@ describe('AttendanceScreen', () => {
                   },
                 },
               ],
+            },
+          };
+        }
+        if (url === API_ENDPOINTS.hrms.attendance.stats) {
+          return {
+            data: {
+              success: true,
+              data: {
+                present: 12,
+                halfDay: 1,
+                absent: 0,
+                onLeave: 1,
+                workingDays: 13,
+                totalRecords: 14,
+                totalWorkingMinutes: 5760,
+                averageWorkingHoursPerDay: '7.4',
+              },
             },
           };
         }
@@ -344,14 +380,22 @@ describe('AttendanceScreen', () => {
       activeRenderer!.root
         .findByProps({ testID: 'attendance-workforce-reg-filter' })
         .props.tabs.map((t: { label: string; value: string }) => t.label),
-    ).toEqual(['All', 'Pending (1)', 'Approved', 'Rejected']);
+    ).toEqual(['All', 'Pending', 'Approved', 'Rejected', 'Cancelled']);
 
-    // Admin approves regularization request and receives backend message
+    // Admin approves regularization request via confirmation dialog and receives backend message
     const approveBtn = activeRenderer!.root.findByProps({
       testID: 'attendance-reg-approve-reg-wf-1',
     });
     await ReactTestRenderer.act(async () => {
       approveBtn.props.onPress();
+      await flushPromises();
+    });
+
+    const confirmApproveBtn = activeRenderer!.root.findByProps({
+      testID: 'approve-reg-modal-confirm',
+    });
+    await ReactTestRenderer.act(async () => {
+      confirmApproveBtn.props.onPress();
       await flushPromises();
     });
 
@@ -427,6 +471,23 @@ describe('AttendanceScreen', () => {
     const postSpy = jest
       .spyOn(apiClient, 'post')
       .mockImplementation(async url => {
+        if (url === API_ENDPOINTS.hrms.attendance.stats) {
+          return {
+            data: {
+              success: true,
+              data: {
+                present: 12,
+                halfDay: 1,
+                absent: 0,
+                onLeave: 1,
+                workingDays: 13,
+                totalRecords: 14,
+                totalWorkingMinutes: 5760,
+                averageWorkingHoursPerDay: '7.4',
+              },
+            },
+          };
+        }
         if (url === API_ENDPOINTS.hrms.attendance.regularization) {
           return {
             data: {
@@ -542,8 +603,9 @@ describe('AttendanceScreen', () => {
       API_ENDPOINTS.hrms.attendance.regularization,
       expect.objectContaining({
         requestedStatus: 'PRESENT',
-        requestedCheckIn: expect.stringMatching(/T09:00:00$/),
-        requestedCheckOut: expect.stringMatching(/T17:30:00$/),
+        requestedCheckIn: '09:00',
+        requestedCheckOut: '17:30',
+        isOvernightShift: false,
         reason: 'Network error during morning check-in',
       }),
     );
@@ -566,8 +628,42 @@ describe('AttendanceScreen', () => {
     const getSpy = jest
       .spyOn(apiClient, 'get')
       .mockImplementation(async (url, config) => {
+        if (url === API_ENDPOINTS.hrms.attendance.stats) {
+          return {
+            data: {
+              success: true,
+              data: {
+                present: 12,
+                halfDay: 1,
+                absent: 0,
+                onLeave: 1,
+                workingDays: 13,
+                totalRecords: 14,
+                totalWorkingMinutes: 5760,
+                averageWorkingHoursPerDay: '7.4',
+              },
+            },
+          };
+        }
         if (url === API_ENDPOINTS.hrms.attendance.regularization) {
           return { data: { success: true, data: [] } };
+        }
+        if (url === API_ENDPOINTS.hrms.attendance.stats) {
+          return {
+            data: {
+              success: true,
+              data: {
+                present: 18,
+                halfDay: 1,
+                absent: 1,
+                onLeave: 2,
+                workingDays: 19,
+                totalRecords: 22,
+                totalWorkingMinutes: 9120,
+                averageWorkingHoursPerDay: '8.0',
+              },
+            },
+          };
         }
         if (url === API_ENDPOINTS.hrms.attendance.base) {
           const params = config?.params as
@@ -639,7 +735,8 @@ describe('AttendanceScreen', () => {
 
     expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.attendance.base, {
       params: {
-        limit: 200,
+        page: 1,
+        limit: 20,
         month: 11,
         year: currentYear,
         search: 'Neha',
@@ -693,7 +790,8 @@ describe('AttendanceScreen', () => {
 
     expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.attendance.base, {
       params: expect.objectContaining({
-        limit: 200,
+        page: 1,
+        limit: 20,
         status: 'HALF_DAY',
       }),
     });
@@ -726,7 +824,8 @@ describe('AttendanceScreen', () => {
       API_ENDPOINTS.hrms.attendance.regularization,
       {
         params: {
-          limit: 200,
+          page: 1,
+          limit: 20,
           month: 11,
           year: currentYear,
           search: 'Anjali',
@@ -735,5 +834,63 @@ describe('AttendanceScreen', () => {
     );
 
     jest.useRealTimers();
+  });
+
+  test('displays ON_LEAVE badge and disables check-in when today attendance is ON_LEAVE', async () => {
+    dispatchAttendanceUser('employee', []);
+
+    jest.spyOn(apiClient, 'get').mockImplementation(async url => {
+      if (url === API_ENDPOINTS.hrms.attendance.today) {
+        return {
+          data: {
+            success: true,
+            data: {
+              _id: 'att-leave-1',
+              dateStr: '2026-12-23',
+              status: 'ON_LEAVE',
+            },
+          },
+        };
+      }
+      if (url === API_ENDPOINTS.hrms.attendance.stats) {
+        return {
+          data: {
+            success: true,
+            data: {
+              present: 10,
+              halfDay: 0,
+              absent: 0,
+              onLeave: 1,
+              workingDays: 10,
+              totalRecords: 11,
+              totalWorkingMinutes: 4800,
+              averageWorkingHoursPerDay: '8.0',
+            },
+          },
+        };
+      }
+      return { data: { success: true, data: [] } };
+    });
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer = ReactTestRenderer.create(
+        <Provider store={store}>
+          <AttendanceScreen />
+        </Provider>,
+      );
+      await flushPromises();
+    });
+
+    expect(
+      activeRenderer!.root.findByProps({
+        testID: 'attendance-attendance-status-badge',
+      }).props.label,
+    ).toBe('On Leave');
+    expect(
+      activeRenderer!.root.findAllByProps({
+        testID: 'attendance-checkin-button',
+      }).length,
+    ).toBe(0);
+    expect(collectTexts(activeRenderer!)).toContain('On Leave: 1');
   });
 });

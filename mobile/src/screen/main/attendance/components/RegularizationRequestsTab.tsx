@@ -8,22 +8,19 @@ import {
   AppEmptyState,
   AppIcon,
   AppLoader,
+  AppPagination,
   AppSearchInput,
   AppSelect,
   AppTabs,
   AppText,
   type AppSelectOption,
 } from '../../../../components/common';
-import type {
-  HospitalRegularizationsQueryParams,
-  RegularizationRecord,
-} from '../../../../services/api';
+import type { RegularizationRecord } from '../../../../services/api';
 import { colors } from '../../../../theme';
 import {
   formatDateTimeDisplay,
   formatDisplayDate,
   formatTime12h,
-  getLocalDateKey,
   MONTHS_LONG,
 } from '../../../../utils';
 import styles from '../styles';
@@ -40,58 +37,64 @@ const REG_MONTH_OPTIONS: AppSelectOption[] = [
   })),
 ];
 
+const REG_STATUS_TABS = [
+  { label: 'All', value: 'ALL' },
+  { label: 'Pending', value: 'PENDING' },
+  { label: 'Approved', value: 'APPROVED' },
+  { label: 'Rejected', value: 'REJECTED' },
+  { label: 'Cancelled', value: 'CANCELLED' },
+];
+
+export interface RegularizationPaginationState {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 export interface RegularizationRequestsTabProps {
   requests: readonly RegularizationRecord[];
+  searchQuery: string;
+  onChangeSearch: (value: string) => void;
+  selectedMonth: string;
+  onChangeMonth: (value: string) => void;
+  selectedYear: string;
+  onChangeYear: (value: string) => void;
+  statusFilter: string;
+  onChangeStatusFilter: (value: string) => void;
+  onClearFilters: () => void;
+  pagination?: RegularizationPaginationState;
+  onPageChange?: (page: number) => void;
   loading?: boolean;
   canApprove: boolean;
   canReject: boolean;
   actionLoading: boolean;
-  onQueryChange?: (params: HospitalRegularizationsQueryParams) => void;
   onInspectRequest: (request: RegularizationRecord) => void;
-  onApproveRequest: (id: string) => void;
+  onApproveRequest: (request: RegularizationRecord) => void;
   onRejectRequest: (request: RegularizationRecord) => void;
 }
 
 export function RegularizationRequestsTab({
   requests,
+  searchQuery,
+  onChangeSearch,
+  selectedMonth,
+  onChangeMonth,
+  selectedYear,
+  onChangeYear,
+  statusFilter,
+  onChangeStatusFilter,
+  onClearFilters,
+  pagination,
+  onPageChange,
   loading = false,
   canApprove,
   canReject,
   actionLoading,
-  onQueryChange,
   onInspectRequest,
   onApproveRequest,
   onRejectRequest,
 }: RegularizationRequestsTabProps) {
-  const [statusFilter, setStatusFilter] = React.useState('ALL');
-  const [searchQuery, setSearchQuery] = React.useState('');
-  const [debouncedSearch, setDebouncedSearch] = React.useState('');
-  const [selectedMonth, setSelectedMonth] = React.useState('');
-  const [selectedYear, setSelectedYear] = React.useState(() =>
-    String(new Date().getFullYear()),
-  );
-  const hasInteractedRef = React.useRef(false);
-
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchQuery.trim());
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  React.useEffect(() => {
-    if (!hasInteractedRef.current || !onQueryChange) {
-      return;
-    }
-    onQueryChange({
-      limit: 200,
-      ...(selectedMonth
-        ? { month: Number(selectedMonth), year: Number(selectedYear) }
-        : {}),
-      ...(debouncedSearch ? { search: debouncedSearch } : {}),
-    });
-  }, [debouncedSearch, selectedMonth, selectedYear, onQueryChange]);
-
   const yearOptions = React.useMemo<AppSelectOption[]>(() => {
     const curYear = new Date().getFullYear();
     const years = [curYear - 2, curYear - 1, curYear, curYear + 1];
@@ -104,56 +107,9 @@ export function RegularizationRequestsTab({
       .map(y => ({ label: String(y), value: String(y) }));
   }, [selectedYear]);
 
-  const baseFilteredRequests = React.useMemo(() => {
-    const searchLower = searchQuery.trim().toLowerCase();
-    const monthPrefix = selectedMonth
-      ? `${selectedYear}-${selectedMonth.padStart(2, '0')}`
-      : '';
-
-    return requests.filter(item => {
-      const empName = getPopulatedEmployeeName(item.employeeId).toLowerCase();
-      const empMeta = getPopulatedEmployeeMeta(item.employeeId).toLowerCase();
-      const itemDate =
-        item.dateStr || (item.date ? getLocalDateKey(item.date) : '');
-
-      const matchesSearch =
-        !searchLower ||
-        empName.includes(searchLower) ||
-        empMeta.includes(searchLower);
-      const matchesMonth = !monthPrefix || itemDate.startsWith(monthPrefix);
-
-      return matchesSearch && matchesMonth;
-    });
-  }, [requests, searchQuery, selectedMonth, selectedYear]);
-
-  const pendingCount = React.useMemo(
-    () =>
-      baseFilteredRequests.filter(
-        item => String(item.status).toUpperCase() === 'PENDING',
-      ).length,
-    [baseFilteredRequests],
+  const hasActiveFilter = Boolean(
+    searchQuery.trim() || selectedMonth || (statusFilter && statusFilter !== 'ALL'),
   );
-
-  const statusTabs = React.useMemo(
-    () => [
-      { label: 'All', value: 'ALL' },
-      { label: `Pending (${pendingCount})`, value: 'PENDING' },
-      { label: 'Approved', value: 'APPROVED' },
-      { label: 'Rejected', value: 'REJECTED' },
-    ],
-    [pendingCount],
-  );
-
-  const filteredRequests = React.useMemo(() => {
-    if (statusFilter === 'ALL') {
-      return baseFilteredRequests;
-    }
-    return baseFilteredRequests.filter(
-      item => String(item.status).toUpperCase() === statusFilter,
-    );
-  }, [baseFilteredRequests, statusFilter]);
-
-  const hasActiveFilter = Boolean(searchQuery.trim() || selectedMonth);
 
   return (
     <View
@@ -178,14 +134,8 @@ export function RegularizationRequestsTab({
           </View>
 
           <AppSearchInput
-            onChangeText={text => {
-              hasInteractedRef.current = true;
-              setSearchQuery(text);
-            }}
-            onClear={() => {
-              hasInteractedRef.current = true;
-              setSearchQuery('');
-            }}
+            onChangeText={onChangeSearch}
+            onClear={() => onChangeSearch('')}
             placeholder="Search employee name, ID, or position..."
             testID="attendance-workforce-reg-search"
             value={searchQuery}
@@ -195,10 +145,7 @@ export function RegularizationRequestsTab({
             <View style={styles.monthFilterWrap}>
               <AppSelect
                 label="Month"
-                onChange={val => {
-                  hasInteractedRef.current = true;
-                  setSelectedMonth(val ?? '');
-                }}
+                onChange={val => onChangeMonth(val ?? '')}
                 options={REG_MONTH_OPTIONS}
                 testID="attendance-workforce-reg-month-filter"
                 value={selectedMonth}
@@ -207,10 +154,9 @@ export function RegularizationRequestsTab({
             <View style={styles.yearFilterWrap}>
               <AppSelect
                 label="Year"
-                onChange={val => {
-                  hasInteractedRef.current = true;
-                  setSelectedYear(val ?? String(new Date().getFullYear()));
-                }}
+                onChange={val =>
+                  onChangeYear(val ?? String(new Date().getFullYear()))
+                }
                 options={yearOptions}
                 testID="attendance-workforce-reg-year-filter"
                 value={selectedYear}
@@ -222,12 +168,7 @@ export function RegularizationRequestsTab({
                 leftIcon={
                   <AppIcon color={colors.primary} icon={RotateCcw} size="sm" />
                 }
-                onPress={() => {
-                  hasInteractedRef.current = true;
-                  setSearchQuery('');
-                  setDebouncedSearch('');
-                  setSelectedMonth('');
-                }}
+                onPress={onClearFilters}
                 size="small"
                 testID="attendance-workforce-reg-clear"
                 title="Clear"
@@ -237,8 +178,8 @@ export function RegularizationRequestsTab({
           </View>
 
           <AppTabs
-            onChange={setStatusFilter}
-            tabs={statusTabs}
+            onChange={onChangeStatusFilter}
+            tabs={REG_STATUS_TABS}
             testID="attendance-workforce-reg-filter"
             value={statusFilter}
             variant="pill"
@@ -255,7 +196,7 @@ export function RegularizationRequestsTab({
         >
           <AppLoader label="Loading regularization requests..." />
         </AppCard>
-      ) : filteredRequests.length === 0 ? (
+      ) : requests.length === 0 ? (
         <AppCard
           padding="lg"
           radius="xl"
@@ -280,7 +221,7 @@ export function RegularizationRequestsTab({
           style={styles.groupList}
           testID="attendance-workforce-reg-list"
         >
-          {filteredRequests.map((row, idx) => {
+          {requests.map((row, idx) => {
             const empName = getPopulatedEmployeeName(row.employeeId);
             const empMeta = getPopulatedEmployeeMeta(row.employeeId);
             const isPending = String(row.status).toUpperCase() === 'PENDING';
@@ -415,7 +356,7 @@ export function RegularizationRequestsTab({
                             size="xs"
                           />
                         }
-                        onPress={() => onApproveRequest(row._id)}
+                        onPress={() => onApproveRequest(row)}
                         size="small"
                         testID={`attendance-reg-approve-${row._id}`}
                         title="Approve"
@@ -427,6 +368,15 @@ export function RegularizationRequestsTab({
               </AppCard>
             );
           })}
+
+          {pagination && pagination.totalPages > 1 && onPageChange ? (
+            <AppPagination
+              currentPage={pagination.page}
+              onPageChange={onPageChange}
+              testID="attendance-workforce-reg-pagination"
+              totalPages={pagination.totalPages}
+            />
+          ) : null}
         </View>
       )}
     </View>

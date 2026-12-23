@@ -7,7 +7,7 @@ import {
 } from '@mui/icons-material';
 import { colors } from '../../../theme/tokens';
 import { formatDayFull, formatDuration, formatTime12h } from '../../../utils/date';
-import { AppButton, AppSkeleton, AppText } from '../../common';
+import { AppButton, AppInput, AppSkeleton, AppText, ConfirmDialog } from '../../common';
 import { FeatureCardHeader, FeatureStatTile } from '../shared';
 
 const pad2 = (value) => String(value).padStart(2, '0');
@@ -22,10 +22,21 @@ const formatTimerHms = (elapsedMs) => {
 
 const getStatusBadgeMeta = ({
   isCheckedOut,
+  isHalfDay,
   isCheckedIn,
   isAbsent,
+  isOnLeave,
   hasUnpunchedRecord,
 }) => {
+  if (isCheckedOut && isHalfDay) {
+    return {
+      label: 'Half Day',
+      dotColor: colors.status.warning.main,
+      textColor: colors.status.warning.text,
+      bgColor: colors.status.warning.light,
+      borderColor: colors.status.warning.border,
+    };
+  }
   if (isCheckedOut) {
     return {
       label: 'Present',
@@ -38,6 +49,15 @@ const getStatusBadgeMeta = ({
   if (isCheckedIn) {
     return {
       label: 'Running',
+      dotColor: colors.status.info.main,
+      textColor: colors.status.info.text,
+      bgColor: colors.status.info.light,
+      borderColor: colors.status.info.border,
+    };
+  }
+  if (isOnLeave) {
+    return {
+      label: 'On Leave',
       dotColor: colors.status.info.main,
       textColor: colors.status.info.text,
       bgColor: colors.status.info.light,
@@ -83,13 +103,24 @@ export function TodayAttendanceCard({
   const checkInVal = attendance?.checkIn || attendance?.checkInTime || null;
   const checkOutVal = attendance?.checkOut || attendance?.checkOutTime || null;
   const statusUpper = String(attendance?.status || '').toUpperCase();
+  const isOnLeave = !checkInVal && statusUpper === 'ON_LEAVE';
   const isAbsent = !checkInVal && statusUpper === 'ABSENT';
-  const isCheckedOut =
-    Boolean(checkInVal && checkOutVal) || statusUpper === 'CHECKED_OUT';
-  const isCheckedIn = !isCheckedOut && !isAbsent && Boolean(checkInVal);
-  const hasUnpunchedRecord = Boolean(attendance) && !checkInVal && !isAbsent;
+  const isHalfDay = statusUpper === 'HALF_DAY';
+  const isCheckedOut = Boolean(checkInVal && checkOutVal);
+  const isCheckedIn = !isCheckedOut && !isAbsent && !isOnLeave && Boolean(checkInVal);
+  const hasUnpunchedRecord =
+    Boolean(attendance) && !checkInVal && !isAbsent && !isOnLeave;
 
+  const punchKey = `${checkInVal || ''}|${checkOutVal || ''}`;
   const [timerNowMs, setTimerNowMs] = useState(() => Date.now());
+  const [notesState, setNotesState] = useState(() => ({
+    key: punchKey,
+    value: '',
+  }));
+  const [confirmCheckOutOpen, setConfirmCheckOutOpen] = useState(false);
+
+  const notes = notesState.key === punchKey ? notesState.value : '';
+  const setNotes = (value) => setNotesState({ key: punchKey, value });
 
   useEffect(() => {
     if (!isCheckedIn) {
@@ -149,12 +180,31 @@ export function TodayAttendanceCard({
 
   const badge = getStatusBadgeMeta({
     isCheckedOut,
+    isHalfDay,
     isCheckedIn,
     isAbsent,
+    isOnLeave,
     hasUnpunchedRecord,
   });
 
-  const canPunch = !isCheckedOut && !isAbsent && !hasUnpunchedRecord;
+  const canPunch = !isCheckedOut && !isAbsent && !isOnLeave && !hasUnpunchedRecord;
+
+  const handlePrimaryPunch = () => {
+    const trimmedNotes = notes.trim();
+    const payload = trimmedNotes ? { notes: trimmedNotes } : {};
+    if (isCheckedIn) {
+      setConfirmCheckOutOpen(true);
+      return;
+    }
+    onCheckIn?.(payload);
+  };
+
+  const handleConfirmCheckOut = () => {
+    const trimmedNotes = notes.trim();
+    const payload = trimmedNotes ? { notes: trimmedNotes } : {};
+    setConfirmCheckOutOpen(false);
+    onCheckOut?.(payload);
+  };
 
   return (
     <Paper
@@ -177,7 +227,7 @@ export function TodayAttendanceCard({
         <FeatureCardHeader
           icon={AccessTimeRounded}
           title="Today's Attendance"
-          subtitle={formatDayFull(new Date())}
+          subtitle={formatDayFull(new Date(timerNowMs))}
           rightContent={
             <Box
               sx={{
@@ -291,19 +341,51 @@ export function TodayAttendanceCard({
           )}
         </Box>
 
-        {/* Action Button */}
+        {attendance?.notes ? (
+          <AppText variant="caption" sx={{ color: colors.secondaryText }}>
+            Note: {attendance.notes}
+          </AppText>
+        ) : null}
+
+        {/* Optional Note + Action Button */}
         {canPunch && (
-          <AppButton
-            variant={isCheckedIn ? 'danger' : 'primary'}
-            fullWidth
-            loading={submitting}
-            disabled={loading || submitting}
-            startIcon={isCheckedIn ? <LogoutRounded /> : <LoginRounded />}
-            onClick={isCheckedIn ? onCheckOut : onCheckIn}
-          >
-            {isCheckedIn ? 'Check Out' : 'Check In'}
-          </AppButton>
+          <Stack spacing={1.25}>
+            <AppInput
+              size="small"
+              fullWidth
+              placeholder={
+                isCheckedIn
+                  ? 'Optional check-out note...'
+                  : 'Optional check-in note...'
+              }
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              disabled={loading || submitting}
+              slotProps={{ htmlInput: { maxLength: 300 } }}
+            />
+            <AppButton
+              variant={isCheckedIn ? 'danger' : 'primary'}
+              fullWidth
+              loading={submitting}
+              disabled={loading || submitting}
+              startIcon={isCheckedIn ? <LogoutRounded /> : <LoginRounded />}
+              onClick={handlePrimaryPunch}
+            >
+              {isCheckedIn ? 'Check Out' : 'Check In'}
+            </AppButton>
+          </Stack>
         )}
+
+        <ConfirmDialog
+          open={confirmCheckOutOpen}
+          title="Confirm Check Out"
+          message="Are you sure you want to check out? This ends your shift punch for today."
+          confirmLabel="Check Out"
+          danger={true}
+          submitting={submitting}
+          onConfirm={handleConfirmCheckOut}
+          onClose={() => setConfirmCheckOutOpen(false)}
+        />
       </Stack>
     </Paper>
   );

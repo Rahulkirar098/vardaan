@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Attendance = require("../models/attendance.model");
 const AttendanceRegularization = require("../models/attendanceRegularization.model");
 const Employee = require("../models/employee.model");
+const Hospital = require("../models/hospital.model");
 const Position = require("../models/position.model");
 const {
   ATTENDANCE_STATUSES,
@@ -10,19 +11,31 @@ const {
   VALID_REQUESTED_ATTENDANCE_STATUSES,
 } = require("../constants/attendance.constants");
 const {
+  getHospitalTodayDateStr,
   parseHospitalTimeToDate,
 } = require("../utils/timezone.utils");
+const { isEmployeeEmployedOnDate } = require("../utils/employment.utils");
 const { parsePagination, buildPaginationMeta } = require("../utils/pagination.util");
 
+const getHospitalTimezone = async (hospitalId) => {
+  if (!hospitalId || !mongoose.Types.ObjectId.isValid(hospitalId)) {
+    return "Asia/Kolkata";
+  }
+  const hospital = await Hospital.findById(hospitalId).select("timezone").lean();
+  return hospital?.timezone || "Asia/Kolkata";
+};
+
+const shiftDateStrByDays = (dateStr, deltaDays) => {
+  const [y, m, d] = String(dateStr).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return dt.toISOString().split("T")[0];
+};
+
 /**
- * Format Date to YYYY-MM-DD
+ * Format Date to YYYY-MM-DD in hospital timezone (defaults to Asia/Kolkata)
  */
-const getTodayDateStr = (dateObj) => {
-  const d = dateObj ? new Date(dateObj) : new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+const getTodayDateStr = (dateObj, timezone = "Asia/Kolkata") => {
+  return getHospitalTodayDateStr(dateObj || new Date(), timezone);
 };
 
 /**
@@ -93,7 +106,15 @@ const checkIn = async ({ hospitalId, employeeId, userId, dateStr, notes }) => {
     throw error;
   }
 
-  const effectiveDateStr = dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : getTodayDateStr();
+  const tz = await getHospitalTimezone(hospitalId);
+  const hospitalTodayStr = getTodayDateStr(new Date(), tz);
+  if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) && dateStr !== hospitalTodayStr) {
+    const error = new Error("Self check-in is only allowed for today's date.");
+    error.code = "VALIDATION_ERROR";
+    throw error;
+  }
+
+  const effectiveDateStr = hospitalTodayStr;
   const dateObj = new Date(`${effectiveDateStr}T00:00:00.000Z`);
 
   // Verify employee exists and belongs to hospital
@@ -106,6 +127,12 @@ const checkIn = async ({ hospitalId, employeeId, userId, dateStr, notes }) => {
 
   if (employee.employmentStatus === "INACTIVE" || employee.status === "inactive" || employee.isDeleted) {
     const error = new Error("Inactive employee cannot mark attendance.");
+    error.code = "FORBIDDEN";
+    throw error;
+  }
+
+  if (!isEmployeeEmployedOnDate(employee, new Date(`${effectiveDateStr}T12:00:00.000Z`), tz)) {
+    const error = new Error("Employee is no longer employed as of today.");
     error.code = "FORBIDDEN";
     throw error;
   }
@@ -123,6 +150,11 @@ const checkIn = async ({ hospitalId, employeeId, userId, dateStr, notes }) => {
       error.code = "FORBIDDEN";
       throw error;
     }
+    if (existing.status === ATTENDANCE_STATUSES.ON_LEAVE) {
+      const error = new Error("Cannot check in because today is recorded as On Leave. Please request regularization if you worked.");
+      error.code = "ON_LEAVE";
+      throw error;
+    }
     const error = new Error("Already checked in for today.");
     error.code = "DUPLICATE_CHECK_IN";
     throw error;
@@ -130,22 +162,31 @@ const checkIn = async ({ hospitalId, employeeId, userId, dateStr, notes }) => {
 
   const checkInTime = new Date();
 
-  const record = await Attendance.create({
-    hospitalId,
-    employeeId,
-    userId: userId || employee.userId || null,
-    dateStr: effectiveDateStr,
-    date: dateObj,
-    status: ATTENDANCE_STATUSES.PRESENT,
-    checkIn: checkInTime,
-    notes: notes ? String(notes).trim() : null,
-  });
+  try {
+    const record = await Attendance.create({
+      hospitalId,
+      employeeId,
+      userId: userId || employee.userId || null,
+      dateStr: effectiveDateStr,
+      date: dateObj,
+      status: ATTENDANCE_STATUSES.PRESENT,
+      checkIn: checkInTime,
+      notes: notes ? String(notes).trim() : null,
+    });
 
-  return record;
+    return record;
+  } catch (err) {
+    if (err && err.code === 11000) {
+      const dupErr = new Error("Already checked in for today.");
+      dupErr.code = "DUPLICATE_CHECK_IN";
+      throw dupErr;
+    }
+    throw err;
+  }
 };
 
 /**
- * Check Out employee for a date
+ * Check Out employee for a date (supports overnight check-in from yesterday)
  */
 const checkOut = async ({ hospitalId, employeeId, dateStr, notes }) => {
   if (!hospitalId || !employeeId) {
@@ -154,13 +195,44 @@ const checkOut = async ({ hospitalId, employeeId, dateStr, notes }) => {
     throw error;
   }
 
-  const effectiveDateStr = dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : getTodayDateStr();
+  const tz = await getHospitalTimezone(hospitalId);
+  const hospitalTodayStr = getTodayDateStr(new Date(), tz);
+  const hospitalYesterdayStr = shiftDateStrByDays(hospitalTodayStr, -1);
 
-  const record = await Attendance.findOne({
+  if (
+    dateStr &&
+    /^\d{4}-\d{2}-\d{2}$/.test(dateStr) &&
+    dateStr !== hospitalTodayStr &&
+    dateStr !== hospitalYesterdayStr
+  ) {
+    const error = new Error("Self check-out is only allowed for the active shift.");
+    error.code = "VALIDATION_ERROR";
+    throw error;
+  }
+
+  const targetDateStr =
+    dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : hospitalTodayStr;
+
+  let record = await Attendance.findOne({
     hospitalId,
     employeeId,
-    dateStr: effectiveDateStr,
+    dateStr: targetDateStr,
   });
+
+  // Fallback for overnight shift: checked in yesterday in hospital TZ and checking out after midnight
+  if ((!record || !record.checkIn) && targetDateStr === hospitalTodayStr) {
+    const openYesterdayRecord = await Attendance.findOne({
+      hospitalId,
+      employeeId,
+      dateStr: hospitalYesterdayStr,
+      checkIn: { $ne: null },
+      checkOut: null,
+      status: { $ne: ATTENDANCE_STATUSES.ABSENT },
+    });
+    if (openYesterdayRecord) {
+      record = openYesterdayRecord;
+    }
+  }
 
   if (!record || !record.checkIn) {
     const error = new Error("No check-in record found for today. Please check in first.");
@@ -199,13 +271,17 @@ const checkOut = async ({ hospitalId, employeeId, dateStr, notes }) => {
  * Get Today's attendance for employee
  */
 const getTodayAttendance = async ({ hospitalId, employeeId, dateStr }) => {
-  const effectiveDateStr = dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : getTodayDateStr();
+  const tz = await getHospitalTimezone(hospitalId);
+  const effectiveDateStr =
+    dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)
+      ? dateStr
+      : getTodayDateStr(new Date(), tz);
 
   const record = await Attendance.findOne({
     hospitalId,
     employeeId,
     dateStr: effectiveDateStr,
-  })
+  });
   if (record) {
     return record;
   }
@@ -214,18 +290,30 @@ const getTodayAttendance = async ({ hospitalId, employeeId, dateStr }) => {
 };
 
 /**
- * Apply dateStr / startDate-endDate / month-year filter on dateStr fields.
+ * Apply dateStr / startDate-endDate / month-year filter on dateStr fields safely.
  */
 const applyDateStrFilter = (query, { dateStr, startDate, endDate, month, year } = {}) => {
-  if (dateStr) {
-    query.dateStr = dateStr;
-  } else if (startDate && endDate) {
-    query.dateStr = { $gte: startDate, $lte: endDate };
+  if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr).trim())) {
+    query.dateStr = String(dateStr).trim();
+  } else if (
+    startDate &&
+    endDate &&
+    /^\d{4}-\d{2}-\d{2}$/.test(String(startDate).trim()) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(String(endDate).trim())
+  ) {
+    query.dateStr = { $gte: String(startDate).trim(), $lte: String(endDate).trim() };
   } else if (month && year) {
-    const mm = String(month).padStart(2, "0");
-    query.dateStr = { $regex: `^${year}-${mm}` };
+    const mNum = Number(month);
+    const yNum = Number(year);
+    if (Number.isInteger(mNum) && mNum >= 1 && mNum <= 12 && Number.isInteger(yNum) && yNum >= 1900 && yNum <= 2999) {
+      const mm = String(mNum).padStart(2, "0");
+      query.dateStr = { $regex: `^${yNum}-${mm}` };
+    }
   } else if (year) {
-    query.dateStr = { $regex: `^${year}` };
+    const yNum = Number(year);
+    if (Number.isInteger(yNum) && yNum >= 1900 && yNum <= 2999) {
+      query.dateStr = { $regex: `^${yNum}` };
+    }
   }
 };
 
@@ -287,13 +375,16 @@ const resolveMatchedEmployeeIds = async ({ hospitalId, search }) => {
 /**
  * Get My Attendance history
  */
-const getMyAttendance = async ({ hospitalId, employeeId, startDate, endDate, month, year, status }) => {
+const getMyAttendance = async ({ hospitalId, employeeId, dateStr, startDate, endDate, month, year, status }) => {
+  if (!hospitalId || !employeeId) {
+    return [];
+  }
   const query = { hospitalId, employeeId };
 
-  applyDateStrFilter(query, { startDate, endDate, month, year });
+  applyDateStrFilter(query, { dateStr, startDate, endDate, month, year });
 
-  if (status && Object.values(ATTENDANCE_STATUSES).includes(status)) {
-    query.status = status;
+  if (status && Object.values(ATTENDANCE_STATUSES).includes(String(status).toUpperCase())) {
+    query.status = String(status).toUpperCase();
   }
 
   const records = await Attendance.find(query)
@@ -319,6 +410,12 @@ const getHospitalAttendance = async ({
   page = 1,
   limit = 50,
 }) => {
+  if (!hospitalId) {
+    const error = new Error("Hospital ID is required.");
+    error.code = "VALIDATION_ERROR";
+    throw error;
+  }
+
   const query = { hospitalId };
 
   if (employeeId && mongoose.Types.ObjectId.isValid(employeeId)) {
@@ -343,8 +440,8 @@ const getHospitalAttendance = async ({
 
   applyDateStrFilter(query, { dateStr, startDate, endDate, month, year });
 
-  if (status && Object.values(ATTENDANCE_STATUSES).includes(status)) {
-    query.status = status;
+  if (status && Object.values(ATTENDANCE_STATUSES).includes(String(status).toUpperCase())) {
+    query.status = String(status).toUpperCase();
   }
 
   const { page: currPage, limit: take, skip } = parsePagination(
@@ -356,7 +453,7 @@ const getHospitalAttendance = async ({
     Attendance.find(query)
       .populate({
         path: "employeeId",
-        select: "firstName lastName employeeId positionId department status",
+        select: "firstName lastName employeeId email positionId department employmentStatus status",
         populate: { path: "positionId", select: "name code" },
       })
       .sort({ dateStr: -1, createdAt: -1 })
@@ -380,29 +477,32 @@ const getHospitalAttendance = async ({
  * Get attendance statistics
  */
 const getAttendanceStats = async ({ hospitalId, employeeId, month, year }) => {
+  if (!hospitalId) {
+    const error = new Error("Hospital ID is required.");
+    error.code = "VALIDATION_ERROR";
+    throw error;
+  }
+
   const query = { hospitalId };
   if (employeeId) {
     query.employeeId = employeeId;
   }
 
-  if (month && year) {
-    const mm = String(month).padStart(2, "0");
-    query.dateStr = { $regex: `^${year}-${mm}` };
-  } else if (year) {
-    query.dateStr = { $regex: `^${year}` };
-  }
+  applyDateStrFilter(query, { month, year });
 
   const records = await Attendance.find(query).lean();
 
   let present = 0;
   let halfDay = 0;
   let absent = 0;
+  let onLeave = 0;
   let totalWorkingMinutes = 0;
 
   records.forEach((r) => {
     if (r.status === ATTENDANCE_STATUSES.PRESENT) present += 1;
     else if (r.status === ATTENDANCE_STATUSES.HALF_DAY) halfDay += 1;
     else if (r.status === ATTENDANCE_STATUSES.ABSENT) absent += 1;
+    else if (r.status === ATTENDANCE_STATUSES.ON_LEAVE) onLeave += 1;
 
     if (r.workingMinutes) {
       totalWorkingMinutes += r.workingMinutes;
@@ -415,6 +515,7 @@ const getAttendanceStats = async ({ hospitalId, employeeId, month, year }) => {
     present,
     halfDay,
     absent,
+    onLeave,
     workingDays,
     totalRecords: records.length,
     totalWorkingMinutes,
@@ -434,6 +535,7 @@ const createRegularization = async ({
   requestedStatus,
   requestedCheckIn,
   requestedCheckOut,
+  isOvernightShift = false,
   reason,
 }) => {
   if (!hospitalId || !employeeId) {
@@ -456,6 +558,8 @@ const createRegularization = async ({
     throw error;
   }
 
+  const tz = await getHospitalTimezone(hospitalId);
+
   // 2. Validate date
   const parsedDateObj = parseAttendanceDate(dateStr || date);
   if (!parsedDateObj) {
@@ -467,11 +571,21 @@ const createRegularization = async ({
   const effectiveDate = parsedDateObj.date;
 
   // 3a. Reject future dates — cannot regularize attendance that hasn't happened yet
-  const todayStr = getTodayDateStr();
+  const todayStr = getTodayDateStr(new Date(), tz);
   if (effectiveDateStr > todayStr) {
     const error = new Error("Regularization cannot be requested for a future date.");
     error.code = "VALIDATION_ERROR";
     throw error;
+  }
+
+  // 3b. Validate employment end boundary (last working day)
+  if (employee.lastWorkingDay) {
+    const lwdStr = getTodayDateStr(employee.lastWorkingDay, tz);
+    if (lwdStr && effectiveDateStr > lwdStr) {
+      const error = new Error("Employee is no longer employed on the selected date.");
+      error.code = "FORBIDDEN";
+      throw error;
+    }
   }
 
   // 3. Validate requested status
@@ -489,16 +603,26 @@ const createRegularization = async ({
     throw error;
   }
 
-  // 5. Validate check-in / check-out times
+  // 5. Validate check-in / check-out times in hospital timezone
   let checkInTime = null;
   let checkOutTime = null;
 
   if (requestedCheckIn) {
-    checkInTime = parseTimeToDate(requestedCheckIn, effectiveDateStr);
+    checkInTime = parseTimeToDate(requestedCheckIn, effectiveDateStr, tz);
   }
 
   if (requestedCheckOut) {
-    checkOutTime = parseTimeToDate(requestedCheckOut, effectiveDateStr);
+    checkOutTime = parseTimeToDate(requestedCheckOut, effectiveDateStr, tz);
+    if (
+      Boolean(isOvernightShift) &&
+      checkInTime &&
+      checkOutTime &&
+      checkOutTime.getTime() <= checkInTime.getTime() &&
+      !/T|Z/i.test(String(requestedCheckOut))
+    ) {
+      const nextDateStr = shiftDateStrByDays(effectiveDateStr, 1);
+      checkOutTime = parseTimeToDate(requestedCheckOut, nextDateStr, tz);
+    }
   }
 
   if (checkInTime && checkOutTime) {
@@ -533,21 +657,30 @@ const createRegularization = async ({
   const attendanceId = existingAttendance ? existingAttendance._id : null;
 
   // 8. Create Regularization record
-  const record = await AttendanceRegularization.create({
-    hospitalId,
-    employeeId,
-    attendanceId,
-    date: effectiveDate,
-    dateStr: effectiveDateStr,
-    requestedStatus: normalizedStatus,
-    requestedCheckIn: checkInTime,
-    requestedCheckOut: checkOutTime,
-    reason: String(reason).trim(),
-    status: REGULARIZATION_STATUSES.PENDING,
-    submittedAt: new Date(),
-  });
+  try {
+    const record = await AttendanceRegularization.create({
+      hospitalId,
+      employeeId,
+      attendanceId,
+      date: effectiveDate,
+      dateStr: effectiveDateStr,
+      requestedStatus: normalizedStatus,
+      requestedCheckIn: checkInTime,
+      requestedCheckOut: checkOutTime,
+      reason: String(reason).trim(),
+      status: REGULARIZATION_STATUSES.PENDING,
+      submittedAt: new Date(),
+    });
 
-  return record;
+    return record;
+  } catch (err) {
+    if (err && err.code === 11000) {
+      const dupErr = new Error("A pending regularization request already exists for this date.");
+      dupErr.code = "DUPLICATE_REGULARIZATION";
+      throw dupErr;
+    }
+    throw err;
+  }
 };
 
 /**
@@ -570,18 +703,11 @@ const getMyRegularizationRequests = async ({
 
   const query = { hospitalId, employeeId };
 
-    if (status && VALID_REGULARIZATION_STATUSES.includes(String(status).toUpperCase())) {
-        query.status = String(status).toUpperCase();
-    }
-
-  if (startDate && endDate) {
-    query.dateStr = { $gte: startDate, $lte: endDate };
-  } else if (month && year) {
-    const mm = String(month).padStart(2, "0");
-    query.dateStr = { $regex: `^${year}-${mm}` };
-  } else if (year) {
-    query.dateStr = { $regex: `^${year}` };
+  if (status && VALID_REGULARIZATION_STATUSES.includes(String(status).toUpperCase())) {
+    query.status = String(status).toUpperCase();
   }
+
+  applyDateStrFilter(query, { startDate, endDate, month, year });
 
   let records = await AttendanceRegularization.find(query)
     .populate("attendanceId", "status checkIn checkOut workingMinutes")
@@ -736,6 +862,7 @@ const approveRegularizationRequest = async ({
   hospitalId,
   regularizationId,
   reviewerId,
+  _onBeforeCommit,
 }) => {
   if (!hospitalId || !regularizationId) {
     const error = new Error("Hospital ID and Regularization ID are required.");
@@ -766,33 +893,52 @@ const approveRegularizationRequest = async ({
         throw error;
       }
 
+      const ownerEmp = await Employee.findOne({
+        _id: record.employeeId,
+        hospitalId,
+      })
+        .select("userId")
+        .session(session)
+        .lean();
+
+      if (ownerEmp?.userId && reviewerId && String(ownerEmp.userId) === String(reviewerId)) {
+        const error = new Error("You cannot approve your own regularization request.");
+        error.code = "FORBIDDEN";
+        throw error;
+      }
+
       if (String(record.status).toUpperCase() !== REGULARIZATION_STATUSES.PENDING) {
         const error = new Error(`Only pending regularization requests can be approved. Current status: ${record.status}`);
         error.code = "VALIDATION_ERROR";
         throw error;
       }
 
-      // Calculate working minutes if checkIn and checkOut exist
-      let workingMinutes = 0;
-      if (record.requestedCheckIn && record.requestedCheckOut) {
-        const diffMs = new Date(record.requestedCheckOut).getTime() - new Date(record.requestedCheckIn).getTime();
-        workingMinutes = Math.max(0, Math.round(diffMs / (1000 * 60)));
-      }
-
       let attendanceRecord = null;
 
       if (record.attendanceId) {
-        // Case A: Existing Attendance record -> update it
-        attendanceRecord = await Attendance.findOne({
+        // Case A: Existing Attendance record -> verify ownership & date consistency before updating
+        const candidateAtt = await Attendance.findOne({
           _id: record.attendanceId,
           hospitalId,
         }).session(session);
 
-        if (attendanceRecord) {
+        if (
+          candidateAtt &&
+          candidateAtt.employeeId.toString() === record.employeeId.toString() &&
+          candidateAtt.dateStr === record.dateStr
+        ) {
+          attendanceRecord = candidateAtt;
           attendanceRecord.status = record.requestedStatus;
           if (record.requestedCheckIn) attendanceRecord.checkIn = record.requestedCheckIn;
           if (record.requestedCheckOut) attendanceRecord.checkOut = record.requestedCheckOut;
-          if (workingMinutes > 0) attendanceRecord.workingMinutes = workingMinutes;
+          if (attendanceRecord.checkIn && attendanceRecord.checkOut) {
+            const diffMs =
+              new Date(attendanceRecord.checkOut).getTime() -
+              new Date(attendanceRecord.checkIn).getTime();
+            if (diffMs > 0) {
+              attendanceRecord.workingMinutes = Math.round(diffMs / (1000 * 60));
+            }
+          }
           attendanceRecord.notes = attendanceRecord.notes
             ? `${attendanceRecord.notes} | Regularized`
             : "Regularized attendance";
@@ -801,7 +947,7 @@ const approveRegularizationRequest = async ({
       }
 
       if (!attendanceRecord) {
-        // Case B: Attendance record does not exist -> check or create
+        // Case B: Attendance record does not exist -> check by employee+date or create
         const existingDateAtt = await Attendance.findOne({
           hospitalId,
           employeeId: record.employeeId,
@@ -813,23 +959,40 @@ const approveRegularizationRequest = async ({
           attendanceRecord.status = record.requestedStatus;
           if (record.requestedCheckIn) attendanceRecord.checkIn = record.requestedCheckIn;
           if (record.requestedCheckOut) attendanceRecord.checkOut = record.requestedCheckOut;
-          if (workingMinutes > 0) attendanceRecord.workingMinutes = workingMinutes;
+          if (attendanceRecord.checkIn && attendanceRecord.checkOut) {
+            const diffMs =
+              new Date(attendanceRecord.checkOut).getTime() -
+              new Date(attendanceRecord.checkIn).getTime();
+            if (diffMs > 0) {
+              attendanceRecord.workingMinutes = Math.round(diffMs / (1000 * 60));
+            }
+          }
           attendanceRecord.notes = attendanceRecord.notes
             ? `${attendanceRecord.notes} | Regularized`
             : "Regularized attendance";
           await attendanceRecord.save({ session });
         } else {
+          let initialMinutes = 0;
+          if (record.requestedCheckIn && record.requestedCheckOut) {
+            const diffMs =
+              new Date(record.requestedCheckOut).getTime() -
+              new Date(record.requestedCheckIn).getTime();
+            if (diffMs > 0) {
+              initialMinutes = Math.round(diffMs / (1000 * 60));
+            }
+          }
           const createdRecords = await Attendance.create(
             [
               {
                 hospitalId,
                 employeeId: record.employeeId,
+                userId: ownerEmp?.userId || null,
                 dateStr: record.dateStr,
                 date: record.date,
                 status: record.requestedStatus,
                 checkIn: record.requestedCheckIn,
                 checkOut: record.requestedCheckOut,
-                workingMinutes,
+                workingMinutes: initialMinutes,
                 notes: "Regularized attendance",
               },
             ],
@@ -845,10 +1008,8 @@ const approveRegularizationRequest = async ({
       record.reviewedBy = reviewerId || null;
       record.reviewedAt = new Date();
 
-      if (reviewerId === "FORCE_ROLLBACK_TEST_ERR") {
-        const error = new Error("Forced transaction failure for testing rollback.");
-        error.code = "TRANSACTION_TEST_ERROR";
-        throw error;
+      if (typeof _onBeforeCommit === "function") {
+        await _onBeforeCommit({ record, attendanceRecord });
       }
 
       await record.save({ session });
@@ -894,7 +1055,20 @@ const rejectRegularizationRequest = async ({
     throw error;
   }
 
-  if (record.status !== REGULARIZATION_STATUSES.PENDING) {
+  const ownerEmp = await Employee.findOne({
+    _id: record.employeeId,
+    hospitalId,
+  })
+    .select("userId")
+    .lean();
+
+  if (ownerEmp?.userId && reviewerId && String(ownerEmp.userId) === String(reviewerId)) {
+    const error = new Error("You cannot reject your own regularization request.");
+    error.code = "FORBIDDEN";
+    throw error;
+  }
+
+  if (String(record.status).toUpperCase() !== REGULARIZATION_STATUSES.PENDING) {
     const error = new Error(`Only pending regularization requests can be rejected. Current status: ${record.status}`);
     error.code = "VALIDATION_ERROR";
     throw error;

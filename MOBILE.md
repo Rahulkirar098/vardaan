@@ -48,7 +48,7 @@ mobile/src/
 │   ├── auth/                 # forgotPassword/, login/, splash/, index.ts
 │   └── main/
 │       ├── accessManagement/ # Permissions/modules cards + search, module, status filters & pagination
-│       ├── attendance/       # Check-in/out, My Attendance, Workforce status/month/search filters, Regularization filters
+│       ├── attendance/       # Check-in/out notes & confirm, My Attendance, Hospital KPIs, server-paginated Workforce & Regularization filters, overnight reg
 │       ├── employees/        # KPIs, employee search/status/positionId filter, invitations search & actions
 │       ├── hospital/         # Hospital details (admin edit + read-only staff view)
 │       ├── leave/            # My Leave status/month/year filters, Workforce Action, Calendar, approvals

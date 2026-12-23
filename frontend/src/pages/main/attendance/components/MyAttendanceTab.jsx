@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
-import { Box, Stack } from '@mui/material';
+import { useMemo, useState } from 'react';
+import { Box, Paper, Stack } from '@mui/material';
 
 import {
   formatDate,
   formatDuration,
   formatTime12h as formatTime,
+  getTodayDateStr,
 } from '../../../../utils/date';
 import { colors } from '../../../../theme/tokens';
 import { attendanceStyles as sx } from '../styles';
@@ -85,6 +86,14 @@ const MY_COLUMNS = [
   },
 ];
 
+const MY_STATUS_OPTIONS = [
+  { value: 'ALL', label: 'All Statuses' },
+  { value: 'PRESENT', label: 'Present' },
+  { value: 'HALF_DAY', label: 'Half Day' },
+  { value: 'ABSENT', label: 'Absent' },
+  { value: 'ON_LEAVE', label: 'On Leave' },
+];
+
 export function MyAttendanceTab({
   myHistory,
   selectedDateStr,
@@ -92,8 +101,11 @@ export function MyAttendanceTab({
   selectedMonth,
   selectedYear,
   onChangeMonthYear,
+  onRequestRegularizationForDate,
   loading,
 }) {
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const todayStr = getTodayDateStr();
   const currentYear = new Date().getFullYear();
   const yearOptions = useMemo(() => {
     const base = [currentYear - 2, currentYear - 1, currentYear, currentYear + 1];
@@ -108,13 +120,27 @@ export function MyAttendanceTab({
   const combinedCalendarEvents = useMemo(
     () =>
       myHistory.map((att) => {
+        const upperStatus = String(att.status || '').toUpperCase();
         let statusKey = 'approved';
-        if (att.status === 'HALF_DAY') statusKey = 'pending';
-        if (att.status === 'ABSENT') statusKey = 'rejected';
+        let title = 'Present';
+        if (upperStatus === 'HALF_DAY') {
+          statusKey = 'pending';
+          title = 'Half Day';
+        } else if (upperStatus === 'ABSENT') {
+          statusKey = 'rejected';
+          title = 'Absent';
+        } else if (upperStatus === 'ON_LEAVE') {
+          statusKey = 'pending';
+          title = 'On Leave';
+        }
 
         return {
           _id: `att-${att._id}`,
           id: `att-${att._id}`,
+          title,
+          subtitle: att.workingMinutes
+            ? formatDuration(att.workingMinutes)
+            : 'Attendance Log',
           date: att.dateStr,
           startDate: att.dateStr,
           endDate: att.dateStr,
@@ -125,6 +151,30 @@ export function MyAttendanceTab({
       }),
     [myHistory],
   );
+
+  const selectedDayRecord = useMemo(
+    () =>
+      myHistory.find(
+        (att) =>
+          (att.dateStr || (att.date ? getTodayDateStr(att.date) : '')) ===
+          selectedDateStr,
+      ) || null,
+    [myHistory, selectedDateStr],
+  );
+
+  const filteredHistory = useMemo(() => {
+    if (statusFilter === 'ALL') {
+      return myHistory;
+    }
+    return myHistory.filter(
+      (att) => String(att.status || '').toUpperCase() === statusFilter,
+    );
+  }, [myHistory, statusFilter]);
+
+  const canRegularizeSelectedDate =
+    Boolean(selectedDateStr) &&
+    selectedDateStr <= todayStr &&
+    typeof onRequestRegularizationForDate === 'function';
 
   return (
     <Box sx={sx.sectionWrap}>
@@ -215,13 +265,82 @@ export function MyAttendanceTab({
         />
       </Box>
 
+      {selectedDateStr ? (
+        <Paper
+          variant="outlined"
+          sx={{
+            mt: 2.5,
+            p: 2,
+            borderRadius: '12px',
+            borderColor: colors.border,
+            backgroundColor: colors.card,
+          }}
+        >
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ xs: 'flex-start', sm: 'center' }}
+            spacing={1.5}
+          >
+            <Stack spacing={0.5}>
+              <Stack direction="row" spacing={1} alignItems="center">
+                <AppText variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
+                  {formatDate(selectedDateStr)}
+                </AppText>
+                {selectedDayRecord ? (
+                  <StatusBadge status={selectedDayRecord.status} />
+                ) : null}
+              </Stack>
+              {selectedDayRecord ? (
+                <AppText variant="body2" sx={{ color: colors.secondaryText }}>
+                  Check In: {formatTime(selectedDayRecord.checkIn)} • Check Out:{' '}
+                  {formatTime(selectedDayRecord.checkOut)} • Duration:{' '}
+                  {formatDuration(selectedDayRecord.workingMinutes)}
+                  {selectedDayRecord.notes ? ` • Note: ${selectedDayRecord.notes}` : ''}
+                </AppText>
+              ) : (
+                <AppText variant="body2" sx={{ color: colors.secondaryText }}>
+                  No attendance log found for this date.
+                </AppText>
+              )}
+            </Stack>
+
+            {canRegularizeSelectedDate ? (
+              <AppButton
+                variant="outlined"
+                size="small"
+                onClick={() => onRequestRegularizationForDate(selectedDateStr)}
+              >
+                Request Regularization
+              </AppButton>
+            ) : null}
+          </Stack>
+        </Paper>
+      ) : null}
+
       <Box sx={{ mt: 3 }}>
-        <AppText variant="h6" sx={{ ...sx.sectionHeading, mb: 2 }}>
-          Attendance History
-        </AppText>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          justifyContent="space-between"
+          alignItems={{ xs: 'stretch', sm: 'center' }}
+          spacing={1.5}
+          sx={{ mb: 2 }}
+        >
+          <AppText variant="h6" sx={sx.sectionHeading}>
+            Attendance History
+          </AppText>
+          <AppSelect
+            size="small"
+            label="Status"
+            value={statusFilter}
+            options={MY_STATUS_OPTIONS}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            sx={{ width: { xs: '100%', sm: 170 } }}
+          />
+        </Stack>
         <DataTable
           columns={MY_COLUMNS}
-          rows={myHistory}
+          rows={filteredHistory}
           getRowKey={(row) => row._id}
           renderCell={(row, column) =>
             typeof column.render === 'function'

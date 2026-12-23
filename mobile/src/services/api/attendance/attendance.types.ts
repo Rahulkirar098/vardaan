@@ -4,7 +4,7 @@ export type AttendanceStatus =
   | 'PRESENT'
   | 'HALF_DAY'
   | 'ABSENT'
-  | 'CHECKED_OUT'
+  | 'ON_LEAVE'
   | string;
 
 export type RegularizationStatus =
@@ -39,15 +39,16 @@ export interface AttendanceRecord {
   hospitalId?: string;
   employeeId?: string;
   userId?: string | null;
+  rosterAssignmentId?: string | null;
   dateStr?: string;
   date?: string;
   status?: AttendanceStatus;
   checkIn?: string | null;
   checkOut?: string | null;
-  checkInTime?: string | null;
-  checkOutTime?: string | null;
   workingMinutes?: number | null;
   notes?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface WorkforceAttendanceRecord
@@ -70,6 +71,8 @@ export interface RegularizationRecord {
   status: RegularizationStatus;
   submittedAt?: string;
   createdAt?: string;
+  cancelledAt?: string | null;
+  reviewedAt?: string | null;
   reviewReason?: string | null;
   reviewedBy?: {
     _id?: string;
@@ -91,6 +94,7 @@ export interface AttendanceStatsParams {
 }
 
 export interface MyAttendanceQueryParams {
+  dateStr?: string;
   startDate?: string;
   endDate?: string;
   month?: number;
@@ -117,6 +121,7 @@ export interface CreateRegularizationRequest {
   requestedStatus: RequestedAttendanceStatus;
   requestedCheckIn?: string | null;
   requestedCheckOut?: string | null;
+  isOvernightShift?: boolean;
   reason: string;
 }
 
@@ -149,6 +154,7 @@ export interface AttendanceStatsData {
   present: number;
   halfDay: number;
   absent: number;
+  onLeave?: number;
   workingDays: number;
   totalRecords: number;
   totalWorkingMinutes: number;

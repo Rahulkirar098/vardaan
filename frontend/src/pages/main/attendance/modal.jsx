@@ -15,6 +15,7 @@ import { createRegularization, normalizeApiError } from '../../../services/api';
 import {
   formatDate,
   formatDateTime,
+  formatDuration,
   formatTime12h as formatTime,
   getTodayDateStr,
 } from '../../../utils/date';
@@ -23,6 +24,7 @@ import { attendanceStyles as sx } from './styles';
 import {
   AppAlert,
   AppButton,
+  AppCheckbox,
   AppDatePicker,
   AppInput,
   AppSelect,
@@ -45,10 +47,13 @@ function RequestRegularizationModalContent({
   initialDate,
 }) {
   const todayStr = useMemo(() => getTodayDateStr(), []);
-  const [date, setDate] = useState(() => initialDate || todayStr);
+  const clampedInitialDate =
+    initialDate && initialDate <= todayStr ? initialDate : todayStr;
+  const [date, setDate] = useState(() => clampedInitialDate);
   const [requestedStatus, setRequestedStatus] = useState('PRESENT');
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
+  const [isOvernightShift, setIsOvernightShift] = useState(false);
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -73,8 +78,10 @@ function RequestRegularizationModalContent({
       return;
     }
 
-    if (checkIn && checkOut && checkOut <= checkIn) {
-      setError('Check-out time cannot be before or equal to check-in time.');
+    if (checkIn && checkOut && !isOvernightShift && checkOut <= checkIn) {
+      setError(
+        'Check-out time must be after check-in time unless "Overnight shift" is selected.',
+      );
       return;
     }
 
@@ -85,8 +92,9 @@ function RequestRegularizationModalContent({
       const res = await createRegularization({
         date,
         requestedStatus,
-        requestedCheckIn: checkIn ? `${date}T${checkIn}:00` : null,
-        requestedCheckOut: checkOut ? `${date}T${checkOut}:00` : null,
+        requestedCheckIn: checkIn || null,
+        requestedCheckOut: checkOut || null,
+        isOvernightShift,
         reason: reason.trim(),
       });
 
@@ -127,7 +135,7 @@ function RequestRegularizationModalContent({
         )}
 
         <Grid container spacing={2}>
-          <Grid xs={12} sm={6}>
+          <Grid size={{ xs: 12, sm: 6 }}>
             <AppDatePicker
               label="Date"
               fullWidth
@@ -138,7 +146,7 @@ function RequestRegularizationModalContent({
             />
           </Grid>
 
-          <Grid xs={12} sm={6}>
+          <Grid size={{ xs: 12, sm: 6 }}>
             <AppSelect
               label="Attendance Status"
               name="requestedStatus"
@@ -151,7 +159,7 @@ function RequestRegularizationModalContent({
         </Grid>
 
         <Grid container spacing={2}>
-          <Grid xs={12} sm={6}>
+          <Grid size={{ xs: 12, sm: 6 }}>
             <AppTimePicker
               label="Check In (Start Time)"
               placeholder="Select start time"
@@ -161,7 +169,7 @@ function RequestRegularizationModalContent({
             />
           </Grid>
 
-          <Grid xs={12} sm={6}>
+          <Grid size={{ xs: 12, sm: 6 }}>
             <AppTimePicker
               label="Check Out (End Time)"
               placeholder="Select end time"
@@ -171,6 +179,12 @@ function RequestRegularizationModalContent({
             />
           </Grid>
         </Grid>
+
+        <AppCheckbox
+          label="Overnight shift (check-out is on the next day)"
+          checked={isOvernightShift}
+          onChange={(e) => setIsOvernightShift(e.target.checked)}
+        />
 
         <AppInput
           label="Reason"
@@ -194,6 +208,30 @@ export function RequestRegularizationModal(props) {
     <RequestRegularizationModalContent
       key={props.initialDate || 'today'}
       {...props}
+    />
+  );
+}
+
+export function ApproveRegularizationModal({
+  request,
+  submitting,
+  onConfirm,
+  onClose,
+}) {
+  const emp = request?.employeeId || {};
+  const empName = emp.firstName
+    ? `${emp.firstName} ${emp.lastName}`
+    : 'Staff Employee';
+
+  return (
+    <ConfirmDialog
+      open={Boolean(request)}
+      title="Approve Regularization Request"
+      message={`Approve ${empName}'s regularization request for ${formatDate(request?.dateStr || request?.date)}? This updates their attendance record.`}
+      confirmLabel="Approve Request"
+      submitting={submitting}
+      onConfirm={onConfirm}
+      onClose={onClose}
     />
   );
 }
@@ -368,9 +406,12 @@ export function RegularizationDetailsModal({
             </AppText>
             {request.attendanceId ? (
               <Paper variant="outlined" sx={sx.modalSubBox}>
-                <AppText variant="body2" sx={{ fontWeight: 600 }}>
-                  Status: <StatusBadge status={request.attendanceId.status} />
-                </AppText>
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <AppText variant="body2" sx={{ fontWeight: 600 }}>
+                    Status:
+                  </AppText>
+                  <StatusBadge status={request.attendanceId.status} />
+                </Stack>
                 <AppText
                   variant="caption"
                   sx={{
@@ -381,6 +422,9 @@ export function RegularizationDetailsModal({
                 >
                   Check In: {formatTime(request.attendanceId.checkIn)} • Check
                   Out: {formatTime(request.attendanceId.checkOut)}
+                  {typeof request.attendanceId.workingMinutes === 'number'
+                    ? ` • Duration: ${formatDuration(request.attendanceId.workingMinutes)}`
+                    : ''}
                 </AppText>
               </Paper>
             ) : (
@@ -436,7 +480,23 @@ export function RegularizationDetailsModal({
             </Box>
           )}
 
-          {request.status === 'PENDING' && (
+          {(request.reviewedAt || request.cancelledAt) && (
+            <Paper variant="outlined" sx={sx.modalSubBox}>
+              {request.reviewedAt && (
+                <AppText variant="caption" sx={{ color: colors.secondaryText, display: 'block' }}>
+                  Reviewed{request.reviewedBy?.name ? ` by ${request.reviewedBy.name}` : ''} on{' '}
+                  {formatDateTime(request.reviewedAt)}
+                </AppText>
+              )}
+              {request.cancelledAt && (
+                <AppText variant="caption" sx={{ color: colors.secondaryText, display: 'block' }}>
+                  Cancelled on {formatDateTime(request.cancelledAt)}
+                </AppText>
+              )}
+            </Paper>
+          )}
+
+          {String(request.status || '').toUpperCase() === 'PENDING' && (
             <Stack
               direction="row"
               spacing={1.5}
@@ -462,9 +522,9 @@ export function RegularizationDetailsModal({
                   variant="primary"
                   size="small"
                   onClick={() => {
-                    const id = request._id;
+                    const target = request;
                     onClose();
-                    onApprove(id);
+                    onApprove(target);
                   }}
                 >
                   Approve

@@ -82,8 +82,12 @@ const UnifiedCalendar = ({
     events.forEach((item) => {
       if (String(item.status || '').toLowerCase() === 'cancelled') return;
 
-      const start = item.startDate ? new Date(item.startDate) : item.date ? new Date(item.date) : null;
-      const end = item.endDate ? new Date(item.endDate) : start;
+      const start = item.startDate
+        ? parseLocalDateStr(item.startDate)
+        : item.date
+          ? parseLocalDateStr(item.date)
+          : null;
+      const end = item.endDate ? parseLocalDateStr(item.endDate) : start;
 
       if (!start || isNaN(start.getTime())) return;
 

@@ -5,6 +5,8 @@ import * as Yup from 'yup';
 import {
   AppAlert,
   AppButton,
+  AppCheckbox,
+  AppConfirmDialog,
   AppDatePicker,
   AppInput,
   AppModal,
@@ -23,6 +25,7 @@ import {
 import {
   formatDateTimeDisplay,
   formatDisplayDate,
+  formatHoursMinutes,
   formatTime12h,
   getLocalDateKey,
 } from '../../../utils';
@@ -44,6 +47,7 @@ interface RequestRegularizationFormValues {
   requestedStatus: RequestedAttendanceStatus;
   checkIn: string;
   checkOut: string;
+  isOvernightShift: boolean;
   reason: string;
 }
 
@@ -67,19 +71,34 @@ const requestRegularizationSchema = Yup.object({
     )
     .test(
       'after-check-in',
-      'Check-out time must be after check-in time.',
+      'Check-out time must be after check-in time unless overnight shift is selected.',
       function (value) {
-        const { checkIn } = this.parent as RequestRegularizationFormValues;
-        if (!value || !checkIn || !TIME_24H_REGEX.test(checkIn)) {
+        const { checkIn, isOvernightShift } =
+          this.parent as RequestRegularizationFormValues;
+        if (
+          isOvernightShift ||
+          !value ||
+          !checkIn ||
+          !TIME_24H_REGEX.test(checkIn)
+        ) {
           return true;
         }
         return value > checkIn;
       },
     ),
+  isOvernightShift: Yup.boolean(),
   reason: Yup.string()
     .trim()
     .required('Please provide a reason for the regularization request.'),
 });
+
+function clampDateToToday(candidate?: Date | null): Date {
+  const now = new Date();
+  if (!candidate || Number.isNaN(candidate.getTime())) {
+    return now;
+  }
+  return getLocalDateKey(candidate) > getLocalDateKey(now) ? now : candidate;
+}
 
 export interface RequestRegularizationModalProps {
   visible: boolean;
@@ -95,7 +114,7 @@ export function RequestRegularizationModal({
   initialDate,
 }: RequestRegularizationModalProps) {
   const [selectedDate, setSelectedDate] = React.useState<Date | null>(
-    () => initialDate ?? new Date(),
+    () => clampDateToToday(initialDate),
   );
   const [dateError, setDateError] = React.useState<string | undefined>();
   const [apiError, setApiError] = React.useState<string | null>(null);
@@ -104,7 +123,7 @@ export function RequestRegularizationModal({
 
   React.useEffect(() => {
     if (visible) {
-      setSelectedDate(initialDate ?? new Date());
+      setSelectedDate(clampDateToToday(initialDate));
       setDateError(undefined);
       setApiError(null);
       setIsFormSubmitting(false);
@@ -141,8 +160,9 @@ export function RequestRegularizationModal({
         date: dateStr,
         dateStr,
         requestedStatus: values.requestedStatus,
-        requestedCheckIn: trimmedIn ? `${dateStr}T${trimmedIn}:00` : null,
-        requestedCheckOut: trimmedOut ? `${dateStr}T${trimmedOut}:00` : null,
+        requestedCheckIn: trimmedIn || null,
+        requestedCheckOut: trimmedOut || null,
+        isOvernightShift: values.isOvernightShift,
         reason: values.reason.trim(),
       });
 
@@ -195,6 +215,7 @@ export function RequestRegularizationModal({
           requestedStatus: 'PRESENT',
           checkIn: '',
           checkOut: '',
+          isOvernightShift: false,
           reason: '',
         }}
         onSubmit={handleFormSubmit}
@@ -291,6 +312,14 @@ export function RequestRegularizationModal({
                   />
                 </View>
               </View>
+
+              <AppCheckbox
+                checked={values.isOvernightShift}
+                disabled={isSubmitting}
+                label="Overnight shift (check-out is on the next day)"
+                onChange={checked => setFieldValue('isOvernightShift', checked)}
+                testID="reg-modal-overnight-checkbox"
+              />
 
               <AppInput
                 disabled={isSubmitting}
@@ -394,13 +423,51 @@ export function CancelRegularizationModal({
   );
 }
 
+export interface ApproveRegularizationModalProps {
+  request: RegularizationRecord | null;
+  submitting: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}
+
+export function ApproveRegularizationModal({
+  request,
+  submitting,
+  onConfirm,
+  onClose,
+}: ApproveRegularizationModalProps) {
+  const empName = getPopulatedEmployeeName(request?.employeeId);
+  const dateLabel = request
+    ? formatDisplayDate(request.dateStr || request.date)
+    : '';
+
+  return (
+    <AppConfirmDialog
+      cancelLabel="Cancel"
+      confirmLabel="Approve Request"
+      confirmTestID="approve-reg-modal-confirm"
+      description={
+        request
+          ? `Approve ${empName}'s regularization request for ${dateLabel}? This updates their attendance record.`
+          : ''
+      }
+      loading={submitting}
+      onClose={onClose}
+      onConfirm={onConfirm}
+      testID="approve-regularization-modal"
+      title="Approve Regularization Request"
+      visible={Boolean(request)}
+    />
+  );
+}
+
 export interface RegularizationDetailsModalProps {
   request: RegularizationRecord | null;
   canApprove: boolean;
   canReject: boolean;
   actionLoading: boolean;
   onClose: () => void;
-  onApprove: (id: string) => void;
+  onApprove: (request: RegularizationRecord) => void;
   onRequestReject: (request: RegularizationRecord) => void;
 }
 
@@ -451,7 +518,7 @@ export function RegularizationDetailsModal({
               disabled={actionLoading}
               onPress={() => {
                 onClose();
-                onApprove(request._id);
+                onApprove(request);
               }}
               size="small"
               testID="reg-details-approve-button"
@@ -548,7 +615,7 @@ export function RegularizationDetailsModal({
                   <AttendanceStatusBadge status={request.attendanceId.status} />
                 </View>
                 <AppText color="textSecondary" variant="caption">
-                  {`Check In: ${formatTime12h(request.attendanceId.checkIn)} • Check Out: ${formatTime12h(request.attendanceId.checkOut)}`}
+                  {`Check In: ${formatTime12h(request.attendanceId.checkIn)} • Check Out: ${formatTime12h(request.attendanceId.checkOut)}${typeof request.attendanceId.workingMinutes === 'number' ? ` • Duration: ${formatHoursMinutes(request.attendanceId.workingMinutes)}` : ''}`}
                 </AppText>
               </>
             ) : (
@@ -557,6 +624,21 @@ export function RegularizationDetailsModal({
               </AppText>
             )}
           </View>
+
+          {request.reviewedAt || request.cancelledAt ? (
+            <View style={styles.noteBox}>
+              {request.reviewedAt ? (
+                <AppText color="textSecondary" variant="caption">
+                  {`Reviewed on ${formatDateTimeDisplay(request.reviewedAt)}`}
+                </AppText>
+              ) : null}
+              {request.cancelledAt ? (
+                <AppText color="textSecondary" variant="caption">
+                  {`Cancelled on ${formatDateTimeDisplay(request.cancelledAt)}`}
+                </AppText>
+              ) : null}
+            </View>
+          ) : null}
 
           <View style={styles.noteBox}>
             <AppText color="textSecondary" variant="caption" weight="semibold">

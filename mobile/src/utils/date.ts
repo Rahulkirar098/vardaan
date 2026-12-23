@@ -55,7 +55,22 @@ export function formatDisplayDate(input?: string | Date | null): string {
   if (!input) {
     return '—';
   }
-  const date = input instanceof Date ? input : new Date(input);
+  let date: Date;
+  if (typeof input === 'string') {
+    const trimmed = input.trim();
+    const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match && !trimmed.includes('T')) {
+      date = new Date(
+        parseInt(match[1], 10),
+        parseInt(match[2], 10) - 1,
+        parseInt(match[3], 10),
+      );
+    } else {
+      date = new Date(trimmed);
+    }
+  } else {
+    date = input;
+  }
   if (Number.isNaN(date.getTime())) {
     return '—';
   }

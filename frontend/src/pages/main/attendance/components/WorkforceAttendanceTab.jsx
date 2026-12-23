@@ -4,14 +4,14 @@ import {
   Chip,
   Paper,
   Stack,
+  Tooltip,
 } from '@mui/material';
-import { CalendarMonthRounded } from '@mui/icons-material';
 
 import {
   formatDate,
   formatDuration,
   formatTime12h as formatTime,
-  getTodayDateStr,
+  MONTHS_LONG,
 } from '../../../../utils/date';
 import { colors } from '../../../../theme/tokens';
 import { attendanceStyles as sx } from '../styles';
@@ -22,26 +22,13 @@ import {
   AppSelect,
   AppText,
   DataTable,
-  EmptyState,
   InitialsAvatar,
-  MainContentLoader,
   StatusBadge,
 } from '../../../../components/common';
 
 const WORKFORCE_MONTH_OPTIONS = [
   { value: '', label: 'All Months' },
-  { value: 1, label: 'January' },
-  { value: 2, label: 'February' },
-  { value: 3, label: 'March' },
-  { value: 4, label: 'April' },
-  { value: 5, label: 'May' },
-  { value: 6, label: 'June' },
-  { value: 7, label: 'July' },
-  { value: 8, label: 'August' },
-  { value: 9, label: 'September' },
-  { value: 10, label: 'October' },
-  { value: 11, label: 'November' },
-  { value: 12, label: 'December' },
+  ...MONTHS_LONG.map((label, idx) => ({ value: idx + 1, label })),
 ];
 
 const WORKFORCE_STATUS_OPTIONS = [
@@ -49,6 +36,7 @@ const WORKFORCE_STATUS_OPTIONS = [
   { value: 'PRESENT', label: 'Present' },
   { value: 'HALF_DAY', label: 'Half Day' },
   { value: 'ABSENT', label: 'Absent' },
+  { value: 'ON_LEAVE', label: 'On Leave' },
 ];
 
 const WORKFORCE_COLUMNS = [
@@ -124,10 +112,32 @@ const WORKFORCE_COLUMNS = [
       </AppText>
     ),
   },
+  {
+    key: 'notes',
+    label: 'Notes',
+    render: (row) => (
+      <Tooltip title={row.notes || ''} arrow placement="top">
+        <AppText
+          variant="caption"
+          sx={{
+            color: row.notes ? colors.secondaryText : colors.mutedForeground,
+            maxWidth: 180,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            display: 'block',
+          }}
+        >
+          {row.notes || '—'}
+        </AppText>
+      </Tooltip>
+    ),
+  },
 ];
 
 export function WorkforceAttendanceTab({
   workforceHistory,
+  hospitalStats,
   workforceSearch,
   onChangeSearch,
   workforceMonth,
@@ -139,6 +149,9 @@ export function WorkforceAttendanceTab({
   workforceStatus = '',
   onChangeStatus,
   onClearFilters,
+  pagination,
+  onPageChange,
+  onLimitChange,
   loading,
 }) {
   const currentYear = new Date().getFullYear();
@@ -152,103 +165,28 @@ export function WorkforceAttendanceTab({
       .map((y) => ({ value: y, label: String(y) }));
   }, [currentYear, workforceYear]);
 
-  const filteredRecords = useMemo(() => {
-    if (!Array.isArray(workforceHistory) || workforceHistory.length === 0) {
-      return [];
-    }
-
-    const searchLower = workforceSearch.trim().toLowerCase();
-    const monthPrefix =
-      workforceMonth && workforceYear && !workforceDateFilter
-        ? `${workforceYear}-${String(workforceMonth).padStart(2, '0')}`
-        : '';
-
-    return workforceHistory.filter((item) => {
-      const emp = item.employeeId || {};
-      const name = `${emp.firstName || ''} ${emp.lastName || ''}`
-        .trim()
-        .toLowerCase();
-      const code = String(emp.employeeId || '').toLowerCase();
-      const position = String(emp.positionId?.name || '').toLowerCase();
-      const itemDate =
-        item.dateStr || (item.date ? getTodayDateStr(item.date) : '');
-
-      const matchesSearch =
-        !searchLower ||
-        name.includes(searchLower) ||
-        code.includes(searchLower) ||
-        position.includes(searchLower);
-      const matchesDate =
-        !workforceDateFilter || itemDate === workforceDateFilter;
-      const matchesMonth = !monthPrefix || itemDate.startsWith(monthPrefix);
-      const matchesStatus =
-        !workforceStatus ||
-        String(item.status || '').toUpperCase() === workforceStatus;
-
-      return matchesSearch && matchesDate && matchesMonth && matchesStatus;
-    });
-  }, [
-    workforceHistory,
-    workforceSearch,
-    workforceDateFilter,
-    workforceMonth,
-    workforceYear,
-    workforceStatus,
-  ]);
-
-  const summaryStats = useMemo(() => {
-    let present = 0;
-    let halfDay = 0;
-    let absent = 0;
-    let totalMinutes = 0;
-    filteredRecords.forEach((rec) => {
-      const status = String(rec.status || '').toUpperCase();
-      if (status === 'HALF_DAY') halfDay += 1;
-      else if (status === 'ABSENT') absent += 1;
-      else present += 1;
-      totalMinutes += Number(rec.workingMinutes) || 0;
-    });
-    return {
-      total: filteredRecords.length,
-      present,
-      halfDay,
-      absent,
-      totalMinutes,
-    };
-  }, [filteredRecords]);
-
-  const groupedWorkforceHistory = useMemo(() => {
-    if (filteredRecords.length === 0) {
-      return [];
-    }
-
-    const groupsMap = new Map();
-    filteredRecords.forEach((item) => {
-      const rawDate =
-        item.dateStr || (item.date ? getTodayDateStr(item.date) : '');
-      if (!groupsMap.has(rawDate)) {
-        groupsMap.set(rawDate, []);
-      }
-      groupsMap.get(rawDate).push(item);
-    });
-
-    const sortedDates = Array.from(groupsMap.keys()).sort((a, b) =>
-      b.localeCompare(a),
-    );
-
-    return sortedDates.map((dateKey) => ({
-      dateStr: dateKey,
-      formattedDate: formatDate(dateKey),
-      records: groupsMap.get(dateKey),
-    }));
-  }, [filteredRecords]);
-
   const hasActiveFilter = Boolean(
     workforceSearch.trim() ||
       workforceMonth ||
       workforceDateFilter ||
       workforceStatus,
   );
+
+  const statsLabel = workforceMonth
+    ? `${MONTHS_LONG[workforceMonth - 1]} ${workforceYear}`
+    : `Year ${workforceYear}`;
+
+  const tablePagination = pagination
+    ? {
+        server: true,
+        page: pagination.page || 1,
+        pageSize: pagination.limit || 20,
+        total: pagination.total || 0,
+        rowsPerPageOptions: [10, 20, 50, 100],
+        onPageChange,
+        onRowsPerPageChange: onLimitChange,
+      }
+    : true;
 
   return (
     <Box>
@@ -326,7 +264,7 @@ export function WorkforceAttendanceTab({
         </Stack>
       </Stack>
 
-      {hasActiveFilter && summaryStats.total > 0 ? (
+      {hospitalStats ? (
         <Paper
           variant="outlined"
           sx={{
@@ -344,68 +282,36 @@ export function WorkforceAttendanceTab({
           }}
         >
           <AppText variant="body2" sx={{ fontWeight: 700, color: colors.foreground }}>
-            Filtered Summary ({summaryStats.total} record{summaryStats.total === 1 ? '' : 's'})
+            Hospital Overview ({statsLabel})
           </AppText>
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            <Chip label={`Present: ${summaryStats.present}`} size="small" color="success" variant="outlined" />
-            <Chip label={`Half Day: ${summaryStats.halfDay}`} size="small" color="warning" variant="outlined" />
-            <Chip label={`Absent: ${summaryStats.absent}`} size="small" color="error" variant="outlined" />
+            <Chip label={`Present: ${hospitalStats.present ?? 0}`} size="small" color="success" variant="outlined" />
+            <Chip label={`Half Day: ${hospitalStats.halfDay ?? 0}`} size="small" color="warning" variant="outlined" />
+            <Chip label={`Absent: ${hospitalStats.absent ?? 0}`} size="small" color="error" variant="outlined" />
+            <Chip label={`On Leave: ${hospitalStats.onLeave ?? 0}`} size="small" color="info" variant="outlined" />
             <Chip
-              label={`Total Hours: ${formatDuration(summaryStats.totalMinutes)}`}
+              label={`Total Hours: ${formatDuration(hospitalStats.totalWorkingMinutes || 0)}`}
               size="small"
-              color="info"
               variant="outlined"
             />
           </Stack>
         </Paper>
       ) : null}
 
-      {loading ? (
-        <MainContentLoader />
-      ) : groupedWorkforceHistory.length === 0 ? (
-        <EmptyState
-          title="No workforce records found"
-          description="Attendance records for your hospital workforce will appear here."
-        />
-      ) : (
-        <Stack spacing={3.5}>
-          {groupedWorkforceHistory.map((group) => (
-            <Box key={group.dateStr}>
-              <Paper variant="outlined" sx={sx.workforceDateHeader}>
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                  <CalendarMonthRounded
-                    sx={{ color: colors.foreground, fontSize: 22 }}
-                  />
-                  <AppText
-                    variant="subtitle1"
-                    sx={{ fontWeight: 800, color: colors.foreground }}
-                  >
-                    {group.formattedDate}
-                  </AppText>
-                </Stack>
-
-                <Chip
-                  label={`${group.records.length} Employee${group.records.length !== 1 ? 's' : ''}`}
-                  size="small"
-                  sx={sx.workforceCountChip}
-                />
-              </Paper>
-
-              <DataTable
-                columns={WORKFORCE_COLUMNS}
-                rows={group.records}
-                getRowKey={(row) => row._id}
-                renderCell={(row, column) =>
-                  typeof column.render === 'function'
-                    ? column.render(row)
-                    : row?.[column.key]
-                }
-                loading={false}
-              />
-            </Box>
-          ))}
-        </Stack>
-      )}
+      <DataTable
+        columns={WORKFORCE_COLUMNS}
+        rows={Array.isArray(workforceHistory) ? workforceHistory : []}
+        getRowKey={(row) => row._id}
+        renderCell={(row, column) =>
+          typeof column.render === 'function'
+            ? column.render(row)
+            : row?.[column.key]
+        }
+        pagination={tablePagination}
+        loading={loading}
+        emptyTitle="No workforce records found"
+        emptyDescription="Attendance records for your hospital workforce will appear here."
+      />
     </Box>
   );
 }

@@ -613,10 +613,20 @@ const runTests = async () => {
         const adminToken = generateToken({ id: adminUser._id, role: adminUser.role });
 
         // TEST A: Approval with existing attendance record
+        const testAAttendance = await Attendance.create({
+            hospitalId: hospitalA._id,
+            employeeId: staffEmp1._id,
+            userId: staffUser1._id,
+            dateStr: "2026-09-19",
+            date: new Date("2026-09-19T00:00:00.000Z"),
+            status: "ABSENT",
+            notes: "Missed punch before regularization",
+        });
+
         const pendingWithAttReq = await AttendanceRegularization.create({
             hospitalId: hospitalA._id,
             employeeId: staffEmp1._id,
-            attendanceId: existingAttendanceRecord._id,
+            attendanceId: testAAttendance._id,
             date: new Date("2026-09-19T00:00:00.000Z"),
             dateStr: "2026-09-19",
             requestedStatus: "PRESENT",
@@ -637,7 +647,7 @@ const runTests = async () => {
         assert.ok(approveResA.body.data.reviewedBy, "reviewedBy should be set");
         assert.ok(approveResA.body.data.reviewedAt, "reviewedAt should be set");
 
-        const updatedAttA = await Attendance.findById(existingAttendanceRecord._id);
+        const updatedAttA = await Attendance.findById(testAAttendance._id);
         assert.strictEqual(updatedAttA.status, "PRESENT");
         assert.strictEqual(updatedAttA.workingMinutes, 480);
         console.log("  ✓ TEST A: Approval with existing attendance updates Attendance and sets status = APPROVED atomically");
@@ -753,7 +763,12 @@ const runTests = async () => {
             await attendanceService.approveRegularizationRequest({
                 hospitalId: hospitalA._id,
                 regularizationId: rollbackTestReq._id,
-                reviewerId: "FORCE_ROLLBACK_TEST_ERR",
+                reviewerId: adminUser._id,
+                _onBeforeCommit: () => {
+                    const err = new Error("Forced transaction failure for testing rollback.");
+                    err.code = "TRANSACTION_TEST_ERROR";
+                    throw err;
+                },
             });
         } catch (err) {
             transactionFailed = true;
@@ -774,6 +789,112 @@ const runTests = async () => {
         });
         assert.strictEqual(checkRollbackAtt, null, "Created Attendance record must be rolled back and not exist in DB");
         console.log("  ✓ REAL TRANSACTION ROLLBACK TEST: Forced failure aborts transaction, Attendance creation rolled back, Regularization remains PENDING");
+
+        // TEST G: Reject endpoint works on legacy lowercase "pending" status & sets REJECTED
+        const legacyPendingRejectReq = await AttendanceRegularization.collection.insertOne({
+            hospitalId: hospitalA._id,
+            employeeId: staffEmp1._id,
+            date: new Date("2026-09-14T00:00:00.000Z"),
+            dateStr: "2026-09-14",
+            requestedStatus: "PRESENT",
+            reason: "Legacy lowercase pending status check",
+            status: "pending",
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        });
+
+        const rejectRes = await request(`/api/v1/hrms/attendance/regularization/${legacyPendingRejectReq.insertedId}/reject`, {
+            method: "PATCH",
+            headers: { Authorization: `Bearer ${adminToken}` },
+            body: { reviewReason: "Biometric gate shows no entry" },
+        });
+        assert.strictEqual(rejectRes.status, 200, `Reject should return 200. Got: ${rejectRes.status}`);
+        assert.strictEqual(String(rejectRes.body.data.status).toUpperCase(), "REJECTED");
+        assert.strictEqual(rejectRes.body.data.reviewReason, "Biometric gate shows no entry");
+        console.log("  ✓ TEST G: Reject endpoint handles legacy lowercase 'pending' status cleanly");
+
+        // TEST H: Self-approval & self-rejection prevention (403 Forbidden)
+        const selfReviewerUser = await User.create({
+            name: "Self Approver Manager",
+            email: `self_rev_${testTimestamp}@test.com`,
+            password: hashedPassword,
+            role: "employee",
+            hospitalId: hospitalA._id,
+            status: "active",
+            modules: ["core", "hrms"],
+            permissions: [
+                PERMISSIONS.ATTENDANCE_VIEW_OWN,
+                PERMISSIONS.REGULARIZATION_VIEW,
+                PERMISSIONS.REGULARIZATION_MANAGE,
+            ],
+        });
+        const selfReviewerEmp = await Employee.create({
+            hospitalId: hospitalA._id,
+            userId: selfReviewerUser._id,
+            positionId: staffPositionA._id,
+            firstName: "Self",
+            lastName: "Manager",
+            email: selfReviewerUser.email,
+            phone: "9876543299",
+            employeeId: `SELF-MGR-${String(testTimestamp).slice(-4)}`,
+            dateOfJoining: new Date("2026-01-01"),
+            status: "active",
+            createdBy: adminUser._id,
+        });
+        selfReviewerUser.employeeId = selfReviewerEmp._id;
+        await selfReviewerUser.save();
+        const selfReviewerToken = generateToken({ id: selfReviewerUser._id, role: selfReviewerUser.role });
+
+        const selfReqRes = await request("/api/v1/hrms/attendance/regularization", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${selfReviewerToken}` },
+            body: {
+                date: "2026-09-13",
+                requestedStatus: "PRESENT",
+                requestedCheckIn: "09:00",
+                requestedCheckOut: "17:00",
+                reason: "Self approval security test",
+            },
+        });
+        assert.strictEqual(selfReqRes.status, 201, `Self reviewer create should return 201. Got: ${selfReqRes.status}`);
+        const selfReqId = selfReqRes.body.data._id;
+
+        const selfApproveRes = await request(`/api/v1/hrms/attendance/regularization/${selfReqId}/approve`, {
+            method: "PATCH",
+            headers: { Authorization: `Bearer ${selfReviewerToken}` },
+        });
+        assert.strictEqual(selfApproveRes.status, 403, `Self-approval must be blocked with 403. Got: ${selfApproveRes.status}`);
+
+        const selfRejectRes = await request(`/api/v1/hrms/attendance/regularization/${selfReqId}/reject`, {
+            method: "PATCH",
+            headers: { Authorization: `Bearer ${selfReviewerToken}` },
+            body: { reviewReason: "Trying to self reject" },
+        });
+        assert.strictEqual(selfRejectRes.status, 403, `Self-rejection must be blocked with 403. Got: ${selfRejectRes.status}`);
+        console.log("  ✓ TEST H: Self-approval and self-rejection blocked (403 Forbidden)");
+
+        // TEST I: Overnight shift regularization (isOvernightShift: true)
+        const overnightReqRes = await request("/api/v1/hrms/attendance/regularization", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${staff1Token}` },
+            body: {
+                date: "2026-09-15",
+                requestedStatus: "PRESENT",
+                requestedCheckIn: "22:00",
+                requestedCheckOut: "06:00",
+                isOvernightShift: true,
+                reason: "Night ICU duty",
+            },
+        });
+        assert.strictEqual(overnightReqRes.status, 201, `Overnight regularization should return 201. Got: ${overnightReqRes.status} — ${JSON.stringify(overnightReqRes.body)}`);
+        const overnightApproveRes = await request(`/api/v1/hrms/attendance/regularization/${overnightReqRes.body.data._id}/approve`, {
+            method: "PATCH",
+            headers: { Authorization: `Bearer ${adminToken}` },
+        });
+        assert.strictEqual(overnightApproveRes.status, 200);
+        const overnightAtt = await Attendance.findById(overnightApproveRes.body.data.attendanceId);
+        assert.strictEqual(overnightAtt.workingMinutes, 480, `Overnight 22:00->06:00 should compute 480 mins. Got: ${overnightAtt.workingMinutes}`);
+        console.log("  ✓ TEST I: Overnight shift regularization rolls check-out to next day and computes 480 mins");
 
         console.log("\n=======================================================");
         console.log("=== ALL PHASE 8D REGULARIZATION & TRANSACTION TESTS PASSED 100% ===");

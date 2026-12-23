@@ -667,6 +667,31 @@ const runTests = async () => {
         assert.strictEqual(regNoMatchRes.body.data.length, 0);
         console.log("  ✓ Workforce Regularizations filter accurately by month, year, and employee search.");
 
+        // ─────────────────────────────────────────────────────────────
+        // 10. Security & Batch 1 regressions (hospital stats scoping & spoofed dateStr check-in)
+        // ─────────────────────────────────────────────────────────────
+        console.log("\n--- 10. Batch 1 Security & Timezone Regressions ---");
+        const empHospitalStatsRes = await request(
+            "/api/v1/hrms/attendance/stats?scope=hospital&month=11&year=2026",
+            { headers: { Authorization: `Bearer ${staff1Token}` } },
+        );
+        assert.strictEqual(empHospitalStatsRes.status, 403, `Employee requesting scope=hospital stats must receive 403. Got: ${empHospitalStatsRes.status}`);
+
+        const adminHospitalStatsRes = await request(
+            "/api/v1/hrms/attendance/stats?scope=hospital&month=11&year=2026",
+            { headers: { Authorization: `Bearer ${generateToken({ id: adminUser._id, role: "admin" })}` } },
+        );
+        assert.strictEqual(adminHospitalStatsRes.status, 200);
+        assert.strictEqual(typeof adminHospitalStatsRes.body.data.onLeave, "number");
+
+        const spoofDateRes = await request("/api/v1/hrms/attendance/check-in", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${staff2Token}` },
+            body: { dateStr: "2099-01-01" },
+        });
+        assert.strictEqual(spoofDateRes.status, 400, `Spoofed future dateStr on check-in must return 400. Got: ${spoofDateRes.status}`);
+        console.log("  ✓ Hospital stats scope restricted to ATTENDANCE_VIEW/MANAGE & spoofed check-in dateStr rejected (400).");
+
     } catch (err) {
         console.error("\n❌ TEST FAILED:", err);
         process.exitCode = 1;

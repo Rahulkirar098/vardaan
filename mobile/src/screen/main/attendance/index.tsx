@@ -44,8 +44,11 @@ import {
   MyRegularizationTab,
   RegularizationRequestsTab,
   WorkforceAttendanceTab,
+  type RegularizationPaginationState,
+  type WorkforcePaginationState,
 } from './components';
 import {
+  ApproveRegularizationModal,
   CancelRegularizationModal,
   RegularizationDetailsModal,
   RejectRegularizationModal,
@@ -63,6 +66,7 @@ const DEFAULT_ATTENDANCE_STATS: AttendanceStatsData = {
   present: 0,
   halfDay: 0,
   absent: 0,
+  onLeave: 0,
   workingDays: 0,
   totalRecords: 0,
   totalWorkingMinutes: 0,
@@ -127,6 +131,7 @@ function AttendanceScreen() {
             PERMISSIONS.REGULARIZATION_APPROVE,
             PERMISSIONS.REGULARIZATION_REJECT,
             PERMISSIONS.REGULARIZATION_MANAGE,
+            PERMISSIONS.ATTENDANCE_VIEW,
             PERMISSIONS.ATTENDANCE_MANAGE,
           ],
         },
@@ -254,29 +259,147 @@ function AttendanceScreen() {
   } | null>(null);
 
   const [isRequestModalOpen, setIsRequestModalOpen] = React.useState(false);
+  const [requestModalInitialDate, setRequestModalInitialDate] =
+    React.useState<Date | null>(null);
   const [cancellingRequest, setCancellingRequest] =
     React.useState<RegularizationRecord | null>(null);
   const [viewingRequest, setViewingRequest] =
     React.useState<RegularizationRecord | null>(null);
+  const [approvingRequest, setApprovingRequest] =
+    React.useState<RegularizationRecord | null>(null);
   const [rejectingRequest, setRejectingRequest] =
     React.useState<RegularizationRecord | null>(null);
 
-  const nowDate = new Date();
-  const currentMonth = nowDate.getMonth() + 1;
-  const currentYear = nowDate.getFullYear();
-  const todayDateKey = getLocalDateKey(nowDate);
+  const [nowTick] = React.useState(() => new Date());
+  const currentMonth = nowTick.getMonth() + 1;
+  const currentYear = nowTick.getFullYear();
 
   const [selectedMyMonth, setSelectedMyMonth] = React.useState(currentMonth);
   const [selectedMyYear, setSelectedMyYear] = React.useState(currentYear);
+  const [myLoading, setMyLoading] = React.useState(false);
+
+  const [workforceSearch, setWorkforceSearch] = React.useState('');
+  const [debouncedWorkforceSearch, setDebouncedWorkforceSearch] = React.useState('');
+  const [workforceMonth, setWorkforceMonth] = React.useState('');
+  const [workforceYear, setWorkforceYear] = React.useState(() =>
+    String(new Date().getFullYear()),
+  );
+  const [workforceStatus, setWorkforceStatus] = React.useState('');
+  const [workforceDate, setWorkforceDate] = React.useState<Date | null>(null);
+  const [workforcePage, setWorkforcePage] = React.useState(1);
+  const [workforceMeta, setWorkforceMeta] =
+    React.useState<WorkforcePaginationState>({
+      page: 1,
+      limit: 20,
+      total: 0,
+      totalPages: 1,
+    });
+  const [hospitalStats, setHospitalStats] =
+    React.useState<AttendanceStatsData | null>(null);
   const [workforceLoading, setWorkforceLoading] = React.useState(false);
-  const workforceQueryRef = React.useRef<HospitalAttendanceQueryParams | undefined>(
-    undefined,
+
+  const [regSearch, setRegSearch] = React.useState('');
+  const [debouncedRegSearch, setDebouncedRegSearch] = React.useState('');
+  const [regMonth, setRegMonth] = React.useState('');
+  const [regYear, setRegYear] = React.useState(() =>
+    String(new Date().getFullYear()),
   );
+  const [regStatus, setRegStatus] = React.useState('ALL');
+  const [regPage, setRegPage] = React.useState(1);
+  const [regMeta, setRegMeta] = React.useState<RegularizationPaginationState>({
+    page: 1,
+    limit: 20,
+    total: 0,
+    totalPages: 1,
+  });
   const [regLoading, setRegLoading] = React.useState(false);
-  const regQueryRef = React.useRef<HospitalRegularizationsQueryParams | undefined>(
-    undefined,
-  );
+  const hasLoadedRef = React.useRef(false);
+
   const monthLabel = `${MONTHS_LONG[selectedMyMonth - 1]} ${selectedMyYear}`;
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setWorkforcePage(1);
+      setDebouncedWorkforceSearch(workforceSearch.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [workforceSearch]);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setRegPage(1);
+      setDebouncedRegSearch(regSearch.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [regSearch]);
+
+  const workforceDateKey = React.useMemo(
+    () => (workforceDate ? getLocalDateKey(workforceDate) : ''),
+    [workforceDate],
+  );
+
+  const buildWorkforceQueryParams = React.useCallback(
+    (): HospitalAttendanceQueryParams => ({
+      page: workforcePage,
+      limit: 20,
+      ...(workforceDateKey ? { dateStr: workforceDateKey } : {}),
+      ...(!workforceDateKey && workforceMonth
+        ? { month: Number(workforceMonth) }
+        : {}),
+      ...(!workforceDateKey && workforceYear
+        ? { year: Number(workforceYear) }
+        : {}),
+      ...(workforceStatus ? { status: workforceStatus } : {}),
+      ...(debouncedWorkforceSearch ? { search: debouncedWorkforceSearch } : {}),
+    }),
+    [
+      workforcePage,
+      workforceDateKey,
+      workforceMonth,
+      workforceYear,
+      workforceStatus,
+      debouncedWorkforceSearch,
+    ],
+  );
+
+  const buildRegQueryParams = React.useCallback(
+    (): HospitalRegularizationsQueryParams => ({
+      page: regPage,
+      limit: 20,
+      ...(regMonth ? { month: Number(regMonth) } : {}),
+      ...(regYear ? { year: Number(regYear) } : {}),
+      ...(regStatus && regStatus !== 'ALL' ? { status: regStatus } : {}),
+      ...(debouncedRegSearch ? { search: debouncedRegSearch } : {}),
+    }),
+    [regPage, regMonth, regYear, regStatus, debouncedRegSearch],
+  );
+
+  const latestQueriesRef = React.useRef({
+    selectedMyMonth,
+    selectedMyYear,
+    workforceMonth,
+    workforceYear,
+    buildWorkforceQueryParams,
+    buildRegQueryParams,
+  });
+
+  React.useEffect(() => {
+    latestQueriesRef.current = {
+      selectedMyMonth,
+      selectedMyYear,
+      workforceMonth,
+      workforceYear,
+      buildWorkforceQueryParams,
+      buildRegQueryParams,
+    };
+  }, [
+    selectedMyMonth,
+    selectedMyYear,
+    workforceMonth,
+    workforceYear,
+    buildWorkforceQueryParams,
+    buildRegQueryParams,
+  ]);
 
   const fetchAttendanceData = React.useCallback(
     async (refresh = false) => {
@@ -299,6 +422,16 @@ function AttendanceScreen() {
         setLoadError(null);
       }
 
+      const {
+        selectedMyMonth: curMyMonth,
+        selectedMyYear: curMyYear,
+        workforceMonth: curWfMonth,
+        workforceYear: curWfYear,
+        buildWorkforceQueryParams: getWfParams,
+        buildRegQueryParams: getRegParams,
+      } = latestQueriesRef.current;
+      const liveTodayKey = getLocalDateKey(new Date());
+
       try {
         const [
           todayRes,
@@ -306,31 +439,34 @@ function AttendanceScreen() {
           myRes,
           myRegRes,
           workforceRes,
+          workforceStatsRes,
           workforceRegRes,
         ] = await Promise.allSettled([
           canUseSelfAttendance
-            ? getTodayAttendance(todayDateKey)
+            ? getTodayAttendance(liveTodayKey)
             : Promise.resolve(null),
           canUseSelfAttendance
             ? getAttendanceStats({
-                month: selectedMyMonth,
-                year: selectedMyYear,
+                month: curMyMonth,
+                year: curMyYear,
               })
             : Promise.resolve(null),
           canUseSelfAttendance
-            ? getMyAttendance(
-                selectedMyMonth !== currentMonth ||
-                  selectedMyYear !== currentYear
-                  ? { month: selectedMyMonth, year: selectedMyYear }
-                  : undefined,
-              )
+            ? getMyAttendance({ month: curMyMonth, year: curMyYear })
             : Promise.resolve(null),
           canUseSelfAttendance ? getMyRegularizations() : Promise.resolve(null),
           canViewWorkforce
-            ? getHospitalAttendance(workforceQueryRef.current)
+            ? getHospitalAttendance(getWfParams())
+            : Promise.resolve(null),
+          canViewWorkforce
+            ? getAttendanceStats({
+                scope: 'hospital',
+                ...(curWfMonth ? { month: Number(curWfMonth) } : {}),
+                ...(curWfYear ? { year: Number(curWfYear) } : {}),
+              })
             : Promise.resolve(null),
           canManageRegularizations
-            ? getHospitalRegularizations(regQueryRef.current)
+            ? getHospitalRegularizations(getRegParams())
             : Promise.resolve(null),
         ]);
 
@@ -387,6 +523,20 @@ function AttendanceScreen() {
               ? workforceRes.value.data
               : [],
           );
+          if (workforceRes.value.meta) {
+            setWorkforceMeta({
+              page: workforceRes.value.meta.page ?? 1,
+              limit: workforceRes.value.meta.limit ?? 20,
+              total: workforceRes.value.meta.total ?? 0,
+              totalPages: workforceRes.value.meta.totalPages ?? 1,
+            });
+          }
+        }
+        if (
+          workforceStatsRes.status === 'fulfilled' &&
+          workforceStatsRes.value?.data
+        ) {
+          setHospitalStats(workforceStatsRes.value.data);
         }
         if (workforceRegRes.status === 'fulfilled' && workforceRegRes.value) {
           setWorkforceRegularizations(
@@ -394,7 +544,16 @@ function AttendanceScreen() {
               ? workforceRegRes.value.data
               : [],
           );
+          if (workforceRegRes.value.meta) {
+            setRegMeta({
+              page: workforceRegRes.value.meta.page ?? 1,
+              limit: workforceRegRes.value.meta.limit ?? 20,
+              total: workforceRegRes.value.meta.total ?? 0,
+              totalPages: workforceRegRes.value.meta.totalPages ?? 1,
+            });
+          }
         }
+        hasLoadedRef.current = true;
       } finally {
         if (isMountedRef.current) {
           setIsLoading(false);
@@ -406,11 +565,6 @@ function AttendanceScreen() {
       canManageRegularizations,
       canUseSelfAttendance,
       canViewWorkforce,
-      currentMonth,
-      currentYear,
-      selectedMyMonth,
-      selectedMyYear,
-      todayDateKey,
     ],
   );
 
@@ -432,7 +586,7 @@ function AttendanceScreen() {
       setSelectedMyDate(targetDate);
 
       if (!canUseSelfAttendance) return;
-
+      setMyLoading(true);
       try {
         const [statsRes, myRes] = await Promise.allSettled([
           getAttendanceStats({ month: nextMonth, year: nextYear }),
@@ -445,63 +599,121 @@ function AttendanceScreen() {
         if (myRes.status === 'fulfilled' && Array.isArray(myRes.value?.data)) {
           setMyHistory(myRes.value.data);
         }
-      } catch {
-        // Silently preserve previous data if transient network error occurs
+      } catch (error) {
+        if (isMountedRef.current) {
+          setGeneralActionFeedback({
+            type: 'error',
+            message: normalizeApiError(error).message,
+          });
+        }
+      } finally {
+        if (isMountedRef.current) setMyLoading(false);
       }
     },
     [canUseSelfAttendance],
   );
 
-  const handleWorkforceQueryChange = React.useCallback(
-    async (params: HospitalAttendanceQueryParams) => {
-      workforceQueryRef.current = params;
-      if (!canViewWorkforce) return;
-      if (isMountedRef.current) setWorkforceLoading(true);
-      try {
-        const res = await getHospitalAttendance(params);
-        if (!isMountedRef.current) return;
-        setWorkforceHistory(Array.isArray(res?.data) ? res.data : []);
-      } catch {
-        // Keep existing list on transient filter error
-      } finally {
-        if (isMountedRef.current) setWorkforceLoading(false);
-      }
-    },
-    [canViewWorkforce],
-  );
+  React.useEffect(() => {
+    if (!hasLoadedRef.current || !canViewWorkforce) {
+      return undefined;
+    }
+    let active = true;
+    setWorkforceLoading(true);
+    Promise.allSettled([
+      getHospitalAttendance(buildWorkforceQueryParams()),
+      getAttendanceStats({
+        scope: 'hospital',
+        ...(workforceMonth ? { month: Number(workforceMonth) } : {}),
+        ...(workforceYear ? { year: Number(workforceYear) } : {}),
+      }),
+    ])
+      .then(([wfRes, wfStatsRes]) => {
+        if (!active || !isMountedRef.current) return;
+        if (wfRes.status === 'fulfilled' && wfRes.value) {
+          setWorkforceHistory(
+            Array.isArray(wfRes.value.data) ? wfRes.value.data : [],
+          );
+          if (wfRes.value.meta) {
+            setWorkforceMeta({
+              page: wfRes.value.meta.page ?? 1,
+              limit: wfRes.value.meta.limit ?? 20,
+              total: wfRes.value.meta.total ?? 0,
+              totalPages: wfRes.value.meta.totalPages ?? 1,
+            });
+          }
+        } else if (wfRes.status === 'rejected') {
+          setGeneralActionFeedback({
+            type: 'error',
+            message: normalizeApiError(wfRes.reason).message,
+          });
+        }
+        if (wfStatsRes.status === 'fulfilled' && wfStatsRes.value?.data) {
+          setHospitalStats(wfStatsRes.value.data);
+        }
+      })
+      .finally(() => {
+        if (active && isMountedRef.current) {
+          setWorkforceLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [canViewWorkforce, buildWorkforceQueryParams, workforceMonth, workforceYear]);
 
-  const handleRegularizationQueryChange = React.useCallback(
-    async (params: HospitalRegularizationsQueryParams) => {
-      regQueryRef.current = params;
-      if (!canManageRegularizations) return;
-      if (isMountedRef.current) setRegLoading(true);
-      try {
-        const res = await getHospitalRegularizations(params);
-        if (!isMountedRef.current) return;
-        setWorkforceRegularizations(
-          Array.isArray(res?.data) ? res.data : [],
-        );
-      } catch {
-        // Keep existing list on transient filter error
-      } finally {
-        if (isMountedRef.current) setRegLoading(false);
-      }
-    },
-    [canManageRegularizations],
-  );
+  React.useEffect(() => {
+    if (!hasLoadedRef.current || !canManageRegularizations) {
+      return undefined;
+    }
+    let active = true;
+    setRegLoading(true);
+    getHospitalRegularizations(buildRegQueryParams())
+      .then(res => {
+        if (!active || !isMountedRef.current) return;
+        setWorkforceRegularizations(Array.isArray(res?.data) ? res.data : []);
+        if (res?.meta) {
+          setRegMeta({
+            page: res.meta.page ?? 1,
+            limit: res.meta.limit ?? 20,
+            total: res.meta.total ?? 0,
+            totalPages: res.meta.totalPages ?? 1,
+          });
+        }
+      })
+      .catch(error => {
+        if (!active || !isMountedRef.current) return;
+        setGeneralActionFeedback({
+          type: 'error',
+          message: normalizeApiError(error).message,
+        });
+      })
+      .finally(() => {
+        if (active && isMountedRef.current) {
+          setRegLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [canManageRegularizations, buildRegQueryParams]);
 
   const handleAttendanceAction = React.useCallback(
-    async (action: 'in' | 'out') => {
+    async (action: 'in' | 'out', payload?: { notes?: string }) => {
       if (isActionLoading) {
         return;
       }
       setAttendanceActionFeedback(null);
       setIsActionLoading(true);
+      const liveTodayKey = getLocalDateKey(new Date());
       try {
+        const requestBody = {
+          dateStr: liveTodayKey,
+          ...(payload?.notes ? { notes: payload.notes } : {}),
+        };
         const response =
           action === 'in'
-            ? await checkIn({ dateStr: todayDateKey })
-            : await checkOut({ dateStr: todayDateKey });
+            ? await checkIn(requestBody)
+            : await checkOut(requestBody);
 
         if (!isMountedRef.current) {
           return;
@@ -518,44 +730,14 @@ function AttendanceScreen() {
         if (!isMountedRef.current) {
           return;
         }
+        const normalized = normalizeApiError(error);
         setAttendanceActionFeedback({
           type: 'error',
-          message: normalizeApiError(error).message,
+          message: normalized.message,
         });
-      } finally {
-        if (isMountedRef.current) {
-          setIsActionLoading(false);
+        if (normalized.statusCode === 400 || normalized.statusCode === 409) {
+          await fetchAttendanceData(false);
         }
-      }
-    },
-    [fetchAttendanceData, isActionLoading, todayDateKey],
-  );
-
-  const handleApproveRequest = React.useCallback(
-    async (id: string) => {
-      if (isActionLoading) {
-        return;
-      }
-      setGeneralActionFeedback(null);
-      setIsActionLoading(true);
-      try {
-        const response = await approveRegularization(id);
-        if (!isMountedRef.current) {
-          return;
-        }
-        const message = response.message?.trim();
-        if (message) {
-          setGeneralActionFeedback({ type: 'success', message });
-        }
-        await fetchAttendanceData(false);
-      } catch (error) {
-        if (!isMountedRef.current) {
-          return;
-        }
-        setGeneralActionFeedback({
-          type: 'error',
-          message: normalizeApiError(error).message,
-        });
       } finally {
         if (isMountedRef.current) {
           setIsActionLoading(false);
@@ -564,6 +746,38 @@ function AttendanceScreen() {
     },
     [fetchAttendanceData, isActionLoading],
   );
+
+  const handleConfirmApprove = React.useCallback(async () => {
+    if (!approvingRequest?._id || isActionLoading) {
+      return;
+    }
+    setGeneralActionFeedback(null);
+    setIsActionLoading(true);
+    try {
+      const response = await approveRegularization(approvingRequest._id);
+      if (!isMountedRef.current) {
+        return;
+      }
+      setApprovingRequest(null);
+      const message = response.message?.trim();
+      if (message) {
+        setGeneralActionFeedback({ type: 'success', message });
+      }
+      await fetchAttendanceData(false);
+    } catch (error) {
+      if (!isMountedRef.current) {
+        return;
+      }
+      setGeneralActionFeedback({
+        type: 'error',
+        message: normalizeApiError(error).message,
+      });
+    } finally {
+      if (isMountedRef.current) {
+        setIsActionLoading(false);
+      }
+    }
+  }, [approvingRequest, fetchAttendanceData, isActionLoading]);
 
   const handleActionSuccess = React.useCallback(
     (message?: string) => {
@@ -624,8 +838,8 @@ function AttendanceScreen() {
                   actionFeedback={attendanceActionFeedback}
                   attendance={todayAttendance}
                   isActionLoading={isActionLoading}
-                  onCheckIn={() => handleAttendanceAction('in')}
-                  onCheckOut={() => handleAttendanceAction('out')}
+                  onCheckIn={payload => handleAttendanceAction('in', payload)}
+                  onCheckOut={payload => handleAttendanceAction('out', payload)}
                   testIDPrefix="attendance"
                 />
 
@@ -667,7 +881,12 @@ function AttendanceScreen() {
             overviewTab === 'my' &&
             canUseSelfAttendance ? (
               <MyAttendanceTab
+                loading={myLoading}
                 onChangeMonthYear={handleChangeMyMonthYear}
+                onRequestRegularizationForDate={date => {
+                  setRequestModalInitialDate(date);
+                  setIsRequestModalOpen(true);
+                }}
                 onSelectDate={setSelectedMyDate}
                 records={myHistory}
                 selectedDate={selectedMyDate}
@@ -681,7 +900,11 @@ function AttendanceScreen() {
             canUseSelfAttendance ? (
               <MyRegularizationTab
                 onCancelRequest={setCancellingRequest}
-                onOpenRequestModal={() => setIsRequestModalOpen(true)}
+                onInspectRequest={setViewingRequest}
+                onOpenRequestModal={() => {
+                  setRequestModalInitialDate(null);
+                  setIsRequestModalOpen(true);
+                }}
                 requests={myRegularizations}
               />
             ) : null}
@@ -692,11 +915,36 @@ function AttendanceScreen() {
                 canApprove={canApproveRegularizations}
                 canReject={canRejectRegularizations}
                 loading={regLoading}
-                onApproveRequest={handleApproveRequest}
+                onApproveRequest={setApprovingRequest}
+                onChangeMonth={val => {
+                  setRegPage(1);
+                  setRegMonth(val);
+                }}
+                onChangeSearch={setRegSearch}
+                onChangeStatusFilter={val => {
+                  setRegPage(1);
+                  setRegStatus(val);
+                }}
+                onChangeYear={val => {
+                  setRegPage(1);
+                  setRegYear(val);
+                }}
+                onClearFilters={() => {
+                  setRegSearch('');
+                  setDebouncedRegSearch('');
+                  setRegMonth('');
+                  setRegStatus('ALL');
+                  setRegPage(1);
+                }}
                 onInspectRequest={setViewingRequest}
-                onQueryChange={handleRegularizationQueryChange}
+                onPageChange={setRegPage}
                 onRejectRequest={setRejectingRequest}
+                pagination={regMeta}
                 requests={workforceRegularizations}
+                searchQuery={regSearch}
+                selectedMonth={regMonth}
+                selectedYear={regYear}
+                statusFilter={regStatus}
               />
             ) : null}
 
@@ -704,9 +952,44 @@ function AttendanceScreen() {
             overviewTab === 'workforce' &&
             canViewWorkforce ? (
               <WorkforceAttendanceTab
+                dateFilter={workforceDate}
+                hospitalStats={hospitalStats}
                 loading={workforceLoading}
-                onQueryChange={handleWorkforceQueryChange}
+                onChangeDateFilter={val => {
+                  setWorkforcePage(1);
+                  setWorkforceDate(val);
+                  if (val) setWorkforceMonth('');
+                }}
+                onChangeMonth={val => {
+                  setWorkforcePage(1);
+                  setWorkforceMonth(val);
+                  if (val) setWorkforceDate(null);
+                }}
+                onChangeSearch={setWorkforceSearch}
+                onChangeStatus={val => {
+                  setWorkforcePage(1);
+                  setWorkforceStatus(val);
+                }}
+                onChangeYear={val => {
+                  setWorkforcePage(1);
+                  setWorkforceYear(val);
+                  if (workforceDate) setWorkforceDate(null);
+                }}
+                onClearFilters={() => {
+                  setWorkforceSearch('');
+                  setDebouncedWorkforceSearch('');
+                  setWorkforceMonth('');
+                  setWorkforceStatus('');
+                  setWorkforceDate(null);
+                  setWorkforcePage(1);
+                }}
+                onPageChange={setWorkforcePage}
+                pagination={workforceMeta}
                 records={workforceHistory}
+                searchQuery={workforceSearch}
+                selectedMonth={workforceMonth}
+                selectedYear={workforceYear}
+                statusFilter={workforceStatus}
               />
             ) : null}
           </>
@@ -714,8 +997,11 @@ function AttendanceScreen() {
       </View>
 
       <RequestRegularizationModal
-        initialDate={selectedMyDate}
-        onClose={() => setIsRequestModalOpen(false)}
+        initialDate={requestModalInitialDate ?? selectedMyDate}
+        onClose={() => {
+          setIsRequestModalOpen(false);
+          setRequestModalInitialDate(null);
+        }}
         onSuccess={handleActionSuccess}
         visible={isRequestModalOpen}
       />
@@ -730,10 +1016,17 @@ function AttendanceScreen() {
         actionLoading={isActionLoading}
         canApprove={canApproveRegularizations}
         canReject={canRejectRegularizations}
-        onApprove={handleApproveRequest}
+        onApprove={setApprovingRequest}
         onClose={() => setViewingRequest(null)}
         onRequestReject={setRejectingRequest}
         request={viewingRequest}
+      />
+
+      <ApproveRegularizationModal
+        onClose={() => setApprovingRequest(null)}
+        onConfirm={handleConfirmApprove}
+        request={approvingRequest}
+        submitting={isActionLoading}
       />
 
       <RejectRegularizationModal

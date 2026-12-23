@@ -16,6 +16,7 @@ import {
   WorkforceAttendanceTab,
 } from './components';
 import {
+  ApproveRegularizationModal,
   CancelRegularizationModal,
   RegularizationDetailsModal,
   RejectRegularizationModal,
@@ -46,6 +47,7 @@ const AttendancePage = () => {
     hasPermission(PERMISSIONS.REGULARIZATION_APPROVE) ||
     hasPermission(PERMISSIONS.REGULARIZATION_REJECT) ||
     hasPermission(PERMISSIONS.REGULARIZATION_MANAGE) ||
+    hasPermission(PERMISSIONS.ATTENDANCE_VIEW) ||
     hasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
 
   const canApproveRegularization =
@@ -83,10 +85,28 @@ const AttendancePage = () => {
   );
   const [workforceDateFilter, setWorkforceDateFilter] = useState('');
   const [workforceStatus, setWorkforceStatus] = useState('');
+  const [workforcePage, setWorkforcePage] = useState(1);
+  const [workforceLimit, setWorkforceLimit] = useState(20);
+  const [workforceMeta, setWorkforceMeta] = useState({
+    total: 0,
+    page: 1,
+    limit: 20,
+    totalPages: 1,
+  });
+  const [hospitalStats, setHospitalStats] = useState(null);
   const [regSearch, setRegSearch] = useState('');
   const [debouncedRegSearch, setDebouncedRegSearch] = useState('');
   const [regMonth, setRegMonth] = useState('');
   const [regYear, setRegYear] = useState(() => new Date().getFullYear());
+  const [regStatus, setRegStatus] = useState('ALL');
+  const [regPage, setRegPage] = useState(1);
+  const [regLimit, setRegLimit] = useState(20);
+  const [regMeta, setRegMeta] = useState({
+    total: 0,
+    page: 1,
+    limit: 20,
+    totalPages: 1,
+  });
   const [regLoading, setRegLoading] = useState(false);
   const [myMonth, setMyMonth] = useState(() => new Date().getMonth() + 1);
   const [myYear, setMyYear] = useState(() => new Date().getFullYear());
@@ -96,11 +116,15 @@ const AttendancePage = () => {
     present: 0,
     halfDay: 0,
     absent: 0,
+    onLeave: 0,
     workingDays: 0,
+    totalWorkingMinutes: 0,
+    averageWorkingHoursPerDay: '0.0',
   });
   const [selectedDateStr, setSelectedDateStr] = useState(() =>
     getTodayDateStr(),
   );
+  const [regularizationInitialDate, setRegularizationInitialDate] = useState('');
 
   const { showSnackbar } = useSnackbar();
   const setToast = useCallback(
@@ -121,12 +145,14 @@ const AttendancePage = () => {
 
   // Management Regularization review / details state
   const [viewingRequest, setViewingRequest] = useState(null);
+  const [approvingRequest, setApprovingRequest] = useState(null);
   const [rejectingRequest, setRejectingRequest] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      setWorkforcePage(1);
       setDebouncedWorkforceSearch(workforceSearch.trim());
     }, 300);
     return () => clearTimeout(timer);
@@ -134,6 +160,7 @@ const AttendancePage = () => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      setRegPage(1);
       setDebouncedRegSearch(regSearch.trim());
     }, 300);
     return () => clearTimeout(timer);
@@ -141,15 +168,17 @@ const AttendancePage = () => {
 
   const buildWorkforceQueryParams = useCallback(
     () => ({
-      limit: 200,
+      page: workforcePage,
+      limit: workforceLimit,
       ...(workforceDateFilter ? { dateStr: workforceDateFilter } : {}),
-      ...(!workforceDateFilter && workforceMonth
-        ? { month: workforceMonth, year: workforceYear }
-        : {}),
+      ...(!workforceDateFilter && workforceMonth ? { month: workforceMonth } : {}),
+      ...(!workforceDateFilter && workforceYear ? { year: workforceYear } : {}),
       ...(workforceStatus ? { status: workforceStatus } : {}),
       ...(debouncedWorkforceSearch ? { search: debouncedWorkforceSearch } : {}),
     }),
     [
+      workforcePage,
+      workforceLimit,
       workforceDateFilter,
       workforceMonth,
       workforceYear,
@@ -160,12 +189,42 @@ const AttendancePage = () => {
 
   const buildRegQueryParams = useCallback(
     () => ({
-      limit: 200,
-      ...(regMonth ? { month: regMonth, year: regYear } : {}),
+      page: regPage,
+      limit: regLimit,
+      ...(regMonth ? { month: regMonth } : {}),
+      ...(regYear ? { year: regYear } : {}),
+      ...(regStatus && regStatus !== 'ALL' ? { status: regStatus } : {}),
       ...(debouncedRegSearch ? { search: debouncedRegSearch } : {}),
     }),
-    [regMonth, regYear, debouncedRegSearch],
+    [regPage, regLimit, regMonth, regYear, regStatus, debouncedRegSearch],
   );
+
+  const latestQueriesRef = useRef({
+    myMonth,
+    myYear,
+    workforceMonth,
+    workforceYear,
+    buildWorkforceQueryParams,
+    buildRegQueryParams,
+  });
+
+  useEffect(() => {
+    latestQueriesRef.current = {
+      myMonth,
+      myYear,
+      workforceMonth,
+      workforceYear,
+      buildWorkforceQueryParams,
+      buildRegQueryParams,
+    };
+  }, [
+    myMonth,
+    myYear,
+    workforceMonth,
+    workforceYear,
+    buildWorkforceQueryParams,
+    buildRegQueryParams,
+  ]);
 
   const loadData = useCallback(
     async (isRefresh = false) => {
@@ -175,6 +234,14 @@ const AttendancePage = () => {
         setLoading(true);
       }
       try {
+        const {
+          myMonth: curMyMonth,
+          myYear: curMyYear,
+          workforceMonth: curWfMonth,
+          workforceYear: curWfYear,
+          buildWorkforceQueryParams: getWfParams,
+          buildRegQueryParams: getRegParams,
+        } = latestQueriesRef.current;
         const todayDateKey = getTodayDateStr(new Date());
 
         if (canUseSelfAttendance) {
@@ -183,14 +250,24 @@ const AttendancePage = () => {
               .getTodayAttendance(todayDateKey)
               .catch(() => ({ data: null })),
             attendanceService
-              .getMyAttendance({ month: myMonth, year: myYear })
+              .getMyAttendance({ month: curMyMonth, year: curMyYear })
               .catch(() => ({ data: [] })),
             attendanceService
-              .getAttendanceStats({ month: myMonth, year: myYear })
+              .getAttendanceStats({ month: curMyMonth, year: curMyYear })
               .catch(() => ({
-                data: { present: 0, halfDay: 0, absent: 0, workingDays: 0 },
+                data: {
+                  present: 0,
+                  halfDay: 0,
+                  absent: 0,
+                  onLeave: 0,
+                  workingDays: 0,
+                  totalWorkingMinutes: 0,
+                  averageWorkingHoursPerDay: '0.0',
+                },
               })),
-            attendanceService.getMyRegularizations().catch(() => ({ data: [] })),
+            attendanceService
+              .getMyRegularizations({ limit: 100 })
+              .catch(() => ({ data: [] })),
           ]);
 
           setTodayAttendance(todayRes?.data || null);
@@ -200,26 +277,57 @@ const AttendancePage = () => {
               present: 0,
               halfDay: 0,
               absent: 0,
+              onLeave: 0,
               workingDays: 0,
+              totalWorkingMinutes: 0,
+              averageWorkingHoursPerDay: '0.0',
             },
           );
           setMyRegularizations(Array.isArray(regRes?.data) ? regRes.data : []);
         }
 
         if (canViewWorkforce) {
-          const wfRes = await attendanceService
-            .getHospitalAttendance(buildWorkforceQueryParams())
-            .catch(() => ({ data: [] }));
+          const [wfRes, wfStatsRes] = await Promise.all([
+            attendanceService
+              .getHospitalAttendance(getWfParams())
+              .catch(() => ({ data: [], meta: null })),
+            attendanceService
+              .getAttendanceStats({
+                scope: 'hospital',
+                ...(curWfMonth ? { month: curWfMonth } : {}),
+                ...(curWfYear ? { year: curWfYear } : {}),
+              })
+              .catch(() => ({ data: null })),
+          ]);
           setWorkforceHistory(Array.isArray(wfRes?.data) ? wfRes.data : []);
+          if (wfRes?.meta) {
+            setWorkforceMeta({
+              total: wfRes.meta.total ?? 0,
+              page: wfRes.meta.page ?? 1,
+              limit: wfRes.meta.limit ?? 20,
+              totalPages: wfRes.meta.totalPages ?? 1,
+            });
+          }
+          if (wfStatsRes?.data) {
+            setHospitalStats(wfStatsRes.data);
+          }
         }
 
         if (canManageRegularization) {
           const wfRegRes = await attendanceService
-            .getHospitalRegularizations(buildRegQueryParams())
-            .catch(() => ({ data: [] }));
+            .getHospitalRegularizations(getRegParams())
+            .catch(() => ({ data: [], meta: null }));
           setWorkforceRegularizations(
             Array.isArray(wfRegRes?.data) ? wfRegRes.data : [],
           );
+          if (wfRegRes?.meta) {
+            setRegMeta({
+              total: wfRegRes.meta.total ?? 0,
+              page: wfRegRes.meta.page ?? 1,
+              limit: wfRegRes.meta.limit ?? 20,
+              totalPages: wfRegRes.meta.totalPages ?? 1,
+            });
+          }
         }
         hasLoadedRef.current = true;
       } catch {
@@ -237,10 +345,6 @@ const AttendancePage = () => {
       canUseSelfAttendance,
       canViewWorkforce,
       canManageRegularization,
-      myMonth,
-      myYear,
-      buildWorkforceQueryParams,
-      buildRegQueryParams,
       setToast,
     ],
   );
@@ -289,21 +393,48 @@ const AttendancePage = () => {
     if (!hasLoadedRef.current || !canViewWorkforce) return undefined;
     let active = true;
     setWorkforceLoading(true);
-    attendanceService
-      .getHospitalAttendance(buildWorkforceQueryParams())
-      .then((wfRes) => {
-        if (active) {
-          setWorkforceHistory(Array.isArray(wfRes?.data) ? wfRes.data : []);
+    Promise.all([
+      attendanceService.getHospitalAttendance(buildWorkforceQueryParams()),
+      attendanceService
+        .getAttendanceStats({
+          scope: 'hospital',
+          ...(workforceMonth ? { month: workforceMonth } : {}),
+          ...(workforceYear ? { year: workforceYear } : {}),
+        })
+        .catch(() => ({ data: null })),
+    ])
+      .then(([wfRes, wfStatsRes]) => {
+        if (!active) return;
+        setWorkforceHistory(Array.isArray(wfRes?.data) ? wfRes.data : []);
+        if (wfRes?.meta) {
+          setWorkforceMeta({
+            total: wfRes.meta.total ?? 0,
+            page: wfRes.meta.page ?? 1,
+            limit: wfRes.meta.limit ?? 20,
+            totalPages: wfRes.meta.totalPages ?? 1,
+          });
+        }
+        if (wfStatsRes?.data) {
+          setHospitalStats(wfStatsRes.data);
         }
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (!active) return;
+        setToast({
+          open: true,
+          message:
+            normalizeApiError(err).message ||
+            'Failed to load workforce attendance.',
+          severity: 'error',
+        });
+      })
       .finally(() => {
         if (active) setWorkforceLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [canViewWorkforce, buildWorkforceQueryParams]);
+  }, [canViewWorkforce, buildWorkforceQueryParams, workforceMonth, workforceYear, setToast]);
 
   useEffect(() => {
     if (!hasLoadedRef.current || !canManageRegularization) return undefined;
@@ -312,20 +443,36 @@ const AttendancePage = () => {
     attendanceService
       .getHospitalRegularizations(buildRegQueryParams())
       .then((wfRegRes) => {
-        if (active) {
-          setWorkforceRegularizations(
-            Array.isArray(wfRegRes?.data) ? wfRegRes.data : [],
-          );
+        if (!active) return;
+        setWorkforceRegularizations(
+          Array.isArray(wfRegRes?.data) ? wfRegRes.data : [],
+        );
+        if (wfRegRes?.meta) {
+          setRegMeta({
+            total: wfRegRes.meta.total ?? 0,
+            page: wfRegRes.meta.page ?? 1,
+            limit: wfRegRes.meta.limit ?? 20,
+            totalPages: wfRegRes.meta.totalPages ?? 1,
+          });
         }
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (!active) return;
+        setToast({
+          open: true,
+          message:
+            normalizeApiError(err).message ||
+            'Failed to load regularization requests.',
+          severity: 'error',
+        });
+      })
       .finally(() => {
         if (active) setRegLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [canManageRegularization, buildRegQueryParams]);
+  }, [canManageRegularization, buildRegQueryParams, setToast]);
 
   const refetchData = useCallback(() => {
     loadData(false);
@@ -333,43 +480,53 @@ const AttendancePage = () => {
 
   useFocusRefetch(refetchData);
 
-  const handleCheckIn = async () => {
+  const handleCheckIn = async (payload = {}) => {
     setSubmitting(true);
     try {
-      const res = await attendanceService.checkIn({ dateStr: getTodayDateStr() });
+      const res = await attendanceService.checkIn({
+        dateStr: getTodayDateStr(),
+        ...(payload?.notes ? { notes: payload.notes } : {}),
+      });
       if (res?.message) {
         setToast({ open: true, message: res.message, severity: 'success' });
       }
       await loadData();
     } catch (err) {
+      const normalized = normalizeApiError(err);
       setToast({
         open: true,
-        message:
-          normalizeApiError(err).message ||
-          'Check-in failed. Please try again.',
+        message: normalized.message || 'Check-in failed. Please try again.',
         severity: 'error',
       });
+      if (normalized.statusCode === 400 || normalized.statusCode === 409) {
+        await loadData();
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleCheckOut = async () => {
+  const handleCheckOut = async (payload = {}) => {
     setSubmitting(true);
     try {
-      const res = await attendanceService.checkOut({ dateStr: getTodayDateStr() });
+      const res = await attendanceService.checkOut({
+        dateStr: getTodayDateStr(),
+        ...(payload?.notes ? { notes: payload.notes } : {}),
+      });
       if (res?.message) {
         setToast({ open: true, message: res.message, severity: 'success' });
       }
       await loadData();
     } catch (err) {
+      const normalized = normalizeApiError(err);
       setToast({
         open: true,
-        message:
-          normalizeApiError(err).message ||
-          'Check-out failed. Please try again.',
+        message: normalized.message || 'Check-out failed. Please try again.',
         severity: 'error',
       });
+      if (normalized.statusCode === 400 || normalized.statusCode === 409) {
+        await loadData();
+      }
     } finally {
       setSubmitting(false);
     }
@@ -400,13 +557,15 @@ const AttendancePage = () => {
     }
   };
 
-  const handleApproveRequest = async (id) => {
+  const handleApproveConfirm = async () => {
+    if (!approvingRequest?._id) return;
     setActionLoading(true);
     try {
-      const res = await attendanceService.approveRegularization(id);
+      const res = await attendanceService.approveRegularization(approvingRequest._id);
       if (res?.message) {
         setToast({ open: true, message: res.message, severity: 'success' });
       }
+      setApprovingRequest(null);
       await loadData();
     } catch (err) {
       setToast({
@@ -547,28 +706,51 @@ const AttendancePage = () => {
           search={regSearch}
           onChangeSearch={setRegSearch}
           month={regMonth}
-          onChangeMonth={setRegMonth}
+          onChangeMonth={(m) => {
+            setRegPage(1);
+            setRegMonth(m);
+          }}
           year={regYear}
-          onChangeYear={setRegYear}
+          onChangeYear={(y) => {
+            setRegPage(1);
+            setRegYear(y);
+          }}
+          statusFilter={regStatus}
+          onChangeStatusFilter={(status) => {
+            setRegPage(1);
+            setRegStatus(status);
+          }}
           onClearFilters={() => {
             setRegSearch('');
             setDebouncedRegSearch('');
             setRegMonth('');
+            setRegStatus('ALL');
+            setRegPage(1);
+          }}
+          pagination={regMeta}
+          onPageChange={setRegPage}
+          onLimitChange={(nextLimit) => {
+            setRegLimit(nextLimit);
+            setRegPage(1);
           }}
           loading={loading || regLoading}
           actionLoading={actionLoading}
           canApprove={canApproveRegularization}
           canReject={canRejectRegularization}
           onInspectRequest={setViewingRequest}
-          onApproveRequest={handleApproveRequest}
+          onApproveRequest={setApprovingRequest}
           onRejectRequest={setRejectingRequest}
         />
       ) : overviewTab === 'regularization' && canUseSelfAttendance ? (
         <MyRegularizationTab
           myRegularizations={myRegularizations}
           loading={loading}
-          onOpenRequestModal={() => setIsRegularizationModalOpen(true)}
+          onOpenRequestModal={() => {
+            setRegularizationInitialDate('');
+            setIsRegularizationModalOpen(true);
+          }}
           onCancelRequest={setCancellingRequest}
+          onInspectRequest={setViewingRequest}
         />
       ) : overviewTab === 'my' && canUseSelfAttendance ? (
         <MyAttendanceTab
@@ -578,36 +760,54 @@ const AttendancePage = () => {
           selectedMonth={myMonth}
           selectedYear={myYear}
           onChangeMonthYear={handleChangeMyMonthYear}
+          onRequestRegularizationForDate={(dateStr) => {
+            setRegularizationInitialDate(dateStr);
+            setIsRegularizationModalOpen(true);
+          }}
           loading={loading || myLoading}
         />
       ) : canViewWorkforce ? (
         <WorkforceAttendanceTab
           workforceHistory={workforceHistory}
+          hospitalStats={hospitalStats}
           workforceSearch={workforceSearch}
           onChangeSearch={setWorkforceSearch}
           workforceMonth={workforceMonth}
           onChangeMonth={(m) => {
+            setWorkforcePage(1);
             setWorkforceMonth(m);
             if (m !== '') setWorkforceDateFilter('');
           }}
           workforceYear={workforceYear}
           onChangeYear={(y) => {
+            setWorkforcePage(1);
             setWorkforceYear(y);
             if (workforceDateFilter) setWorkforceDateFilter('');
           }}
           workforceDateFilter={workforceDateFilter}
           onChangeDateFilter={(d) => {
+            setWorkforcePage(1);
             setWorkforceDateFilter(d);
             if (d) setWorkforceMonth('');
           }}
           workforceStatus={workforceStatus}
-          onChangeStatus={setWorkforceStatus}
+          onChangeStatus={(s) => {
+            setWorkforcePage(1);
+            setWorkforceStatus(s);
+          }}
           onClearFilters={() => {
             setWorkforceSearch('');
             setDebouncedWorkforceSearch('');
             setWorkforceMonth('');
             setWorkforceDateFilter('');
             setWorkforceStatus('');
+            setWorkforcePage(1);
+          }}
+          pagination={workforceMeta}
+          onPageChange={setWorkforcePage}
+          onLimitChange={(nextLimit) => {
+            setWorkforceLimit(nextLimit);
+            setWorkforcePage(1);
           }}
           loading={loading || workforceLoading}
         />
@@ -617,7 +817,11 @@ const AttendancePage = () => {
         <>
           <RequestRegularizationModal
             open={isRegularizationModalOpen}
-            onClose={() => setIsRegularizationModalOpen(false)}
+            initialDate={regularizationInitialDate}
+            onClose={() => {
+              setIsRegularizationModalOpen(false);
+              setRegularizationInitialDate('');
+            }}
             onSuccess={(msg) => {
               if (msg) {
                 setToast({ open: true, message: msg, severity: 'success' });
@@ -640,8 +844,15 @@ const AttendancePage = () => {
         canApprove={canApproveRegularization}
         canReject={canRejectRegularization}
         onClose={() => setViewingRequest(null)}
-        onApprove={handleApproveRequest}
+        onApprove={setApprovingRequest}
         onRequestReject={setRejectingRequest}
+      />
+
+      <ApproveRegularizationModal
+        request={approvingRequest}
+        submitting={actionLoading}
+        onConfirm={handleApproveConfirm}
+        onClose={() => setApprovingRequest(null)}
       />
 
       <RejectRegularizationModal

@@ -68,7 +68,7 @@ frontend/src/
 │   ├── auth/                  # acceptInvitation/, deleteAccount/, forgotPassword/, landing/, login/, notFound/, privacyPolicy/, register/, resetPassword/, index.js
 │   └── main/
 │       ├── accessManagement/  # Permissions/modules table + search, module & status filters
-│       ├── attendance/        # Month/year My Attendance, Workforce status/month/search/date filters, Regularization filters
+│       ├── attendance/        # Check-in/out notes & checkout confirm, My Attendance (selected-day card + overnight reg), Hospital KPIs, paginated Workforce & Regularization filters
 │       ├── employees/         # Employees (search/status/positionId) & invitations search/status filter
 │       ├── hospital/          # Hospital overview & edit
 │       ├── leave/             # My Leave (status/month/year), Workforce Action (month/year), Calendar, KPIs

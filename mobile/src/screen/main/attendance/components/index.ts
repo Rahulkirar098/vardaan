@@ -12,9 +12,11 @@ export {
 } from './MyRegularizationTab';
 export {
   RegularizationRequestsTab,
+  type RegularizationPaginationState,
   type RegularizationRequestsTabProps,
 } from './RegularizationRequestsTab';
 export {
   WorkforceAttendanceTab,
   type WorkforceAttendanceTabProps,
+  type WorkforcePaginationState,
 } from './WorkforceAttendanceTab';

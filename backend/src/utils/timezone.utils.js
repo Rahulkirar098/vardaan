@@ -77,8 +77,19 @@ const parseHospitalTimeToDate = (timeInput, baseDateStr, timezone = 'Asia/Kolkat
     if (!trimmed) return null;
 
     if (trimmed.includes('T') || trimmed.includes('Z')) {
-      const d = new Date(trimmed);
-      if (!isNaN(d.getTime())) return d;
+      const hasExplicitOffset = /[Zz]$|[+-]\d{2}:?\d{2}$/.test(trimmed);
+      if (hasExplicitOffset) {
+        const d = new Date(trimmed);
+        if (!isNaN(d.getTime())) return d;
+      } else {
+        const isoMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}(?::\d{2})?)/);
+        if (isoMatch) {
+          return parseHospitalTimeToDate(isoMatch[2], isoMatch[1] || baseDateStr, tz);
+        }
+      }
+      const error = new Error('Invalid time format.');
+      error.code = 'VALIDATION_ERROR';
+      throw error;
     }
 
     let hours = 0;
@@ -111,7 +122,9 @@ const parseHospitalTimeToDate = (timeInput, baseDateStr, timezone = 'Asia/Kolkat
           throw error;
         }
       } else {
-        return null;
+        const error = new Error('Invalid time format.');
+        error.code = 'VALIDATION_ERROR';
+        throw error;
       }
     }
 

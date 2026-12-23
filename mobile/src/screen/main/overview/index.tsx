@@ -483,17 +483,22 @@ function OverviewScreen() {
   useFocusRefetch(refetchOverviewData);
 
   const handleAttendanceAction = React.useCallback(
-    async (action: 'in' | 'out') => {
+    async (action: 'in' | 'out', payload?: { notes?: string }) => {
       if (isActionLoading) {
         return;
       }
       setActionFeedback(null);
       setIsActionLoading(true);
+      const liveTodayKey = getLocalDateKey(new Date());
       try {
+        const requestBody = {
+          dateStr: liveTodayKey,
+          ...(payload?.notes ? { notes: payload.notes } : {}),
+        };
         const response =
           action === 'in'
-            ? await checkIn({ dateStr: todayDateKey })
-            : await checkOut({ dateStr: todayDateKey });
+            ? await checkIn(requestBody)
+            : await checkOut(requestBody);
 
         if (!isMountedRef.current) {
           return;
@@ -512,21 +517,24 @@ function OverviewScreen() {
         }
         const normalized = normalizeApiError(error);
         setActionFeedback({ type: 'error', message: normalized.message });
+        if (normalized.statusCode === 400 || normalized.statusCode === 409) {
+          await fetchOverviewData(false);
+        }
       } finally {
         if (isMountedRef.current) {
           setIsActionLoading(false);
         }
       }
     },
-    [fetchOverviewData, isActionLoading, todayDateKey],
+    [fetchOverviewData, isActionLoading],
   );
 
   const handleCheckIn = React.useCallback(
-    () => handleAttendanceAction('in'),
+    (payload?: { notes?: string }) => handleAttendanceAction('in', payload),
     [handleAttendanceAction],
   );
   const handleCheckOut = React.useCallback(
-    () => handleAttendanceAction('out'),
+    (payload?: { notes?: string }) => handleAttendanceAction('out', payload),
     [handleAttendanceAction],
   );
 

@@ -4,10 +4,10 @@ import type { PopulatedEmployeeRef } from '../../../../services/api';
 
 const STATUS_META: Record<string, { label: string; variant: AppBadgeVariant }> = {
   PRESENT: { label: 'Present', variant: 'success' },
-  CHECKED_OUT: { label: 'Checked Out', variant: 'success' },
   APPROVED: { label: 'Approved', variant: 'success' },
   HALF_DAY: { label: 'Half Day', variant: 'warning' },
   PENDING: { label: 'Pending', variant: 'warning' },
+  ON_LEAVE: { label: 'On Leave', variant: 'info' },
   ABSENT: { label: 'Absent', variant: 'error' },
   REJECTED: { label: 'Rejected', variant: 'error' },
   CANCELLED: { label: 'Cancelled', variant: 'neutral' },

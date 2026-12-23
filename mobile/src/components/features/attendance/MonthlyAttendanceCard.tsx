@@ -71,6 +71,11 @@ export function MonthlyAttendanceCard({
           <AppText color="textSecondary" variant="caption">
             {`Total Hours: ${formatHoursMinutes(stats.totalWorkingMinutes)}`}
           </AppText>
+          {(stats.onLeave ?? 0) > 0 ? (
+            <AppText color="info" variant="caption" weight="semibold">
+              {`On Leave: ${stats.onLeave}`}
+            </AppText>
+          ) : null}
           <AppText color="textSecondary" variant="caption">
             {`Avg / Day: ${stats.averageWorkingHoursPerDay}h`}
           </AppText>

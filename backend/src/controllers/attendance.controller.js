@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 const attendanceService = require("../services/attendance.service");
 const Employee = require("../models/employee.model");
+const { hasPermission } = require("../config/rolePermissions");
+const { PERMISSIONS } = require("../config/permissions");
 
 /**
  * Helper to resolve employeeId from req.user
@@ -48,7 +50,7 @@ const checkIn = async (req, res) => {
       data: record,
     });
   } catch (error) {
-    if (error.code === "DUPLICATE_CHECK_IN") {
+    if (error.code === "DUPLICATE_CHECK_IN" || error.code === "ON_LEAVE") {
       return res.status(409).json({ success: false, message: error.message });
     }
     if (error.code === "NOT_FOUND") {
@@ -163,11 +165,12 @@ const getMyAttendance = async (req, res) => {
       });
     }
 
-    const { startDate, endDate, month, year, status } = req.query;
+    const { dateStr, startDate, endDate, month, year, status } = req.query;
 
     const records = await attendanceService.getMyAttendance({
       hospitalId,
       employeeId,
+      dateStr,
       startDate,
       endDate,
       month,
@@ -215,10 +218,16 @@ const getHospitalAttendance = async (req, res) => {
       meta: {
         total: result.total,
         page: result.page,
+        limit: result.limit,
         totalPages: result.totalPages,
+        hasNextPage: result.hasNextPage,
+        hasPrevPage: result.hasPrevPage,
       },
     });
   } catch (error) {
+    if (error.code === "VALIDATION_ERROR") {
+      return res.status(400).json({ success: false, message: error.message });
+    }
     console.error("Get Hospital Attendance Error:", error);
     return res.status(500).json({ success: false, message: "Internal Server Error" });
   }
@@ -233,8 +242,34 @@ const getAttendanceStats = async (req, res) => {
     const { month, year, scope } = req.query;
 
     let targetEmployeeId = null;
-    if (scope !== "hospital") {
+    if (scope === "hospital") {
+      const canViewHospital =
+        hasPermission(req.user, PERMISSIONS.ATTENDANCE_VIEW) ||
+        hasPermission(req.user, PERMISSIONS.ATTENDANCE_MANAGE);
+      if (!canViewHospital) {
+        return res.status(403).json({
+          success: false,
+          message: "You are not authorized to view hospital-wide attendance statistics.",
+        });
+      }
+    } else {
       targetEmployeeId = await resolveEmployeeId(req);
+      if (!targetEmployeeId) {
+        return res.status(200).json({
+          success: true,
+          message: "No employee record linked.",
+          data: {
+            present: 0,
+            halfDay: 0,
+            absent: 0,
+            onLeave: 0,
+            workingDays: 0,
+            totalRecords: 0,
+            totalWorkingMinutes: 0,
+            averageWorkingHoursPerDay: "0.0",
+          },
+        });
+      }
     }
 
     const stats = await attendanceService.getAttendanceStats({
@@ -250,6 +285,9 @@ const getAttendanceStats = async (req, res) => {
       data: stats,
     });
   } catch (error) {
+    if (error.code === "VALIDATION_ERROR") {
+      return res.status(400).json({ success: false, message: error.message });
+    }
     console.error("Get Attendance Stats Error:", error);
     return res.status(500).json({ success: false, message: "Internal Server Error" });
   }
@@ -271,7 +309,15 @@ const createRegularizationRequest = async (req, res) => {
       });
     }
 
-    const { date, dateStr, requestedStatus, requestedCheckIn, requestedCheckOut, reason } = req.body || {};
+    const {
+      date,
+      dateStr,
+      requestedStatus,
+      requestedCheckIn,
+      requestedCheckOut,
+      isOvernightShift,
+      reason,
+    } = req.body || {};
 
     const record = await attendanceService.createRegularization({
       hospitalId,
@@ -282,6 +328,7 @@ const createRegularizationRequest = async (req, res) => {
       requestedStatus,
       requestedCheckIn,
       requestedCheckOut,
+      isOvernightShift: Boolean(isOvernightShift),
       reason,
     });
 
@@ -424,7 +471,10 @@ const getHospitalRegularizationRequests = async (req, res) => {
       meta: {
         total: result.total,
         page: result.page,
+        limit: result.limit,
         totalPages: result.totalPages,
+        hasNextPage: result.hasNextPage,
+        hasPrevPage: result.hasPrevPage,
       },
     });
   } catch (error) {

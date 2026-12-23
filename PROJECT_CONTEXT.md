@@ -131,13 +131,13 @@ VARDAAN SaaS
 ### Attendance & Background Automatic Absence (`models/attendance.model.js`, `models/attendanceRegularization.model.js`)
 - **Purpose:** Real-time clock-in/out tracking, atomic regularization approval transactions, date-wise workforce attendance table, and automated background absence scheduler.
 - **Workforce Attendance Table & Month Lookup:**
-  - Date-wise grouping displaying check-ins, check-outs, and working duration.
-  - Server-backed `search` (employee name, ID, email, or position) and `month`/`year` filtering (plus exact `dateStr` and `status`), showing a Filtered Summary (`Present`, `Half Day`, `Absent`, `Total Hours`).
-  - Self-service `My Attendance` Month/Year filtering synced cleanly with KPI stats and the attendance calendar.
+  - Server-paginated attendance logs displaying check-ins, check-outs, working duration, notes, and `ON_LEAVE` status badges, paired with scoped hospital KPI aggregates (`GET /stats?scope=hospital`).
+  - Server-backed `search` (employee name, ID, email, or position) and `month`/`year` (including Year-only) filtering (plus exact `dateStr` and `status`).
+  - Self-service `My Attendance` Month/Year filtering synced cleanly with KPI stats, attendance calendar, selected-day card, and quick regularization requests (`isOvernightShift` supported in hospital timezone).
 - **Dual-Model Attendance Expectation Logic:**
   - **Roster-Eligible Employees (`rosterEligible = true`):** Evaluated against active published roster assignments. If shift end time has passed in hospital timezone without clock-in and no approved leave exists, marked `ABSENT`.
   - **Normal Employment Employees (`rosterEligible = false`):** Evaluated against Position `workSchedule`. If today is marked `workingDay = true` and scheduled shift end time (or calendar day end) has passed in hospital timezone without clock-in and no approved leave exists, marked `ABSENT`. Non-working days (`workingDay = false`) produce zero absence records.
-- **Regularization Workflow:** Employee submits clock-in/out regularization; managers approve/reject with atomic database rollback guarantees.
+- **Regularization Workflow:** Employee submits clock-in/out regularization (including overnight shifts parsed in `Hospital.timezone`); managers review (`ALL`/`PENDING`/`APPROVED`/`REJECTED`/`CANCELLED` server filters) with self-approval/rejection guards and atomic database rollback guarantees.
 - **Scheduler Robustness:** Empty or missing arguments (`processAutomaticAbsence()`) normalize `hospitalId` gracefully without casting empty objects to Mongoose `ObjectId`.
 
 ---

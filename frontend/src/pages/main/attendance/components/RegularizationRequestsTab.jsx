@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Box, Stack, Tooltip } from '@mui/material';
 import { CheckRounded, CloseRounded, VisibilityRounded } from '@mui/icons-material';
 
@@ -6,7 +6,6 @@ import {
   formatDate,
   formatDateTime,
   formatTime12h as formatTime,
-  getTodayDateStr,
   MONTHS_LONG,
 } from '../../../../utils/date';
 import { colors } from '../../../../theme/tokens';
@@ -27,6 +26,14 @@ const REG_MONTH_OPTIONS = [
   ...MONTHS_LONG.map((label, idx) => ({ value: idx + 1, label })),
 ];
 
+const REG_STATUS_TABS = [
+  { value: 'ALL', label: 'All' },
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'APPROVED', label: 'Approved' },
+  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+];
+
 export function RegularizationRequestsTab({
   workforceRegularizations,
   search = '',
@@ -35,7 +42,12 @@ export function RegularizationRequestsTab({
   onChangeMonth,
   year,
   onChangeYear,
+  statusFilter = 'ALL',
+  onChangeStatusFilter,
   onClearFilters,
+  pagination,
+  onPageChange,
+  onLimitChange,
   loading,
   actionLoading,
   canApprove,
@@ -44,7 +56,6 @@ export function RegularizationRequestsTab({
   onApproveRequest,
   onRejectRequest,
 }) {
-  const [statusFilter, setStatusFilter] = useState('ALL');
   const currentYear = new Date().getFullYear();
 
   const yearOptions = useMemo(() => {
@@ -57,51 +68,9 @@ export function RegularizationRequestsTab({
       .map((y) => ({ value: y, label: String(y) }));
   }, [currentYear, year]);
 
-  const baseFilteredRequests = useMemo(() => {
-    if (!Array.isArray(workforceRegularizations)) return [];
-    const searchLower = search.trim().toLowerCase();
-    const monthPrefix =
-      month && year ? `${year}-${String(month).padStart(2, '0')}` : '';
-
-    return workforceRegularizations.filter((item) => {
-      const emp = item.employeeId || {};
-      const name = `${emp.firstName || ''} ${emp.lastName || ''}`
-        .trim()
-        .toLowerCase();
-      const code = String(emp.employeeId || '').toLowerCase();
-      const position = String(emp.positionId?.name || '').toLowerCase();
-      const itemDate =
-        item.dateStr || (item.date ? getTodayDateStr(item.date) : '');
-
-      const matchesSearch =
-        !searchLower ||
-        name.includes(searchLower) ||
-        code.includes(searchLower) ||
-        position.includes(searchLower);
-      const matchesMonth = !monthPrefix || itemDate.startsWith(monthPrefix);
-
-      return matchesSearch && matchesMonth;
-    });
-  }, [workforceRegularizations, search, month, year]);
-
-  const pendingCount = useMemo(
-    () =>
-      baseFilteredRequests.filter(
-        (item) => String(item.status || '').toUpperCase() === 'PENDING',
-      ).length,
-    [baseFilteredRequests],
+  const hasActiveFilters = Boolean(
+    search.trim() || month || (statusFilter && statusFilter !== 'ALL'),
   );
-
-  const filteredRequests = useMemo(() => {
-    if (statusFilter === 'ALL') {
-      return baseFilteredRequests;
-    }
-    return baseFilteredRequests.filter(
-      (item) => String(item.status || '').toUpperCase() === statusFilter,
-    );
-  }, [baseFilteredRequests, statusFilter]);
-
-  const hasActiveFilters = Boolean(search.trim() || month);
 
   const columns = useMemo(
     () => [
@@ -206,39 +175,54 @@ export function RegularizationRequestsTab({
     [],
   );
 
-  const renderActions = (row) => (
-    <Stack direction="row" spacing={0.5} justifyContent="flex-start">
-      <Tooltip title="View Request Details">
-        <AppIconButton size="small" onClick={() => onInspectRequest(row)}>
-          <VisibilityRounded fontSize="small" />
-        </AppIconButton>
-      </Tooltip>
-      {row.status === 'PENDING' && canApprove && (
-        <Tooltip title="Approve Request">
-          <AppIconButton
-            size="small"
-            color="success"
-            onClick={() => onApproveRequest(row._id)}
-            disabled={actionLoading}
-          >
-            <CheckRounded fontSize="small" />
+  const renderActions = (row) => {
+    const isPending = String(row.status || '').toUpperCase() === 'PENDING';
+    return (
+      <Stack direction="row" spacing={0.5} justifyContent="flex-start">
+        <Tooltip title="View Request Details">
+          <AppIconButton size="small" onClick={() => onInspectRequest(row)}>
+            <VisibilityRounded fontSize="small" />
           </AppIconButton>
         </Tooltip>
-      )}
-      {row.status === 'PENDING' && canReject && (
-        <Tooltip title="Reject Request">
-          <AppIconButton
-            size="small"
-            color="error"
-            onClick={() => onRejectRequest(row)}
-            disabled={actionLoading}
-          >
-            <CloseRounded fontSize="small" />
-          </AppIconButton>
-        </Tooltip>
-      )}
-    </Stack>
-  );
+        {isPending && canApprove && (
+          <Tooltip title="Approve Request">
+            <AppIconButton
+              size="small"
+              color="success"
+              onClick={() => onApproveRequest(row)}
+              disabled={actionLoading}
+            >
+              <CheckRounded fontSize="small" />
+            </AppIconButton>
+          </Tooltip>
+        )}
+        {isPending && canReject && (
+          <Tooltip title="Reject Request">
+            <AppIconButton
+              size="small"
+              color="error"
+              onClick={() => onRejectRequest(row)}
+              disabled={actionLoading}
+            >
+              <CloseRounded fontSize="small" />
+            </AppIconButton>
+          </Tooltip>
+        )}
+      </Stack>
+    );
+  };
+
+  const tablePagination = pagination
+    ? {
+        server: true,
+        page: pagination.page || 1,
+        pageSize: pagination.limit || 20,
+        total: pagination.total || 0,
+        rowsPerPageOptions: [10, 20, 50, 100],
+        onPageChange,
+        onRowsPerPageChange: onLimitChange,
+      }
+    : true;
 
   return (
     <Box sx={sx.sectionWrap}>
@@ -307,18 +291,13 @@ export function RegularizationRequestsTab({
       </Stack>
 
       <Box sx={{ ...sx.subTabsWrap, mb: 2.5 }}>
-        {[
-          { value: 'ALL', label: 'All' },
-          { value: 'PENDING', label: `Pending (${pendingCount})` },
-          { value: 'APPROVED', label: 'Approved' },
-          { value: 'REJECTED', label: 'Rejected' },
-        ].map((item) => (
+        {REG_STATUS_TABS.map((item) => (
           <AppButton
             key={item.value}
             variant={statusFilter === item.value ? 'primary' : 'text'}
             size="small"
             sx={sx.subTabBtn(statusFilter === item.value)}
-            onClick={() => setStatusFilter(item.value)}
+            onClick={() => onChangeStatusFilter?.(item.value)}
           >
             {item.label}
           </AppButton>
@@ -327,7 +306,7 @@ export function RegularizationRequestsTab({
 
       <DataTable
         columns={columns}
-        rows={filteredRequests}
+        rows={Array.isArray(workforceRegularizations) ? workforceRegularizations : []}
         getRowKey={(row) => row._id}
         renderCell={(row, column) =>
           typeof column.render === 'function'
@@ -335,6 +314,7 @@ export function RegularizationRequestsTab({
             : row?.[column.key]
         }
         renderActions={renderActions}
+        pagination={tablePagination}
         loading={loading}
         emptyTitle="No regularization requests found"
         emptyDescription="Attendance regularization requests submitted by hospital employees will appear here."

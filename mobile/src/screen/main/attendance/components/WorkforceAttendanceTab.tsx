@@ -10,13 +10,14 @@ import {
   AppEmptyState,
   AppIcon,
   AppLoader,
+  AppPagination,
   AppSearchInput,
   AppSelect,
   AppText,
   type AppSelectOption,
 } from '../../../../components/common';
 import type {
-  HospitalAttendanceQueryParams,
+  AttendanceStatsData,
   WorkforceAttendanceRecord,
 } from '../../../../services/api';
 import { colors } from '../../../../theme';
@@ -46,62 +47,57 @@ const WORKFORCE_STATUS_OPTIONS: AppSelectOption[] = [
   { label: 'Present', value: 'PRESENT' },
   { label: 'Half Day', value: 'HALF_DAY' },
   { label: 'Absent', value: 'ABSENT' },
+  { label: 'On Leave', value: 'ON_LEAVE' },
 ];
+
+export interface WorkforcePaginationState {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
 
 export interface WorkforceAttendanceTabProps {
   records: readonly WorkforceAttendanceRecord[];
+  hospitalStats?: AttendanceStatsData | null;
+  searchQuery: string;
+  onChangeSearch: (value: string) => void;
+  selectedMonth: string;
+  onChangeMonth: (value: string) => void;
+  selectedYear: string;
+  onChangeYear: (value: string) => void;
+  statusFilter: string;
+  onChangeStatus: (value: string) => void;
+  dateFilter: Date | null;
+  onChangeDateFilter: (value: Date | null) => void;
+  onClearFilters: () => void;
+  pagination?: WorkforcePaginationState;
+  onPageChange?: (page: number) => void;
   loading?: boolean;
-  onQueryChange?: (params: HospitalAttendanceQueryParams) => void;
 }
 
 export function WorkforceAttendanceTab({
   records,
+  hospitalStats,
+  searchQuery,
+  onChangeSearch,
+  selectedMonth,
+  onChangeMonth,
+  selectedYear,
+  onChangeYear,
+  statusFilter,
+  onChangeStatus,
+  dateFilter,
+  onChangeDateFilter,
+  onClearFilters,
+  pagination,
+  onPageChange,
   loading = false,
-  onQueryChange,
 }: WorkforceAttendanceTabProps) {
-  const [searchQuery, setSearchQuery] = React.useState('');
-  const [debouncedSearch, setDebouncedSearch] = React.useState('');
-  const [selectedMonth, setSelectedMonth] = React.useState('');
-  const [selectedYear, setSelectedYear] = React.useState(() =>
-    String(new Date().getFullYear()),
-  );
-  const [statusFilter, setStatusFilter] = React.useState('');
-  const [dateFilter, setDateFilter] = React.useState<Date | null>(null);
-  const hasInteractedRef = React.useRef(false);
-
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchQuery.trim());
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
   const dateFilterKey = React.useMemo(
     () => (dateFilter ? getLocalDateKey(dateFilter) : ''),
     [dateFilter],
   );
-
-  React.useEffect(() => {
-    if (!hasInteractedRef.current || !onQueryChange) {
-      return;
-    }
-    onQueryChange({
-      limit: 200,
-      ...(dateFilterKey ? { dateStr: dateFilterKey } : {}),
-      ...(!dateFilterKey && selectedMonth
-        ? { month: Number(selectedMonth), year: Number(selectedYear) }
-        : {}),
-      ...(statusFilter ? { status: statusFilter } : {}),
-      ...(debouncedSearch ? { search: debouncedSearch } : {}),
-    });
-  }, [
-    debouncedSearch,
-    selectedMonth,
-    selectedYear,
-    statusFilter,
-    dateFilterKey,
-    onQueryChange,
-  ]);
 
   const yearOptions = React.useMemo<AppSelectOption[]>(() => {
     const curYear = new Date().getFullYear();
@@ -115,64 +111,9 @@ export function WorkforceAttendanceTab({
       .map(y => ({ label: String(y), value: String(y) }));
   }, [selectedYear]);
 
-  const filteredRecords = React.useMemo(() => {
-    const searchLower = searchQuery.trim().toLowerCase();
-    const monthPrefix =
-      selectedMonth && !dateFilterKey
-        ? `${selectedYear}-${selectedMonth.padStart(2, '0')}`
-        : '';
-
-    return records.filter(item => {
-      const empName = getPopulatedEmployeeName(item.employeeId).toLowerCase();
-      const empMeta = getPopulatedEmployeeMeta(item.employeeId).toLowerCase();
-      const itemDate =
-        item.dateStr || (item.date ? getLocalDateKey(item.date) : '');
-
-      const matchesSearch =
-        !searchLower ||
-        empName.includes(searchLower) ||
-        empMeta.includes(searchLower);
-      const matchesDate = !dateFilterKey || itemDate === dateFilterKey;
-      const matchesMonth = !monthPrefix || itemDate.startsWith(monthPrefix);
-      const matchesStatus =
-        !statusFilter ||
-        String(item.status || '').toUpperCase() === statusFilter;
-
-      return matchesSearch && matchesDate && matchesMonth && matchesStatus;
-    });
-  }, [
-    records,
-    searchQuery,
-    dateFilterKey,
-    selectedMonth,
-    selectedYear,
-    statusFilter,
-  ]);
-
-  const summaryStats = React.useMemo(() => {
-    let present = 0;
-    let halfDay = 0;
-    let absent = 0;
-    let totalMinutes = 0;
-    filteredRecords.forEach(item => {
-      const status = String(item.status || '').toUpperCase();
-      if (status === 'HALF_DAY') halfDay += 1;
-      else if (status === 'ABSENT') absent += 1;
-      else present += 1;
-      totalMinutes += Number(item.workingMinutes) || 0;
-    });
-    return {
-      total: filteredRecords.length,
-      present,
-      halfDay,
-      absent,
-      totalMinutes,
-    };
-  }, [filteredRecords]);
-
   const groupedRecords = React.useMemo(() => {
     const groups = new Map<string, WorkforceAttendanceRecord[]>();
-    filteredRecords.forEach(item => {
+    records.forEach(item => {
       const dateKey =
         item.dateStr || (item.date ? getLocalDateKey(item.date) : '');
       const bucket = groups.get(dateKey);
@@ -190,11 +131,15 @@ export function WorkforceAttendanceTab({
         formattedDate: formatDisplayDate(dateKey),
         records: groups.get(dateKey) ?? [],
       }));
-  }, [filteredRecords]);
+  }, [records]);
 
   const hasActiveFilter = Boolean(
     searchQuery.trim() || selectedMonth || dateFilterKey || statusFilter,
   );
+
+  const statsPeriodLabel = selectedMonth
+    ? `${MONTHS_LONG[Number(selectedMonth) - 1]} ${selectedYear}`
+    : `Year ${selectedYear}`;
 
   return (
     <View
@@ -218,14 +163,8 @@ export function WorkforceAttendanceTab({
           </View>
 
           <AppSearchInput
-            onChangeText={text => {
-              hasInteractedRef.current = true;
-              setSearchQuery(text);
-            }}
-            onClear={() => {
-              hasInteractedRef.current = true;
-              setSearchQuery('');
-            }}
+            onChangeText={onChangeSearch}
+            onClear={() => onChangeSearch('')}
             placeholder="Search employee name, ID, or position..."
             testID="attendance-workforce-search"
             value={searchQuery}
@@ -235,12 +174,7 @@ export function WorkforceAttendanceTab({
             <View style={styles.monthFilterWrap}>
               <AppSelect
                 label="Month"
-                onChange={val => {
-                  const next = val ?? '';
-                  hasInteractedRef.current = true;
-                  setSelectedMonth(next);
-                  if (next) setDateFilter(null);
-                }}
+                onChange={val => onChangeMonth(val ?? '')}
                 options={WORKFORCE_MONTH_OPTIONS}
                 testID="attendance-workforce-month-filter"
                 value={selectedMonth}
@@ -249,12 +183,9 @@ export function WorkforceAttendanceTab({
             <View style={styles.yearFilterWrap}>
               <AppSelect
                 label="Year"
-                onChange={val => {
-                  const next = val ?? String(new Date().getFullYear());
-                  hasInteractedRef.current = true;
-                  setSelectedYear(next);
-                  if (dateFilter) setDateFilter(null);
-                }}
+                onChange={val =>
+                  onChangeYear(val ?? String(new Date().getFullYear()))
+                }
                 options={yearOptions}
                 testID="attendance-workforce-year-filter"
                 value={selectedYear}
@@ -266,10 +197,7 @@ export function WorkforceAttendanceTab({
             <View style={styles.filterPickerWrap}>
               <AppSelect
                 label="Status"
-                onChange={val => {
-                  hasInteractedRef.current = true;
-                  setStatusFilter(val ?? '');
-                }}
+                onChange={val => onChangeStatus(val ?? '')}
                 options={WORKFORCE_STATUS_OPTIONS}
                 testID="attendance-workforce-status-filter"
                 value={statusFilter}
@@ -278,11 +206,7 @@ export function WorkforceAttendanceTab({
             <View style={styles.filterPickerWrap}>
               <AppDatePicker
                 label="Filter by Exact Date"
-                onChange={next => {
-                  hasInteractedRef.current = true;
-                  setDateFilter(next);
-                  if (next) setSelectedMonth('');
-                }}
+                onChange={onChangeDateFilter}
                 placeholder="All dates"
                 testID="attendance-workforce-date-filter"
                 value={dateFilter}
@@ -294,14 +218,7 @@ export function WorkforceAttendanceTab({
                 leftIcon={
                   <AppIcon color={colors.primary} icon={RotateCcw} size="sm" />
                 }
-                onPress={() => {
-                  hasInteractedRef.current = true;
-                  setSearchQuery('');
-                  setDebouncedSearch('');
-                  setSelectedMonth('');
-                  setStatusFilter('');
-                  setDateFilter(null);
-                }}
+                onPress={onClearFilters}
                 size="small"
                 testID="attendance-workforce-date-clear"
                 title="Clear"
@@ -312,7 +229,7 @@ export function WorkforceAttendanceTab({
         </View>
       </AppCard>
 
-      {hasActiveFilter && summaryStats.total > 0 ? (
+      {hospitalStats ? (
         <AppCard
           padding="md"
           radius="xl"
@@ -322,24 +239,28 @@ export function WorkforceAttendanceTab({
         >
           <View style={styles.sectionBody}>
             <AppText color="primaryDark" variant="bodySmall" weight="bold">
-              {`Filtered Summary (${summaryStats.total} record${summaryStats.total === 1 ? '' : 's'})`}
+              {`Hospital Overview (${statsPeriodLabel})`}
             </AppText>
             <View style={styles.summaryBadgesRow}>
               <AppBadge
-                label={`Present: ${summaryStats.present}`}
+                label={`Present: ${hospitalStats.present ?? 0}`}
                 variant="success"
               />
               <AppBadge
-                label={`Half Day: ${summaryStats.halfDay}`}
+                label={`Half Day: ${hospitalStats.halfDay ?? 0}`}
                 variant="warning"
               />
               <AppBadge
-                label={`Absent: ${summaryStats.absent}`}
+                label={`Absent: ${hospitalStats.absent ?? 0}`}
                 variant="error"
               />
               <AppBadge
-                label={`Total: ${formatHoursMinutes(summaryStats.totalMinutes)}`}
+                label={`On Leave: ${hospitalStats.onLeave ?? 0}`}
                 variant="info"
+              />
+              <AppBadge
+                label={`Total: ${formatHoursMinutes(hospitalStats.totalWorkingMinutes ?? 0)}`}
+                variant="neutral"
               />
             </View>
           </View>
@@ -449,7 +370,7 @@ export function WorkforceAttendanceTab({
                             variant="bodySmall"
                             weight="bold"
                           >
-                            {formatTime12h(row.checkIn ?? row.checkInTime)}
+                            {formatTime12h(row.checkIn)}
                           </AppText>
                         </View>
                         <View style={styles.pairTile}>
@@ -461,7 +382,7 @@ export function WorkforceAttendanceTab({
                             variant="bodySmall"
                             weight="bold"
                           >
-                            {formatTime12h(row.checkOut ?? row.checkOutTime)}
+                            {formatTime12h(row.checkOut)}
                           </AppText>
                         </View>
                         <View style={styles.pairTile}>
@@ -479,12 +400,27 @@ export function WorkforceAttendanceTab({
                           </AppText>
                         </View>
                       </View>
+
+                      {row.notes ? (
+                        <AppText color="textSecondary" variant="caption">
+                          {`Notes: ${row.notes}`}
+                        </AppText>
+                      ) : null}
                     </View>
                   </AppCard>
                 );
               })}
             </View>
           ))}
+
+          {pagination && pagination.totalPages > 1 && onPageChange ? (
+            <AppPagination
+              currentPage={pagination.page}
+              onPageChange={onPageChange}
+              testID="attendance-workforce-pagination"
+              totalPages={pagination.totalPages}
+            />
+          ) : null}
         </View>
       )}
     </View>

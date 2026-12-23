@@ -774,6 +774,15 @@ describe('OverviewScreen', () => {
       await flushPromises();
     });
 
+    const confirmCheckOutBtn = activeRenderer!.root.findByProps({
+      testID: 'overview-checkout-confirm-dialog-confirm',
+    });
+
+    await ReactTestRenderer.act(async () => {
+      confirmCheckOutBtn.props.onPress();
+      await flushPromises();
+    });
+
     expect(postSpy).toHaveBeenCalledWith(
       API_ENDPOINTS.hrms.attendance.checkOut,
       { dateStr: todayKey },

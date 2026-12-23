@@ -62,7 +62,7 @@ mobile/
 ├── __tests__/                    # Jest unit & component tests (*.test.ts / *.test.tsx)
 └── src/
     ├── components/
-    │   ├── common/               # Reusable App* UI primitives (incl. AppCalendar) + barrel index.ts
+    │   ├── common/               # 32 reusable App* UI primitives (incl. AppConfirmDialog, AppDataTable, AppLoader) + barrel index.ts
     │   └── features/             # Shared cross-screen domain cards (attendance/, roster/, leave/, shared/)
     ├── layout/                   # Shared screen layouts (e.g. AuthLayout) + barrel index.ts
     ├── navigation/               # NavigationContainer, stack, drawer, config, routes, guards, navigationRef

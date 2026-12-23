@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Modal,
   Pressable,
@@ -10,6 +9,7 @@ import { Check, ChevronDown, X } from 'lucide-react-native';
 import { colors } from '../../../theme';
 import { AppDivider } from '../AppDivider';
 import { AppIcon } from '../AppIcon';
+import { AppLoader } from '../AppLoader';
 import { AppSearchInput } from '../AppSearchInput';
 import { AppText } from '../AppText';
 import { styles } from './styles';
@@ -220,12 +220,7 @@ export function AppSelect({
             ) : null}
 
             {loading ? (
-              <View style={styles.stateContainer}>
-                <ActivityIndicator size="small" color={colors.primary} />
-                <AppText variant="bodySmall" color="textSecondary">
-                  Loading options...
-                </AppText>
-              </View>
+              <AppLoader label="Loading options..." style={styles.stateContainer} />
             ) : (
               <FlatList
                 data={filteredOptions}

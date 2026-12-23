@@ -7,7 +7,7 @@ import {
 } from '@mui/icons-material';
 import { colors } from '../../../theme/tokens';
 import { formatDayFull, formatDuration, formatTime12h } from '../../../utils/date';
-import { AppButton, AppText } from '../../common';
+import { AppButton, AppSkeleton, AppText } from '../../common';
 import { FeatureCardHeader, FeatureStatTile } from '../shared';
 
 const pad2 = (value) => String(value).padStart(2, '0');
@@ -225,33 +225,39 @@ export function TodayAttendanceCard({
             textAlign: 'center',
           }}
         >
-          <AppText
-            variant="caption"
-            sx={{
-              color: colors.secondaryText,
-              fontWeight: 700,
-              letterSpacing: '0.06em',
-              display: 'block',
-            }}
-          >
-            {isCheckedIn
-              ? 'TIMER RUNNING'
-              : isCheckedOut
-                ? 'TOTAL WORKING TIME'
-                : 'WORKING TIMER'}
-          </AppText>
-          <AppText
-            sx={{
-              mt: 0.5,
-              fontWeight: 800,
-              color: colors.foreground,
-              fontSize: { xs: '1.45rem', sm: '1.75rem' },
-              letterSpacing: '0.04em',
-              fontVariantNumeric: 'tabular-nums',
-            }}
-          >
-            {timerDisplay}
-          </AppText>
+          {loading ? (
+            <AppSkeleton count={2} height={24} />
+          ) : (
+            <>
+              <AppText
+                variant="caption"
+                sx={{
+                  color: colors.secondaryText,
+                  fontWeight: 700,
+                  letterSpacing: '0.06em',
+                  display: 'block',
+                }}
+              >
+                {isCheckedIn
+                  ? 'TIMER RUNNING'
+                  : isCheckedOut
+                    ? 'TOTAL WORKING TIME'
+                    : 'WORKING TIMER'}
+              </AppText>
+              <AppText
+                sx={{
+                  mt: 0.5,
+                  fontWeight: 800,
+                  color: colors.foreground,
+                  fontSize: { xs: '1.45rem', sm: '1.75rem' },
+                  letterSpacing: '0.04em',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                {timerDisplay}
+              </AppText>
+            </>
+          )}
         </Box>
 
         {/* Check-in, Check-out & Working Duration Grid */}

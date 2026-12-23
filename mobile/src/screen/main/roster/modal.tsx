@@ -6,6 +6,8 @@ import {
   AppBadge,
   AppButton,
   AppCheckbox,
+  AppConfirmDialog,
+  AppDataTable,
   AppDatePicker,
   AppDivider,
   AppIcon,
@@ -1263,19 +1265,32 @@ export function ConflictConfirmModal({
         </View>
       }
     >
-      <View style={styles.sectionBody}>
-        {existingAssignments.map((item, idx) => (
-          <View key={`${item.date}-${idx}`} style={styles.commentItem}>
-            <AppText variant="bodySmall" weight="bold">
-              {formatDisplayDate(getRosterDateKey(item.date))}
-            </AppText>
-            <AppText variant="caption" color="textSecondary">
-              {item.shiftTitle || 'Existing Shift'} •{' '}
-              {item.dutyArea || 'Duty Area'}
-            </AppText>
-          </View>
-        ))}
-      </View>
+      <AppDataTable
+        columns={[
+          {
+            key: 'date',
+            label: 'Date',
+            render: item => (
+              <AppText variant="bodySmall" weight="bold">
+                {formatDisplayDate(getRosterDateKey(item.date))}
+              </AppText>
+            ),
+          },
+          {
+            key: 'shiftTitle',
+            label: 'Shift',
+            empty: 'Existing Shift',
+          },
+          {
+            key: 'dutyArea',
+            label: 'Duty Area',
+            empty: 'Duty Area',
+          },
+        ]}
+        getRowKey={(item, idx) => `${item.date}-${idx}`}
+        pagination={false}
+        rows={existingAssignments}
+      />
     </AppModal>
   );
 }
@@ -1587,31 +1602,18 @@ export function RosterConfirmModal({
   onConfirm,
 }: RosterConfirmModalProps) {
   return (
-    <AppModal
-      visible={visible}
-      onClose={onClose}
-      title={title}
+    <AppConfirmDialog
+      confirmLabel={confirmLabel}
+      confirmTestID="roster-confirm-action-btn"
       description={description}
-      size="small"
+      destructive={danger}
+      loading={submitting}
+      loadingLabel="Please wait..."
+      onClose={onClose}
+      onConfirm={onConfirm}
       testID="roster-confirm-modal"
-      footer={
-        <View style={styles.footerRow}>
-          <AppButton
-            title="Cancel"
-            variant="outline"
-            onPress={onClose}
-            disabled={submitting}
-          />
-          <AppButton
-            title={submitting ? 'Please wait...' : confirmLabel}
-            variant={danger ? 'danger' : 'primary'}
-            onPress={onConfirm}
-            loading={submitting}
-            disabled={submitting}
-            testID="roster-confirm-action-btn"
-          />
-        </View>
-      }
+      title={title}
+      visible={visible}
     />
   );
 }

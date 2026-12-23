@@ -48,10 +48,10 @@ The frontend shares the exact Navy brand palette and semantic token structure wi
 
 ### Common UI Primitives (`src/components/common/`)
 Every folder in `src/components/common/` follows `{ index.jsx, styles.js }` (exported cleanly via `src/components/common/index.js`):
-- **Foundation & Typography:** `AppText`, `AppButton`, `AppIconButton`, `AppContainer`, `AppCard` (`GlassCard`, `SectionCard`), `AppHeader` (`PageHeader`), `AppDivider`
-- **Inputs & Pickers:** `AppInput`, `AppSearchInput`, `AppSelect`, `AppDatePicker`, `AppTimePicker`, `AppCheckbox`, `AppRadio` (`AppRadioGroup`)
-- **Data Display:** `AppAvatar` (`InitialsAvatar`), `AppBadge` (`StatusBadge`), `AppCalendar` (`UnifiedCalendar`), `AppDataTable` (`DataTable`, uniform left-aligned `S.No.`, data columns, and `Actions`), `AppListItem` (`InfoRow`), `AppStatCard` (`KPICard`, `KPICardWithAction`), `AppTabs` (`AppTab`)
-- **Feedback & Overlays:** `AppAlert`, `AppLoader` (`Loading`, `MainContentLoader`), `AppEmptyState` (`EmptyState`), `AppErrorState` (`ErrorState`), `AppModal` (`Modal`, `StyledDialog`, `StyledPanel`), `AppConfirmDialog` (`ConfirmDialog`), `AppToast` (`AppSnackbar`, powered by `SnackbarProvider` / `useSnackbar`)
+- **Foundation & Typography:** `AppText`, `AppButton`, `AppIcon`, `AppIconButton`, `AppContainer`, `AppCard` (`GlassCard`, `SectionCard`), `AppHeader` (`PageHeader`), `AppDivider`
+- **Inputs & Pickers:** `AppInput`, `AppSearchInput`, `AppSelect`, `AppDatePicker`, `AppTimePicker`, `AppCheckbox`, `AppRadio` (`AppRadioGroup`), `AppSwitch`
+- **Data Display:** `AppAvatar` (`InitialsAvatar`), `AppBadge` (`StatusBadge`), `AppCalendar` (`UnifiedCalendar`), `AppDataTable` (`DataTable`, uniform left-aligned `S.No.`, data columns, and `Actions`), `AppListItem` (`InfoRow`), `AppPagination`, `AppStatCard` (`KPICard`, `KPICardWithAction`), `AppTabs` (`AppTab`)
+- **Feedback & Overlays:** `AppAlert`, `AppLoader` (`Loading`, `MainContentLoader`), `AppSkeleton`, `AppEmptyState` (`EmptyState`), `AppErrorState` (`ErrorState`), `AppModal` (`Modal`, `StyledDialog`, `StyledPanel`), `AppConfirmDialog` (`ConfirmDialog`), `AppToast` (`AppSnackbar`, powered by `SnackbarProvider` / `useSnackbar`)
 
 Pages, layouts, and feature modules compose exclusively from `components/common/` without raw HTML form tags or un-wrapped MUI controls. All 10 feature pages also share Mobile's loading & refresh lifecycle (`useFocusRefetch` tab/window focus refetching, `hasLoadedRef` non-flickering reload, and `PageHeader` `Refresh` button with `refreshing` state).
 
@@ -64,7 +64,7 @@ frontend/src/
 ├── App.jsx                    # Provider tree (ThemeProvider, Redux, SnackbarProvider, AppNavigation)
 ├── main.jsx                   # Vite ReactDOM root mount
 ├── components/
-│   ├── common/                # 28 modular App* UI folders ({ index.jsx, styles.js }) + index.js
+│   ├── common/                # 32 modular App* UI folders ({ index.jsx, styles.js }) matching mobile + index.js
 │   └── features/              # Cross-screen domain components (attendance/, leave/, roster/, shared/) + index.js
 ├── layout/
 │   ├── AppLayout/             # Responsive shell with Navbar & collapsible Sidebar

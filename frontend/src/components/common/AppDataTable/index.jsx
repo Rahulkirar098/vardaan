@@ -8,12 +8,12 @@ import {
 } from '@mui/material';
 import { EmptyState } from '../AppEmptyState';
 import { Loading } from '../AppLoader';
+import { AppPagination } from '../AppPagination';
 import {
   TableWrapper,
   StyledTableContainer,
   StyledHeadCell,
   StyledBodyCell,
-  StyledPagination,
 } from './styles';
 
 const isNotEmpty = (value) => value !== null && value !== undefined && value !== '';
@@ -317,7 +317,7 @@ const DataTable = ({
         </Table>
       </StyledTableContainer>
       {shouldRenderPagination && (
-        <StyledPagination
+        <AppPagination
           component="div"
           count={totalCount}
           page={activePage}

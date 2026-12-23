@@ -132,10 +132,24 @@ export {
   type AppStatTrendDirection,
 } from './AppStatCard';
 export {
+  default as AppConfirmDialog,
+  type AppConfirmDialogProps,
+} from './AppConfirmDialog';
+export {
+  default as AppDataTable,
+  type AppDataTableColumn,
+  type AppDataTableProps,
+} from './AppDataTable';
+export {
   default as AppModal,
   type AppModalProps,
   type AppModalSize,
 } from './AppModal';
+export {
+  default as AppLoader,
+  type AppLoaderProps,
+  type AppLoaderSize,
+} from './AppLoader';
 export {
   default as AppPagination,
   type AppPaginationProps,

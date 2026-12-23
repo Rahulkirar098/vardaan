@@ -17,6 +17,7 @@ import {
 import {
   AppCheckbox,
   AppInput,
+  AppSwitch,
   AppText,
   ConfirmDialog,
   Modal,
@@ -179,23 +180,14 @@ function PositionFormModal({
 
         <Paper
           variant="outlined"
-          onClick={() => handleToggleRosterEligible(!formData.rosterEligible)}
           sx={sx.optionCard(Boolean(formData.rosterEligible))}
         >
-          <AppCheckbox
+          <AppSwitch
             checked={Boolean(formData.rosterEligible)}
-            onChange={(e) => handleToggleRosterEligible(e.target.checked)}
-            onClick={(e) => e.stopPropagation()}
+            onValueChange={(next) => handleToggleRosterEligible(next)}
+            label="Roster Eligible"
+            description="Allow employees with this position to be assigned to hospital duty rosters."
           />
-          <Box>
-            <AppText variant="body2" fontWeight={600} color="text.primary">
-              Roster Eligible
-            </AppText>
-            <AppText variant="caption" color="text.secondary">
-              Allow employees with this position to be assigned to hospital duty
-              rosters.
-            </AppText>
-          </Box>
         </Paper>
 
         {formData.rosterEligible ? (

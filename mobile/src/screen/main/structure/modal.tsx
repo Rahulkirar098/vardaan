@@ -5,6 +5,7 @@ import * as Yup from 'yup';
 import {
   AppAlert,
   AppButton,
+  AppConfirmDialog,
   AppInput,
   AppModal,
 } from '../../../components/common';
@@ -521,37 +522,20 @@ export function StructureDeactivateConfirmModal({
   };
 
   return (
-    <AppModal
-      closeOnBackdropPress={!isSubmitting}
-      closeOnBackButton={!isSubmitting}
+    <AppConfirmDialog
+      cancelLabel="Cancel"
+      cancelTestID="structure-deactivate-cancel"
+      confirmLabel="Deactivate"
+      confirmTestID="structure-deactivate-confirm"
       description={
         isFloor
           ? `Are you sure you want to deactivate "${target.name}"? Floors with active rooms cannot be deactivated.`
           : `Are you sure you want to deactivate "${target.name}"?`
       }
-      footer={
-        <View style={styles.modalFooter}>
-          <AppButton
-            disabled={isSubmitting}
-            onPress={onClose}
-            size="small"
-            testID="structure-deactivate-cancel"
-            title="Cancel"
-            variant="outline"
-          />
-          <AppButton
-            disabled={isSubmitting}
-            loading={isSubmitting}
-            onPress={handleConfirm}
-            size="small"
-            testID="structure-deactivate-confirm"
-            title="Deactivate"
-            variant="danger"
-          />
-        </View>
-      }
+      destructive
+      loading={isSubmitting}
       onClose={onClose}
-      size="small"
+      onConfirm={handleConfirm}
       testID="structure-deactivate-modal"
       title={isFloor ? 'Deactivate this floor?' : 'Deactivate this room?'}
       visible={visible}
@@ -564,6 +548,6 @@ export function StructureDeactivateConfirmModal({
           variant="error"
         />
       ) : null}
-    </AppModal>
+    </AppConfirmDialog>
   );
 }

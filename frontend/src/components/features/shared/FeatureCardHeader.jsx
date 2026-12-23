@@ -1,5 +1,5 @@
 import { Box, Stack } from '@mui/material';
-import { AppText } from '../../common';
+import { AppIcon, AppText } from '../../common';
 import { featureStyles } from './styles';
 
 export function FeatureCardHeader({
@@ -13,7 +13,7 @@ export function FeatureCardHeader({
       <Stack direction="row" spacing={1.25} alignItems="center">
         {Icon && (
           <Box sx={featureStyles.iconBox}>
-            <Icon fontSize="small" />
+            <AppIcon icon={Icon} size="md" color="primary" />
           </Box>
         )}
         <Box sx={featureStyles.headerTitleGroup}>

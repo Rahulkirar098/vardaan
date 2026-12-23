@@ -90,8 +90,10 @@ export default function EmployeesScreen() {
 
   const [search, setSearch] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState('');
+  const [positionFilter, setPositionFilter] = React.useState('');
   const [invitationStatusFilter, setInvitationStatusFilter] =
     React.useState('pending');
+  const [invitationSearch, setInvitationSearch] = React.useState('');
 
   const [isInitialLoading, setIsInitialLoading] = React.useState(true);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
@@ -130,14 +132,16 @@ export default function EmployeesScreen() {
     page,
     search: debouncedSearch,
     statusFilter,
+    positionFilter,
   });
   React.useEffect(() => {
     latestQueryRef.current = {
       page,
       search: debouncedSearch,
       statusFilter,
+      positionFilter,
     };
-  }, [page, debouncedSearch, statusFilter]);
+  }, [page, debouncedSearch, statusFilter, positionFilter]);
 
   const fetchMetadata = React.useCallback(async () => {
     const [invRes, statRes, posRes] = await Promise.all([
@@ -158,6 +162,7 @@ export default function EmployeesScreen() {
         page: number;
         search: string;
         statusFilter: string;
+        positionFilter: string;
       },
     ) => {
       const q = queryOverride ?? latestQueryRef.current;
@@ -168,6 +173,7 @@ export default function EmployeesScreen() {
           limit: PAGE_LIMIT,
           search: q.search.trim() || undefined,
           status: (q.statusFilter as 'ACTIVE' | 'INACTIVE') || undefined,
+          positionId: q.positionFilter || undefined,
         });
 
         const empData = empRes.data;
@@ -227,8 +233,13 @@ export default function EmployeesScreen() {
       didMountQueryRef.current = true;
       return;
     }
-    fetchEmployeesList({ page, search: debouncedSearch, statusFilter });
-  }, [page, debouncedSearch, statusFilter, fetchEmployeesList]);
+    fetchEmployeesList({
+      page,
+      search: debouncedSearch,
+      statusFilter,
+      positionFilter,
+    });
+  }, [page, debouncedSearch, statusFilter, positionFilter, fetchEmployeesList]);
 
   const pendingInvitationsCount = React.useMemo(
     () =>
@@ -242,18 +253,24 @@ export default function EmployeesScreen() {
     () =>
       rawInvitations.filter(inv => {
         const effective = getEffectiveInvitationStatus(inv);
+        let statusOk = true;
         if (invitationStatusFilter === 'pending') {
-          return effective === 'pending';
+          statusOk = effective === 'pending';
+        } else if (invitationStatusFilter === 'expired') {
+          statusOk = effective === 'expired';
+        } else if (invitationStatusFilter === 'cancelled') {
+          statusOk = effective === 'cancelled';
         }
-        if (invitationStatusFilter === 'expired') {
-          return effective === 'expired';
-        }
-        if (invitationStatusFilter === 'cancelled') {
-          return effective === 'cancelled';
-        }
-        return true;
+        if (!statusOk) return false;
+
+        const q = invitationSearch.trim().toLowerCase();
+        if (!q) return true;
+        const fullName = `${inv.firstName || ''} ${inv.lastName || ''}`.toLowerCase();
+        const email = String(inv.email || '').toLowerCase();
+        const pos = String(inv.positionId?.name || '').toLowerCase();
+        return fullName.includes(q) || email.includes(q) || pos.includes(q);
       }),
-    [invitationStatusFilter, rawInvitations],
+    [invitationSearch, invitationStatusFilter, rawInvitations],
   );
 
   const tabItems = React.useMemo<AppTabItem[]>(
@@ -383,6 +400,12 @@ export default function EmployeesScreen() {
               hasCreate={hasCreate}
               hasDeactivate={hasDeactivate}
               hasUpdate={hasUpdate}
+              onClearFilters={() => {
+                setSearch('');
+                setStatusFilter('');
+                setPositionFilter('');
+                setPage(1);
+              }}
               onClearSearch={() => {
                 setSearch('');
                 setPage(1);
@@ -390,6 +413,10 @@ export default function EmployeesScreen() {
               onEditEmployee={emp => setEditTarget(emp)}
               onOpenInvite={() => setIsInviteOpen(true)}
               onPageChange={setPage}
+              onPositionFilterChange={nextPosition => {
+                setPositionFilter(nextPosition);
+                setPage(1);
+              }}
               onRetry={() => fetchData(false)}
               onSearchChange={text => {
                 setSearch(text);
@@ -402,6 +429,8 @@ export default function EmployeesScreen() {
               onToggleStatus={emp => setStatusTarget(emp)}
               onViewDetails={emp => setDetailsTarget(emp)}
               page={page}
+              positionFilter={positionFilter}
+              positions={positions}
               search={search}
               statusFilter={statusFilter}
               totalPages={totalPages}
@@ -419,7 +448,9 @@ export default function EmployeesScreen() {
               onResendInvitation={target =>
                 setInvitationAction({ action: 'resend', target })
               }
+              onSearchChange={setInvitationSearch}
               onStatusFilterChange={setInvitationStatusFilter}
+              search={invitationSearch}
             />
           )}
         </View>

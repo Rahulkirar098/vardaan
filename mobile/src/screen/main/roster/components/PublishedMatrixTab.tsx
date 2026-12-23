@@ -18,6 +18,7 @@ import {
   AppEmptyState,
   AppIcon,
   AppIconButton,
+  AppSearchInput,
   AppText,
 } from '../../../../components/common';
 import type {
@@ -37,6 +38,21 @@ import {
 } from './RosterHelpers';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+function matchesStaffQuery(
+  ass: RosterAssignmentRecord,
+  queryLower: string,
+): boolean {
+  if (!queryLower) return true;
+  const name = getAssignmentEmployeeName(ass).toLowerCase();
+  const phone = String(getAssignmentEmployeePhone(ass) || '').toLowerCase();
+  const notes = String(ass.notes || '').toLowerCase();
+  return (
+    name.includes(queryLower) ||
+    phone.includes(queryLower) ||
+    notes.includes(queryLower)
+  );
+}
 
 export interface PublishedMatrixTabProps {
   activeRoster: RosterRecord | null;
@@ -85,12 +101,30 @@ export function PublishedMatrixTab({
   onOpenAddAssignment,
   onOpenNewRoster,
 }: PublishedMatrixTabProps) {
+  const [staffSearch, setStaffSearch] = React.useState('');
+  const staffSearchLower = staffSearch.trim().toLowerCase();
+
   const isEditable = Boolean(
     canManage && activeRoster && !activeRoster.isHistorical,
   );
   const openCommentsCount = (activeRoster?.comments || []).filter(
     c => c.status !== 'RESOLVED',
   ).length;
+
+  const visibleDutyAreas = React.useMemo(() => {
+    const allAreas = activeRoster?.dutyAreas || [];
+    if (!staffSearchLower || !activeRoster?.columns?.length) {
+      return allAreas;
+    }
+    return allAreas.filter(area =>
+      (activeRoster.columns || []).some(col => {
+        const cellKey = `${area.name}__${col.title}`;
+        return (assignmentsByCell[cellKey] || []).some(ass =>
+          matchesStaffQuery(ass, staffSearchLower),
+        );
+      }),
+    );
+  }, [activeRoster, assignmentsByCell, staffSearchLower]);
 
   return (
     <View style={styles.sectionBody}>
@@ -334,28 +368,60 @@ export function PublishedMatrixTab({
             </ScrollView>
           </AppCard>
 
-          <View style={styles.listStack}>
-            {(activeRoster.dutyAreas || []).map(area => (
-              <AppCard
-                key={area.id || area.name}
-                style={[styles.cardSurface, styles.sectionBody]}
-                testID={`matrix-area-${area.name}`}
-              >
-                <View style={styles.dutyAreaHeader}>
-                  <View style={styles.flexText}>
-                    <AppText variant="body" weight="bold">
-                      {area.name}
-                    </AppText>
-                  </View>
-                  <AppBadge
-                    label={`${activeRoster.columns?.length ?? 0} shifts`}
-                    variant="neutral"
-                  />
-                </View>
+          <AppCard style={[styles.cardSurface, styles.sectionBody]}>
+            <AppSearchInput
+              debounceMs={150}
+              onChangeText={setStaffSearch}
+              onClear={() => setStaffSearch('')}
+              placeholder="Find staff in matrix (name or phone)..."
+              testID="roster-matrix-staff-search"
+              value={staffSearch}
+            />
+          </AppCard>
 
-                {(activeRoster.columns || []).map(col => {
-                  const cellKey = `${area.name}__${col.title}`;
-                  const cellAssignments = assignmentsByCell[cellKey] || [];
+          <View style={styles.listStack}>
+            {staffSearchLower && visibleDutyAreas.length === 0 ? (
+              <AppEmptyState
+                actionLabel="Clear Search"
+                description={`No assignments found for "${staffSearch.trim()}" on this date.`}
+                icon={
+                  <AppIcon
+                    icon={CalendarRange}
+                    size="xl"
+                    color={colors.textSecondary}
+                  />
+                }
+                onAction={() => setStaffSearch('')}
+                testID="roster-matrix-staff-search-empty"
+                title="No Staff Matching Search"
+              />
+            ) : (
+              visibleDutyAreas.map(area => (
+                <AppCard
+                  key={area.id || area.name}
+                  style={[styles.cardSurface, styles.sectionBody]}
+                  testID={`matrix-area-${area.name}`}
+                >
+                  <View style={styles.dutyAreaHeader}>
+                    <View style={styles.flexText}>
+                      <AppText variant="body" weight="bold">
+                        {area.name}
+                      </AppText>
+                    </View>
+                    <AppBadge
+                      label={`${activeRoster.columns?.length ?? 0} shifts`}
+                      variant="neutral"
+                    />
+                  </View>
+
+                  {(activeRoster.columns || []).map(col => {
+                    const cellKey = `${area.name}__${col.title}`;
+                    const cellAssignments = (assignmentsByCell[cellKey] || []).filter(
+                      ass => matchesStaffQuery(ass, staffSearchLower),
+                    );
+                    if (staffSearchLower && cellAssignments.length === 0) {
+                      return null;
+                    }
                   return (
                     <View
                       key={col.id || col.title}
@@ -473,7 +539,8 @@ export function PublishedMatrixTab({
                   );
                 })}
               </AppCard>
-            ))}
+              ))
+            )}
           </View>
         </>
       )}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { RefreshControl, View } from 'react-native';
-import { ArrowLeft, DoorOpen, Layers, Plus } from 'lucide-react-native';
+import { ArrowLeft, DoorOpen, Layers, Plus, RotateCcw } from 'lucide-react-native';
 import {
   AppAlert,
   AppButton,
@@ -9,9 +9,17 @@ import {
   AppEmptyState,
   AppErrorState,
   AppIcon,
+  AppSearchInput,
+  AppSelect,
   AppSkeleton,
   AppText,
 } from '../../../components/common';
+
+const STRUCTURE_STATUS_OPTIONS = [
+  { label: 'All Statuses', value: '' },
+  { label: 'Active', value: 'active' },
+  { label: 'Inactive', value: 'inactive' },
+];
 import { useAppSelector } from '../../../redux';
 import {
   getFloor,
@@ -66,6 +74,8 @@ export default function StructureScreen() {
     React.useState<FloorRecord | null>(null);
   const [floors, setFloors] = React.useState<FloorRecord[]>([]);
   const [rooms, setRooms] = React.useState<RoomRecord[]>([]);
+  const [search, setSearch] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState('');
 
   const [isLoading, setIsLoading] = React.useState(true);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
@@ -164,9 +174,50 @@ export default function StructureScreen() {
     return { totalFloors, totalRooms, activeRooms: totalRooms };
   }, [floors]);
 
+  const filteredFloors = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return floors.filter(f => {
+      const normalizedStatus = String(
+        f.status || (f.isActive === false ? 'inactive' : 'active'),
+      ).toLowerCase();
+      const matchesStatus = !statusFilter || normalizedStatus === statusFilter;
+      const matchesSearch =
+        !q ||
+        String(f.name || '').toLowerCase().includes(q) ||
+        String(f.code || '').toLowerCase().includes(q) ||
+        String(f.description || '').toLowerCase().includes(q) ||
+        String(f.floorNumber ?? '').toLowerCase().includes(q);
+      return matchesStatus && matchesSearch;
+    });
+  }, [floors, search, statusFilter]);
+
+  const filteredRooms = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rooms.filter(r => {
+      const normalizedStatus = String(
+        r.status || (r.isActive === false ? 'inactive' : 'active'),
+      ).toLowerCase();
+      const matchesStatus = !statusFilter || normalizedStatus === statusFilter;
+      const matchesSearch =
+        !q ||
+        String(r.name || '').toLowerCase().includes(q) ||
+        String(r.code || '').toLowerCase().includes(q) ||
+        String(r.description || '').toLowerCase().includes(q);
+      return matchesStatus && matchesSearch;
+    });
+  }, [rooms, search, statusFilter]);
+
+  const hasStructureFilters = Boolean(search.trim() || statusFilter);
+
+  const clearStructureFilters = () => {
+    setSearch('');
+    setStatusFilter('');
+  };
+
   const handleOpenFloorRooms = (floor: FloorRecord) => {
     hasLoadedRef.current = false;
     setActionFeedback(null);
+    clearStructureFilters();
     setSelectedFloorDetails(floor);
     setSelectedFloorId(floor._id);
     fetchStructure(false, floor._id);
@@ -175,6 +226,7 @@ export default function StructureScreen() {
   const handleBackToStructure = () => {
     hasLoadedRef.current = false;
     setActionFeedback(null);
+    clearStructureFilters();
     setSelectedFloorId(null);
     setSelectedFloorDetails(null);
     setRooms([]);
@@ -359,19 +411,67 @@ export default function StructureScreen() {
                   Rooms & Spaces
                 </AppText>
                 <AppText color="textSecondary" variant="bodySmall">
-                  {`${rooms.length} active`}
+                  {`${filteredRooms.length} of ${rooms.length}`}
                 </AppText>
               </View>
 
-              {rooms.length === 0 ? (
+              {rooms.length > 0 ? (
+                <AppCard padding="lg" style={styles.cardSurface} variant="outlined">
+                  <View style={styles.sectionBody}>
+                    <AppSearchInput
+                      debounceMs={200}
+                      onChangeText={setSearch}
+                      onClear={() => setSearch('')}
+                      placeholder="Search rooms by name, code, description..."
+                      testID="structure-rooms-search-input"
+                      value={search}
+                    />
+                    <View style={styles.rowBetweenWrap}>
+                      <View style={styles.flexText}>
+                        <AppSelect
+                          onChange={val => setStatusFilter(val ?? '')}
+                          options={STRUCTURE_STATUS_OPTIONS}
+                          placeholder="All Statuses"
+                          testID="structure-rooms-status-filter"
+                          value={statusFilter}
+                        />
+                      </View>
+                      {hasStructureFilters ? (
+                        <AppButton
+                          leftIcon={
+                            <AppIcon color={colors.primary} icon={RotateCcw} size="sm" />
+                          }
+                          onPress={clearStructureFilters}
+                          size="small"
+                          testID="structure-rooms-clear-filters"
+                          title="Clear"
+                          variant="outline"
+                        />
+                      ) : null}
+                    </View>
+                  </View>
+                </AppCard>
+              ) : null}
+
+              {filteredRooms.length === 0 ? (
                 <AppCard
                   padding="lg"
                   style={styles.cardSurface}
                   variant="outlined"
                 >
                   <AppEmptyState
-                    actionLabel={canCreate ? 'Add Room' : undefined}
-                    description="Start by adding rooms or spaces (e.g. NICU, ICU, Emergency, Room 101) to this floor."
+                    actionLabel={
+                      hasStructureFilters
+                        ? 'Clear Filters'
+                        : canCreate
+                          ? 'Add Room'
+                          : undefined
+                    }
+                    description={
+                      hasStructureFilters
+                        ? 'No rooms match your search or status filter.'
+                        : 'Start by adding rooms or spaces (e.g. NICU, ICU, Emergency, Room 101) to this floor.'
+                    }
                     icon={
                       <AppIcon
                         color={colors.primary}
@@ -380,20 +480,26 @@ export default function StructureScreen() {
                       />
                     }
                     onAction={
-                      canCreate
-                        ? () => {
-                            setEditingRoom(null);
-                            setRoomModalOpen(true);
-                          }
-                        : undefined
+                      hasStructureFilters
+                        ? clearStructureFilters
+                        : canCreate
+                          ? () => {
+                              setEditingRoom(null);
+                              setRoomModalOpen(true);
+                            }
+                          : undefined
                     }
                     testID="structure-rooms-empty-state"
-                    title="No rooms found on this floor"
+                    title={
+                      hasStructureFilters
+                        ? 'No matching rooms found'
+                        : 'No rooms found on this floor'
+                    }
                   />
                 </AppCard>
               ) : (
                 <View style={styles.listStack}>
-                  {rooms.map(room => (
+                  {filteredRooms.map(room => (
                     <RoomCard
                       key={room._id}
                       canDelete={canDelete}
@@ -423,19 +529,67 @@ export default function StructureScreen() {
                     Hospital Floors
                   </AppText>
                   <AppText color="textSecondary" variant="bodySmall">
-                    {`${floors.length} floors configured`}
+                    {`${filteredFloors.length} of ${floors.length} floors`}
                   </AppText>
                 </View>
 
-                {floors.length === 0 ? (
+                {floors.length > 0 ? (
+                  <AppCard padding="lg" style={styles.cardSurface} variant="outlined">
+                    <View style={styles.sectionBody}>
+                      <AppSearchInput
+                        debounceMs={200}
+                        onChangeText={setSearch}
+                        onClear={() => setSearch('')}
+                        placeholder="Search floors by name, number, code..."
+                        testID="structure-floors-search-input"
+                        value={search}
+                      />
+                      <View style={styles.rowBetweenWrap}>
+                        <View style={styles.flexText}>
+                          <AppSelect
+                            onChange={val => setStatusFilter(val ?? '')}
+                            options={STRUCTURE_STATUS_OPTIONS}
+                            placeholder="All Statuses"
+                            testID="structure-floors-status-filter"
+                            value={statusFilter}
+                          />
+                        </View>
+                        {hasStructureFilters ? (
+                          <AppButton
+                            leftIcon={
+                              <AppIcon color={colors.primary} icon={RotateCcw} size="sm" />
+                            }
+                            onPress={clearStructureFilters}
+                            size="small"
+                            testID="structure-floors-clear-filters"
+                            title="Clear"
+                            variant="outline"
+                          />
+                        ) : null}
+                      </View>
+                    </View>
+                  </AppCard>
+                ) : null}
+
+                {filteredFloors.length === 0 ? (
                   <AppCard
                     padding="lg"
                     style={styles.cardSurface}
                     variant="outlined"
                   >
                     <AppEmptyState
-                      actionLabel={canCreate ? 'Add Floor' : undefined}
-                      description="Start organizing your hospital spaces by adding your first floor level."
+                      actionLabel={
+                        hasStructureFilters
+                          ? 'Clear Filters'
+                          : canCreate
+                            ? 'Add Floor'
+                            : undefined
+                      }
+                      description={
+                        hasStructureFilters
+                          ? 'No floors match your search or status filter.'
+                          : 'Start organizing your hospital spaces by adding your first floor level.'
+                      }
                       icon={
                         <AppIcon
                           color={colors.primary}
@@ -444,20 +598,26 @@ export default function StructureScreen() {
                         />
                       }
                       onAction={
-                        canCreate
-                          ? () => {
-                              setEditingFloor(null);
-                              setFloorModalOpen(true);
-                            }
-                          : undefined
+                        hasStructureFilters
+                          ? clearStructureFilters
+                          : canCreate
+                            ? () => {
+                                setEditingFloor(null);
+                                setFloorModalOpen(true);
+                              }
+                            : undefined
                       }
                       testID="structure-floors-empty-state"
-                      title="No floors configured yet"
+                      title={
+                        hasStructureFilters
+                          ? 'No matching floors found'
+                          : 'No floors configured yet'
+                      }
                     />
                   </AppCard>
                 ) : (
                   <View style={styles.listStack}>
-                    {floors.map(floor => (
+                    {filteredFloors.map(floor => (
                       <FloorCard
                         key={floor._id}
                         canDelete={canDelete}

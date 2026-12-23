@@ -13,13 +13,28 @@ import {
 import { colors, uiStyles } from '../../../../theme/tokens';
 import { formatScheduleSummary, positionStyles as sx } from '../styles';
 import {
+  AppButton,
   AppIconButton,
+  AppSearchInput,
+  AppSelect,
   AppText,
   DataTable,
   EmptyState,
   GlassCard,
   StatusBadge,
 } from '../../../../components/common';
+
+const POSITION_STATUS_OPTIONS = [
+  { value: '', label: 'All Statuses' },
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' },
+];
+
+const POSITION_ROSTER_OPTIONS = [
+  { value: '', label: 'All Schedule Models' },
+  { value: 'eligible', label: 'Roster Eligible' },
+  { value: 'fixed', label: 'Fixed Schedule' },
+];
 
 const POSITION_COLUMNS = [
   { key: 'name', label: 'Position Name', sortable: true },
@@ -31,6 +46,14 @@ const POSITION_COLUMNS = [
 
 export function PositionTable({
   positions,
+  totalCount = positions.length,
+  search = '',
+  statusFilter = '',
+  rosterFilter = '',
+  onSearchChange,
+  onStatusFilterChange,
+  onRosterFilterChange,
+  onClearFilters,
   canCreate,
   canUpdate,
   onAdd,
@@ -134,7 +157,9 @@ export function PositionTable({
     );
   };
 
-  return positions.length === 0 ? (
+  const hasFilters = Boolean(search.trim() || statusFilter || rosterFilter);
+
+  return totalCount === 0 && !hasFilters ? (
     <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
       <EmptyState
         title="No Positions Found"
@@ -147,9 +172,10 @@ export function PositionTable({
   ) : (
     <Box>
       <Stack
-        direction="row"
+        direction={{ xs: 'column', lg: 'row' }}
         justifyContent="space-between"
-        alignItems="center"
+        alignItems={{ xs: 'stretch', lg: 'center' }}
+        spacing={2}
         sx={{ mb: 2.5 }}
       >
         <Box>
@@ -160,18 +186,71 @@ export function PositionTable({
             Configured designations, default module access, and work schedule rules.
           </AppText>
         </Box>
-        <AppText variant="body2" sx={{ fontWeight: 600, color: colors.secondaryText }}>
-          {`${positions.length} total`}
-        </AppText>
+
+        <Stack
+          direction="row"
+          spacing={1.25}
+          alignItems="center"
+          flexWrap="wrap"
+          useFlexGap
+        >
+          {onSearchChange ? (
+            <AppSearchInput
+              size="small"
+              placeholder="Search positions by name..."
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              sx={{ width: { xs: '100%', sm: 220 } }}
+            />
+          ) : null}
+          {onStatusFilterChange ? (
+            <AppSelect
+              size="small"
+              value={statusFilter}
+              options={POSITION_STATUS_OPTIONS}
+              onChange={(e) => onStatusFilterChange(e.target.value)}
+              sx={{ width: { xs: '48%', sm: 135 } }}
+            />
+          ) : null}
+          {onRosterFilterChange ? (
+            <AppSelect
+              size="small"
+              value={rosterFilter}
+              options={POSITION_ROSTER_OPTIONS}
+              onChange={(e) => onRosterFilterChange(e.target.value)}
+              sx={{ width: { xs: '48%', sm: 175 } }}
+            />
+          ) : null}
+          {hasFilters && onClearFilters ? (
+            <AppButton variant="outlined" size="small" onClick={onClearFilters}>
+              Clear
+            </AppButton>
+          ) : null}
+          <AppText variant="body2" sx={{ fontWeight: 600, color: colors.secondaryText }}>
+            {`${positions.length} of ${totalCount}`}
+          </AppText>
+        </Stack>
       </Stack>
 
-      <DataTable
-        columns={POSITION_COLUMNS}
-        rows={positions}
-        getRowKey={(pos) => pos._id}
-        renderCell={renderCell}
-        renderActions={renderActions}
-      />
+      {positions.length === 0 ? (
+        <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
+          <EmptyState
+            title="No Matching Positions"
+            description="No positions match your search or filter criteria."
+            icon={BusinessCenterRounded}
+            actionLabel="Clear Filters"
+            onAction={onClearFilters}
+          />
+        </GlassCard>
+      ) : (
+        <DataTable
+          columns={POSITION_COLUMNS}
+          rows={positions}
+          getRowKey={(pos) => pos._id}
+          renderCell={renderCell}
+          renderActions={renderActions}
+        />
+      )}
     </Box>
   );
 }

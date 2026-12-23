@@ -27,6 +27,7 @@ import {
   type AttendanceRecord,
   type AttendanceStatsData,
   type HospitalAttendanceQueryParams,
+  type HospitalRegularizationsQueryParams,
   type RegularizationRecord,
   type WorkforceAttendanceRecord,
 } from '../../../services/api';
@@ -271,6 +272,10 @@ function AttendanceScreen() {
   const workforceQueryRef = React.useRef<HospitalAttendanceQueryParams | undefined>(
     undefined,
   );
+  const [regLoading, setRegLoading] = React.useState(false);
+  const regQueryRef = React.useRef<HospitalRegularizationsQueryParams | undefined>(
+    undefined,
+  );
   const monthLabel = `${MONTHS_LONG[selectedMyMonth - 1]} ${selectedMyYear}`;
 
   const fetchAttendanceData = React.useCallback(
@@ -325,7 +330,7 @@ function AttendanceScreen() {
             ? getHospitalAttendance(workforceQueryRef.current)
             : Promise.resolve(null),
           canManageRegularizations
-            ? getHospitalRegularizations()
+            ? getHospitalRegularizations(regQueryRef.current)
             : Promise.resolve(null),
         ]);
 
@@ -463,6 +468,26 @@ function AttendanceScreen() {
       }
     },
     [canViewWorkforce],
+  );
+
+  const handleRegularizationQueryChange = React.useCallback(
+    async (params: HospitalRegularizationsQueryParams) => {
+      regQueryRef.current = params;
+      if (!canManageRegularizations) return;
+      if (isMountedRef.current) setRegLoading(true);
+      try {
+        const res = await getHospitalRegularizations(params);
+        if (!isMountedRef.current) return;
+        setWorkforceRegularizations(
+          Array.isArray(res?.data) ? res.data : [],
+        );
+      } catch {
+        // Keep existing list on transient filter error
+      } finally {
+        if (isMountedRef.current) setRegLoading(false);
+      }
+    },
+    [canManageRegularizations],
   );
 
   const handleAttendanceAction = React.useCallback(
@@ -666,8 +691,10 @@ function AttendanceScreen() {
                 actionLoading={isActionLoading}
                 canApprove={canApproveRegularizations}
                 canReject={canRejectRegularizations}
+                loading={regLoading}
                 onApproveRequest={handleApproveRequest}
                 onInspectRequest={setViewingRequest}
+                onQueryChange={handleRegularizationQueryChange}
                 onRejectRequest={setRejectingRequest}
                 requests={workforceRegularizations}
               />

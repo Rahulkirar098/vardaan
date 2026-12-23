@@ -8,6 +8,7 @@ import {
   Eye,
   Mail,
   MapPin,
+  RotateCcw,
   UserCheck,
 } from 'lucide-react-native';
 import {
@@ -19,10 +20,18 @@ import {
   AppErrorState,
   AppIcon,
   AppSearchInput,
+  AppSelect,
   AppSkeleton,
   AppStatCard,
   AppText,
 } from '../../../components/common';
+
+const HOSPITAL_STATUS_OPTIONS = [
+  { label: 'All Statuses', value: '' },
+  { label: 'Active', value: 'active' },
+  { label: 'Pending', value: 'pending' },
+  { label: 'Inactive', value: 'inactive' },
+];
 import {
   getSuperAdminHospitalById,
   getSuperAdminHospitals,
@@ -62,6 +71,7 @@ export default function SuperAdminHospitalsScreen() {
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [search, setSearch] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState('');
 
   const [selectedHospitalId, setSelectedHospitalId] = React.useState<
     string | null
@@ -155,16 +165,30 @@ export default function SuperAdminHospitalsScreen() {
 
   const filteredHospitals = React.useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) {
-      return hospitals;
-    }
     return hospitals.filter(hospital => {
+      const normalizedStatus = String(
+        hospital?.status || 'active',
+      ).toLowerCase();
+      let statusOk = true;
+      if (statusFilter === 'active') {
+        statusOk = normalizedStatus === 'active';
+      } else if (statusFilter === 'pending') {
+        statusOk = normalizedStatus === 'pending' || normalizedStatus === 'setup';
+      } else if (statusFilter === 'inactive') {
+        statusOk =
+          normalizedStatus === 'inactive' || normalizedStatus === 'suspended';
+      }
+      if (!statusOk) return false;
+
+      if (!query) return true;
       const admin = hospital?.createdBy;
       return [hospital?.name, hospital?.code, admin?.name, admin?.email]
         .filter(Boolean)
         .some(value => String(value).toLowerCase().includes(query));
     });
-  }, [hospitals, search]);
+  }, [hospitals, search, statusFilter]);
+
+  const hasFilters = Boolean(search.trim() || statusFilter);
 
   if (selectedHospitalId) {
     const contact = selectedHospital?.contact;
@@ -581,10 +605,38 @@ export default function SuperAdminHospitalsScreen() {
 
             <AppSearchInput
               onChangeText={setSearch}
+              onClear={() => setSearch('')}
               placeholder="Search hospitals, codes or admin"
               testID="super-admin-hospitals-search"
               value={search}
             />
+
+            <View style={styles.rowBetweenWrap}>
+              <View style={styles.headerTextGroup}>
+                <AppSelect
+                  onChange={val => setStatusFilter(val ?? '')}
+                  options={HOSPITAL_STATUS_OPTIONS}
+                  placeholder="All Statuses"
+                  testID="super-admin-hospitals-status-filter"
+                  value={statusFilter}
+                />
+              </View>
+              {hasFilters ? (
+                <AppButton
+                  leftIcon={
+                    <AppIcon color={colors.primary} icon={RotateCcw} size="sm" />
+                  }
+                  onPress={() => {
+                    setSearch('');
+                    setStatusFilter('');
+                  }}
+                  size="small"
+                  testID="super-admin-hospitals-clear-filters"
+                  title="Clear"
+                  variant="outline"
+                />
+              ) : null}
+            </View>
 
             <View style={styles.rowBetweenWrap}>
               <AppText variant="h3" weight="bold">
@@ -598,13 +650,22 @@ export default function SuperAdminHospitalsScreen() {
             {filteredHospitals.length === 0 ? (
               <AppCard padding="lg" radius="xl" style={styles.cardSurface} variant="elevated">
                 <AppEmptyState
+                  actionLabel={hasFilters ? 'Clear Filters' : undefined}
                   description={
-                    search
-                      ? 'Try a different hospital name, code or admin.'
+                    hasFilters
+                      ? 'Try a different hospital name, code, admin, or status.'
                       : 'Hospitals created by Admins will appear here.'
                   }
                   icon={<AppIcon color={colors.textDisabled} icon={Building2} size="xl" />}
-                  title={search ? 'No matching hospitals' : 'No hospitals found'}
+                  onAction={
+                    hasFilters
+                      ? () => {
+                          setSearch('');
+                          setStatusFilter('');
+                        }
+                      : undefined
+                  }
+                  title={hasFilters ? 'No matching hospitals' : 'No hospitals found'}
                 />
               </AppCard>
             ) : (

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Stack } from '@mui/material';
 import { AddRounded, RefreshRounded } from '@mui/icons-material';
 import {
@@ -31,6 +31,9 @@ const PositionsPage = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0 });
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [rosterFilter, setRosterFilter] = useState('');
   const hasLoadedRef = useRef(false);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -112,9 +115,19 @@ const PositionsPage = () => {
     }
   };
 
-  if (error) {
-    return <ErrorState message={error} onRetry={fetchPositions} />;
-  }
+  const filteredPositions = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return positions.filter((pos) => {
+      const matchesSearch =
+        !query || String(pos.name || '').toLowerCase().includes(query);
+      const matchesStatus =
+        !statusFilter || String(pos.status || '').toLowerCase() === statusFilter;
+      const matchesRoster =
+        !rosterFilter ||
+        (rosterFilter === 'eligible' ? Boolean(pos.rosterEligible) : !pos.rosterEligible);
+      return matchesSearch && matchesStatus && matchesRoster;
+    });
+  }, [positions, search, statusFilter, rosterFilter]);
 
   if (loading) {
     return <MainContentLoader />;
@@ -149,16 +162,34 @@ const PositionsPage = () => {
         }
       />
 
-      <PositionKpis stats={stats} />
+      {error ? (
+        <ErrorState message={error} onRetry={fetchPositions} />
+      ) : (
+        <>
+          <PositionKpis stats={stats} />
 
-      <PositionTable
-        positions={positions}
-        canCreate={canCreate}
-        canUpdate={canUpdate}
-        onAdd={() => setIsAddOpen(true)}
-        onEdit={(pos) => setEditTarget(pos)}
-        onToggleStatus={(pos) => setStatusTarget(pos)}
-      />
+          <PositionTable
+            positions={filteredPositions}
+            totalCount={positions.length}
+            search={search}
+            statusFilter={statusFilter}
+            rosterFilter={rosterFilter}
+            onSearchChange={setSearch}
+            onStatusFilterChange={setStatusFilter}
+            onRosterFilterChange={setRosterFilter}
+            onClearFilters={() => {
+              setSearch('');
+              setStatusFilter('');
+              setRosterFilter('');
+            }}
+            canCreate={canCreate}
+            canUpdate={canUpdate}
+            onAdd={() => setIsAddOpen(true)}
+            onEdit={(pos) => setEditTarget(pos)}
+            onToggleStatus={(pos) => setStatusTarget(pos)}
+          />
+        </>
+      )}
 
       <CreatePositionModal
         open={isAddOpen}

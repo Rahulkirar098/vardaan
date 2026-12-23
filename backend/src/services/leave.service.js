@@ -415,6 +415,17 @@ const getMyLeaves = async ({ user, query = {} }) => {
         filter.reason = new RegExp(escaped, "i");
     }
 
+    const hasDateFilter =
+        (query.month !== undefined && query.month !== "") ||
+        (query.year !== undefined && query.year !== "") ||
+        Boolean(query.startDate) ||
+        Boolean(query.endDate);
+
+    if (hasDateFilter) {
+        const tz = await getHospitalTimezone(hospitalId);
+        Object.assign(filter, resolveCalendarRangeFilter(query, tz, { allowYearOnly: true }));
+    }
+
     return await fetchPaginatedLeaves({
         filter,
         query,
@@ -427,7 +438,7 @@ const getMyLeaves = async ({ user, query = {} }) => {
 /**
  * Resolves validated date overlap filters (`startDate`/`endDate` or `month`/`year`) for calendar queries.
  */
-const resolveCalendarRangeFilter = (query = {}, timezone = "Asia/Kolkata") => {
+const resolveCalendarRangeFilter = (query = {}, timezone = "Asia/Kolkata", { allowYearOnly = false } = {}) => {
     let rangeStart = null;
     let rangeEnd = null;
 
@@ -449,23 +460,39 @@ const resolveCalendarRangeFilter = (query = {}, timezone = "Asia/Kolkata") => {
         if (rangeStart && rangeEnd && rangeEnd < rangeStart) {
             throw createServiceError("endDate cannot be before startDate", "BAD_REQUEST");
         }
-    } else if (query.month !== undefined || query.year !== undefined) {
-        const monthNum = Number(query.month);
-        const yearNum = Number(query.year);
-        if (
-            !Number.isInteger(monthNum) ||
-            monthNum < 1 ||
-            monthNum > 12 ||
-            !Number.isInteger(yearNum) ||
-            yearNum < 1970 ||
-            yearNum > 2100
-        ) {
-            throw createServiceError("Valid month (1-12) and year parameters are required", "BAD_REQUEST");
+    } else if (
+        (query.month !== undefined && query.month !== "") ||
+        (query.year !== undefined && query.year !== "")
+    ) {
+        const hasMonth = query.month !== undefined && query.month !== "";
+        const hasYear = query.year !== undefined && query.year !== "";
+
+        if (allowYearOnly && !hasMonth && hasYear) {
+            const yearNum = Number(query.year);
+            if (!Number.isInteger(yearNum) || yearNum < 1970 || yearNum > 2100) {
+                throw createServiceError("Valid year parameter is required", "BAD_REQUEST");
+            }
+            rangeStart = new Date(`${yearNum}-01-01T00:00:00.000Z`);
+            rangeEnd = new Date(`${yearNum}-12-31T23:59:59.999Z`);
+        } else {
+            const monthNum = Number(query.month);
+            const fallbackYear = Number(getHospitalTodayDateStr(new Date(), timezone).slice(0, 4));
+            const yearNum = hasYear ? Number(query.year) : (allowYearOnly ? fallbackYear : NaN);
+            if (
+                !Number.isInteger(monthNum) ||
+                monthNum < 1 ||
+                monthNum > 12 ||
+                !Number.isInteger(yearNum) ||
+                yearNum < 1970 ||
+                yearNum > 2100
+            ) {
+                throw createServiceError("Valid month (1-12) and year parameters are required", "BAD_REQUEST");
+            }
+            const mm = String(monthNum).padStart(2, "0");
+            const lastDay = String(new Date(Date.UTC(yearNum, monthNum, 0)).getUTCDate()).padStart(2, "0");
+            rangeStart = new Date(`${yearNum}-${mm}-01T00:00:00.000Z`);
+            rangeEnd = new Date(`${yearNum}-${mm}-${lastDay}T23:59:59.999Z`);
         }
-        const mm = String(monthNum).padStart(2, "0");
-        const lastDay = String(new Date(Date.UTC(yearNum, monthNum, 0)).getUTCDate()).padStart(2, "0");
-        rangeStart = new Date(`${yearNum}-${mm}-01T00:00:00.000Z`);
-        rangeEnd = new Date(`${yearNum}-${mm}-${lastDay}T23:59:59.999Z`);
     }
 
     const rangeFilter = {};
@@ -537,9 +564,7 @@ const getHospitalLeaves = async ({ user, query = {} }) => {
 
     if (query.employeeId && mongoose.Types.ObjectId.isValid(query.employeeId)) {
         filter.employeeId = query.employeeId;
-    }
-
-    if (query.search && String(query.search).trim()) {
+    } else if (query.search && String(query.search).trim()) {
         const escaped = String(query.search).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const searchRegex = new RegExp(escaped, "i");
         const matchingEmployees = await Employee.find({
@@ -553,6 +578,17 @@ const getHospitalLeaves = async ({ user, query = {} }) => {
         }).select("_id").lean();
 
         filter.employeeId = { $in: matchingEmployees.map((e) => e._id) };
+    }
+
+    const hasDateFilter =
+        (query.month !== undefined && query.month !== "") ||
+        (query.year !== undefined && query.year !== "") ||
+        Boolean(query.startDate) ||
+        Boolean(query.endDate);
+
+    if (hasDateFilter) {
+        const tz = await getHospitalTimezone(hospitalId);
+        Object.assign(filter, resolveCalendarRangeFilter(query, tz, { allowYearOnly: true }));
     }
 
     return await fetchPaginatedLeaves({

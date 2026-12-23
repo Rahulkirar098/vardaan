@@ -402,13 +402,16 @@ const cancelRegularizationRequest = async (req, res) => {
 const getHospitalRegularizationRequests = async (req, res) => {
   try {
     const hospitalId = req.user.hospitalId;
-    const { status, startDate, endDate, employeeId, page, limit } = req.query || {};
+    const { status, startDate, endDate, month, year, search, employeeId, page, limit } = req.query || {};
 
     const result = await attendanceService.getHospitalRegularizations({
       hospitalId,
       status,
       startDate,
       endDate,
+      month,
+      year,
+      search,
       employeeId,
       page,
       limit,

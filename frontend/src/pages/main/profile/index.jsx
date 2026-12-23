@@ -8,6 +8,7 @@ import { EditRounded, RefreshRounded } from '@mui/icons-material';
 import { useAppDispatch, useAppSelector } from '../../../redux';
 import { updateAuthUser } from '../../../redux/reducer/auth';
 import { getCurrentUser, normalizeApiError } from '../../../services/api';
+import { useSnackbar } from '../../../theme/useSnackbar';
 import { useFocusRefetch } from '../../../utils';
 import { getAccessibleModules } from '../../../utils/permissions';
 import { EditProfileModal } from './modal';
@@ -43,6 +44,7 @@ const formatJoinedDate = (dateStr) => {
 
 const Profile = () => {
   const dispatch = useAppDispatch();
+  const { showSnackbar } = useSnackbar();
   const reduxUser = useAppSelector((state) => state.auth.user);
   const [profile, setProfile] = useState(reduxUser);
   const [error, setError] = useState('');
@@ -111,6 +113,7 @@ const Profile = () => {
     dispatch(updateAuthUser(updatedFields));
     if (successMessage) {
       setSuccessBanner(successMessage);
+      showSnackbar(successMessage, 'success');
     }
   };
 
@@ -323,7 +326,10 @@ const Profile = () => {
         profile={profile}
         onClose={() => setIsEditModalOpen(false)}
         onProfileUpdated={handleProfileUpdated}
-        onPasswordChanged={(msg) => setSuccessBanner(msg)}
+        onPasswordChanged={(msg) => {
+          setSuccessBanner(msg);
+          if (msg) showSnackbar(msg, 'success');
+        }}
       />
     </>
   );

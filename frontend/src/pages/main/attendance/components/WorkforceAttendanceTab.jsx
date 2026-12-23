@@ -44,6 +44,13 @@ const WORKFORCE_MONTH_OPTIONS = [
   { value: 12, label: 'December' },
 ];
 
+const WORKFORCE_STATUS_OPTIONS = [
+  { value: '', label: 'All Statuses' },
+  { value: 'PRESENT', label: 'Present' },
+  { value: 'HALF_DAY', label: 'Half Day' },
+  { value: 'ABSENT', label: 'Absent' },
+];
+
 const WORKFORCE_COLUMNS = [
   {
     key: 'employee',
@@ -129,6 +136,8 @@ export function WorkforceAttendanceTab({
   onChangeYear,
   workforceDateFilter,
   onChangeDateFilter,
+  workforceStatus = '',
+  onChangeStatus,
   onClearFilters,
   loading,
 }) {
@@ -172,8 +181,11 @@ export function WorkforceAttendanceTab({
       const matchesDate =
         !workforceDateFilter || itemDate === workforceDateFilter;
       const matchesMonth = !monthPrefix || itemDate.startsWith(monthPrefix);
+      const matchesStatus =
+        !workforceStatus ||
+        String(item.status || '').toUpperCase() === workforceStatus;
 
-      return matchesSearch && matchesDate && matchesMonth;
+      return matchesSearch && matchesDate && matchesMonth && matchesStatus;
     });
   }, [
     workforceHistory,
@@ -181,6 +193,7 @@ export function WorkforceAttendanceTab({
     workforceDateFilter,
     workforceMonth,
     workforceYear,
+    workforceStatus,
   ]);
 
   const summaryStats = useMemo(() => {
@@ -231,7 +244,10 @@ export function WorkforceAttendanceTab({
   }, [filteredRecords]);
 
   const hasActiveFilter = Boolean(
-    workforceSearch.trim() || workforceMonth || workforceDateFilter,
+    workforceSearch.trim() ||
+      workforceMonth ||
+      workforceDateFilter ||
+      workforceStatus,
   );
 
   return (
@@ -285,6 +301,16 @@ export function WorkforceAttendanceTab({
             onChange={(e) => onChangeYear(Number(e.target.value))}
             sx={{ width: { xs: '48%', sm: 105 } }}
           />
+          {onChangeStatus ? (
+            <AppSelect
+              size="small"
+              label="Status"
+              value={workforceStatus}
+              options={WORKFORCE_STATUS_OPTIONS}
+              onChange={(e) => onChangeStatus(e.target.value)}
+              sx={{ width: { xs: '48%', sm: 140 } }}
+            />
+          ) : null}
           <AppDatePicker
             size="small"
             label="Exact Date"

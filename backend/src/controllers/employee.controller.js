@@ -5,13 +5,14 @@ const employeeService = require("../services/employee.service");
 
 const listEmployees = async (req, res) => {
     try {
-        const { search, status, page, limit, role, rosterEligible } = req.query;
+        const { search, status, page, limit, role, rosterEligible, positionId } = req.query;
 
         const result = await employeeService.listEmployees({
             hospitalId: req.user.hospitalId,
             search,
             status,
             role,
+            positionId,
             rosterEligible:
                 rosterEligible !== undefined
                     ? rosterEligible === "true" || rosterEligible === true

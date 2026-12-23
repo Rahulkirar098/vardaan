@@ -20,6 +20,7 @@ import {
   isSelfEmployee,
 } from './EmployeeConstants';
 import {
+  AppButton,
   AppIconButton,
   AppSearchInput,
   AppSelect,
@@ -44,10 +45,11 @@ const EMPLOYEE_COLUMNS = [
 
 export function EmployeesTab({
   employees,
+  positions = [],
   tableLoading,
   search,
   statusFilter,
-  roleFilter,
+  positionFilter = '',
   page,
   limit,
   totalEmployees,
@@ -58,6 +60,8 @@ export function EmployeesTab({
   onSearchChange,
   onClearSearch,
   onStatusFilterChange,
+  onPositionFilterChange,
+  onClearFilters,
   onPageChange,
   onLimitChange,
   onOpenInvite,
@@ -65,6 +69,11 @@ export function EmployeesTab({
   onEditEmployee,
   onToggleStatus,
 }) {
+  const positionOptions = [
+    { value: '', label: 'All Positions' },
+    ...positions.map((pos) => ({ value: pos._id, label: pos.name })),
+  ];
+  const hasFilters = Boolean(search || statusFilter || positionFilter);
   const renderEmployeeCell = (emp, column) => {
     const fullName = `${emp.firstName} ${emp.lastName}`;
     const isActive = emp.employmentStatus === 'ACTIVE';
@@ -227,7 +236,22 @@ export function EmployeesTab({
           }
         />
 
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+        <Stack
+          direction="row"
+          spacing={1.25}
+          alignItems="center"
+          flexWrap="wrap"
+          useFlexGap
+        >
+          {onPositionFilterChange ? (
+            <AppSelect
+              size="small"
+              value={positionFilter}
+              onChange={(e) => onPositionFilterChange(e.target.value)}
+              sx={{ minWidth: 165 }}
+              options={positionOptions}
+            />
+          ) : null}
           <AppSelect
             size="small"
             value={statusFilter}
@@ -235,6 +259,11 @@ export function EmployeesTab({
             sx={sx.statusSelect}
             options={EMPLOYEE_STATUS_FILTER_OPTIONS}
           />
+          {hasFilters && onClearFilters ? (
+            <AppButton variant="outlined" size="small" onClick={onClearFilters}>
+              Clear
+            </AppButton>
+          ) : null}
         </Stack>
       </Stack>
 
@@ -243,7 +272,7 @@ export function EmployeesTab({
           <EmptyState
             title="No employees found"
             description={
-              search || statusFilter || roleFilter
+              hasFilters
                 ? 'No employees match your search or filter criteria.'
                 : 'Start by inviting your first hospital employee.'
             }

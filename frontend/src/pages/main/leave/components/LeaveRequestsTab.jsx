@@ -15,7 +15,7 @@ import {
 } from '@mui/icons-material';
 
 import { colors, uiStyles } from '../../../../theme/tokens';
-import { formatDate } from '../../../../utils/date';
+import { formatDate, MONTHS_LONG } from '../../../../utils/date';
 import { leaveStyles as sx } from '../styles';
 import { getLeaveTypeMeta, LEAVE_TYPES } from './LeaveConstants';
 import {
@@ -40,6 +40,9 @@ export function LeaveRequestsTab({
   limit,
   search,
   typeFilter,
+  statusFilter = '',
+  monthFilter = '',
+  yearFilter = '',
   tableLoading,
   error,
   currentUserId,
@@ -49,6 +52,10 @@ export function LeaveRequestsTab({
   canManage,
   onSearchChange,
   onTypeFilterChange,
+  onStatusFilterChange,
+  onMonthFilterChange,
+  onYearFilterChange,
+  onClearFilters,
   onPageChange,
   onLimitChange,
   onRetry,
@@ -58,6 +65,35 @@ export function LeaveRequestsTab({
   onRejectLeave,
   onCancelLeave,
 }) {
+  const isMyTab = activeTab === 'my';
+  const currentYear = new Date().getFullYear();
+
+  const monthOptions = useMemo(
+    () => [
+      { value: '', label: 'All Months' },
+      ...MONTHS_LONG.map((label, idx) => ({ value: idx + 1, label })),
+    ],
+    [],
+  );
+
+  const yearOptions = useMemo(() => {
+    const base = [currentYear - 2, currentYear - 1, currentYear, currentYear + 1];
+    if (yearFilter && !base.includes(Number(yearFilter))) {
+      base.push(Number(yearFilter));
+    }
+    return [
+      { value: '', label: 'All Years' },
+      ...base.sort((a, b) => b - a).map((y) => ({ value: y, label: String(y) })),
+    ];
+  }, [currentYear, yearFilter]);
+
+  const hasActiveFilters = Boolean(
+    search ||
+      typeFilter ||
+      (isMyTab && statusFilter) ||
+      monthFilter !== '' ||
+      yearFilter !== '',
+  );
   const columns = useMemo(() => {
     const baseCols = [];
     if (activeTab !== 'my') {
@@ -261,9 +297,11 @@ export function LeaveRequestsTab({
         </Box>
 
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1.5}
-          alignItems={{ xs: 'stretch', sm: 'center' }}
+          direction="row"
+          spacing={1.25}
+          alignItems="center"
+          flexWrap="wrap"
+          useFlexGap
         >
           <AppSearchInput
             size="small"
@@ -274,7 +312,7 @@ export function LeaveRequestsTab({
             }
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            sx={{ width: { xs: '100%', sm: 240 } }}
+            sx={{ width: { xs: '100%', sm: 220 } }}
             endIcon={
               search ? (
                 <AppIconButton size="small" onClick={() => onSearchChange('')}>
@@ -288,7 +326,7 @@ export function LeaveRequestsTab({
             size="small"
             value={typeFilter}
             onChange={(e) => onTypeFilterChange(e.target.value)}
-            sx={{ width: { xs: '100%', sm: 190 } }}
+            sx={{ width: { xs: '100%', sm: 165 } }}
             options={[
               { value: '', label: 'All Leave Types' },
               ...LEAVE_TYPES.map((t) => ({
@@ -297,6 +335,54 @@ export function LeaveRequestsTab({
               })),
             ]}
           />
+
+          {isMyTab && onStatusFilterChange ? (
+            <AppSelect
+              size="small"
+              value={statusFilter}
+              onChange={(e) => onStatusFilterChange(e.target.value)}
+              sx={{ width: { xs: '100%', sm: 145 } }}
+              options={[
+                { value: '', label: 'All Statuses' },
+                { value: 'pending', label: 'Pending' },
+                { value: 'approved', label: 'Approved' },
+                { value: 'rejected', label: 'Rejected' },
+                { value: 'cancelled', label: 'Cancelled' },
+              ]}
+            />
+          ) : null}
+
+          {onMonthFilterChange ? (
+            <AppSelect
+              size="small"
+              value={monthFilter}
+              onChange={(e) => {
+                const val = e.target.value;
+                onMonthFilterChange(val === '' ? '' : Number(val));
+              }}
+              sx={{ width: { xs: '48%', sm: 135 } }}
+              options={monthOptions}
+            />
+          ) : null}
+
+          {onYearFilterChange ? (
+            <AppSelect
+              size="small"
+              value={yearFilter}
+              onChange={(e) => {
+                const val = e.target.value;
+                onYearFilterChange(val === '' ? '' : Number(val));
+              }}
+              sx={{ width: { xs: '48%', sm: 115 } }}
+              options={yearOptions}
+            />
+          ) : null}
+
+          {hasActiveFilters && onClearFilters ? (
+            <AppButton variant="outlined" size="small" onClick={onClearFilters}>
+              Clear
+            </AppButton>
+          ) : null}
         </Stack>
       </Stack>
 
@@ -314,7 +400,7 @@ export function LeaveRequestsTab({
                 : 'No Leave Requests'
             }
             description={
-              search || typeFilter
+              hasActiveFilters
                 ? 'No leave requests match your search or filter criteria.'
                 : activeTab === 'my'
                   ? 'You have not submitted any leave requests yet.'

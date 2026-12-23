@@ -41,6 +41,13 @@ const WORKFORCE_MONTH_OPTIONS: AppSelectOption[] = [
   })),
 ];
 
+const WORKFORCE_STATUS_OPTIONS: AppSelectOption[] = [
+  { label: 'All Statuses', value: '' },
+  { label: 'Present', value: 'PRESENT' },
+  { label: 'Half Day', value: 'HALF_DAY' },
+  { label: 'Absent', value: 'ABSENT' },
+];
+
 export interface WorkforceAttendanceTabProps {
   records: readonly WorkforceAttendanceRecord[];
   loading?: boolean;
@@ -58,6 +65,7 @@ export function WorkforceAttendanceTab({
   const [selectedYear, setSelectedYear] = React.useState(() =>
     String(new Date().getFullYear()),
   );
+  const [statusFilter, setStatusFilter] = React.useState('');
   const [dateFilter, setDateFilter] = React.useState<Date | null>(null);
   const hasInteractedRef = React.useRef(false);
 
@@ -83,12 +91,14 @@ export function WorkforceAttendanceTab({
       ...(!dateFilterKey && selectedMonth
         ? { month: Number(selectedMonth), year: Number(selectedYear) }
         : {}),
+      ...(statusFilter ? { status: statusFilter } : {}),
       ...(debouncedSearch ? { search: debouncedSearch } : {}),
     });
   }, [
     debouncedSearch,
     selectedMonth,
     selectedYear,
+    statusFilter,
     dateFilterKey,
     onQueryChange,
   ]);
@@ -124,10 +134,20 @@ export function WorkforceAttendanceTab({
         empMeta.includes(searchLower);
       const matchesDate = !dateFilterKey || itemDate === dateFilterKey;
       const matchesMonth = !monthPrefix || itemDate.startsWith(monthPrefix);
+      const matchesStatus =
+        !statusFilter ||
+        String(item.status || '').toUpperCase() === statusFilter;
 
-      return matchesSearch && matchesDate && matchesMonth;
+      return matchesSearch && matchesDate && matchesMonth && matchesStatus;
     });
-  }, [records, searchQuery, dateFilterKey, selectedMonth, selectedYear]);
+  }, [
+    records,
+    searchQuery,
+    dateFilterKey,
+    selectedMonth,
+    selectedYear,
+    statusFilter,
+  ]);
 
   const summaryStats = React.useMemo(() => {
     let present = 0;
@@ -173,7 +193,7 @@ export function WorkforceAttendanceTab({
   }, [filteredRecords]);
 
   const hasActiveFilter = Boolean(
-    searchQuery.trim() || selectedMonth || dateFilterKey,
+    searchQuery.trim() || selectedMonth || dateFilterKey || statusFilter,
   );
 
   return (
@@ -244,6 +264,18 @@ export function WorkforceAttendanceTab({
 
           <View style={styles.filterRow}>
             <View style={styles.filterPickerWrap}>
+              <AppSelect
+                label="Status"
+                onChange={val => {
+                  hasInteractedRef.current = true;
+                  setStatusFilter(val ?? '');
+                }}
+                options={WORKFORCE_STATUS_OPTIONS}
+                testID="attendance-workforce-status-filter"
+                value={statusFilter}
+              />
+            </View>
+            <View style={styles.filterPickerWrap}>
               <AppDatePicker
                 label="Filter by Exact Date"
                 onChange={next => {
@@ -267,6 +299,7 @@ export function WorkforceAttendanceTab({
                   setSearchQuery('');
                   setDebouncedSearch('');
                   setSelectedMonth('');
+                  setStatusFilter('');
                   setDateFilter(null);
                 }}
                 size="small"

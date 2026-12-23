@@ -22,7 +22,13 @@ const ACCESS_COLUMNS = [
   { key: 'status', label: 'STATUS' },
 ];
 
-export function AccessTable({ users, search, canManage, onManageUser }) {
+export function AccessTable({
+  users,
+  search,
+  hasFilters = Boolean(search),
+  canManage,
+  onManageUser,
+}) {
   const renderCell = (u, column) => {
     switch (column.key) {
       case 'user':
@@ -113,8 +119,8 @@ export function AccessTable({ users, search, canManage, onManageUser }) {
         <EmptyState
           title="No workforce users found"
           description={
-            search
-              ? 'No users match your search criteria.'
+            hasFilters
+              ? 'No users match your search or filter criteria.'
               : 'There are currently no workforce users assigned to this hospital.'
           }
           icon={PeopleOutlineRounded}

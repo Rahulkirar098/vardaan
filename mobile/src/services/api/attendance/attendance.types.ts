@@ -132,6 +132,9 @@ export interface HospitalRegularizationsQueryParams {
   status?: RegularizationStatus;
   startDate?: string;
   endDate?: string;
+  month?: number;
+  year?: number;
+  search?: string;
   employeeId?: string;
   page?: number;
   limit?: number;

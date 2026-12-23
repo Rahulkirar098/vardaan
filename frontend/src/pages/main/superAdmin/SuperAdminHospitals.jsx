@@ -14,6 +14,7 @@ import { getSuperAdminHospitalDetailsPath } from '../../../utils/superAdminNavig
 import {
   AppButton,
   AppSearchInput,
+  AppSelect,
   AppText,
   DataTable,
   ErrorState,
@@ -23,6 +24,13 @@ import {
   StatusBadge,
 } from '../../../components/common';
 import { superAdminStyles as sx } from './styles';
+
+const HOSPITAL_STATUS_OPTIONS = [
+  { value: '', label: 'All Statuses' },
+  { value: 'active', label: 'Active' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'inactive', label: 'Inactive' },
+];
 
 const formatDate = (dateString) => {
   if (!dateString) return '—';
@@ -40,6 +48,7 @@ const Hospitals = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const hasLoadedRef = useRef(false);
 
   const fetchHospitals = useCallback(async (isRefresh = false) => {
@@ -78,16 +87,29 @@ const Hospitals = () => {
   const filteredHospitals = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    if (!query) return hospitals;
-
     return hospitals.filter((hospital) => {
+      const normalizedStatus = String(hospital?.status || 'active').toLowerCase();
+      let statusOk = true;
+      if (statusFilter === 'active') {
+        statusOk = normalizedStatus === 'active';
+      } else if (statusFilter === 'pending') {
+        statusOk = normalizedStatus === 'pending' || normalizedStatus === 'setup';
+      } else if (statusFilter === 'inactive') {
+        statusOk =
+          normalizedStatus === 'inactive' || normalizedStatus === 'suspended';
+      }
+      if (!statusOk) return false;
+
+      if (!query) return true;
       const admin = hospital?.createdBy || {};
 
       return [hospital?.name, hospital?.code, admin?.name, admin?.email]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(query));
     });
-  }, [hospitals, search]);
+  }, [hospitals, search, statusFilter]);
+
+  const hasFilters = Boolean(search.trim() || statusFilter);
 
   const columns = [
     {
@@ -191,14 +213,39 @@ const Hospitals = () => {
         />
       </KPIGrid>
 
-      <Box sx={sx.searchBox}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1.25}
+        alignItems={{ xs: 'stretch', sm: 'center' }}
+        sx={sx.searchBox}
+      >
         <AppSearchInput
           size="small"
           placeholder="Search hospitals, codes or admin"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
+          sx={{ flex: 1, minWidth: { xs: '100%', sm: 260 } }}
         />
-      </Box>
+        <AppSelect
+          size="small"
+          value={statusFilter}
+          options={HOSPITAL_STATUS_OPTIONS}
+          onChange={(event) => setStatusFilter(event.target.value)}
+          sx={{ width: { xs: '100%', sm: 150 } }}
+        />
+        {hasFilters ? (
+          <AppButton
+            variant="outlined"
+            size="small"
+            onClick={() => {
+              setSearch('');
+              setStatusFilter('');
+            }}
+          >
+            Clear
+          </AppButton>
+        ) : null}
+      </Stack>
 
       {error && (
         <ErrorState message={error} onRetry={() => fetchHospitals(true)} />
@@ -220,10 +267,10 @@ const Hospitals = () => {
           getRowKey={(row) => row?.id || row?._id}
           loading={loading}
           emptyIcon={LocalHospitalRounded}
-          emptyTitle={search ? 'No matching hospitals' : 'No hospitals found'}
+          emptyTitle={hasFilters ? 'No matching hospitals' : 'No hospitals found'}
           emptyDescription={
-            search
-              ? 'Try a different hospital name, code or admin.'
+            hasFilters
+              ? 'Try a different hospital name, code, admin, or status.'
               : 'Hospitals created by Admins will appear here.'
           }
           renderActions={(row) => (

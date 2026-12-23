@@ -174,6 +174,9 @@ function LeaveScreen() {
   const [totalPages, setTotalPages] = React.useState(1);
   const [search, setSearch] = React.useState('');
   const [typeFilter, setTypeFilter] = React.useState('');
+  const [myStatusFilter, setMyStatusFilter] = React.useState('');
+  const [listMonth, setListMonth] = React.useState('');
+  const [listYear, setListYear] = React.useState('');
   const [calendarPeriod, setCalendarPeriod] = React.useState<{
     year: number;
     month: number;
@@ -271,6 +274,9 @@ function LeaveScreen() {
     page,
     search: debouncedSearch,
     typeFilter,
+    myStatusFilter,
+    listMonth,
+    listYear,
   });
   React.useEffect(() => {
     latestQueryRef.current = {
@@ -280,6 +286,9 @@ function LeaveScreen() {
       page,
       search: debouncedSearch,
       typeFilter,
+      myStatusFilter,
+      listMonth,
+      listYear,
     };
   }, [
     activeTab,
@@ -288,6 +297,9 @@ function LeaveScreen() {
     page,
     debouncedSearch,
     typeFilter,
+    myStatusFilter,
+    listMonth,
+    listYear,
   ]);
 
   const fetchLeaveStats = React.useCallback(async () => {
@@ -313,6 +325,9 @@ function LeaveScreen() {
         page: number;
         search: string;
         typeFilter: string;
+        myStatusFilter: string;
+        listMonth: string;
+        listYear: string;
       },
     ) => {
       const q = queryOverride ?? latestQueryRef.current;
@@ -320,9 +335,13 @@ function LeaveScreen() {
       const isMyLeaveTab = q.activeTab === 'my';
 
       let statusParam: string | undefined;
-      if (q.activeTab === 'pending') statusParam = 'pending';
-      if (q.activeTab === 'approved') statusParam = 'approved';
-      if (q.activeTab === 'rejected') statusParam = 'rejected';
+      if (isMyLeaveTab) {
+        statusParam = q.myStatusFilter || undefined;
+      } else {
+        if (q.activeTab === 'pending') statusParam = 'pending';
+        if (q.activeTab === 'approved') statusParam = 'approved';
+        if (q.activeTab === 'rejected') statusParam = 'rejected';
+      }
 
       const queryParams: LeaveQueryParams = isCalendarTab
         ? {
@@ -336,6 +355,8 @@ function LeaveScreen() {
             limit: PAGE_LIMIT,
             status: statusParam,
             leaveType: q.typeFilter || undefined,
+            month: q.listMonth ? Number(q.listMonth) : undefined,
+            year: q.listYear ? Number(q.listYear) : undefined,
             search: q.search.trim() || undefined,
           };
 
@@ -424,6 +445,9 @@ function LeaveScreen() {
       page,
       search: debouncedSearch,
       typeFilter,
+      myStatusFilter,
+      listMonth,
+      listYear,
     })
       .catch(error => {
         if (isMountedRef.current) {
@@ -442,6 +466,9 @@ function LeaveScreen() {
     page,
     debouncedSearch,
     typeFilter,
+    myStatusFilter,
+    listMonth,
+    listYear,
     fetchLeavesList,
   ]);
 
@@ -602,9 +629,26 @@ function LeaveScreen() {
                 currentUserId={currentUserId}
                 error={loadError}
                 leaves={leaves}
+                monthFilter={listMonth}
                 onApproveLeave={row => setApprovingLeave(row)}
                 onCancelLeave={row => setCancellingLeave(row)}
+                onClearFilters={() => {
+                  setSearch('');
+                  setTypeFilter('');
+                  setMyStatusFilter('');
+                  setListMonth('');
+                  setListYear('');
+                  setPage(1);
+                }}
                 onInspectLeave={row => setDetailsLeave(row)}
+                onMonthFilterChange={val => {
+                  const next = val ?? '';
+                  setListMonth(next);
+                  if (next && !listYear) {
+                    setListYear(String(new Date().getFullYear()));
+                  }
+                  setPage(1);
+                }}
                 onOpenApply={() => setIsApplyModalOpen(true)}
                 onPageChange={nextPage => setPage(nextPage)}
                 onRejectLeave={row => setRejectingLeave(row)}
@@ -613,14 +657,28 @@ function LeaveScreen() {
                   setSearch(text);
                   setPage(1);
                 }}
+                onStatusFilterChange={val => {
+                  setMyStatusFilter(val ?? '');
+                  setPage(1);
+                }}
                 onTypeFilterChange={val => {
                   setTypeFilter(val ?? '');
                   setPage(1);
                 }}
+                onYearFilterChange={val => {
+                  const next = val ?? '';
+                  setListYear(next);
+                  if (!next) {
+                    setListMonth('');
+                  }
+                  setPage(1);
+                }}
                 page={page}
                 search={search}
+                statusFilter={myStatusFilter}
                 totalPages={totalPages}
                 typeFilter={typeFilter}
+                yearFilter={listYear}
               />
             )}
           </>

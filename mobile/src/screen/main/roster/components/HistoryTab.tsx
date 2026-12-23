@@ -1,19 +1,27 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Eye, History } from 'lucide-react-native';
+import { Eye, History, RotateCcw } from 'lucide-react-native';
 import {
   AppBadge,
   AppButton,
   AppCard,
   AppEmptyState,
   AppIcon,
+  AppSearchInput,
+  AppSelect,
   AppText,
 } from '../../../../components/common';
 import type { RosterRecord } from '../../../../services/api';
 import { colors } from '../../../../theme';
 import { formatDisplayDate } from '../../../../utils';
 import styles from '../styles';
-import { getRosterBadgeVariant, getRosterDateKey } from './RosterHelpers';
+import {
+  buildRosterYearOptions,
+  filterRostersByQueryAndPeriod,
+  getRosterBadgeVariant,
+  getRosterDateKey,
+  ROSTER_MONTH_OPTIONS,
+} from './RosterHelpers';
 
 export interface HistoryTabProps {
   historyRosters: readonly RosterRecord[];
@@ -21,6 +29,27 @@ export interface HistoryTabProps {
 }
 
 export function HistoryTab({ historyRosters, onOpenRoster }: HistoryTabProps) {
+  const [search, setSearch] = React.useState('');
+  const [monthFilter, setMonthFilter] = React.useState('');
+  const [yearFilter, setYearFilter] = React.useState('');
+
+  const yearOptions = React.useMemo(
+    () => buildRosterYearOptions(yearFilter),
+    [yearFilter],
+  );
+
+  const filteredRosters = React.useMemo(
+    () =>
+      filterRostersByQueryAndPeriod(historyRosters, {
+        search,
+        month: monthFilter,
+        year: yearFilter,
+      }),
+    [historyRosters, search, monthFilter, yearFilter],
+  );
+
+  const hasFilters = Boolean(search.trim() || monthFilter || yearFilter);
+
   return (
     <View style={styles.sectionBody}>
       <View style={styles.flexText}>
@@ -32,18 +61,93 @@ export function HistoryTab({ historyRosters, onOpenRoster }: HistoryTabProps) {
         </AppText>
       </View>
 
-      {historyRosters.length === 0 ? (
+      {historyRosters.length > 0 ? (
+        <AppCard style={[styles.cardSurface, styles.sectionBody]}>
+          <AppSearchInput
+            debounceMs={200}
+            onChangeText={setSearch}
+            onClear={() => setSearch('')}
+            placeholder="Search historical rosters by title..."
+            testID="roster-history-search"
+            value={search}
+          />
+          <View style={styles.rowBetweenWrap}>
+            <View style={styles.flexText}>
+              <AppSelect
+                label="Month"
+                onChange={val => {
+                  const next = val ?? '';
+                  setMonthFilter(next);
+                  if (next && !yearFilter) {
+                    setYearFilter(String(new Date().getFullYear()));
+                  }
+                }}
+                options={ROSTER_MONTH_OPTIONS}
+                testID="roster-history-month-filter"
+                value={monthFilter}
+              />
+            </View>
+            <View style={styles.flexText}>
+              <AppSelect
+                label="Year"
+                onChange={val => {
+                  const next = val ?? '';
+                  setYearFilter(next);
+                  if (!next) setMonthFilter('');
+                }}
+                options={yearOptions}
+                testID="roster-history-year-filter"
+                value={yearFilter}
+              />
+            </View>
+            {hasFilters ? (
+              <AppButton
+                leftIcon={
+                  <AppIcon color={colors.primary} icon={RotateCcw} size="sm" />
+                }
+                onPress={() => {
+                  setSearch('');
+                  setMonthFilter('');
+                  setYearFilter('');
+                }}
+                size="small"
+                testID="roster-history-clear-filters"
+                title="Clear"
+                variant="outline"
+              />
+            ) : null}
+          </View>
+        </AppCard>
+      ) : null}
+
+      {filteredRosters.length === 0 ? (
         <AppEmptyState
+          actionLabel={hasFilters ? 'Clear Filters' : undefined}
+          description={
+            hasFilters
+              ? 'No historical rosters match your search or period filter.'
+              : 'Past and archived duty rosters will appear here automatically.'
+          }
           icon={
             <AppIcon icon={History} size="xl" color={colors.textSecondary} />
           }
-          title="No Historical Rosters"
-          description="Past and archived duty rosters will appear here automatically."
+          onAction={
+            hasFilters
+              ? () => {
+                  setSearch('');
+                  setMonthFilter('');
+                  setYearFilter('');
+                }
+              : undefined
+          }
           testID="roster-history-empty"
+          title={
+            hasFilters ? 'No Matching Historical Rosters' : 'No Historical Rosters'
+          }
         />
       ) : (
         <View style={styles.listStack}>
-          {historyRosters.map(roster => {
+          {filteredRosters.map(roster => {
             const period = `${formatDisplayDate(getRosterDateKey(roster.startDate))} – ${formatDisplayDate(getRosterDateKey(roster.endDate))}`;
             return (
               <AppCard

@@ -214,12 +214,12 @@ const getTodayAttendance = async ({ hospitalId, employeeId, dateStr }) => {
 };
 
 /**
- * Get My Attendance history
+ * Apply dateStr / startDate-endDate / month-year filter on dateStr fields.
  */
-const getMyAttendance = async ({ hospitalId, employeeId, startDate, endDate, month, year, status }) => {
-  const query = { hospitalId, employeeId };
-
-  if (startDate && endDate) {
+const applyDateStrFilter = (query, { dateStr, startDate, endDate, month, year } = {}) => {
+  if (dateStr) {
+    query.dateStr = dateStr;
+  } else if (startDate && endDate) {
     query.dateStr = { $gte: startDate, $lte: endDate };
   } else if (month && year) {
     const mm = String(month).padStart(2, "0");
@@ -227,6 +227,70 @@ const getMyAttendance = async ({ hospitalId, employeeId, startDate, endDate, mon
   } else if (year) {
     query.dateStr = { $regex: `^${year}` };
   }
+};
+
+/**
+ * Resolve matching employee ObjectIds for workforce search by name, ID, email, or position.
+ */
+const resolveMatchedEmployeeIds = async ({ hospitalId, search }) => {
+  if (!search || !String(search).trim()) {
+    return null;
+  }
+  const escaped = String(search)
+    .trim()
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const regex = new RegExp(escaped, "i");
+
+  const matchingPositions = await Position.find({
+    hospitalId,
+    name: regex,
+  })
+    .select("_id")
+    .lean();
+  const posIds = matchingPositions.map((p) => p._id);
+
+  const empOrConditions = [
+    { firstName: regex },
+    { lastName: regex },
+    { employeeId: regex },
+    { email: regex },
+    {
+      $expr: {
+        $regexMatch: {
+          input: {
+            $concat: [
+              { $ifNull: ["$firstName", ""] },
+              " ",
+              { $ifNull: ["$lastName", ""] },
+            ],
+          },
+          regex: escaped,
+          options: "i",
+        },
+      },
+    },
+  ];
+  if (posIds.length > 0) {
+    empOrConditions.push({ positionId: { $in: posIds } });
+  }
+
+  const matchedEmployees = await Employee.find({
+    hospitalId,
+    $or: empOrConditions,
+  })
+    .select("_id")
+    .lean();
+
+  return matchedEmployees.map((e) => e._id);
+};
+
+/**
+ * Get My Attendance history
+ */
+const getMyAttendance = async ({ hospitalId, employeeId, startDate, endDate, month, year, status }) => {
+  const query = { hospitalId, employeeId };
+
+  applyDateStrFilter(query, { startDate, endDate, month, year });
 
   if (status && Object.values(ATTENDANCE_STATUSES).includes(status)) {
     query.status = status;
@@ -260,52 +324,7 @@ const getHospitalAttendance = async ({
   if (employeeId && mongoose.Types.ObjectId.isValid(employeeId)) {
     query.employeeId = employeeId;
   } else if (search && String(search).trim()) {
-    const escaped = String(search)
-      .trim()
-      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const regex = new RegExp(escaped, "i");
-
-    const matchingPositions = await Position.find({
-      hospitalId,
-      name: regex,
-    })
-      .select("_id")
-      .lean();
-    const posIds = matchingPositions.map((p) => p._id);
-
-    const empOrConditions = [
-      { firstName: regex },
-      { lastName: regex },
-      { employeeId: regex },
-      { email: regex },
-      {
-        $expr: {
-          $regexMatch: {
-            input: {
-              $concat: [
-                { $ifNull: ["$firstName", ""] },
-                " ",
-                { $ifNull: ["$lastName", ""] },
-              ],
-            },
-            regex: escaped,
-            options: "i",
-          },
-        },
-      },
-    ];
-    if (posIds.length > 0) {
-      empOrConditions.push({ positionId: { $in: posIds } });
-    }
-
-    const matchedEmployees = await Employee.find({
-      hospitalId,
-      $or: empOrConditions,
-    })
-      .select("_id")
-      .lean();
-
-    const matchedIds = matchedEmployees.map((e) => e._id);
+    const matchedIds = await resolveMatchedEmployeeIds({ hospitalId, search });
     if (matchedIds.length === 0) {
       const { page: emptyPage, limit: emptyLimit } = parsePagination(
         { page, limit },
@@ -322,16 +341,7 @@ const getHospitalAttendance = async ({
     query.employeeId = { $in: matchedIds };
   }
 
-  if (dateStr) {
-    query.dateStr = dateStr;
-  } else if (startDate && endDate) {
-    query.dateStr = { $gte: startDate, $lte: endDate };
-  } else if (month && year) {
-    const mm = String(month).padStart(2, "0");
-    query.dateStr = { $regex: `^${year}-${mm}` };
-  } else if (year) {
-    query.dateStr = { $regex: `^${year}` };
-  }
+  applyDateStrFilter(query, { dateStr, startDate, endDate, month, year });
 
   if (status && Object.values(ATTENDANCE_STATUSES).includes(status)) {
     query.status = status;
@@ -647,6 +657,9 @@ const getHospitalRegularizations = async ({
   status,
   startDate,
   endDate,
+  month,
+  year,
+  search,
   employeeId,
   page = 1,
   limit = 50,
@@ -665,13 +678,30 @@ const getHospitalRegularizations = async ({
 
   if (employeeId && mongoose.Types.ObjectId.isValid(employeeId)) {
     query.employeeId = employeeId;
+  } else if (search && String(search).trim()) {
+    const matchedIds = await resolveMatchedEmployeeIds({ hospitalId, search });
+    if (matchedIds.length === 0) {
+      const { page: emptyPage, limit: emptyLimit } = parsePagination(
+        { page, limit },
+        { defaultLimit: 20, maxLimit: 500 },
+      );
+      const meta = buildPaginationMeta(0, emptyPage, emptyLimit);
+      return {
+        records: [],
+        data: [],
+        ...meta,
+        pagination: meta,
+      };
+    }
+    query.employeeId = { $in: matchedIds };
   }
 
-  if (startDate && endDate) {
-    query.dateStr = { $gte: startDate, $lte: endDate };
-  }
+  applyDateStrFilter(query, { startDate, endDate, month, year });
 
-  const { page: currPage, limit: take, skip } = parsePagination({ page, limit }, { defaultLimit: 20 });
+  const { page: currPage, limit: take, skip } = parsePagination(
+    { page, limit },
+    { defaultLimit: 20, maxLimit: 500 },
+  );
 
   const [records, total] = await Promise.all([
     AttendanceRegularization.find(query)

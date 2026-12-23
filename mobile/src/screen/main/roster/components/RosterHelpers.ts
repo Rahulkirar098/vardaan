@@ -4,8 +4,10 @@ import type {
   RosterColumn,
   RosterDutyArea,
   RosterEmployeeRef,
+  RosterRecord,
 } from '../../../../services/api';
-import { getLocalDateKey, pad2 } from '../../../../utils';
+import type { AppSelectOption } from '../../../../components/common';
+import { getLocalDateKey, MONTHS_LONG, pad2 } from '../../../../utils';
 
 export const DEFAULT_ROSTER_COLUMNS: RosterColumn[] = [
   { id: 'col-1', title: 'MORNING', startTime: '08:00', endTime: '14:00', order: 1 },
@@ -106,4 +108,62 @@ export function getRosterBadgeVariant(
   if (upper === 'DRAFT') return 'warning';
   if (upper === 'ARCHIVED') return 'neutral';
   return 'info';
+}
+
+export const ROSTER_MONTH_OPTIONS: AppSelectOption[] = [
+  { label: 'All Months', value: '' },
+  ...MONTHS_LONG.map((label, idx) => ({
+    label,
+    value: String(idx + 1),
+  })),
+];
+
+export function buildRosterYearOptions(selectedYear?: string): AppSelectOption[] {
+  const curYear = new Date().getFullYear();
+  const base = [curYear - 2, curYear - 1, curYear, curYear + 1];
+  const parsed = Number(selectedYear);
+  if (selectedYear && !Number.isNaN(parsed) && !base.includes(parsed)) {
+    base.push(parsed);
+  }
+  return [
+    { label: 'All Years', value: '' },
+    ...base.sort((a, b) => b - a).map(y => ({ label: String(y), value: String(y) })),
+  ];
+}
+
+export function filterRostersByQueryAndPeriod(
+  rosters: readonly RosterRecord[],
+  {
+    search = '',
+    month = '',
+    year = '',
+  }: { search?: string; month?: string; year?: string },
+): RosterRecord[] {
+  const query = search.trim().toLowerCase();
+  let winStart = '';
+  let winEnd = '';
+
+  if (month) {
+    const yNum = year ? Number(year) : new Date().getFullYear();
+    const mNum = Number(month);
+    const lastDay = new Date(yNum, mNum, 0).getDate();
+    winStart = `${yNum}-${pad2(mNum)}-01`;
+    winEnd = `${yNum}-${pad2(mNum)}-${pad2(lastDay)}`;
+  } else if (year) {
+    const yNum = Number(year);
+    winStart = `${yNum}-01-01`;
+    winEnd = `${yNum}-12-31`;
+  }
+
+  return rosters.filter(roster => {
+    const matchesTitle =
+      !query || String(roster.title || '').toLowerCase().includes(query);
+    if (!matchesTitle) return false;
+    if (!winStart || !winEnd) return true;
+
+    const startKey = getRosterDateKey(roster.startDate);
+    const endKey = getRosterDateKey(roster.endDate) || startKey;
+    if (!startKey) return false;
+    return startKey <= winEnd && endKey >= winStart;
+  });
 }

@@ -101,6 +101,9 @@ const LeaveManagementPage = () => {
 
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
+  const [myStatusFilter, setMyStatusFilter] = useState('');
+  const [listMonth, setListMonth] = useState('');
+  const [listYear, setListYear] = useState('');
   const [calendarPeriod, setCalendarPeriod] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
@@ -133,6 +136,9 @@ const LeaveManagementPage = () => {
     limit,
     activeTab,
     typeFilter,
+    myStatusFilter,
+    listMonth,
+    listYear,
     search,
     month: calendarPeriod.month,
     year: calendarPeriod.year,
@@ -144,6 +150,9 @@ const LeaveManagementPage = () => {
       limit,
       activeTab,
       typeFilter,
+      myStatusFilter,
+      listMonth,
+      listYear,
       search,
       month: calendarPeriod.month,
       year: calendarPeriod.year,
@@ -153,6 +162,9 @@ const LeaveManagementPage = () => {
     limit,
     activeTab,
     typeFilter,
+    myStatusFilter,
+    listMonth,
+    listYear,
     search,
     calendarPeriod.month,
     calendarPeriod.year,
@@ -169,9 +181,13 @@ const LeaveManagementPage = () => {
       const isMyLeaveTab = q.activeTab === 'my';
 
       let statusParam;
-      if (q.activeTab === 'pending') statusParam = 'pending';
-      if (q.activeTab === 'approved') statusParam = 'approved';
-      if (q.activeTab === 'rejected') statusParam = 'rejected';
+      if (isMyLeaveTab) {
+        statusParam = q.myStatusFilter || undefined;
+      } else {
+        if (q.activeTab === 'pending') statusParam = 'pending';
+        if (q.activeTab === 'approved') statusParam = 'approved';
+        if (q.activeTab === 'rejected') statusParam = 'rejected';
+      }
 
       const params = isCalendarTab
         ? {
@@ -185,6 +201,8 @@ const LeaveManagementPage = () => {
             limit: q.limit,
             status: statusParam,
             leaveType: q.typeFilter || undefined,
+            month: q.listMonth || undefined,
+            year: q.listYear || undefined,
             search: q.search ? q.search.trim() : undefined,
           };
 
@@ -266,6 +284,9 @@ const LeaveManagementPage = () => {
       limit,
       activeTab,
       typeFilter,
+      myStatusFilter,
+      listMonth,
+      listYear,
       search,
       month: calendarPeriod.month,
       year: calendarPeriod.year,
@@ -280,6 +301,9 @@ const LeaveManagementPage = () => {
     limit,
     activeTab,
     typeFilter,
+    myStatusFilter,
+    listMonth,
+    listYear,
     search,
     calendarPeriod.month,
     calendarPeriod.year,
@@ -452,6 +476,9 @@ const LeaveManagementPage = () => {
             limit={limit}
             search={search}
             typeFilter={typeFilter}
+            statusFilter={myStatusFilter}
+            monthFilter={listMonth}
+            yearFilter={listYear}
             tableLoading={tableLoading}
             error={error}
             currentUserId={currentUserId}
@@ -465,6 +492,32 @@ const LeaveManagementPage = () => {
             }}
             onTypeFilterChange={(val) => {
               setTypeFilter(val);
+              setPage(1);
+            }}
+            onStatusFilterChange={(val) => {
+              setMyStatusFilter(val);
+              setPage(1);
+            }}
+            onMonthFilterChange={(val) => {
+              setListMonth(val);
+              if (val !== '' && listYear === '') {
+                setListYear(new Date().getFullYear());
+              }
+              setPage(1);
+            }}
+            onYearFilterChange={(val) => {
+              setListYear(val);
+              if (val === '') {
+                setListMonth('');
+              }
+              setPage(1);
+            }}
+            onClearFilters={() => {
+              setSearch('');
+              setTypeFilter('');
+              setMyStatusFilter('');
+              setListMonth('');
+              setListYear('');
               setPage(1);
             }}
             onPageChange={(newPage) => setPage(newPage)}

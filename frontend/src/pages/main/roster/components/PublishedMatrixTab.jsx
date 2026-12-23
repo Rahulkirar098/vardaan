@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import {
   Box,
   Chip,
@@ -24,6 +25,7 @@ import {
   AppButton,
   AppDataTable,
   AppIconButton,
+  AppSearchInput,
   AppSelect,
   AppText,
   EmptyState,
@@ -31,6 +33,23 @@ import {
   InitialsAvatar,
   StatusBadge,
 } from '../../../../components/common';
+
+const matchesAssignmentSearch = (ass, queryLower) => {
+  if (!queryLower) return true;
+  const emp = ass.employeeId;
+  const name =
+    typeof emp === 'object'
+      ? `${emp?.firstName || ''} ${emp?.lastName || ''} ${emp?.name || ''}`
+      : String(ass.fullName || '');
+  const phone =
+    typeof emp === 'object' ? String(emp?.phone || emp?.mobile || '') : '';
+  const notes = String(ass.notes || '');
+  return (
+    name.toLowerCase().includes(queryLower) ||
+    phone.toLowerCase().includes(queryLower) ||
+    notes.toLowerCase().includes(queryLower)
+  );
+};
 
 export function PublishedMatrixTab({
   activeRoster,
@@ -54,6 +73,23 @@ export function PublishedMatrixTab({
   onOpenAddAssignment,
   onOpenNewRoster,
 }) {
+  const [staffSearch, setStaffSearch] = useState('');
+  const staffSearchLower = staffSearch.trim().toLowerCase();
+
+  const visibleDutyAreas = useMemo(() => {
+    const allAreas = activeRoster?.dutyAreas || [];
+    if (!staffSearchLower || !activeRoster?.columns?.length) {
+      return allAreas;
+    }
+    return allAreas.filter((da) =>
+      activeRoster.columns.some((col) => {
+        const cellKey = `${da.name}__${col.title}`;
+        const list = assignmentsByCell[cellKey] || [];
+        return list.some((ass) => matchesAssignmentSearch(ass, staffSearchLower));
+      }),
+    );
+  }, [activeRoster, assignmentsByCell, staffSearchLower]);
+
   if (!activeRoster) {
     return (
       <GlassCard sx={sx.emptyCard}>
@@ -216,18 +252,32 @@ export function PublishedMatrixTab({
 
       <Paper variant="outlined" sx={sx.dateSelectorCard}>
         <Stack spacing={1.25}>
-          <AppText
-            variant="caption"
-            sx={{ color: colors.secondaryText, fontWeight: 600 }}
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ xs: 'stretch', sm: 'center' }}
+            spacing={1.25}
           >
-            Viewing roster for{' '}
-            {formatDate(activeRosterDate, {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            })}
-          </AppText>
+            <AppText
+              variant="caption"
+              sx={{ color: colors.secondaryText, fontWeight: 600 }}
+            >
+              Viewing roster for{' '}
+              {formatDate(activeRosterDate, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
+            </AppText>
+            <AppSearchInput
+              size="small"
+              placeholder="Find staff in matrix (name or phone)..."
+              value={staffSearch}
+              onChange={(e) => setStaffSearch(e.target.value)}
+              sx={{ width: { xs: '100%', sm: 270 } }}
+            />
+          </Stack>
           <Stack
             direction="row"
             spacing={0.75}
@@ -261,6 +311,17 @@ export function PublishedMatrixTab({
 
       {Array.isArray(activeRoster.columns) &&
       activeRoster.columns.length > 0 ? (
+        staffSearchLower && visibleDutyAreas.length === 0 ? (
+          <GlassCard sx={sx.emptyCard}>
+            <EmptyState
+              icon={EventNoteRounded}
+              title="No Staff Matching Search"
+              description={`No assignments found for "${staffSearch.trim()}" on this date.`}
+              actionLabel="Clear Search"
+              onAction={() => setStaffSearch('')}
+            />
+          </GlassCard>
+        ) : (
         <AppDataTable
           showSerialNumber={false}
           pagination={false}
@@ -271,7 +332,7 @@ export function PublishedMatrixTab({
             '&:hover': { bgcolor: 'transparent' },
           }}
           getRowKey={(da) => da.id || da.name}
-          rows={activeRoster.dutyAreas || []}
+          rows={visibleDutyAreas}
           columns={activeRoster.columns.map((col) => ({
             key: col.id || col.title,
             align: 'left',
@@ -304,7 +365,9 @@ export function PublishedMatrixTab({
             ),
             render: (da) => {
               const cellKey = `${da.name}__${col.title}`;
-              const cellAssignments = assignmentsByCell[cellKey] || [];
+              const cellAssignments = (assignmentsByCell[cellKey] || []).filter(
+                (ass) => matchesAssignmentSearch(ass, staffSearchLower),
+              );
 
               return (
                 <>
@@ -527,6 +590,7 @@ export function PublishedMatrixTab({
             },
           }))}
         />
+        )
       ) : (
         <AppAlert severity="warning" sx={{ borderRadius: '10px' }}>
           Roster shift matrix definition not found.

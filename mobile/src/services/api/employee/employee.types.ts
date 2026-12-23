@@ -88,6 +88,7 @@ export interface ListEmployeesParams {
   search?: string;
   status?: EmploymentStatus | '';
   role?: string;
+  positionId?: string;
 }
 
 export interface InviteEmployeePayload {

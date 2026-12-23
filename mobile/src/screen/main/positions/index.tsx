@@ -1,6 +1,6 @@
 import React from 'react';
 import { RefreshControl, View } from 'react-native';
-import { Briefcase, Pencil, Plus, Power } from 'lucide-react-native';
+import { Briefcase, Pencil, Plus, Power, RotateCcw } from 'lucide-react-native';
 import {
   AppAlert,
   AppBadge,
@@ -10,9 +10,26 @@ import {
   AppEmptyState,
   AppErrorState,
   AppIcon,
+  AppPagination,
+  AppSearchInput,
+  AppSelect,
   AppSkeleton,
   AppText,
 } from '../../../components/common';
+
+const POSITION_STATUS_OPTIONS = [
+  { label: 'All Statuses', value: '' },
+  { label: 'Active', value: 'active' },
+  { label: 'Inactive', value: 'inactive' },
+];
+
+const POSITION_ROSTER_OPTIONS = [
+  { label: 'All Schedule Models', value: '' },
+  { label: 'Roster Eligible', value: 'eligible' },
+  { label: 'Fixed Schedule', value: 'fixed' },
+];
+
+const PAGE_LIMIT = 10;
 import { useAppSelector } from '../../../redux';
 import {
   getPositions,
@@ -60,6 +77,10 @@ export default function PositionsScreen() {
     );
 
   const [positions, setPositions] = React.useState<PositionRecord[]>([]);
+  const [search, setSearch] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState('');
+  const [rosterFilter, setRosterFilter] = React.useState('');
+  const [page, setPage] = React.useState(1);
   const [isLoading, setIsLoading] = React.useState(true);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -112,6 +133,37 @@ export default function PositionsScreen() {
       inactive: positions.length - active,
     };
   }, [positions]);
+
+  const filteredPositions = React.useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return positions.filter(pos => {
+      const matchesSearch =
+        !query || String(pos.name || '').toLowerCase().includes(query);
+      const matchesStatus =
+        !statusFilter || String(pos.status || '').toLowerCase() === statusFilter;
+      const matchesRoster =
+        !rosterFilter ||
+        (rosterFilter === 'eligible'
+          ? Boolean(pos.rosterEligible)
+          : !pos.rosterEligible);
+      return matchesSearch && matchesStatus && matchesRoster;
+    });
+  }, [positions, search, statusFilter, rosterFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPositions.length / PAGE_LIMIT));
+  const paginatedPositions = React.useMemo(() => {
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * PAGE_LIMIT;
+    return filteredPositions.slice(start, start + PAGE_LIMIT);
+  }, [filteredPositions, page, totalPages]);
+
+  const hasFilters = Boolean(search.trim() || statusFilter || rosterFilter);
+  const clearFilters = () => {
+    setSearch('');
+    setStatusFilter('');
+    setRosterFilter('');
+    setPage(1);
+  };
 
   const handleActionSuccess = (message: string) => {
     setActionFeedback({ type: 'success', message });
@@ -223,15 +275,92 @@ export default function PositionsScreen() {
                 total={stats.total}
               />
 
-              {positions.length === 0 ? (
+              {positions.length > 0 ? (
+                <AppCard
+                  padding="lg"
+                  style={styles.cardSurface}
+                  variant="outlined"
+                >
+                  <View style={styles.sectionBody}>
+                    <AppSearchInput
+                      debounceMs={200}
+                      onChangeText={text => {
+                        setSearch(text);
+                        setPage(1);
+                      }}
+                      onClear={() => {
+                        setSearch('');
+                        setPage(1);
+                      }}
+                      placeholder="Search positions by name..."
+                      testID="positions-search-input"
+                      value={search}
+                    />
+                    <View style={styles.rowBetweenWrap}>
+                      <View style={styles.flexText}>
+                        <AppSelect
+                          onChange={val => {
+                            setStatusFilter(val ?? '');
+                            setPage(1);
+                          }}
+                          options={POSITION_STATUS_OPTIONS}
+                          placeholder="All Statuses"
+                          testID="positions-status-filter"
+                          value={statusFilter}
+                        />
+                      </View>
+                      <View style={styles.flexText}>
+                        <AppSelect
+                          onChange={val => {
+                            setRosterFilter(val ?? '');
+                            setPage(1);
+                          }}
+                          options={POSITION_ROSTER_OPTIONS}
+                          placeholder="All Schedule Models"
+                          testID="positions-roster-filter"
+                          value={rosterFilter}
+                        />
+                      </View>
+                      {hasFilters ? (
+                        <AppButton
+                          leftIcon={
+                            <AppIcon
+                              color={colors.primary}
+                              icon={RotateCcw}
+                              size="sm"
+                            />
+                          }
+                          onPress={clearFilters}
+                          size="small"
+                          testID="positions-clear-filters"
+                          title="Clear"
+                          variant="outline"
+                        />
+                      ) : null}
+                    </View>
+                  </View>
+                </AppCard>
+              ) : null}
+
+              {filteredPositions.length === 0 ? (
                 <AppCard
                   padding="lg"
                   style={styles.cardSurface}
                   variant="outlined"
                 >
                   <AppEmptyState
-                    actionLabel={canCreate ? 'Add Position' : undefined}
-                    description="Start by adding your first hospital position."
+                    actionLabel={
+                      hasFilters
+                        ? 'Clear Filters'
+                        : canCreate
+                          ? 'Add Position'
+                          : undefined
+                    }
+                    description={
+                      hasFilters
+                        ? 'No positions match your search or filter criteria.'
+                        : 'Start by adding your first hospital position.'
+                    }
                     icon={
                       <AppIcon
                         icon={Briefcase}
@@ -239,14 +368,22 @@ export default function PositionsScreen() {
                         color={colors.primary}
                       />
                     }
-                    onAction={canCreate ? () => setIsAddOpen(true) : undefined}
+                    onAction={
+                      hasFilters
+                        ? clearFilters
+                        : canCreate
+                          ? () => setIsAddOpen(true)
+                          : undefined
+                    }
                     testID="positions-empty-state"
-                    title="No Positions Found"
+                    title={
+                      hasFilters ? 'No Matching Positions' : 'No Positions Found'
+                    }
                   />
                 </AppCard>
               ) : (
                 <View style={styles.sectionBody}>
-                  {positions.map(pos => {
+                  {paginatedPositions.map(pos => {
                     const isActive = pos.status !== 'inactive';
                     const mods = pos.defaultModules || [];
 
@@ -366,6 +503,16 @@ export default function PositionsScreen() {
                       </AppCard>
                     );
                   })}
+
+                  {totalPages > 1 ? (
+                    <AppPagination
+                      currentPage={Math.min(page, totalPages)}
+                      onPageChange={setPage}
+                      size="small"
+                      testID="positions-pagination"
+                      totalPages={totalPages}
+                    />
+                  ) : null}
                 </View>
               )}
             </>

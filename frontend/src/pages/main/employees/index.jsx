@@ -52,6 +52,7 @@ const EmployeesPage = () => {
   const [rawInvitations, setRawInvitations] = useState([]);
   const [invitationStatusFilter, setInvitationStatusFilter] =
     useState('pending');
+  const [invitationSearch, setInvitationSearch] = useState('');
   const [positions, setPositions] = useState([]);
   const [stats, setStats] = useState(DEFAULT_STATS);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -63,7 +64,7 @@ const EmployeesPage = () => {
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [roleFilter] = useState('');
+  const [positionFilter, setPositionFilter] = useState('');
 
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
@@ -121,7 +122,7 @@ const EmployeesPage = () => {
     limit,
     search,
     statusFilter,
-    roleFilter,
+    positionFilter,
   });
 
   useEffect(() => {
@@ -130,9 +131,9 @@ const EmployeesPage = () => {
       limit,
       search,
       statusFilter,
-      roleFilter,
+      positionFilter,
     };
-  }, [page, limit, search, statusFilter, roleFilter]);
+  }, [page, limit, search, statusFilter, positionFilter]);
 
   const loadEmployees = useCallback(async (isRefresh = false, queryOverride) => {
     const q = queryOverride || latestQueryRef.current;
@@ -146,7 +147,7 @@ const EmployeesPage = () => {
         limit: q.limit,
         search: q.search || undefined,
         status: q.statusFilter || undefined,
-        role: q.roleFilter || undefined,
+        positionId: q.positionFilter || undefined,
       });
 
       const empData = empRes?.data;
@@ -198,12 +199,12 @@ const EmployeesPage = () => {
       didMountQueryRef.current = true;
       return undefined;
     }
-    const q = { page, limit, search, statusFilter, roleFilter };
+    const q = { page, limit, search, statusFilter, positionFilter };
     const t = setTimeout(() => {
       loadEmployees(false, q);
     }, search ? 350 : 0);
     return () => clearTimeout(t);
-  }, [loadEmployees, page, limit, search, statusFilter, roleFilter]);
+  }, [loadEmployees, page, limit, search, statusFilter, positionFilter]);
 
   const handleDeactivateConfirm = async () => {
     if (!deactivateTarget) return;
@@ -232,12 +233,24 @@ const EmployeesPage = () => {
 
   const filteredInvitations = rawInvitations.filter((inv) => {
     const effStatus = getEffectiveInvitationStatus(inv);
-    if (invitationStatusFilter === 'pending') return effStatus === 'pending';
-    if (invitationStatusFilter === 'expired') return effStatus === 'expired';
-    if (invitationStatusFilter === 'cancelled') {
-      return effStatus === 'cancelled';
+    let statusOk = true;
+    if (invitationStatusFilter === 'pending') statusOk = effStatus === 'pending';
+    else if (invitationStatusFilter === 'expired') statusOk = effStatus === 'expired';
+    else if (invitationStatusFilter === 'cancelled') {
+      statusOk = effStatus === 'cancelled';
     }
-    return true;
+    if (!statusOk) return false;
+
+    const invQuery = invitationSearch.trim().toLowerCase();
+    if (!invQuery) return true;
+    const fullName = `${inv.firstName || ''} ${inv.lastName || ''}`.toLowerCase();
+    const email = String(inv.email || '').toLowerCase();
+    const pos = String(inv.positionId?.name || '').toLowerCase();
+    return (
+      fullName.includes(invQuery) ||
+      email.includes(invQuery) ||
+      pos.includes(invQuery)
+    );
   });
 
   const pendingInvitationsCount = rawInvitations.filter(
@@ -345,10 +358,11 @@ const EmployeesPage = () => {
         {tabIndex === 0 && (
           <EmployeesTab
             employees={employees}
+            positions={positions}
             tableLoading={tableLoading}
             search={search}
             statusFilter={statusFilter}
-            roleFilter={roleFilter}
+            positionFilter={positionFilter}
             page={page}
             limit={limit}
             totalEmployees={totalEmployees}
@@ -368,6 +382,16 @@ const EmployeesPage = () => {
               setStatusFilter(nextStatus);
               setPage(1);
             }}
+            onPositionFilterChange={(nextPosition) => {
+              setPositionFilter(nextPosition);
+              setPage(1);
+            }}
+            onClearFilters={() => {
+              setSearch('');
+              setStatusFilter('');
+              setPositionFilter('');
+              setPage(1);
+            }}
             onPageChange={(newPage) => setPage(newPage)}
             onLimitChange={(newLimit) => {
               setLimit(newLimit);
@@ -384,12 +408,14 @@ const EmployeesPage = () => {
           <InvitationsTab
             invitations={filteredInvitations}
             invitationStatusFilter={invitationStatusFilter}
+            search={invitationSearch}
             tableLoading={tableLoading}
             hasCreate={hasCreate}
             resendTarget={resendTarget}
             resending={resending}
             cancelTarget={cancelTarget}
             cancelling={cancelling}
+            onSearchChange={setInvitationSearch}
             onInvitationStatusFilterChange={setInvitationStatusFilter}
             onOpenInvite={() => setInviteOpen(true)}
             onResend={(inv) => setResendTarget(inv)}

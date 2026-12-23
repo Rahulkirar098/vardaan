@@ -1,6 +1,6 @@
 import React from 'react';
 import { RefreshControl, View } from 'react-native';
-import { KeyRound, RefreshCw, ShieldCheck, Users } from 'lucide-react-native';
+import { KeyRound, RefreshCw, RotateCcw, ShieldCheck, Users } from 'lucide-react-native';
 import {
   AppAlert,
   AppAvatar,
@@ -11,10 +11,26 @@ import {
   AppEmptyState,
   AppErrorState,
   AppIcon,
+  AppPagination,
   AppSearchInput,
+  AppSelect,
   AppSkeleton,
   AppText,
 } from '../../../components/common';
+
+const ACCESS_MODULE_OPTIONS = [
+  { label: 'All Modules', value: '' },
+  { label: 'HRMS Enabled', value: 'hrms' },
+  { label: 'Core Only', value: 'core' },
+];
+
+const ACCESS_STATUS_OPTIONS = [
+  { label: 'All Statuses', value: '' },
+  { label: 'Active', value: 'active' },
+  { label: 'Inactive', value: 'inactive' },
+];
+
+const PAGE_LIMIT = 10;
 import { useAppSelector } from '../../../redux';
 import {
   listWorkforceUsers,
@@ -61,6 +77,9 @@ function AccessManagementScreen() {
     message: string;
   } | null>(null);
   const [search, setSearch] = React.useState('');
+  const [moduleFilter, setModuleFilter] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState('');
+  const [page, setPage] = React.useState(1);
   const [selectedUser, setSelectedUser] =
     React.useState<WorkforceAccessUser | null>(null);
 
@@ -98,16 +117,39 @@ function AccessManagementScreen() {
 
   const filteredUsers = React.useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) {
-      return users;
-    }
-    return users.filter(
-      u =>
-        u.name.toLowerCase().includes(query) ||
-        u.email.toLowerCase().includes(query) ||
-        Boolean(u.positionName && u.positionName.toLowerCase().includes(query)),
-    );
-  }, [search, users]);
+    return users.filter(u => {
+      const matchesSearch =
+        !query ||
+        String(u.name || '').toLowerCase().includes(query) ||
+        String(u.email || '').toLowerCase().includes(query) ||
+        Boolean(u.positionName && u.positionName.toLowerCase().includes(query));
+
+      const hasHrms = Array.isArray(u.modules) && u.modules.includes('hrms');
+      const matchesModule =
+        !moduleFilter || (moduleFilter === 'hrms' ? hasHrms : !hasHrms);
+
+      const matchesStatus =
+        !statusFilter ||
+        String(u.status || '').toLowerCase() === statusFilter;
+
+      return matchesSearch && matchesModule && matchesStatus;
+    });
+  }, [search, moduleFilter, statusFilter, users]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_LIMIT));
+  const paginatedUsers = React.useMemo(() => {
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * PAGE_LIMIT;
+    return filteredUsers.slice(start, start + PAGE_LIMIT);
+  }, [filteredUsers, page, totalPages]);
+
+  const hasFilters = Boolean(search.trim() || moduleFilter || statusFilter);
+  const clearFilters = () => {
+    setSearch('');
+    setModuleFilter('');
+    setStatusFilter('');
+    setPage(1);
+  };
 
   const stats: AccessStatsSummary = React.useMemo(
     () => ({
@@ -219,30 +261,81 @@ function AccessManagementScreen() {
 
                 <AppSearchInput
                   value={search}
-                  onChangeText={setSearch}
-                  onClear={() => setSearch('')}
+                  onChangeText={text => {
+                    setSearch(text);
+                    setPage(1);
+                  }}
+                  onClear={() => {
+                    setSearch('');
+                    setPage(1);
+                  }}
                   placeholder="Search by name, email, or position..."
                   testID="access-search-input"
                 />
+
+                <View style={styles.rowBetweenWrap}>
+                  <View style={styles.flexText}>
+                    <AppSelect
+                      onChange={val => {
+                        setModuleFilter(val ?? '');
+                        setPage(1);
+                      }}
+                      options={ACCESS_MODULE_OPTIONS}
+                      placeholder="All Modules"
+                      testID="access-module-filter"
+                      value={moduleFilter}
+                    />
+                  </View>
+                  <View style={styles.flexText}>
+                    <AppSelect
+                      onChange={val => {
+                        setStatusFilter(val ?? '');
+                        setPage(1);
+                      }}
+                      options={ACCESS_STATUS_OPTIONS}
+                      placeholder="All Statuses"
+                      testID="access-status-filter"
+                      value={statusFilter}
+                    />
+                  </View>
+                  {hasFilters ? (
+                    <AppButton
+                      leftIcon={
+                        <AppIcon
+                          color={colors.primary}
+                          icon={RotateCcw}
+                          size="sm"
+                        />
+                      }
+                      onPress={clearFilters}
+                      size="small"
+                      testID="access-clear-filters"
+                      title="Clear"
+                      variant="outline"
+                    />
+                  ) : null}
+                </View>
               </View>
             </AppCard>
 
             {filteredUsers.length === 0 ? (
               <AppEmptyState
+                actionLabel={hasFilters ? 'Clear Filters' : undefined}
                 icon={
                   <AppIcon icon={Users} size="xl" color={colors.textSecondary} />
                 }
+                onAction={hasFilters ? clearFilters : undefined}
                 title="No matching workforce accounts"
                 description={
-                  search.trim()
-                    ? 'No staff members match your current search filter.'
+                  hasFilters
+                    ? 'No staff members match your current search or filter criteria.'
                     : 'No workforce accounts found for your hospital.'
                 }
                 testID="access-empty-state"
               />
             ) : (
               <View style={styles.listStack}>
-                {filteredUsers.map(item => {
+                {paginatedUsers.map(item => {
                   const userKey = item.id || item._id || item.email;
                   const permCount = item.permissions?.length ?? 0;
                   const modList =
@@ -329,6 +422,16 @@ function AccessManagementScreen() {
                     </AppCard>
                   );
                 })}
+
+                {totalPages > 1 ? (
+                  <AppPagination
+                    currentPage={Math.min(page, totalPages)}
+                    onPageChange={setPage}
+                    size="small"
+                    testID="access-pagination"
+                    totalPages={totalPages}
+                  />
+                ) : null}
               </View>
             )}
           </>

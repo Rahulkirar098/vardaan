@@ -1,4 +1,4 @@
-import { Box, Chip, Stack } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import {
   AccessTimeRounded,
   AddRounded,
@@ -123,17 +123,17 @@ const AdminOverviewView = ({
               onAction={() => navigate('/attendance')}
             />
 
-            <KPICard
+            <KPICardWithAction
               title="Pending Leave Requests"
               value={stats.pendingLeaves}
-              footer={
-                <Chip
-                  label={stats.pendingLeaves > 0 ? 'Action Required' : 'Up to date'}
-                  size="small"
-                  sx={sx.actionChip(stats.pendingLeaves > 0)}
-                />
+              description={
+                stats.pendingLeaves > 0
+                  ? 'Action required — pending staff approvals'
+                  : 'All leave requests are up to date'
               }
               icon={EventNoteRounded}
+              actionLabel="Review Leaves →"
+              onAction={() => navigate('/leaves')}
             />
 
             <KPICardWithAction
@@ -145,17 +145,17 @@ const AdminOverviewView = ({
               onAction={() => navigate('/roster')}
             />
 
-            <KPICard
+            <KPICardWithAction
               title="Pending Regularization"
               value={stats.pendingRegularizations}
-              footer={
-                <Chip
-                  label={stats.pendingRegularizations > 0 ? 'Action Required' : 'None'}
-                  size="small"
-                  sx={sx.actionChip(stats.pendingRegularizations > 0)}
-                />
+              description={
+                stats.pendingRegularizations > 0
+                  ? 'Action required — pending time corrections'
+                  : 'No pending regularization requests'
               }
               icon={AccessTimeRounded}
+              actionLabel="Review Requests →"
+              onAction={() => navigate('/attendance')}
             />
           </KPIGrid>
 

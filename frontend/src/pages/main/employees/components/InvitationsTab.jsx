@@ -13,6 +13,7 @@ import {
 } from './EmployeeConstants';
 import {
   AppIconButton,
+  AppSearchInput,
   AppSelect,
   AppText,
   DataTable,
@@ -45,12 +46,14 @@ const getResendTooltip = (effectiveStatus) => {
 export function InvitationsTab({
   invitations,
   invitationStatusFilter,
+  search = '',
   tableLoading,
   hasCreate,
   resendTarget,
   resending,
   cancelTarget,
   cancelling,
+  onSearchChange,
   onInvitationStatusFilterChange,
   onOpenInvite,
   onResend,
@@ -154,9 +157,9 @@ export function InvitationsTab({
   return (
     <>
       <Stack
-        direction={{ xs: 'column', sm: 'row' }}
+        direction={{ xs: 'column', md: 'row' }}
         spacing={2}
-        alignItems={{ xs: 'stretch', sm: 'center' }}
+        alignItems={{ xs: 'stretch', md: 'center' }}
         justifyContent="space-between"
         sx={sx.filterRow}
       >
@@ -166,14 +169,25 @@ export function InvitationsTab({
             : `Showing ${invitations.length} invitation${invitations.length !== 1 ? 's' : ''}`}
         </AppText>
 
-        <AppSelect
-          size="small"
-          label="Invitation Filter"
-          value={invitationStatusFilter}
-          onChange={(e) => onInvitationStatusFilterChange(e.target.value)}
-          options={INVITATION_STATUS_FILTER_OPTIONS}
-          sx={sx.invitationFilterSelect}
-        />
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ xs: 'stretch', sm: 'center' }}>
+          {onSearchChange ? (
+            <AppSearchInput
+              size="small"
+              placeholder="Search invitations by name, email..."
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              sx={{ width: { xs: '100%', sm: 240 } }}
+            />
+          ) : null}
+          <AppSelect
+            size="small"
+            label="Invitation Filter"
+            value={invitationStatusFilter}
+            onChange={(e) => onInvitationStatusFilterChange(e.target.value)}
+            options={INVITATION_STATUS_FILTER_OPTIONS}
+            sx={sx.invitationFilterSelect}
+          />
+        </Stack>
       </Stack>
 
       {invitations.length === 0 ? (
@@ -181,9 +195,11 @@ export function InvitationsTab({
           <EmptyState
             title="No invitations found"
             description={
-              invitationStatusFilter === 'pending'
-                ? 'There are currently no pending employee invitations.'
-                : `No invitations found for status "${invitationStatusFilter}".`
+              search
+                ? 'No invitations match your search criteria.'
+                : invitationStatusFilter === 'pending'
+                  ? 'There are currently no pending employee invitations.'
+                  : `No invitations found for status "${invitationStatusFilter}".`
             }
             icon={EmailRounded}
             actionLabel={hasCreate ? 'Invite Employee' : undefined}

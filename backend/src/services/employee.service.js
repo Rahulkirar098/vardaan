@@ -11,6 +11,7 @@ const { getFrontendUrl } = require("../utils/url.utils");
 const { hashTokenValue, generateInvitationToken, getStandardExpiry } = require("./invitation.service");
 const { isEmployeeEmployedOnDate } = require("../utils/employment.utils");
 const { parsePagination, buildPaginationMeta } = require("../utils/pagination.util");
+const { isValidObjectId } = require("../utils/validate");
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -130,6 +131,7 @@ const listEmployees = async ({
     search,
     status,
     role,
+    positionId,
     rosterEligible,
     page = 1,
     limit = 20,
@@ -140,6 +142,10 @@ const listEmployees = async ({
         const usersWithRole = await User.find({ role }).select("_id").lean();
         const userIds = usersWithRole.map(u => u._id);
         andConditions.push({ userId: { $in: userIds } });
+    }
+
+    if (positionId && isValidObjectId(positionId)) {
+        andConditions.push({ positionId });
     }
 
     if (status && ["ACTIVE", "INACTIVE"].includes(String(status).toUpperCase())) {

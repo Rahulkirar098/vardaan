@@ -6,6 +6,7 @@ import {
   AppCard,
   AppEmptyState,
   AppIcon,
+  AppSearchInput,
   AppSelect,
   AppText,
 } from '../../../../components/common';
@@ -22,8 +23,10 @@ import {
 export interface InvitationsTabProps {
   invitations: readonly InvitationRecord[];
   invitationStatusFilter: string;
+  search?: string;
   hasCreate: boolean;
   actionBusyId: string | null;
+  onSearchChange?: (text: string) => void;
   onStatusFilterChange: (nextStatus: string) => void;
   onOpenInvite: () => void;
   onResendInvitation: (inv: InvitationRecord) => void;
@@ -33,8 +36,10 @@ export interface InvitationsTabProps {
 export function InvitationsTab({
   invitations,
   invitationStatusFilter,
+  search = '',
   hasCreate,
   actionBusyId,
+  onSearchChange,
   onStatusFilterChange,
   onOpenInvite,
   onResendInvitation,
@@ -53,22 +58,35 @@ export function InvitationsTab({
         style={styles.cardSurface}
         variant="elevated"
       >
-        <View style={styles.filterRow}>
-          <View style={styles.flexText}>
-            <AppText color="textSecondary" variant="bodySmall" weight="medium">
-              {summaryLabel}
-            </AppText>
-          </View>
-
-          <View style={styles.filterControlWrap}>
-            <AppSelect
-              label="Invitation Filter"
-              onChange={nextVal => onStatusFilterChange(nextVal ?? 'pending')}
-              options={INVITATION_STATUS_FILTER_OPTIONS}
-              placeholder="Pending Only"
-              testID="invitations-status-filter-select"
-              value={invitationStatusFilter}
+        <View style={styles.sectionBody}>
+          {onSearchChange ? (
+            <AppSearchInput
+              debounceMs={200}
+              onChangeText={onSearchChange}
+              onClear={() => onSearchChange('')}
+              placeholder="Search invitations by name, email..."
+              testID="invitations-search-input"
+              value={search}
             />
+          ) : null}
+
+          <View style={styles.filterRow}>
+            <View style={styles.flexText}>
+              <AppText color="textSecondary" variant="bodySmall" weight="medium">
+                {summaryLabel}
+              </AppText>
+            </View>
+
+            <View style={styles.filterControlWrap}>
+              <AppSelect
+                label="Invitation Filter"
+                onChange={nextVal => onStatusFilterChange(nextVal ?? 'pending')}
+                options={INVITATION_STATUS_FILTER_OPTIONS}
+                placeholder="Pending Only"
+                testID="invitations-status-filter-select"
+                value={invitationStatusFilter}
+              />
+            </View>
           </View>
         </View>
       </AppCard>

@@ -4,6 +4,7 @@ import {
   Eye,
   Pencil,
   Power,
+  RotateCcw,
   Users,
 } from 'lucide-react-native';
 import {
@@ -20,7 +21,7 @@ import {
   AppText,
 } from '../../../../components/common';
 import type { User } from '../../../../redux';
-import type { EmployeeRecord } from '../../../../services/api';
+import type { EmployeeRecord, PositionRecord } from '../../../../services/api';
 import { colors } from '../../../../theme';
 import { formatDisplayDate } from '../../../../utils';
 import styles from '../styles';
@@ -33,10 +34,12 @@ import {
 
 export interface EmployeesTabProps {
   employees: readonly EmployeeRecord[];
+  positions?: readonly PositionRecord[];
   page: number;
   totalPages: number;
   search: string;
   statusFilter: string;
+  positionFilter?: string;
   error: string | null;
   currentUser: User | null;
   hasCreate: boolean;
@@ -45,6 +48,8 @@ export interface EmployeesTabProps {
   onSearchChange: (text: string) => void;
   onClearSearch: () => void;
   onStatusFilterChange: (nextStatus: string) => void;
+  onPositionFilterChange?: (nextPosition: string) => void;
+  onClearFilters?: () => void;
   onPageChange: (nextPage: number) => void;
   onRetry: () => void;
   onOpenInvite: () => void;
@@ -55,10 +60,12 @@ export interface EmployeesTabProps {
 
 export function EmployeesTab({
   employees,
+  positions = [],
   page,
   totalPages,
   search,
   statusFilter,
+  positionFilter = '',
   error,
   currentUser,
   hasCreate,
@@ -67,6 +74,8 @@ export function EmployeesTab({
   onSearchChange,
   onClearSearch,
   onStatusFilterChange,
+  onPositionFilterChange,
+  onClearFilters,
   onPageChange,
   onRetry,
   onOpenInvite,
@@ -74,6 +83,15 @@ export function EmployeesTab({
   onEditEmployee,
   onToggleStatus,
 }: EmployeesTabProps) {
+  const positionOptions = React.useMemo(
+    () => [
+      { label: 'All Positions', value: '' },
+      ...positions.map(pos => ({ label: pos.name, value: pos._id })),
+    ],
+    [positions],
+  );
+  const hasFilters = Boolean(search || statusFilter || positionFilter);
+
   return (
     <View style={styles.sectionBody} testID="employees-tab-panel-list">
       <AppCard
@@ -82,26 +100,54 @@ export function EmployeesTab({
         style={styles.cardSurface}
         variant="elevated"
       >
-        <View style={styles.filterRow}>
-          <View style={styles.filterControlWrap}>
-            <AppSearchInput
-              debounceMs={300}
-              onChangeText={onSearchChange}
-              onClear={onClearSearch}
-              placeholder="Search employees..."
-              testID="employees-search-input"
-              value={search}
-            />
+        <View style={styles.sectionBody}>
+          <View style={styles.filterRow}>
+            <View style={styles.filterControlWrap}>
+              <AppSearchInput
+                debounceMs={300}
+                onChangeText={onSearchChange}
+                onClear={onClearSearch}
+                placeholder="Search employees..."
+                testID="employees-search-input"
+                value={search}
+              />
+            </View>
+
+            <View style={styles.filterControlWrap}>
+              <AppSelect
+                onChange={nextVal => onStatusFilterChange(nextVal ?? '')}
+                options={EMPLOYEE_STATUS_FILTER_OPTIONS}
+                placeholder="All Status"
+                testID="employees-status-filter-select"
+                value={statusFilter}
+              />
+            </View>
           </View>
 
-          <View style={styles.filterControlWrap}>
-            <AppSelect
-              onChange={nextVal => onStatusFilterChange(nextVal ?? '')}
-              options={EMPLOYEE_STATUS_FILTER_OPTIONS}
-              placeholder="All Status"
-              testID="employees-status-filter-select"
-              value={statusFilter}
-            />
+          <View style={styles.filterRow}>
+            {onPositionFilterChange ? (
+              <View style={styles.filterControlWrap}>
+                <AppSelect
+                  onChange={nextVal => onPositionFilterChange(nextVal ?? '')}
+                  options={positionOptions}
+                  placeholder="All Positions"
+                  testID="employees-position-filter-select"
+                  value={positionFilter}
+                />
+              </View>
+            ) : null}
+            {hasFilters && onClearFilters ? (
+              <AppButton
+                leftIcon={
+                  <AppIcon color={colors.primary} icon={RotateCcw} size="sm" />
+                }
+                onPress={onClearFilters}
+                size="small"
+                testID="employees-clear-filters-btn"
+                title="Clear"
+                variant="outline"
+              />
+            ) : null}
           </View>
         </View>
       </AppCard>
@@ -131,7 +177,7 @@ export function EmployeesTab({
           <AppEmptyState
             actionLabel={hasCreate ? 'Invite Employee' : undefined}
             description={
-              search || statusFilter
+              hasFilters
                 ? 'No employees match your search or filter criteria.'
                 : 'Start by inviting your first hospital employee.'
             }

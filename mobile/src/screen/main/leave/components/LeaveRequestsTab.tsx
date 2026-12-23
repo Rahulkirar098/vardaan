@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { CalendarDays, Check, Eye, X } from 'lucide-react-native';
+import { CalendarDays, Check, Eye, RotateCcw, X } from 'lucide-react-native';
 import {
   AppAvatar,
   AppBadge,
@@ -16,7 +16,7 @@ import {
 } from '../../../../components/common';
 import type { LeaveRecord } from '../../../../services/api';
 import { colors } from '../../../../theme';
-import { formatDisplayDate } from '../../../../utils';
+import { formatDisplayDate, MONTHS_LONG } from '../../../../utils';
 import styles from '../styles';
 import {
   getLeaveEmployeeMeta,
@@ -35,6 +35,9 @@ export interface LeaveRequestsTabProps {
   totalPages: number;
   search: string;
   typeFilter: string;
+  statusFilter?: string;
+  monthFilter?: string;
+  yearFilter?: string;
   error: string | null;
   actionLoading: boolean;
   currentUserId: string;
@@ -44,6 +47,10 @@ export interface LeaveRequestsTabProps {
   canManage: boolean;
   onSearchChange: (text: string) => void;
   onTypeFilterChange: (value: string | null) => void;
+  onStatusFilterChange?: (value: string | null) => void;
+  onMonthFilterChange?: (value: string | null) => void;
+  onYearFilterChange?: (value: string | null) => void;
+  onClearFilters?: () => void;
   onPageChange: (nextPage: number) => void;
   onRetry: () => void;
   onOpenApply: () => void;
@@ -60,6 +67,9 @@ export function LeaveRequestsTab({
   totalPages,
   search,
   typeFilter,
+  statusFilter = '',
+  monthFilter = '',
+  yearFilter = '',
   error,
   actionLoading,
   currentUserId,
@@ -69,6 +79,10 @@ export function LeaveRequestsTab({
   canManage,
   onSearchChange,
   onTypeFilterChange,
+  onStatusFilterChange,
+  onMonthFilterChange,
+  onYearFilterChange,
+  onClearFilters,
   onPageChange,
   onRetry,
   onOpenApply,
@@ -90,6 +104,47 @@ export function LeaveRequestsTab({
     [],
   );
 
+  const statusSelectOptions = React.useMemo(
+    () => [
+      { label: 'All Statuses', value: '' },
+      { label: 'Pending', value: 'pending' },
+      { label: 'Approved', value: 'approved' },
+      { label: 'Rejected', value: 'rejected' },
+      { label: 'Cancelled', value: 'cancelled' },
+    ],
+    [],
+  );
+
+  const monthSelectOptions = React.useMemo(
+    () => [
+      { label: 'All Months', value: '' },
+      ...MONTHS_LONG.map((label, idx) => ({
+        label,
+        value: String(idx + 1),
+      })),
+    ],
+    [],
+  );
+
+  const yearSelectOptions = React.useMemo(() => {
+    const curYear = new Date().getFullYear();
+    const base = [curYear - 2, curYear - 1, curYear, curYear + 1];
+    const parsedYear = Number(yearFilter);
+    if (yearFilter && !Number.isNaN(parsedYear) && !base.includes(parsedYear)) {
+      base.push(parsedYear);
+    }
+    return [
+      { label: 'All Years', value: '' },
+      ...base
+        .sort((a, b) => b - a)
+        .map(y => ({ label: String(y), value: String(y) })),
+    ];
+  }, [yearFilter]);
+
+  const hasActiveFilters = Boolean(
+    search || typeFilter || (isMyTab && statusFilter) || monthFilter || yearFilter,
+  );
+
   return (
     <View
       style={styles.sectionBody}
@@ -101,30 +156,84 @@ export function LeaveRequestsTab({
         style={styles.cardSurface}
         variant="elevated"
       >
-        <View style={styles.filterRow}>
-          <View style={styles.filterControlWrap}>
-            <AppSearchInput
-              debounceMs={250}
-              onChangeText={onSearchChange}
-              onClear={() => onSearchChange('')}
-              placeholder={
-                isMyTab
-                  ? 'Search reason or notes...'
-                  : 'Search employee name or ID...'
-              }
-              testID="leave-search-input"
-              value={search}
-            />
+        <View style={styles.sectionBody}>
+          <View style={styles.filterRow}>
+            <View style={styles.filterControlWrap}>
+              <AppSearchInput
+                debounceMs={250}
+                onChangeText={onSearchChange}
+                onClear={() => onSearchChange('')}
+                placeholder={
+                  isMyTab
+                    ? 'Search reason or notes...'
+                    : 'Search employee name or ID...'
+                }
+                testID="leave-search-input"
+                value={search}
+              />
+            </View>
+
+            <View style={styles.filterControlWrap}>
+              <AppSelect
+                onChange={onTypeFilterChange}
+                options={typeSelectOptions}
+                placeholder="All Leave Types"
+                testID="leave-type-filter-select"
+                value={typeFilter}
+              />
+            </View>
           </View>
 
-          <View style={styles.filterControlWrap}>
-            <AppSelect
-              onChange={onTypeFilterChange}
-              options={typeSelectOptions}
-              placeholder="All Leave Types"
-              testID="leave-type-filter-select"
-              value={typeFilter}
-            />
+          <View style={styles.filterRow}>
+            {isMyTab && onStatusFilterChange ? (
+              <View style={styles.filterControlWrap}>
+                <AppSelect
+                  onChange={onStatusFilterChange}
+                  options={statusSelectOptions}
+                  placeholder="All Statuses"
+                  testID="leave-status-filter-select"
+                  value={statusFilter}
+                />
+              </View>
+            ) : null}
+
+            {onMonthFilterChange ? (
+              <View style={styles.filterControlWrap}>
+                <AppSelect
+                  onChange={onMonthFilterChange}
+                  options={monthSelectOptions}
+                  placeholder="All Months"
+                  testID="leave-month-filter-select"
+                  value={monthFilter}
+                />
+              </View>
+            ) : null}
+
+            {onYearFilterChange ? (
+              <View style={styles.filterControlWrap}>
+                <AppSelect
+                  onChange={onYearFilterChange}
+                  options={yearSelectOptions}
+                  placeholder="All Years"
+                  testID="leave-year-filter-select"
+                  value={yearFilter}
+                />
+              </View>
+            ) : null}
+
+            {hasActiveFilters && onClearFilters ? (
+              <AppButton
+                accessibilityLabel="Clear leave filters"
+                leftIcon={
+                  <AppIcon color={colors.primary} icon={RotateCcw} size="sm" />
+                }
+                onPress={onClearFilters}
+                size="small"
+                testID="leave-clear-filters-btn"
+                title="Clear"
+                variant="outline"
+              />
+            ) : null}
           </View>
         </View>
       </AppCard>
@@ -153,7 +262,7 @@ export function LeaveRequestsTab({
           <AppEmptyState
             actionLabel={canApply ? 'Apply for Leave' : undefined}
             description={
-              search || typeFilter
+              hasActiveFilters
                 ? 'No leave requests match your search or filter criteria.'
                 : isMyTab
                   ? 'You have not submitted any leave requests yet.'

@@ -82,6 +82,12 @@ const AttendancePage = () => {
     new Date().getFullYear(),
   );
   const [workforceDateFilter, setWorkforceDateFilter] = useState('');
+  const [workforceStatus, setWorkforceStatus] = useState('');
+  const [regSearch, setRegSearch] = useState('');
+  const [debouncedRegSearch, setDebouncedRegSearch] = useState('');
+  const [regMonth, setRegMonth] = useState('');
+  const [regYear, setRegYear] = useState(() => new Date().getFullYear());
+  const [regLoading, setRegLoading] = useState(false);
   const [myMonth, setMyMonth] = useState(() => new Date().getMonth() + 1);
   const [myYear, setMyYear] = useState(() => new Date().getFullYear());
   const [myRegularizations, setMyRegularizations] = useState([]);
@@ -126,6 +132,13 @@ const AttendancePage = () => {
     return () => clearTimeout(timer);
   }, [workforceSearch]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedRegSearch(regSearch.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [regSearch]);
+
   const buildWorkforceQueryParams = useCallback(
     () => ({
       limit: 200,
@@ -133,14 +146,25 @@ const AttendancePage = () => {
       ...(!workforceDateFilter && workforceMonth
         ? { month: workforceMonth, year: workforceYear }
         : {}),
+      ...(workforceStatus ? { status: workforceStatus } : {}),
       ...(debouncedWorkforceSearch ? { search: debouncedWorkforceSearch } : {}),
     }),
     [
       workforceDateFilter,
       workforceMonth,
       workforceYear,
+      workforceStatus,
       debouncedWorkforceSearch,
     ],
+  );
+
+  const buildRegQueryParams = useCallback(
+    () => ({
+      limit: 200,
+      ...(regMonth ? { month: regMonth, year: regYear } : {}),
+      ...(debouncedRegSearch ? { search: debouncedRegSearch } : {}),
+    }),
+    [regMonth, regYear, debouncedRegSearch],
   );
 
   const loadData = useCallback(
@@ -191,7 +215,7 @@ const AttendancePage = () => {
 
         if (canManageRegularization) {
           const wfRegRes = await attendanceService
-            .getHospitalRegularizations()
+            .getHospitalRegularizations(buildRegQueryParams())
             .catch(() => ({ data: [] }));
           setWorkforceRegularizations(
             Array.isArray(wfRegRes?.data) ? wfRegRes.data : [],
@@ -216,6 +240,7 @@ const AttendancePage = () => {
       myMonth,
       myYear,
       buildWorkforceQueryParams,
+      buildRegQueryParams,
       setToast,
     ],
   );
@@ -279,6 +304,28 @@ const AttendancePage = () => {
       active = false;
     };
   }, [canViewWorkforce, buildWorkforceQueryParams]);
+
+  useEffect(() => {
+    if (!hasLoadedRef.current || !canManageRegularization) return undefined;
+    let active = true;
+    setRegLoading(true);
+    attendanceService
+      .getHospitalRegularizations(buildRegQueryParams())
+      .then((wfRegRes) => {
+        if (active) {
+          setWorkforceRegularizations(
+            Array.isArray(wfRegRes?.data) ? wfRegRes.data : [],
+          );
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setRegLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [canManageRegularization, buildRegQueryParams]);
 
   const refetchData = useCallback(() => {
     loadData(false);
@@ -497,7 +544,18 @@ const AttendancePage = () => {
       {activeSection === 'action' && canManageRegularization ? (
         <RegularizationRequestsTab
           workforceRegularizations={workforceRegularizations}
-          loading={loading}
+          search={regSearch}
+          onChangeSearch={setRegSearch}
+          month={regMonth}
+          onChangeMonth={setRegMonth}
+          year={regYear}
+          onChangeYear={setRegYear}
+          onClearFilters={() => {
+            setRegSearch('');
+            setDebouncedRegSearch('');
+            setRegMonth('');
+          }}
+          loading={loading || regLoading}
           actionLoading={actionLoading}
           canApprove={canApproveRegularization}
           canReject={canRejectRegularization}
@@ -542,11 +600,14 @@ const AttendancePage = () => {
             setWorkforceDateFilter(d);
             if (d) setWorkforceMonth('');
           }}
+          workforceStatus={workforceStatus}
+          onChangeStatus={setWorkforceStatus}
           onClearFilters={() => {
             setWorkforceSearch('');
             setDebouncedWorkforceSearch('');
             setWorkforceMonth('');
             setWorkforceDateFilter('');
+            setWorkforceStatus('');
           }}
           loading={loading || workforceLoading}
         />

@@ -1,19 +1,27 @@
 import React from 'react';
 import { View } from 'react-native';
-import { CalendarClock, Edit3, Eye, Send, Trash2 } from 'lucide-react-native';
+import { CalendarClock, Edit3, Eye, RotateCcw, Send, Trash2 } from 'lucide-react-native';
 import {
   AppBadge,
   AppButton,
   AppCard,
   AppEmptyState,
   AppIcon,
+  AppSearchInput,
+  AppSelect,
   AppText,
 } from '../../../../components/common';
 import type { RosterRecord } from '../../../../services/api';
 import { colors } from '../../../../theme';
 import { formatDisplayDate } from '../../../../utils';
 import styles from '../styles';
-import { getRosterBadgeVariant, getRosterDateKey } from './RosterHelpers';
+import {
+  buildRosterYearOptions,
+  filterRostersByQueryAndPeriod,
+  getRosterBadgeVariant,
+  getRosterDateKey,
+  ROSTER_MONTH_OPTIONS,
+} from './RosterHelpers';
 
 export interface DraftsTabProps {
   drafts: readonly RosterRecord[];
@@ -34,6 +42,27 @@ export function DraftsTab({
   onDeleteRoster,
   onCreateRoster,
 }: DraftsTabProps) {
+  const [search, setSearch] = React.useState('');
+  const [monthFilter, setMonthFilter] = React.useState('');
+  const [yearFilter, setYearFilter] = React.useState('');
+
+  const yearOptions = React.useMemo(
+    () => buildRosterYearOptions(yearFilter),
+    [yearFilter],
+  );
+
+  const filteredDrafts = React.useMemo(
+    () =>
+      filterRostersByQueryAndPeriod(drafts, {
+        search,
+        month: monthFilter,
+        year: yearFilter,
+      }),
+    [drafts, search, monthFilter, yearFilter],
+  );
+
+  const hasFilters = Boolean(search.trim() || monthFilter || yearFilter);
+
   return (
     <View style={styles.sectionBody}>
       <View style={styles.rowBetweenWrap}>
@@ -47,7 +76,66 @@ export function DraftsTab({
         </View>
       </View>
 
-      {drafts.length === 0 ? (
+      {drafts.length > 0 ? (
+        <AppCard style={[styles.cardSurface, styles.sectionBody]}>
+          <AppSearchInput
+            debounceMs={200}
+            onChangeText={setSearch}
+            onClear={() => setSearch('')}
+            placeholder="Search drafts by title..."
+            testID="roster-drafts-search"
+            value={search}
+          />
+          <View style={styles.rowBetweenWrap}>
+            <View style={styles.flexText}>
+              <AppSelect
+                label="Month"
+                onChange={val => {
+                  const next = val ?? '';
+                  setMonthFilter(next);
+                  if (next && !yearFilter) {
+                    setYearFilter(String(new Date().getFullYear()));
+                  }
+                }}
+                options={ROSTER_MONTH_OPTIONS}
+                testID="roster-drafts-month-filter"
+                value={monthFilter}
+              />
+            </View>
+            <View style={styles.flexText}>
+              <AppSelect
+                label="Year"
+                onChange={val => {
+                  const next = val ?? '';
+                  setYearFilter(next);
+                  if (!next) setMonthFilter('');
+                }}
+                options={yearOptions}
+                testID="roster-drafts-year-filter"
+                value={yearFilter}
+              />
+            </View>
+            {hasFilters ? (
+              <AppButton
+                leftIcon={
+                  <AppIcon color={colors.primary} icon={RotateCcw} size="sm" />
+                }
+                onPress={() => {
+                  setSearch('');
+                  setMonthFilter('');
+                  setYearFilter('');
+                }}
+                size="small"
+                testID="roster-drafts-clear-filters"
+                title="Clear"
+                variant="outline"
+              />
+            ) : null}
+          </View>
+        </AppCard>
+      ) : null}
+
+      {filteredDrafts.length === 0 ? (
         <AppEmptyState
           icon={
             <AppIcon
@@ -56,15 +144,35 @@ export function DraftsTab({
               color={colors.textSecondary}
             />
           }
-          title="No Draft Rosters Pending"
-          description="Create a new draft roster to plan upcoming staff schedules."
-          actionLabel={canManage ? 'Create Roster' : undefined}
-          onAction={canManage ? onCreateRoster : undefined}
+          title={hasFilters ? 'No Matching Draft Rosters' : 'No Draft Rosters Pending'}
+          description={
+            hasFilters
+              ? 'No draft rosters match your search or period filter.'
+              : 'Create a new draft roster to plan upcoming staff schedules.'
+          }
+          actionLabel={
+            hasFilters
+              ? 'Clear Filters'
+              : canManage
+                ? 'Create Roster'
+                : undefined
+          }
+          onAction={
+            hasFilters
+              ? () => {
+                  setSearch('');
+                  setMonthFilter('');
+                  setYearFilter('');
+                }
+              : canManage
+                ? onCreateRoster
+                : undefined
+          }
           testID="roster-drafts-empty"
         />
       ) : (
         <View style={styles.listStack}>
-          {drafts.map(roster => {
+          {filteredDrafts.map(roster => {
             const period = `${formatDisplayDate(getRosterDateKey(roster.startDate))} – ${formatDisplayDate(getRosterDateKey(roster.endDate))}`;
             return (
               <AppCard

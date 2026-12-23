@@ -4,17 +4,17 @@ import {
   Box,
   Stack,
 } from '@mui/material';
-import { normalizeApiError, register } from '../../services/api';
-import { AuthLayout } from '../../layout';
-import { useSnackbar } from '../../theme/useSnackbar';
-import { colors } from '../../theme';
+import { normalizeApiError, register } from '../../../services/api';
+import { AuthLayout } from '../../../layout';
+import { useSnackbar } from '../../../theme/useSnackbar';
+import { colors } from '../../../theme';
 import {
   AppAlert,
   AppButton,
   AppDivider,
   AppInput,
   AppText,
-} from '../../components/common';
+} from '../../../components/common';
 
 const Register = () => {
   const navigate = useNavigate();

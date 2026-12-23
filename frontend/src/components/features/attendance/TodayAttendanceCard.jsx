@@ -8,6 +8,7 @@ import {
 import { colors } from '../../../theme/tokens';
 import { formatDayFull, formatDuration, formatTime12h } from '../../../utils/date';
 import { AppButton, AppText } from '../../common';
+import { FeatureCardHeader, FeatureStatTile } from '../shared';
 
 const pad2 = (value) => String(value).padStart(2, '0');
 
@@ -173,86 +174,45 @@ export function TodayAttendanceCard({
       }}
     >
       <Stack spacing={2} sx={{ height: '100%', justifyContent: 'space-between' }}>
-        {/* Header Row */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: { xs: 'flex-start', sm: 'center' },
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 1.5,
-          }}
-        >
-          <Stack direction="row" spacing={1.25} alignItems="center">
+        <FeatureCardHeader
+          icon={AccessTimeRounded}
+          title="Today's Attendance"
+          subtitle={formatDayFull(new Date())}
+          rightContent={
             <Box
               sx={{
-                width: 38,
-                height: 38,
-                borderRadius: '10px',
-                backgroundColor: colors.lightGrayBg,
-                color: colors.primary,
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'center',
+                gap: 0.75,
+                px: 1.5,
+                py: 0.5,
+                borderRadius: '999px',
+                backgroundColor: badge.bgColor,
+                border: `1px solid ${badge.borderColor}`,
                 flexShrink: 0,
               }}
             >
-              <AccessTimeRounded fontSize="small" />
-            </Box>
-            <Box sx={{ minWidth: 0 }}>
-              <AppText
-                variant="h6"
+              <Box
                 sx={{
-                  fontWeight: 800,
-                  color: colors.foreground,
-                  fontSize: { xs: '1.05rem', sm: '1.15rem' },
-                  lineHeight: 1.25,
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  backgroundColor: badge.dotColor,
                 }}
-              >
-                Today&apos;s Attendance
-              </AppText>
+              />
               <AppText
                 variant="caption"
-                sx={{ color: colors.secondaryText, fontWeight: 500 }}
+                sx={{
+                  fontWeight: 700,
+                  color: badge.textColor,
+                  lineHeight: 1.2,
+                }}
               >
-                {formatDayFull(new Date())}
+                {badge.label}
               </AppText>
             </Box>
-          </Stack>
-
-          <Box
-            sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 0.75,
-              px: 1.5,
-              py: 0.5,
-              borderRadius: '999px',
-              backgroundColor: badge.bgColor,
-              border: `1px solid ${badge.borderColor}`,
-              flexShrink: 0,
-            }}
-          >
-            <Box
-              sx={{
-                width: 7,
-                height: 7,
-                borderRadius: '50%',
-                backgroundColor: badge.dotColor,
-              }}
-            />
-            <AppText
-              variant="caption"
-              sx={{
-                fontWeight: 700,
-                color: badge.textColor,
-                lineHeight: 1.2,
-              }}
-            >
-              {badge.label}
-            </AppText>
-          </Box>
-        </Box>
+          }
+        />
 
         {/* Live Timer Panel */}
         <Box
@@ -307,72 +267,21 @@ export function TodayAttendanceCard({
             gap: 1.5,
           }}
         >
-          <Box
-            sx={{
-              backgroundColor: colors.background,
-              borderRadius: '12px',
-              px: 2,
-              py: 1.25,
-            }}
-          >
-            <AppText
-              variant="caption"
-              sx={{ color: colors.secondaryText, display: 'block' }}
-            >
-              Check-in Time
-            </AppText>
-            <AppText
-              variant="body1"
-              sx={{ fontWeight: 700, color: colors.foreground, mt: 0.25 }}
-            >
-              {checkInVal ? formatTime12h(checkInVal) : '—'}
-            </AppText>
-          </Box>
+          <FeatureStatTile
+            label="Check-in Time"
+            value={checkInVal ? formatTime12h(checkInVal) : '—'}
+          />
 
-          <Box
-            sx={{
-              backgroundColor: colors.background,
-              borderRadius: '12px',
-              px: 2,
-              py: 1.25,
-            }}
-          >
-            <AppText
-              variant="caption"
-              sx={{ color: colors.secondaryText, display: 'block' }}
-            >
-              Check-out Time
-            </AppText>
-            <AppText
-              variant="body1"
-              sx={{ fontWeight: 700, color: colors.foreground, mt: 0.25 }}
-            >
-              {checkOutVal ? formatTime12h(checkOutVal) : '—'}
-            </AppText>
-          </Box>
+          <FeatureStatTile
+            label="Check-out Time"
+            value={checkOutVal ? formatTime12h(checkOutVal) : '—'}
+          />
 
           {isCheckedOut && (
-            <Box
-              sx={{
-                backgroundColor: colors.background,
-                borderRadius: '12px',
-                px: 2,
-                py: 1.25,
-              }}
-            >
-              <AppText
-                variant="caption"
-                sx={{ color: colors.secondaryText, display: 'block' }}
-              >
-                Working Duration
-              </AppText>
-              <AppText
-                variant="body1"
-                sx={{ fontWeight: 700, color: colors.foreground, mt: 0.25 }}
-              >
-                {resolvedWorkingMinutes > 0 ? formatDuration(resolvedWorkingMinutes) : '0m'}
-              </AppText>
-            </Box>
+            <FeatureStatTile
+              label="Working Duration"
+              value={resolvedWorkingMinutes > 0 ? formatDuration(resolvedWorkingMinutes) : '0m'}
+            />
           )}
         </Box>
 

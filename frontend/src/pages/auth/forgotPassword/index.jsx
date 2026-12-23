@@ -4,16 +4,16 @@ import {
   Box,
   Stack,
 } from '@mui/material';
-import { forgotPassword, normalizeApiError } from '../../services/api';
-import { AuthLayout } from '../../layout';
-import { colors } from '../../theme';
+import { forgotPassword, normalizeApiError } from '../../../services/api';
+import { AuthLayout } from '../../../layout';
+import { colors } from '../../../theme';
 import {
   AppAlert,
   AppButton,
   AppDivider,
   AppInput,
   AppText,
-} from '../../components/common';
+} from '../../../components/common';
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');

@@ -13,9 +13,9 @@ import {
   acceptInvitation,
   getInvitationByToken,
   normalizeApiError,
-} from '../../services/api';
-import { AuthLayout } from '../../layout';
-import { colors, radius } from '../../theme';
+} from '../../../services/api';
+import { AuthLayout } from '../../../layout';
+import { colors, radius } from '../../../theme';
 import {
   AppAlert,
   AppButton,
@@ -24,7 +24,7 @@ import {
   AppText,
   MainContentLoader,
   StatusBadge,
-} from '../../components/common';
+} from '../../../components/common';
 
 const AcceptInvitation = () => {
   const { token } = useParams();

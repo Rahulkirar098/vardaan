@@ -1,5 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
-import NotFoundPage from '../pages/auth/NotFoundPage';
+import { NotFoundPage } from '../pages/auth';
 import MainDrawer from './drawer';
 import { ProtectedRoute, PublicOnlyRoute } from './guards';
 import {

@@ -1,6 +1,6 @@
 import { Box } from '@mui/material';
+import { LeaveOverviewCard } from '../../../../components/features';
 import AttendanceDonutGraph from './AttendanceDonutGraph';
-import LeaveOverviewGraph from './LeaveOverviewGraph';
 import WorkforceOverviewGraph from './WorkforceOverviewGraph';
 import { overviewStyles as sx } from '../styles';
 
@@ -31,7 +31,7 @@ const OperationalGraphsSection = ({
   if (canViewLeave) {
     visibleCards.push({
       key: 'leave',
-      component: <LeaveOverviewGraph data={leaveData} />,
+      component: <LeaveOverviewCard data={leaveData} />,
     });
   }
 

@@ -65,7 +65,7 @@ frontend/src/
 ├── main.jsx                   # Vite ReactDOM root mount
 ├── components/
 │   ├── common/                # 28 modular App* UI folders ({ index.jsx, styles.js }) + index.js
-│   └── features/              # Cross-screen domain components (attendance/, roster/) + index.js
+│   └── features/              # Cross-screen domain components (attendance/, leave/, roster/, shared/) + index.js
 ├── layout/
 │   ├── AppLayout/             # Responsive shell with Navbar & collapsible Sidebar
 │   ├── AuthLayout/            # Centered auth & onboarding wrapper
@@ -79,7 +79,7 @@ frontend/src/
 │   ├── stack.jsx              # Public auth/legal & protected route registration
 │   └── index.jsx              # BrowserRouter entry wrapper
 ├── pages/                     # Aligned with mobile/src/screen/ (auth/ & main/)
-│   ├── auth/                  # AcceptInvitation, DeleteAccount, ForgotPassword, Landing, Login, NotFoundPage, PrivacyPolicy, Register, ResetPassword
+│   ├── auth/                  # Folder-per-screen + barrel index.js (acceptInvitation/, deleteAccount/, forgotPassword/, landing/, login/, notFound/, privacyPolicy/, register/, resetPassword/)
 │   └── main/                  # Authenticated application screens:
 │       ├── accessManagement/  # index.jsx, styles.js, modal.jsx, components/
 │       ├── attendance/        # index.jsx, styles.js, modal.jsx, components/

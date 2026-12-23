@@ -18,13 +18,13 @@ import {
   StorageRounded,
 } from '@mui/icons-material';
 
-import { colors } from '../../theme/tokens';
+import { colors } from '../../../theme/tokens';
 import {
   AppButton,
   AppContainer,
   AppDivider,
   AppText,
-} from '../../components/common';
+} from '../../../components/common';
 
 const EFFECTIVE_DATE = 'December 16, 2026';
 

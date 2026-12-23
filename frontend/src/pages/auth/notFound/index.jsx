@@ -4,8 +4,8 @@ import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
 import { useNavigate } from 'react-router-dom';
 
-import { colors, shadows } from '../../theme';
-import { AppButton, AppContainer, AppText } from '../../components/common';
+import { colors, shadows } from '../../../theme';
+import { AppButton, AppContainer, AppText } from '../../../components/common';
 
 export default function NotFoundPage() {
   const navigate = useNavigate();

@@ -6,7 +6,7 @@ import {
   Toolbar,
 } from "@mui/material";
 
-import { colors, radius, shadows } from "../../theme";
+import { colors, radius, shadows } from "../../../theme";
 import {
   AssignmentTurnedInRounded,
   CalendarMonthRounded,
@@ -18,7 +18,7 @@ import {
   ShieldRounded,
   TrendingUpRounded,
 } from "@mui/icons-material";
-import { AppButton, AppContainer, AppText } from '../../components/common';
+import { AppButton, AppContainer, AppText } from '../../../components/common';
 
 const capabilities = [
   {

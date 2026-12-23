@@ -4,20 +4,20 @@ import {
   Box,
   Stack,
 } from '@mui/material';
-import { useAppDispatch } from '../../redux';
-import { setAuthenticated } from '../../redux/reducer/auth';
-import { login, normalizeApiError } from '../../services/api';
-import { decodeTokenPayload, saveAuthSession } from '../../services/storage';
-import { AuthLayout } from '../../layout';
+import { useAppDispatch } from '../../../redux';
+import { setAuthenticated } from '../../../redux/reducer/auth';
+import { login, normalizeApiError } from '../../../services/api';
+import { decodeTokenPayload, saveAuthSession } from '../../../services/storage';
+import { AuthLayout } from '../../../layout';
 
-import { colors } from '../../theme';
+import { colors } from '../../../theme';
 import {
   AppAlert,
   AppButton,
   AppDivider,
   AppInput,
   AppText,
-} from '../../components/common';
+} from '../../../components/common';
 
 const Login = () => {
   const navigate = useNavigate();

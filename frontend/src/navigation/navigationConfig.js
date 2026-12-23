@@ -10,14 +10,16 @@ import {
   ScheduleRounded,
   VpnKeyRounded,
 } from '@mui/icons-material';
-import AcceptInvitation from '../pages/auth/AcceptInvitation';
-import DeleteAccount from '../pages/auth/DeleteAccount';
-import ForgotPassword from '../pages/auth/ForgotPassword';
-import Landing from '../pages/auth/Landing';
-import Login from '../pages/auth/Login';
-import PrivacyPolicy from '../pages/auth/PrivacyPolicy';
-import Register from '../pages/auth/Register';
-import ResetPassword from '../pages/auth/ResetPassword';
+import {
+  AcceptInvitation,
+  DeleteAccount,
+  ForgotPassword,
+  Landing,
+  Login,
+  PrivacyPolicy,
+  Register,
+  ResetPassword,
+} from '../pages/auth';
 import AccessManagementPage from '../pages/main/accessManagement';
 import AttendancePage from '../pages/main/attendance';
 import EmployeesPage from '../pages/main/employees';

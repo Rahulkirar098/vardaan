@@ -20,8 +20,8 @@ import {
 import {
   normalizeApiError,
   requestAccountDeletion,
-} from '../../services/api';
-import { colors } from '../../theme/tokens';
+} from '../../../services/api';
+import { colors } from '../../../theme/tokens';
 import {
   AppAlert,
   AppButton,
@@ -31,7 +31,7 @@ import {
   AppInput,
   AppSelect,
   AppText,
-} from '../../components/common';
+} from '../../../components/common';
 
 const DELETION_REASONS = [
   {

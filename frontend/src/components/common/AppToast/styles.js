@@ -1,4 +1,6 @@
-import { colors as themeColors, radius, shadows } from '../../../theme';
+import { colors as themeColors } from '../../../theme/colors';
+import { radius } from '../../../theme/radius';
+import { shadows } from '../../../theme/shadows';
 
 export const getSeverityColors = (severity) => {
   switch (severity) {

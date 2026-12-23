@@ -73,7 +73,8 @@ frontend/src/
 │   └── index.js
 ├── navigation/
 │   ├── routes.js              # Canonical route key registry
-│   ├── navigationConfig.js    # Route & role-gated drawer/menu configuration
+│   ├── menuConfig.js          # Pure sidebar/navbar menu & route metadata (acyclic)
+│   ├── navigationConfig.js    # Route-to-page bindings & role-gated route arrays
 │   ├── guards.jsx             # Auth & role/module/permission guards
 │   ├── drawer.jsx             # Main authenticated layout + drawer navigation
 │   ├── stack.jsx              # Public auth/legal & protected route registration

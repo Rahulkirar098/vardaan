@@ -17,7 +17,7 @@ import { clearAuthSession, getAuthToken } from '../../services/storage';
 import {
   getRoleDisplayName,
   getSidebarSectionsForRole,
-} from '../../navigation/navigationConfig';
+} from '../../navigation/menuConfig';
 import { colors, radius, shadows, sizing } from '../../theme';
 import {
   AppIconButton,

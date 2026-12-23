@@ -6,7 +6,7 @@ import {
 } from '@mui/material';
 import { MenuRounded } from '@mui/icons-material';
 import { useLocation } from 'react-router-dom';
-import { getRoleDisplayName, PAGE_META } from '../../navigation/navigationConfig';
+import { getRoleDisplayName, PAGE_META } from '../../navigation/menuConfig';
 import { colors } from '../../theme/colors';
 import { AppIconButton, AppText, InitialsAvatar } from '../../components/common';
 

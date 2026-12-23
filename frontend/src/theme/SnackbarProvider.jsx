@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from "react";
-import { AppSnackbar } from "../components/common";
+import { AppSnackbar } from "../components/common/AppToast";
 import { SnackbarContext } from "./useSnackbar";
 
 export const SnackbarProvider = ({ children }) => {

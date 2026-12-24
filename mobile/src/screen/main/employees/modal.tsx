@@ -716,12 +716,24 @@ export function EmployeeDetailsModal({
   const detailRows = [
     { label: 'Employee ID', value: employee.employeeId || '—' },
     { label: 'Email', value: employee.email },
-    { label: 'Phone', value: employee.phone || '—' },
+    { label: 'Phone', value: employee.phone || employee.userId?.phone || '—' },
     {
       label: 'Gender',
       value: employee.gender
         ? employee.gender.charAt(0).toUpperCase() + employee.gender.slice(1)
         : '—',
+    },
+    {
+      label: 'Aadhar Card No',
+      value: employee.userId?.aadharNumber || '—',
+    },
+    {
+      label: 'Registration No',
+      value: employee.userId?.registrationNumber || '—',
+    },
+    {
+      label: 'Address',
+      value: employee.userId?.address || '—',
     },
     { label: 'Position', value: employee.positionId?.name || '—' },
     {

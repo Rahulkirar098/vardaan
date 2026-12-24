@@ -169,7 +169,39 @@ const changePassword = async (userId, currentPassword, newPassword) => {
     return true;
 };
 
-const updateProfile = async (userId, name, phone) => {
+const normalizeOptionalText = (value, { fieldLabel, maxLength }) => {
+    if (value === null || value === "") {
+        return null;
+    }
+    const trimmed = String(value).trim();
+    if (!trimmed) {
+        return null;
+    }
+    if (maxLength && trimmed.length > maxLength) {
+        const err = new Error(`${fieldLabel} cannot exceed ${maxLength} characters`);
+        err.code = "INVALID_INPUT";
+        throw err;
+    }
+    return trimmed;
+};
+
+const normalizeAadharNumber = (value) => {
+    if (value === null || value === "") {
+        return null;
+    }
+    const compact = String(value).trim().replace(/[\s-]/g, "");
+    if (!compact) {
+        return null;
+    }
+    if (!/^\d{12}$/.test(compact)) {
+        const err = new Error("Aadhar card number must be a valid 12-digit number");
+        err.code = "INVALID_INPUT";
+        throw err;
+    }
+    return compact;
+};
+
+const updateProfile = async (userId, payloadOrName, legacyPhone) => {
     const user = await User.findById(userId);
 
     if (!user) {
@@ -178,8 +210,13 @@ const updateProfile = async (userId, name, phone) => {
         throw err;
     }
 
-    if (name !== undefined) {
-        const trimmedName = String(name).trim();
+    const payload =
+        payloadOrName && typeof payloadOrName === "object"
+            ? payloadOrName
+            : { name: payloadOrName, phone: legacyPhone };
+
+    if (payload.name !== undefined) {
+        const trimmedName = String(payload.name).trim();
         if (!trimmedName) {
             const err = new Error("Name cannot be empty");
             err.code = "INVALID_INPUT";
@@ -188,8 +225,29 @@ const updateProfile = async (userId, name, phone) => {
         user.name = trimmedName;
     }
 
-    if (phone !== undefined) {
-        user.phone = phone ? String(phone).trim() : null;
+    if (payload.phone !== undefined) {
+        user.phone = normalizeOptionalText(payload.phone, {
+            fieldLabel: "Phone number",
+            maxLength: 25,
+        });
+    }
+
+    if (payload.aadharNumber !== undefined) {
+        user.aadharNumber = normalizeAadharNumber(payload.aadharNumber);
+    }
+
+    if (payload.registrationNumber !== undefined) {
+        user.registrationNumber = normalizeOptionalText(payload.registrationNumber, {
+            fieldLabel: "Registration number",
+            maxLength: 64,
+        });
+    }
+
+    if (payload.address !== undefined) {
+        user.address = normalizeOptionalText(payload.address, {
+            fieldLabel: "Address",
+            maxLength: 500,
+        });
     }
 
     await user.save();

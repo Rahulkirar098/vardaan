@@ -13,6 +13,10 @@ export type User = {
   name?: string;
   email?: string;
   phone?: string | null;
+  gender?: string | null;
+  aadharNumber?: string | null;
+  registrationNumber?: string | null;
+  address?: string | null;
   role?: AuthUserRole;
   hospitalId?: string | null;
   hospitalName?: string | null;

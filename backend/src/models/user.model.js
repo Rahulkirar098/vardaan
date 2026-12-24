@@ -30,6 +30,26 @@ const userSchema = new mongoose.Schema(
             trim: true,
         },
 
+        aadharNumber: {
+            type: String,
+            default: null,
+            trim: true,
+        },
+
+        registrationNumber: {
+            type: String,
+            default: null,
+            trim: true,
+            maxlength: 64,
+        },
+
+        address: {
+            type: String,
+            default: null,
+            trim: true,
+            maxlength: 500,
+        },
+
         avatarUrl: {
             type: String,
             default: null,

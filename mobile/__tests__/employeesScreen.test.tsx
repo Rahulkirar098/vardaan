@@ -51,7 +51,15 @@ const SAMPLE_EMPLOYEES: EmployeeRecord[] = [
     phone: '+91 98765 00001',
     gender: 'female',
     positionId: { _id: 'pos-1', name: 'Staff Nurse' },
-    userId: { _id: 'u-emp-1', role: 'employee', modules: ['core', 'hrms'], permissions: ['hospital.view'] },
+    userId: {
+      _id: 'u-emp-1',
+      role: 'employee',
+      aadharNumber: '123456789012',
+      registrationNumber: 'RN-7721',
+      address: '22 Vijay Nagar, Indore, MP',
+      modules: ['core', 'hrms'],
+      permissions: ['hospital.view'],
+    },
     dateOfJoining: '2026-01-15T00:00:00.000Z',
     lastWorkingDay: null,
     employmentStatus: 'ACTIVE',
@@ -263,7 +271,11 @@ describe('EmployeesScreen', () => {
       testID: 'employee-details-modal',
     });
     expect(detailsModal.props.visible).toBe(true);
-    expect(collectTexts(activeRenderer!)).toContain('Vardaan Account');
+    const detailsTexts = collectTexts(activeRenderer!);
+    expect(detailsTexts).toContain('Vardaan Account');
+    expect(detailsTexts).toContain('123456789012');
+    expect(detailsTexts).toContain('RN-7721');
+    expect(detailsTexts).toContain('22 Vijay Nagar, Indore, MP');
   });
 
   test('admin can invite a new employee and edit an employee', async () => {

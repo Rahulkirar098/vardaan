@@ -9,6 +9,10 @@ export interface EmployeeUserRef {
   id?: string;
   role?: string;
   status?: string;
+  phone?: string | null;
+  aadharNumber?: string | null;
+  registrationNumber?: string | null;
+  address?: string | null;
   permissions?: string[];
   modules?: string[];
 }

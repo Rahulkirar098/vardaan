@@ -94,6 +94,9 @@ export const profileStyles = {
     columnGap: 3.5,
     rowGap: 2.75,
   },
+  fullSpanField: {
+    gridColumn: { xs: '1 / -1', sm: '1 / -1' },
+  },
   fieldLabel: {
     color: colors.foreground,
     fontWeight: 700,

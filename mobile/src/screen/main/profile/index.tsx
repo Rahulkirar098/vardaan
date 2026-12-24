@@ -362,6 +362,32 @@ function ProfileScreen() {
                   testID="profile-field-phone"
                   value={profile?.phone?.trim() || '—'}
                 />
+                <AppInput
+                  disabled
+                  inputStyle={styles.disabledFieldInput}
+                  label="Aadhar Card No"
+                  onChangeText={() => {}}
+                  testID="profile-field-aadhar"
+                  value={profile?.aadharNumber?.trim() || '—'}
+                />
+                <AppInput
+                  disabled
+                  inputStyle={styles.disabledFieldInput}
+                  label="Registration No"
+                  onChangeText={() => {}}
+                  testID="profile-field-registration"
+                  value={profile?.registrationNumber?.trim() || '—'}
+                />
+                <AppInput
+                  disabled
+                  inputStyle={styles.disabledFieldInput}
+                  label="Address"
+                  multiline
+                  numberOfLines={3}
+                  onChangeText={() => {}}
+                  testID="profile-field-address"
+                  value={profile?.address?.trim() || '—'}
+                />
               </View>
             </View>
 

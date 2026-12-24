@@ -42,6 +42,9 @@ const SAMPLE_CURRENT_USER: CurrentUserData = {
   name: 'Dr. Asha Patel',
   email: 'asha@vardaan.org',
   phone: '+91 98260 11223',
+  aadharNumber: '123456789012',
+  registrationNumber: 'RN-4510',
+  address: '42 Residency Road, Indore, MP',
   role: 'employee',
   hospitalId: 'hosp-1',
   hospitalName: 'Vardaan Care',
@@ -84,6 +87,9 @@ describe('ProfileScreen', () => {
           name: SAMPLE_CURRENT_USER.name,
           email: SAMPLE_CURRENT_USER.email,
           phone: SAMPLE_CURRENT_USER.phone,
+          aadharNumber: SAMPLE_CURRENT_USER.aadharNumber,
+          registrationNumber: SAMPLE_CURRENT_USER.registrationNumber,
+          address: SAMPLE_CURRENT_USER.address,
           role: SAMPLE_CURRENT_USER.role,
           hospitalId: SAMPLE_CURRENT_USER.hospitalId,
           hospitalName: SAMPLE_CURRENT_USER.hospitalName,
@@ -143,6 +149,18 @@ describe('ProfileScreen', () => {
       activeRenderer!.root.findByProps({ testID: 'profile-field-email' }).props
         .value,
     ).toBe('asha@vardaan.org');
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'profile-field-aadhar' }).props
+        .value,
+    ).toBe('123456789012');
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'profile-field-registration' })
+        .props.value,
+    ).toBe('RN-4510');
+    expect(
+      activeRenderer!.root.findByProps({ testID: 'profile-field-address' }).props
+        .value,
+    ).toBe('42 Residency Road, Indore, MP');
   });
 
   test('validates and updates personal details via PATCH /auth/profile', async () => {
@@ -162,6 +180,9 @@ describe('ProfileScreen', () => {
           name: 'Dr. Asha V. Patel',
           email: SAMPLE_CURRENT_USER.email,
           phone: '+91 99999 88888',
+          aadharNumber: '987654321098',
+          registrationNumber: 'RN-9901',
+          address: '101 AB Road, Indore, MP',
           role: SAMPLE_CURRENT_USER.role,
           status: SAMPLE_CURRENT_USER.status,
           hospitalId: SAMPLE_CURRENT_USER.hospitalId,
@@ -200,7 +221,7 @@ describe('ProfileScreen', () => {
       'Full name cannot be empty.',
     );
 
-    // Valid name & phone updates profile and Redux user
+    // Valid fields update profile and Redux user (and reject bad Aadhar first)
     await ReactTestRenderer.act(async () => {
       activeRenderer!.root
         .findByProps({ testID: 'edit-profile-name-input' })
@@ -208,6 +229,32 @@ describe('ProfileScreen', () => {
       activeRenderer!.root
         .findByProps({ testID: 'edit-profile-phone-input' })
         .props.onChangeText(' +91 99999 88888 ');
+      activeRenderer!.root
+        .findByProps({ testID: 'edit-profile-aadhar-input' })
+        .props.onChangeText('12345');
+      await flushPromises();
+    });
+    await ReactTestRenderer.act(async () => {
+      activeRenderer!.root
+        .findByProps({ testID: 'edit-profile-save-button' })
+        .props.onPress();
+      await flushPromises();
+    });
+    expect(patchSpy).not.toHaveBeenCalled();
+    expect(collectTexts(activeRenderer!)).toContain(
+      'Aadhar card number must be a valid 12-digit number.',
+    );
+
+    await ReactTestRenderer.act(async () => {
+      activeRenderer!.root
+        .findByProps({ testID: 'edit-profile-aadhar-input' })
+        .props.onChangeText(' 9876 5432 1098 ');
+      activeRenderer!.root
+        .findByProps({ testID: 'edit-profile-registration-input' })
+        .props.onChangeText(' RN-9901 ');
+      activeRenderer!.root
+        .findByProps({ testID: 'edit-profile-address-input' })
+        .props.onChangeText(' 101 AB Road, Indore, MP ');
       await flushPromises();
     });
     await ReactTestRenderer.act(async () => {
@@ -220,9 +267,17 @@ describe('ProfileScreen', () => {
     expect(patchSpy).toHaveBeenCalledWith(API_ENDPOINTS.auth.profile, {
       name: 'Dr. Asha V. Patel',
       phone: '+91 99999 88888',
+      aadharNumber: '987654321098',
+      registrationNumber: 'RN-9901',
+      address: '101 AB Road, Indore, MP',
     });
     expect(store.getState().auth.user?.name).toBe('Dr. Asha V. Patel');
     expect(store.getState().auth.user?.phone).toBe('+91 99999 88888');
+    expect(store.getState().auth.user?.aadharNumber).toBe('987654321098');
+    expect(store.getState().auth.user?.registrationNumber).toBe('RN-9901');
+    expect(store.getState().auth.user?.address).toBe(
+      '101 AB Road, Indore, MP',
+    );
     expect(
       activeRenderer!.root.findByProps({ testID: 'profile-edit-modal' }).props
         .visible,

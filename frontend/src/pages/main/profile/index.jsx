@@ -304,6 +304,44 @@ const Profile = () => {
                 size="small"
               />
             </Box>
+
+            <Box>
+              <AppText variant="caption" sx={sx.fieldLabel}>
+                Aadhar card no
+              </AppText>
+              <AppInput
+                value={profile?.aadharNumber || '—'}
+                disabled
+                fullWidth
+                size="small"
+              />
+            </Box>
+
+            <Box>
+              <AppText variant="caption" sx={sx.fieldLabel}>
+                Registration no
+              </AppText>
+              <AppInput
+                value={profile?.registrationNumber || '—'}
+                disabled
+                fullWidth
+                size="small"
+              />
+            </Box>
+
+            <Box sx={sx.fullSpanField}>
+              <AppText variant="caption" sx={sx.fieldLabel}>
+                Address
+              </AppText>
+              <AppInput
+                value={profile?.address || '—'}
+                disabled
+                fullWidth
+                multiline
+                minRows={2}
+                size="small"
+              />
+            </Box>
           </Box>
 
           <Box sx={sx.modulesSection}>

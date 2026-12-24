@@ -449,12 +449,27 @@ export function EmployeeDetailsModal({ open, employee, onClose }) {
   const detailRows = [
     { label: 'Employee ID', value: employee.employeeId },
     { label: 'Email', value: employee.email },
-    { label: 'Phone', value: employee.phone || '—' },
+    { label: 'Phone', value: employee.phone || employee.userId?.phone || '—' },
     {
       label: 'Gender',
       value: employee.gender
         ? employee.gender.charAt(0).toUpperCase() + employee.gender.slice(1)
         : '—',
+    },
+    {
+      label: 'Aadhar Card No',
+      value: employee.aadharNumber || employee.userId?.aadharNumber || '—',
+    },
+    {
+      label: 'Registration No',
+      value:
+        employee.registrationNumber ||
+        employee.userId?.registrationNumber ||
+        '—',
+    },
+    {
+      label: 'Address',
+      value: employee.address || employee.userId?.address || '—',
     },
     { label: 'Position', value: employee.positionId?.name || '—' },
     {
@@ -537,7 +552,8 @@ export function EmployeeDetailsModal({ open, employee, onClose }) {
             key={label}
             direction="row"
             justifyContent="space-between"
-            alignItems="center"
+            alignItems="flex-start"
+            spacing={2}
           >
             <AppText
               variant="body2"
@@ -551,6 +567,7 @@ export function EmployeeDetailsModal({ open, employee, onClose }) {
               fontWeight={500}
               textAlign="right"
               color={value === 'Disabled' ? 'error' : 'text.primary'}
+              sx={{ wordBreak: 'break-word' }}
             >
               {value}
             </AppText>

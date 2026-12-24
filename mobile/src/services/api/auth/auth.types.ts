@@ -14,6 +14,10 @@ export interface LoginUserData {
   name: string;
   email: string;
   phone: string | null;
+  gender?: string | null;
+  aadharNumber?: string | null;
+  registrationNumber?: string | null;
+  address?: string | null;
   role: AuthUserRole;
   hospitalId: string | null;
   hospitalName: string | null;
@@ -38,6 +42,10 @@ export interface CurrentUserData {
   name: string;
   email: string;
   phone: string | null;
+  gender?: string | null;
+  aadharNumber?: string | null;
+  registrationNumber?: string | null;
+  address?: string | null;
   role: AuthUserRole;
   hospitalId: string | null;
   hospitalName: string | null;
@@ -63,6 +71,9 @@ export type ForgotPasswordResponse = ApiMessageResponse;
 export interface UpdateProfileRequest {
   name: string;
   phone?: string;
+  aadharNumber?: string;
+  registrationNumber?: string;
+  address?: string;
 }
 
 export interface UpdateProfileResponseData {
@@ -70,6 +81,10 @@ export interface UpdateProfileResponseData {
   name: string;
   email: string;
   phone: string | null;
+  gender?: string | null;
+  aadharNumber?: string | null;
+  registrationNumber?: string | null;
+  address?: string | null;
   role: AuthUserRole;
   status: AuthUserStatus;
   hospitalId: string | null;

@@ -286,6 +286,7 @@ export function EmployeesTab({
           columns={EMPLOYEE_COLUMNS}
           rows={employees}
           getRowKey={(emp) => emp._id}
+          onRowClick={onViewDetails}
           renderCell={renderEmployeeCell}
           renderActions={renderEmployeeActions}
           loading={tableLoading}

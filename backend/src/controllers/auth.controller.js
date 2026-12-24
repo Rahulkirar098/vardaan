@@ -66,6 +66,10 @@ const getCurrentUser = async (req, res) => {
                 name: user.name,
                 email: user.email,
                 phone: user.phone,
+                gender: user.gender ?? null,
+                aadharNumber: user.aadharNumber ?? null,
+                registrationNumber: user.registrationNumber ?? null,
+                address: user.address ?? null,
                 role: user.role,
                 hospitalId: hospitalId,
                 hospitalName: hospitalName,
@@ -209,6 +213,10 @@ const loginUser = async (req, res) => {
                     name: user.name,
                     email: user.email,
                     phone: user.phone,
+                    gender: user.gender ?? null,
+                    aadharNumber: user.aadharNumber ?? null,
+                    registrationNumber: user.registrationNumber ?? null,
+                    address: user.address ?? null,
                     role: user.role,
                     hospitalId: hospitalId,
                     hospitalName: hospitalName,
@@ -312,9 +320,15 @@ const changePassword = async (req, res) => {
 
 const updateProfile = async (req, res) => {
     try {
-        const { name, phone } = req.body;
+        const { name, phone, aadharNumber, registrationNumber, address } = req.body;
 
-        const user = await authService.updateProfile(req.user.id, name, phone);
+        const user = await authService.updateProfile(req.user.id, {
+            name,
+            phone,
+            aadharNumber,
+            registrationNumber,
+            address,
+        });
 
         return res.status(200).json({
             success: true,
@@ -324,6 +338,10 @@ const updateProfile = async (req, res) => {
                 name: user.name,
                 email: user.email,
                 phone: user.phone,
+                gender: user.gender ?? null,
+                aadharNumber: user.aadharNumber ?? null,
+                registrationNumber: user.registrationNumber ?? null,
+                address: user.address ?? null,
                 role: user.role,
                 status: user.status,
                 hospitalId: user.hospitalId,

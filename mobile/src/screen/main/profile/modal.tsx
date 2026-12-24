@@ -26,6 +26,9 @@ export type ProfileModalTab = 'details' | 'password';
 interface UpdateProfileFormValues {
   name: string;
   phone: string;
+  aadharNumber: string;
+  registrationNumber: string;
+  address: string;
 }
 
 interface ChangePasswordFormValues {
@@ -50,6 +53,19 @@ const MODAL_TABS: AppTabItem[] = [
 const profileValidationSchema = Yup.object({
   name: Yup.string().trim().required('Full name cannot be empty.'),
   phone: Yup.string().trim().max(25, 'Phone number is too long.'),
+  aadharNumber: Yup.string()
+    .trim()
+    .test(
+      'aadhar-digits',
+      'Aadhar card number must be a valid 12-digit number.',
+      value => !value || /^\d{12}$/.test(value.replace(/[\s-]/g, '')),
+    ),
+  registrationNumber: Yup.string()
+    .trim()
+    .max(64, 'Registration number cannot exceed 64 characters.'),
+  address: Yup.string()
+    .trim()
+    .max(500, 'Address cannot exceed 500 characters.'),
 });
 
 const passwordValidationSchema = Yup.object({
@@ -86,6 +102,9 @@ export function EditProfileModal({
   } | null>(null);
 
   const phoneInputRef = React.useRef<AppInputRef | null>(null);
+  const aadharInputRef = React.useRef<AppInputRef | null>(null);
+  const registrationInputRef = React.useRef<AppInputRef | null>(null);
+  const addressInputRef = React.useRef<AppInputRef | null>(null);
   const newPasswordInputRef = React.useRef<AppInputRef | null>(null);
   const confirmPasswordInputRef = React.useRef<AppInputRef | null>(null);
 
@@ -113,11 +132,17 @@ export function EditProfileModal({
 
     const normalizedName = values.name.trim();
     const normalizedPhone = values.phone.trim();
+    const normalizedAadhar = values.aadharNumber.trim().replace(/[\s-]/g, '');
+    const normalizedRegistration = values.registrationNumber.trim();
+    const normalizedAddress = values.address.trim();
 
     try {
       const response = await updateProfile({
         name: normalizedName,
         phone: normalizedPhone,
+        aadharNumber: normalizedAadhar,
+        registrationNumber: normalizedRegistration,
+        address: normalizedAddress,
       });
 
       const updatedFields: Partial<User> = {
@@ -127,6 +152,18 @@ export function EditProfileModal({
           response.data?.phone !== undefined
             ? response.data.phone
             : normalizedPhone || null,
+        aadharNumber:
+          response.data?.aadharNumber !== undefined
+            ? response.data.aadharNumber
+            : normalizedAadhar || null,
+        registrationNumber:
+          response.data?.registrationNumber !== undefined
+            ? response.data.registrationNumber
+            : normalizedRegistration || null,
+        address:
+          response.data?.address !== undefined
+            ? response.data.address
+            : normalizedAddress || null,
       };
 
       onProfileUpdated(updatedFields);
@@ -205,6 +242,9 @@ export function EditProfileModal({
           initialValues={{
             name: profile?.name || '',
             phone: profile?.phone || '',
+            aadharNumber: profile?.aadharNumber || '',
+            registrationNumber: profile?.registrationNumber || '',
+            address: profile?.address || '',
           }}
           onSubmit={handleUpdateProfileSubmit}
           validationSchema={profileValidationSchema}
@@ -223,6 +263,16 @@ export function EditProfileModal({
               touched.name || submitCount > 0 ? errors.name : undefined;
             const phoneError =
               touched.phone || submitCount > 0 ? errors.phone : undefined;
+            const aadharError =
+              touched.aadharNumber || submitCount > 0
+                ? errors.aadharNumber
+                : undefined;
+            const registrationError =
+              touched.registrationNumber || submitCount > 0
+                ? errors.registrationNumber
+                : undefined;
+            const addressError =
+              touched.address || submitCount > 0 ? errors.address : undefined;
 
             return (
               <View style={styles.modalForm}>
@@ -257,16 +307,57 @@ export function EditProfileModal({
                   label="Phone Number"
                   onBlur={handleBlur('phone')}
                   onChangeText={handleChange('phone')}
-                  onSubmitEditing={() => {
-                    if (!isSubmitting) {
-                      handleSubmit();
-                    }
-                  }}
+                  onSubmitEditing={() => aadharInputRef.current?.focus()}
                   placeholder="e.g. +91 98260 11223"
-                  returnKeyType="done"
+                  returnKeyType="next"
                   testID="edit-profile-phone-input"
                   type="phone"
                   value={values.phone}
+                />
+
+                <AppInput
+                  ref={aadharInputRef}
+                  accessibilityLabel="Aadhar Card No"
+                  disabled={isSubmitting}
+                  error={aadharError}
+                  label="Aadhar Card No"
+                  onBlur={handleBlur('aadharNumber')}
+                  onChangeText={handleChange('aadharNumber')}
+                  onSubmitEditing={() => registrationInputRef.current?.focus()}
+                  placeholder="e.g. 1234 5678 9012"
+                  returnKeyType="next"
+                  testID="edit-profile-aadhar-input"
+                  value={values.aadharNumber}
+                />
+
+                <AppInput
+                  ref={registrationInputRef}
+                  accessibilityLabel="Registration No"
+                  disabled={isSubmitting}
+                  error={registrationError}
+                  label="Registration No"
+                  onBlur={handleBlur('registrationNumber')}
+                  onChangeText={handleChange('registrationNumber')}
+                  onSubmitEditing={() => addressInputRef.current?.focus()}
+                  placeholder="e.g. MCI-12345"
+                  returnKeyType="next"
+                  testID="edit-profile-registration-input"
+                  value={values.registrationNumber}
+                />
+
+                <AppInput
+                  ref={addressInputRef}
+                  accessibilityLabel="Address"
+                  disabled={isSubmitting}
+                  error={addressError}
+                  label="Address"
+                  multiline
+                  numberOfLines={3}
+                  onBlur={handleBlur('address')}
+                  onChangeText={handleChange('address')}
+                  placeholder="Enter full residential address"
+                  testID="edit-profile-address-input"
+                  value={values.address}
                 />
 
                 <View style={styles.modalActions}>

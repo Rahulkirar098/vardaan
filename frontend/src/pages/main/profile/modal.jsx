@@ -39,6 +39,11 @@ export function EditProfileModal({
   // Edit personal details form state
   const [editName, setEditName] = useState(profile?.name || '');
   const [editPhone, setEditPhone] = useState(profile?.phone || '');
+  const [editAadhar, setEditAadhar] = useState(profile?.aadharNumber || '');
+  const [editRegistrationNo, setEditRegistrationNo] = useState(
+    profile?.registrationNumber || '',
+  );
+  const [editAddress, setEditAddress] = useState(profile?.address || '');
   const [updatingProfile, setUpdatingProfile] = useState(false);
   const [profileErrorMsg, setProfileErrorMsg] = useState('');
 
@@ -65,6 +70,16 @@ export function EditProfileModal({
 
     const trimmedName = editName.trim();
     const trimmedPhone = editPhone.trim();
+    const cleanedAadhar = editAadhar.trim().replace(/[\s-]/g, '');
+    const trimmedRegistrationNo = editRegistrationNo.trim();
+    const trimmedAddress = editAddress.trim();
+
+    if (cleanedAadhar && !/^\d{12}$/.test(cleanedAadhar)) {
+      setProfileErrorMsg(
+        'Aadhar card number must be a valid 12-digit number.',
+      );
+      return;
+    }
 
     try {
       setUpdatingProfile(true);
@@ -73,6 +88,9 @@ export function EditProfileModal({
       const res = await updateProfile({
         name: trimmedName,
         phone: trimmedPhone,
+        aadharNumber: cleanedAadhar,
+        registrationNumber: trimmedRegistrationNo,
+        address: trimmedAddress,
       });
 
       const successMessage =
@@ -87,6 +105,9 @@ export function EditProfileModal({
           ...res?.data,
           name: trimmedName,
           phone: trimmedPhone,
+          aadharNumber: cleanedAadhar || null,
+          registrationNumber: trimmedRegistrationNo || null,
+          address: trimmedAddress || null,
         },
         successMessage,
       );
@@ -212,6 +233,50 @@ export function EditProfileModal({
               size="small"
               disabled={updatingProfile}
               placeholder="e.g. +91 98260 11223"
+            />
+          </Box>
+
+          <Box>
+            <AppText variant="caption" sx={sx.modalLabel}>
+              Aadhar Card No
+            </AppText>
+            <AppInput
+              value={editAadhar}
+              onChange={(e) => setEditAadhar(e.target.value)}
+              fullWidth
+              size="small"
+              disabled={updatingProfile}
+              placeholder="e.g. 1234 5678 9012"
+            />
+          </Box>
+
+          <Box>
+            <AppText variant="caption" sx={sx.modalLabel}>
+              Registration No
+            </AppText>
+            <AppInput
+              value={editRegistrationNo}
+              onChange={(e) => setEditRegistrationNo(e.target.value)}
+              fullWidth
+              size="small"
+              disabled={updatingProfile}
+              placeholder="e.g. MCI-12345"
+            />
+          </Box>
+
+          <Box>
+            <AppText variant="caption" sx={sx.modalLabel}>
+              Address
+            </AppText>
+            <AppInput
+              value={editAddress}
+              onChange={(e) => setEditAddress(e.target.value)}
+              fullWidth
+              size="small"
+              multiline
+              minRows={2}
+              disabled={updatingProfile}
+              placeholder="Enter full residential address"
             />
           </Box>
         </Stack>

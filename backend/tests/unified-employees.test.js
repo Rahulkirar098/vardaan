@@ -1538,6 +1538,39 @@ const runTests = async () => {
         );
         console.log("  ✓ TC-FILTER-001: Employees list filters accurately by positionId and preserves tenant isolation");
 
+        // Verify Admin sees employee's Aadhar Card No, Registration No, and Address from linked User profile
+        const profUpdateRes = await request("/api/v1/auth/profile", {
+            method: "PATCH",
+            headers: { Authorization: `Bearer ${hrAToken}` },
+            body: {
+                aadharNumber: "1122 3344 5566",
+                registrationNumber: "RN-IND-901",
+                address: "78 MG Road, Indore, MP",
+            },
+        });
+        assert.strictEqual(profUpdateRes.status, 200, "HR employee can update own profile fields");
+
+        const empListRes = await request("/api/v1/hrms/employees?limit=100", {
+            headers: { Authorization: `Bearer ${adminAToken}` },
+        });
+        assert.strictEqual(empListRes.status, 200);
+        const listHrEmp = (empListRes.body.data.employees || []).find(
+            (e) => e._id.toString() === hrEmployeeA._id.toString(),
+        );
+        assert.ok(listHrEmp && listHrEmp.userId, "HR employee populated in list");
+        assert.strictEqual(listHrEmp.userId.aadharNumber, "112233445566");
+        assert.strictEqual(listHrEmp.userId.registrationNumber, "RN-IND-901");
+        assert.strictEqual(listHrEmp.userId.address, "78 MG Road, Indore, MP");
+
+        const empDetailRes = await request(`/api/v1/hrms/employees/${hrEmployeeA._id.toString()}`, {
+            headers: { Authorization: `Bearer ${adminAToken}` },
+        });
+        assert.strictEqual(empDetailRes.status, 200);
+        assert.strictEqual(empDetailRes.body.data.userId.aadharNumber, "112233445566");
+        assert.strictEqual(empDetailRes.body.data.userId.registrationNumber, "RN-IND-901");
+        assert.strictEqual(empDetailRes.body.data.userId.address, "78 MG Road, Indore, MP");
+        console.log("  ✓ TC-PROFILE-FIELDS-001: Admin sees employee Aadhar card no, registration no, and address in list & details");
+
         console.log("\n=======================================================");
         console.log("=== ALL 82 LIFECYCLE, AUTH, STATUS, EDIT & MULTI-TENANT UNIQUENESS TESTS PASSED 100% ===");
         console.log("=======================================================\n");

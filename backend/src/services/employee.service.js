@@ -195,7 +195,7 @@ const listEmployees = async ({
             .sort(sort)
             .skip(skip)
             .limit(take)
-            .populate("userId", "role status permissions modules")
+            .populate("userId", "role status permissions modules phone aadharNumber registrationNumber address")
             .populate("positionId", "name rosterEligible status")
             .populate("createdBy", "name email role")
             .lean(),
@@ -220,7 +220,7 @@ const getEmployeeById = async ({ employeeMongoId, hospitalId }) => {
         hospitalId,
     })
         .select("-__v")
-        .populate("userId", "role status")
+        .populate("userId", "role status permissions modules phone aadharNumber registrationNumber address")
         .populate("positionId", "name rosterEligible status")
         .populate("createdBy", "name email role")
         .lean();

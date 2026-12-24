@@ -184,7 +184,7 @@ const runTests = async () => {
             assert.strictEqual(res.data.data.role, "admin");
         });
 
-        // 2. Profile Update (Name and Phone)
+        // 2. Profile Update (Name, Phone, Aadhar, Registration No, Address)
         await test("TEST 2: PATCH /api/v1/auth/profile updates user profile", async () => {
             const res = await apiRequest("/api/v1/auth/profile", {
                 method: "PATCH",
@@ -192,12 +192,39 @@ const runTests = async () => {
                 body: {
                     name: `Updated Admin Name ${testTimestamp}`,
                     phone: "+91 9876543210",
+                    aadharNumber: "1234 5678 9012",
+                    registrationNumber: "MCI-778899",
+                    address: "120 Residency Road, Indore, MP",
                 },
             });
             assert.strictEqual(res.status, 200);
             assert.strictEqual(res.data.success, true);
             assert.strictEqual(res.data.data.name, `Updated Admin Name ${testTimestamp}`);
             assert.strictEqual(res.data.data.phone, "+91 9876543210");
+            assert.strictEqual(res.data.data.aadharNumber, "123456789012");
+            assert.strictEqual(res.data.data.registrationNumber, "MCI-778899");
+            assert.strictEqual(res.data.data.address, "120 Residency Road, Indore, MP");
+
+            const meRes = await apiRequest("/api/v1/auth/me", {
+                headers: { Authorization: `Bearer ${tokenAdmin}` },
+            });
+            assert.strictEqual(meRes.status, 200);
+            assert.strictEqual(meRes.data.data.aadharNumber, "123456789012");
+            assert.strictEqual(meRes.data.data.registrationNumber, "MCI-778899");
+            assert.strictEqual(meRes.data.data.address, "120 Residency Road, Indore, MP");
+        });
+
+        // 2B. Profile Update Validation (Invalid Aadhar Number)
+        await test("TEST 2B: PATCH /api/v1/auth/profile rejects non-12-digit aadharNumber with 400", async () => {
+            const res = await apiRequest("/api/v1/auth/profile", {
+                method: "PATCH",
+                headers: { Authorization: `Bearer ${tokenAdmin}` },
+                body: {
+                    aadharNumber: "12345",
+                },
+            });
+            assert.strictEqual(res.status, 400);
+            assert.strictEqual(res.data.success, false);
         });
 
         // 3. Profile Update Validation (Empty Name)

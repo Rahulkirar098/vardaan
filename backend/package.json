@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "nodemon index.js",
     "start": "node index.js",
-    "test": "node tests/schema.test.js && node tests/auth-foundation.test.js && node tests/structure.test.js && node tests/permission.test.js && node tests/core-platform.test.js && node tests/unified-employees.test.js && node tests/access-management.test.js && node tests/leave-management.test.js && node tests/attendance.test.js && node tests/attendance-regularization.test.js && node tests/attendance-leave-integration.test.js && node tests/roster.test.js && node tests/roster-multishift.test.js && node tests/roster-bulk-multishift.test.js"
+    "test": "node tests/schema.test.js && node tests/pagination.test.js && node tests/auth-foundation.test.js && node tests/structure.test.js && node tests/permission.test.js && node tests/datetime-policy.test.js && node tests/core-platform.test.js && node tests/access-management.test.js && node tests/full-qa-audit.test.js && node tests/unified-employees.test.js && node tests/invitation-resend.test.js && node tests/employee-lwd.test.js && node tests/leave-management.test.js && node tests/attendance.test.js && node tests/attendance-regularization.test.js && node tests/attendance-leave-integration.test.js && node tests/attendance-normal-schedule.test.js && node tests/roster.test.js && node tests/roster-r2.test.js && node tests/roster-history.test.js && node tests/roster-dropdown-pagination.test.js && node tests/roster-multishift.test.js && node tests/roster-bulk-multishift.test.js"
   },
   "keywords": [],
   "author": "",

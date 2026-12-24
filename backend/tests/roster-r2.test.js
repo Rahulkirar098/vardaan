@@ -186,8 +186,8 @@ async function runTests() {
         const currentRoster = await Roster.create({
             hospitalId: hospital._id,
             title: `October 2026 Active Roster ${testTimestamp}`,
-            startDate: new Date("2026-10-01T00:00:00.000Z"),
-            endDate: new Date("2026-10-15T23:59:59.999Z"),
+            startDate: new Date("2028-10-01T00:00:00.000Z"),
+            endDate: new Date("2028-10-15T23:59:59.999Z"),
             status: "DRAFT",
             columns: [
                 { id: "col-m", title: "Morning", startTime: "08:00", endTime: "16:00" },
@@ -205,8 +205,8 @@ async function runTests() {
             hospitalId: hospital._id,
             employeeId: nurseEmp._id,
             leaveType: "CASUAL",
-            startDate: new Date("2026-10-06"),
-            endDate: new Date("2026-10-06"),
+            startDate: new Date("2028-10-06"),
+            endDate: new Date("2028-10-06"),
             totalDays: 1,
             status: "approved",
             reason: "Personal Work",
@@ -219,8 +219,8 @@ async function runTests() {
             headers: authHeader,
             body: {
                 employeeId: nurseEmp._id,
-                startDate: "2026-10-01",
-                endDate: "2026-10-10",
+                startDate: "2028-10-01",
+                endDate: "2028-10-10",
             },
         });
         assert.strictEqual(checkRes4.status, 404, "Leave conflict precheck endpoint is removed");
@@ -231,8 +231,8 @@ async function runTests() {
             headers: authHeader,
             body: {
                 employeeId: nurseEmp._id,
-                startDate: "2026-10-01",
-                endDate: "2026-10-10",
+                startDate: "2028-10-01",
+                endDate: "2028-10-10",
                 columnId: "col-m",
                 shiftTitle: "Morning",
                 startTime: "08:00",
@@ -243,7 +243,7 @@ async function runTests() {
         assert.strictEqual(rangeAssignRes.status, 201, "TC-R2-004: Bulk assignment status 201");
         assert.strictEqual(rangeAssignRes.body.data.length, 10, "All 10 dates are assigned independent of leave status");
         const assignedDates4 = rangeAssignRes.body.data.map((a) => new Date(a.date).toISOString().split("T")[0]);
-        assert(assignedDates4.includes("2026-10-06"), "6 Oct with approved leave remains assignable");
+        assert(assignedDates4.includes("2028-10-06"), "6 Oct with approved leave remains assignable");
         console.log("  ✓ Bulk roster assignments include approved leave dates.");
 
         // TC-R2-005: Cancel leave dialog
@@ -256,8 +256,8 @@ async function runTests() {
             hospitalId: hospital._id,
             employeeId: nurseEmp._id,
             leaveType: "SICK",
-            startDate: new Date("2026-10-11"),
-            endDate: new Date("2026-10-13"),
+            startDate: new Date("2028-10-11"),
+            endDate: new Date("2028-10-13"),
             totalDays: 3,
             status: "approved",
             reason: "Medical Treatment",
@@ -269,8 +269,8 @@ async function runTests() {
             headers: authHeader,
             body: {
                 employeeId: nurseEmp._id,
-                startDate: "2026-10-11",
-                endDate: "2026-10-13",
+                startDate: "2028-10-11",
+                endDate: "2028-10-13",
             },
         });
         assert.strictEqual(checkRes6.status, 404, "Leave conflict precheck endpoint is removed");
@@ -280,8 +280,8 @@ async function runTests() {
             headers: authHeader,
             body: {
                 employeeId: nurseEmp._id,
-                startDate: "2026-10-11",
-                endDate: "2026-10-13",
+                startDate: "2028-10-11",
+                endDate: "2028-10-13",
                 columnId: "col-m",
                 shiftTitle: "Morning",
                 startTime: "08:00",
@@ -299,8 +299,8 @@ async function runTests() {
             headers: authHeader,
             body: {
                 employeeId: nurseEmp._id,
-                startDate: "2026-10-14",
-                endDate: "2026-10-15",
+                startDate: "2028-10-14",
+                endDate: "2028-10-15",
             },
         });
         assert.strictEqual(checkRes7.status, 404, "Leave conflict precheck endpoint is removed");
@@ -311,8 +311,8 @@ async function runTests() {
             headers: authHeader,
             body: {
                 employeeId: nurseEmp._id,
-                startDate: "2026-10-06",
-                endDate: "2026-10-06",
+                startDate: "2028-10-06",
+                endDate: "2028-10-06",
             },
         });
         assert.strictEqual(checkRes8.status, 404, "Leave conflict precheck endpoint is removed");
@@ -322,7 +322,7 @@ async function runTests() {
             headers: authHeader,
             body: {
                 employeeId: nurseEmp._id,
-                date: "2026-10-06",
+                date: "2028-10-06",
                 columnId: "col-m",
                 shiftTitle: "Morning",
                 startTime: "08:00",
@@ -341,7 +341,7 @@ async function runTests() {
             rosterId: currentRoster._id,
             hospitalId: hospital._id,
             employeeId: nurseEmp._id,
-            date: new Date("2026-10-06T00:00:00.000Z"),
+            date: new Date("2028-10-06T00:00:00.000Z"),
             columnId: "col-e",
             shiftTitle: "Evening",
             startTime: "16:00",
@@ -355,7 +355,7 @@ async function runTests() {
             headers: authHeader,
             body: {
                 employeeId: nurseEmp._id,
-                date: "2026-10-06",
+                date: "2028-10-06",
                 columnId: "col-m",
                 shiftTitle: "Morning",
                 startTime: "08:00",
@@ -410,8 +410,8 @@ async function runTests() {
             method: "PUT",
             headers: authHeader,
             body: {
-                startDate: "2026-10-01",
-                endDate: "2026-10-05",
+                startDate: "2028-10-01",
+                endDate: "2028-10-05",
             },
         });
         assert.strictEqual(shortenRangeRes.status, 409, "TC-R2-012: Shortening date range to exclude existing assignments returns 409");
@@ -422,8 +422,8 @@ async function runTests() {
         const emptyRoster = await Roster.create({
             hospitalId: hospital._id,
             title: `Empty Published Roster ${testTimestamp}`,
-            startDate: new Date("2026-10-20T00:00:00.000Z"),
-            endDate: new Date("2026-10-25T23:59:59.999Z"),
+            startDate: new Date("2028-10-20T00:00:00.000Z"),
+            endDate: new Date("2028-10-25T23:59:59.999Z"),
             status: "PUBLISHED",
             columns: [
                 { id: "col-m", title: "Morning", startTime: "08:00", endTime: "16:00" },
@@ -433,7 +433,7 @@ async function runTests() {
             ],
             createdBy: adminUser._id,
             publishedBy: adminUser._id,
-            publishedAt: new Date("2026-10-20"),
+            publishedAt: new Date("2028-10-20"),
         });
 
         const emptyUpdateRes = await request(`/api/v1/hrms/rosters/${emptyRoster._id}`, {
@@ -441,8 +441,8 @@ async function runTests() {
             headers: authHeader,
             body: {
                 title: `Updated Empty Roster ${testTimestamp}`,
-                startDate: "2026-10-20",
-                endDate: "2026-10-28",
+                startDate: "2028-10-20",
+                endDate: "2028-10-28",
             },
         });
         assert.strictEqual(emptyUpdateRes.status, 200, "TC-R2-013: Roster with 0 assignments allows edits");
@@ -453,7 +453,7 @@ async function runTests() {
             method: "PUT",
             headers: authHeader,
             body: {
-                endDate: "2026-10-02",
+                endDate: "2028-10-02",
             },
         });
         assert.strictEqual(directApiRes.status, 409, "TC-R2-014: Direct API attempt to invalidate assignments rejected by backend");

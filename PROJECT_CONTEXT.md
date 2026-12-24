@@ -275,5 +275,6 @@ VARDAAN SaaS
   - `roster-multishift.test.js` (Phase 1 Multi-Shift: same nurse multiple non-overlapping shifts on one date, shift overlap detection, duplicate prevention, independent shift deletion, attendance protection, and concurrent assignment safety)
   - `roster-bulk-multishift.test.js` (Phase 2 Bulk Multi-Shift: multi-shift assignment across date ranges or entire roster, atomic all-or-nothing conflict checking, overnight shifts across adjacent dates, leave conflict blocking, and concurrent safety)
   - `full-qa-audit.test.js` (Complete Access Management permissions matrix audit across all system modules)
+- **Backend Architecture (`backend/src/`):** Layered separation (`index.js` -> `app.js` + `config/db.js`, central `routes/index.js` mounting 13 `*.route.js` modules, 13 HTTP-only controllers, domain services & `attendance/`, `employee/`, `leave/`, `roster/` sub-modules, `error.middleware.js`, `appError.util.js`, `asyncHandler.util.js`).
 - **Frontend Verification (`frontend/`):** `npm run lint` (`oxlint`, `0` warnings / `0` errors across `246` files, `0` import cycles) and `npm run build` (`vite build`).
 - **Mobile Verification (`mobile/`):** `npx tsc --noEmit`, `npm run lint` (`eslint .`), and `npm test` (`30` Jest test suites / `162` tests in `mobile/__tests__/`).

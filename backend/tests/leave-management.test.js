@@ -913,13 +913,14 @@ const runTests = async () => {
 
         // Test 28: Half-day leave application (0.5 day)
         {
+            const halfDate = futureDate(110);
             const halfDayRes = await request("/api/v1/hrms/leaves", {
                 method: "POST",
                 headers: { Authorization: `Bearer ${staffToken}` },
                 body: {
                     leaveType: "CASUAL",
-                    startDate: "2027-01-05",
-                    endDate: "2027-01-05",
+                    startDate: halfDate,
+                    endDate: halfDate,
                     isHalfDay: true,
                     halfDaySession: "FIRST_HALF",
                     reason: "Half day morning",
@@ -940,8 +941,8 @@ const runTests = async () => {
                 headers: { Authorization: `Bearer ${staffToken}` },
                 body: {
                     leaveType: "CASUAL",
-                    startDate: "2027-01-10",
-                    endDate: "2027-01-12",
+                    startDate: futureDate(115),
+                    endDate: futureDate(117),
                     isHalfDay: true,
                     halfDaySession: "SECOND_HALF",
                     reason: "2.5 days leave with half day end",

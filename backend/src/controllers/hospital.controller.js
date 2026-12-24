@@ -1,48 +1,13 @@
 const hospitalService = require("../services/hospital.service");
-const Hospital = require("../models/hospital.model");
+const { sendControllerError } = require("../middleware/error.middleware");
 const { isValidObjectId } = require("../utils/validate");
 
 const getMyHospital = async (req, res) => {
     try {
-        if (!req.user || (req.user.role !== "admin" && req.user.role !== "employee")) {
-            return res.status(403).json({ success: false, message: "Only admins or employees can access their hospital" });
-        }
-
-        let hospital;
-        if (req.user.role === "admin") {
-            hospital = await hospitalService.getMyHospital(req.user.id);
-        } else {
-            let hospitalId = req.user.hospitalId;
-            if (!hospitalId && req.user.employeeId) {
-                const Employee = require("../models/employee.model");
-                const employee = await Employee.findById(req.user.employeeId).select("hospitalId");
-                if (employee) hospitalId = employee.hospitalId;
-            }
-            if (!hospitalId) {
-                const Employee = require("../models/employee.model");
-                const employee = await Employee.findOne({ userId: req.user.id }).select("hospitalId");
-                if (employee) hospitalId = employee.hospitalId;
-            }
-            if (!hospitalId) {
-                const err = new Error("No hospital is assigned to this employee.");
-                err.code = "NOT_FOUND";
-                throw err;
-            }
-            hospital = await Hospital.findById(hospitalId).populate("createdBy", "name email role");
-            if (!hospital) {
-                const err = new Error("Hospital not found");
-                err.code = "NOT_FOUND";
-                throw err;
-            }
-        }
-        
+        const hospital = await hospitalService.getMyHospitalForUser(req.user);
         return res.status(200).json({ success: true, message: "Hospital retrieved successfully", data: hospital });
     } catch (error) {
-        if (error.code === "NOT_FOUND") {
-            return res.status(404).json({ success: false, message: error.message });
-        }
-        console.error("Get My Hospital Error:", error);
-        return res.status(500).json({ success: false, message: "Internal Server Error" });
+        return sendControllerError(res, error, "Internal Server Error", "Get My Hospital Error");
     }
 };
 

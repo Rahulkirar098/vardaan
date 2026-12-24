@@ -17,7 +17,7 @@ cd backend
 npm install
 npm run dev    # nodemon index.js
 npm start      # node index.js
-npm test       # Runs core backend integration test suites
+npm test       # Runs all 23 backend integration & unit test suites
 ```
 
 ---
@@ -44,12 +44,13 @@ FRONTEND_URL=http://localhost:5173
 
 ```text
 backend/
-├── index.js                      # Express bootstrap, route mounting (/api/v1/*), Mongo connection
+├── index.js                      # Entry point (loads dotenv, starts HTTP server & index sync)
 ├── package.json
 └── src/
-    ├── config/                   # modules.config.js, permissions.js, rolePermissions.js
+    ├── app.js                    # Express configuration, DB readiness middleware, /api/v1 mount & error middleware
+    ├── config/                   # db.js, modules.config.js, permissions.js, rolePermissions.js
     ├── constants/                # attendance.constants.js, leave.constants.js
-    ├── controllers/              # HTTP request/response handlers (13 modules)
+    ├── controllers/              # Thin HTTP-only handlers (13 modules; zero direct model imports)
     │   ├── accessManagement.controller.js
     │   ├── attendance.controller.js
     │   ├── auth.controller.js
@@ -63,12 +64,12 @@ backend/
     │   ├── rosterTemplate.controller.js
     │   ├── structure.controller.js
     │   └── superAdmin.controller.js
-    ├── middleware/               # auth, role, module, permission enforcement
+    ├── middleware/               # auth, error, module, permission, role enforcement
     ├── models/                   # 16 Mongoose schemas
-    ├── routes/                   # Express route routers (/api/v1/*)
-    ├── services/                 # Domain business logic & Mongo transactions
+    ├── routes/                   # Central router (index.js) + 13 uniform *.route.js modules (/api/v1/*)
+    ├── services/                 # Services & sub-modules (attendance/, employee/, leave/, roster/) + context, accessManagement, superAdmin
     ├── templates/email/          # Email HTML templates
-    ├── utils/                    # employment, jwt, mail, pagination, password, timezone, url, validate
+    ├── utils/                    # appError, asyncHandler, emailTemplate, employment, jwt, mail, pagination, password, timezone, url, validate
     └── validators/               # leave.validator.js, structure.validator.js
 ```
 

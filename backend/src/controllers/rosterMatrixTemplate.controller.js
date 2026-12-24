@@ -1,19 +1,11 @@
 const service = require("../services/rosterMatrixTemplate.service");
-const Hospital = require("../models/hospital.model");
+const { resolveAdminHospitalId } = require("../services/context.service");
+const { sendControllerError } = require("../middleware/error.middleware");
 
-const hospitalFor = async (user) => {
-    if (user.hospitalId) return user.hospitalId;
-    const userId = user.id || user._id;
-    const hospital = await Hospital.findOne({ $or: [{ createdBy: userId }, { adminId: userId }] }).select("_id").lean();
-    return hospital?._id || null;
-};
+const hospitalFor = resolveAdminHospitalId;
 
-const respondError = (res, error, label) => {
-    if (error.code === "VALIDATION_ERROR") return res.status(400).json({ success: false, message: error.message });
-    if (error.code === "NOT_FOUND") return res.status(404).json({ success: false, message: error.message });
-    console.error(`${label}:`, error);
-    return res.status(500).json({ success: false, message: "Internal Server Error" });
-};
+const respondError = (res, error, label) =>
+    sendControllerError(res, error, "Internal Server Error", label);
 
 const list = async (req, res) => {
     try {

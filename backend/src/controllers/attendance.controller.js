@@ -1,23 +1,12 @@
-const mongoose = require("mongoose");
 const attendanceService = require("../services/attendance.service");
-const Employee = require("../models/employee.model");
+const { resolveEmployeeIdForUser } = require("../services/context.service");
 const { hasPermission } = require("../config/rolePermissions");
 const { PERMISSIONS } = require("../config/permissions");
 
 /**
  * Helper to resolve employeeId from req.user
  */
-const resolveEmployeeId = async (req) => {
-  if (req.user.employeeId) {
-    return req.user.employeeId;
-  }
-  const employee = await Employee.findOne({
-    userId: req.user.id || req.user._id,
-    hospitalId: req.user.hospitalId,
-  }).lean();
-
-  return employee ? employee._id : null;
-};
+const resolveEmployeeId = (req) => resolveEmployeeIdForUser(req.user);
 
 /**
  * Check In Controller

@@ -1,4 +1,3 @@
-const Hospital = require("../models/hospital.model");
 const { isValidObjectId } = require("../utils/validate");
 const structureService = require("../services/structure.service");
 const {

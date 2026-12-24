@@ -1,11 +1,156 @@
 const crypto = require("crypto");
 const AccountDeletionRequest = require("../models/accountDeletionRequest.model");
+const Employee = require("../models/employee.model");
+const Hospital = require("../models/hospital.model");
+require("../models/position.model");
 const User = require("../models/user.model");
 const { hashPassword, comparePassword } = require("../utils/password");
 const { generateToken, revokeToken } = require("../utils/jwt");
 const { sendEmail } = require("../utils/mail");
 const { sendPasswordResetEmail } = require("./email.service");
 const { getFrontendUrl } = require("../utils/url.utils");
+const { createServiceError } = require("../utils/appError.util");
+const { isEmployeeEmployedOnDate } = require("../utils/employment.utils");
+
+const buildAuthUserPayload = (user, extra = {}) => ({
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    gender: user.gender ?? null,
+    aadharNumber: user.aadharNumber ?? null,
+    registrationNumber: user.registrationNumber ?? null,
+    address: user.address ?? null,
+    role: user.role,
+    status: user.status,
+    hospitalId: extra.hospitalId !== undefined ? extra.hospitalId : user.hospitalId,
+    permissions: user.permissions || [],
+    ...extra,
+});
+
+const resolveUserOrganizationContext = async (user, { checkEmploymentEnded = false } = {}) => {
+    let userUpdated = false;
+    let hospitalId = user.hospitalId;
+    let employeeId = user.employeeId;
+    let employeeRecord = null;
+
+    if (user.role === "employee") {
+        employeeRecord = employeeId
+            ? await Employee.findById(employeeId).populate("positionId", "name rosterEligible").lean()
+            : null;
+        if (!employeeRecord) {
+            employeeRecord = await Employee.findOne({ userId: user._id })
+                .populate("positionId", "name rosterEligible")
+                .lean();
+            if (employeeRecord) {
+                employeeId = employeeRecord._id;
+                user.employeeId = employeeRecord._id;
+                userUpdated = true;
+            }
+        }
+        if (employeeRecord && employeeRecord.hospitalId) {
+            hospitalId = employeeRecord.hospitalId;
+            if (!user.hospitalId) {
+                user.hospitalId = employeeRecord.hospitalId;
+                userUpdated = true;
+            }
+        }
+
+        if (checkEmploymentEnded && employeeRecord) {
+            let timezone = "Asia/Kolkata";
+            if (hospitalId) {
+                const hospTz = await Hospital.findById(hospitalId).select("timezone").lean();
+                if (hospTz?.timezone) timezone = hospTz.timezone;
+            }
+            if (!isEmployeeEmployedOnDate(employeeRecord, new Date(), timezone)) {
+                throw createServiceError(
+                    "Your employment with this hospital has ended. Please contact the hospital administrator.",
+                    "EMPLOYMENT_ENDED",
+                    { statusCode: 403 }
+                );
+            }
+        }
+    }
+
+    if (!hospitalId && (user.role === "admin" || user.role === "super_admin")) {
+        const hosp = await Hospital.findOne({ createdBy: user._id }).select("_id name code").lean();
+        if (hosp) {
+            hospitalId = hosp._id;
+        }
+    }
+
+    if (userUpdated) {
+        await user.save();
+    }
+
+    let hospitalName = null;
+    let hospitalLocation = null;
+    if (hospitalId) {
+        const hosp = await Hospital.findById(hospitalId).select("name code address").lean();
+        if (hosp) {
+            hospitalName = hosp.name;
+            if (hosp.address) {
+                hospitalLocation =
+                    [hosp.address.city, hosp.address.state].filter(Boolean).join(", ") ||
+                    hosp.address.city ||
+                    hosp.address.state ||
+                    null;
+            }
+        }
+    }
+
+    return { hospitalId, hospitalName, hospitalLocation, employeeId, employeeRecord };
+};
+
+const getCurrentUserWithContext = async (userId) => {
+    const user = await getCurrentUser(userId);
+    const {
+        hospitalId,
+        hospitalName,
+        hospitalLocation,
+        employeeId,
+        employeeRecord,
+    } = await resolveUserOrganizationContext(user);
+
+    const positionName = employeeRecord?.positionId?.name || null;
+    const employeeCode =
+        employeeRecord?.employeeId ||
+        (user.role === "admin" ? `ADM-${user._id.toString().slice(-4).toUpperCase()}` : null);
+    const dateOfJoining = employeeRecord?.dateOfJoining || user.createdAt || null;
+
+    return buildAuthUserPayload(user, {
+        hospitalId,
+        hospitalName,
+        hospitalLocation,
+        employeeId,
+        employeeCode,
+        dateOfJoining,
+        positionName,
+        rosterEligible: Boolean(employeeRecord?.positionId?.rosterEligible),
+        modules: user.modules || ["core"],
+    });
+};
+
+const loginUserWithContext = async ({ email, password }) => {
+    const { token, user } = await loginUser({ email, password });
+    const {
+        hospitalId,
+        hospitalName,
+        employeeId,
+        employeeRecord,
+    } = await resolveUserOrganizationContext(user, { checkEmploymentEnded: true });
+
+    return {
+        token,
+        user: buildAuthUserPayload(user, {
+            hospitalId,
+            hospitalName,
+            employeeId,
+            positionName: employeeRecord?.positionId?.name || null,
+            modules: user.modules || ["core"],
+        }),
+    };
+};
 
 const getCurrentUser = async (userId) => {
     const user = await User.findById(userId).select("-password");
@@ -344,8 +489,10 @@ const requestAccountDeletion = async ({
 
 module.exports = {
     getCurrentUser,
+    getCurrentUserWithContext,
     registerUser,
     loginUser,
+    loginUserWithContext,
     logoutUser,
     forgotPassword,
     resetPassword,

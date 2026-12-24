@@ -479,6 +479,8 @@ const runFullQA = async () => {
 
         // ─── 5. TEST LEAVE MANAGEMENT PERMISSIONS ───────────────
         console.log("\n--- TESTING LEAVE MANAGEMENT PERMISSIONS ---");
+        // Ensure target employee is active after EMPLOYEE_DELETE test above
+        await Employee.updateOne({ _id: empD_Emp._id }, { $set: { employmentStatus: "ACTIVE" } });
         const leaveD = await Leave.create({
             hospitalId: hospitalA._id,
             employeeId: empD_Emp._id,

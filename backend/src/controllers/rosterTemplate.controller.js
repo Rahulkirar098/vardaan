@@ -1,15 +1,7 @@
 const rosterTemplateService = require("../services/rosterTemplate.service");
-const Hospital = require("../models/hospital.model");
+const { resolveAdminHospitalId } = require("../services/context.service");
 
-const getHospitalIdFromContext = async (user) => {
-    if (user.hospitalId) return user.hospitalId;
-    const userId = user.id || user._id;
-    let hospital = await Hospital.findOne({ createdBy: userId }).select("_id").lean();
-    if (!hospital) {
-        hospital = await Hospital.findOne({ adminId: userId }).select("_id").lean();
-    }
-    return hospital ? hospital._id : null;
-};
+const getHospitalIdFromContext = resolveAdminHospitalId;
 
 const listTemplates = async (req, res) => {
     try {

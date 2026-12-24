@@ -7,6 +7,8 @@ const Attendance = require("../models/attendance.model");
 const RosterAssignment = require("../models/rosterAssignment.model");
 const AttendanceRegularization = require("../models/attendanceRegularization.model");
 const { getHospitalTodayDateStr, isValidTimezone } = require("../utils/timezone.utils");
+const { createServiceError } = require("../utils/appError.util");
+const { resolveHospitalIdForUser } = require("./context.service");
 
 const getMyHospital = async (userId) => {
     const hospital = await Hospital.findOne({ createdBy: userId })
@@ -14,9 +16,29 @@ const getMyHospital = async (userId) => {
         .sort({ createdAt: -1 });
 
     if (!hospital) {
-        const err = new Error("Hospital not found");
-        err.code = "NOT_FOUND";
-        throw err;
+        throw createServiceError("Hospital not found", "NOT_FOUND");
+    }
+
+    return hospital;
+};
+
+const getMyHospitalForUser = async (user) => {
+    if (!user || (user.role !== "admin" && user.role !== "employee")) {
+        throw createServiceError("Only admins or employees can access their hospital", "FORBIDDEN");
+    }
+
+    if (user.role === "admin") {
+        return getMyHospital(user.id);
+    }
+
+    const hospitalId = await resolveHospitalIdForUser(user);
+    if (!hospitalId) {
+        throw createServiceError("No hospital is assigned to this employee.", "NOT_FOUND");
+    }
+
+    const hospital = await Hospital.findById(hospitalId).populate("createdBy", "name email role");
+    if (!hospital) {
+        throw createServiceError("Hospital not found", "NOT_FOUND");
     }
 
     return hospital;
@@ -376,6 +398,7 @@ const updateHospital = async (userId, hospitalId, updatesData) => {
 
 module.exports = {
     getMyHospital,
+    getMyHospitalForUser,
     createHospital,
     getHospitals,
     getHospitalOverview,

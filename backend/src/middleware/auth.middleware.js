@@ -1,4 +1,4 @@
-const User = require("../models/user.model");
+const User = require("../modules/auth/user.model");
 const { verifyToken, isTokenRevoked } = require("../utils/jwt");
 
 const authMiddleware = async (req, res, next) => {
@@ -59,7 +59,7 @@ const authMiddleware = async (req, res, next) => {
         let employeeId = user.employeeId;
 
         if (user.role === "employee") {
-            const Employee = require("../models/employee.model");
+            const Employee = require("../modules/employee/employee.model");
             const { isEmployeeEmployedOnDate } = require("../utils/employment.utils");
             const employee = employeeId
                 ? await Employee.findById(employeeId).select("hospitalId dateOfJoining lastWorkingDay employmentStatus").lean()
@@ -70,7 +70,7 @@ const authMiddleware = async (req, res, next) => {
 
                 let timezone = 'Asia/Kolkata';
                 if (hospitalId) {
-                    const Hospital = require("../models/hospital.model");
+                    const Hospital = require("../modules/hospital/hospital.model");
                     const hospTz = await Hospital.findById(hospitalId).select("timezone").lean();
                     if (hospTz?.timezone) timezone = hospTz.timezone;
                 }
@@ -86,7 +86,7 @@ const authMiddleware = async (req, res, next) => {
         }
 
         if (!hospitalId && (user.role === "admin" || user.role === "super_admin")) {
-            const Hospital = require("../models/hospital.model");
+            const Hospital = require("../modules/hospital/hospital.model");
             const hospital = await Hospital.findOne({ createdBy: user._id }).select("_id").lean();
             if (hospital) {
                 hospitalId = hospital._id;

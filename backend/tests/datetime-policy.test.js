@@ -4,16 +4,16 @@ const mongoose = require('mongoose');
 const http = require('http');
 require('dotenv').config({ path: __dirname + '/../.env' });
 
-const { hospitalRoute } = require('../src/routes/hospital.route');
-const positionRoutes = require('../src/routes/position.route');
-const Hospital = require('../src/models/hospital.model');
-const User = require('../src/models/user.model');
-const Employee = require('../src/models/employee.model');
-const Position = require('../src/models/position.model');
-const Attendance = require('../src/models/attendance.model');
-const Leave = require('../src/models/leave.model');
+const { hospitalRoute } = require('../src/modules/hospital/hospital.route');
+const positionRoutes = require('../src/modules/position/position.route');
+const Hospital = require('../src/modules/hospital/hospital.model');
+const User = require('../src/modules/auth/user.model');
+const Employee = require('../src/modules/employee/employee.model');
+const Position = require('../src/modules/position/position.model');
+const Attendance = require('../src/modules/attendance/attendance.model');
+const Leave = require('../src/modules/leave/leave.model');
 const { generateToken } = require('../src/utils/jwt');
-const { processAutomaticAbsence } = require('../src/services/attendance.service');
+const { processAutomaticAbsence } = require('../src/modules/attendance/attendance.service');
 const {
   isValidTimezone,
   getHospitalTodayDateStr,

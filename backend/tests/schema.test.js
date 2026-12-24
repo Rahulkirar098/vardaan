@@ -1,9 +1,9 @@
 const assert = require("assert");
 const mongoose = require("mongoose");
-const User = require("../src/models/user.model");
-const Invitation = require("../src/models/invitation.model");
-const Position = require("../src/models/position.model");
-const Employee = require("../src/models/employee.model");
+const User = require("../src/modules/auth/user.model");
+const Invitation = require("../src/modules/auth/invitation.model");
+const Position = require("../src/modules/position/position.model");
+const Employee = require("../src/modules/employee/employee.model");
 const { PERMISSIONS } = require("../src/config/permissions");
 const { ROLE_PERMISSIONS, hasPermission } = require("../src/config/rolePermissions");
 const { canUserAccessModule } = require("../src/config/modules.config");

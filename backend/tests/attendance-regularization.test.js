@@ -6,16 +6,16 @@ const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
 const app = require("../index");
-const User = require("../src/models/user.model");
-const Hospital = require("../src/models/hospital.model");
-const Position = require("../src/models/position.model");
-const Employee = require("../src/models/employee.model");
-const Attendance = require("../src/models/attendance.model");
-const AttendanceRegularization = require("../src/models/attendanceRegularization.model");
+const User = require("../src/modules/auth/user.model");
+const Hospital = require("../src/modules/hospital/hospital.model");
+const Position = require("../src/modules/position/position.model");
+const Employee = require("../src/modules/employee/employee.model");
+const Attendance = require("../src/modules/attendance/attendance.model");
+const AttendanceRegularization = require("../src/modules/attendance/attendanceRegularization.model");
 const { generateToken } = require("../src/utils/jwt");
 const { hashPassword } = require("../src/utils/password");
 const { PERMISSIONS } = require("../src/config/permissions");
-const { REGULARIZATION_STATUSES } = require("../src/constants/attendance.constants");
+const { REGULARIZATION_STATUSES } = require("../src/modules/attendance/attendance.constants");
 
 let server;
 let baseUrl;
@@ -756,7 +756,7 @@ const runTests = async () => {
             status: REGULARIZATION_STATUSES.PENDING,
         });
 
-        const attendanceService = require("../src/services/attendance.service");
+        const attendanceService = require("../src/modules/attendance/attendance.service");
         let transactionFailed = false;
 
         try {

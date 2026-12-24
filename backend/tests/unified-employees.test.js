@@ -6,11 +6,11 @@ const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
 const app = require("../index");
-const User = require("../src/models/user.model");
-const Hospital = require("../src/models/hospital.model");
-const Position = require("../src/models/position.model");
-const Employee = require("../src/models/employee.model");
-const Invitation = require("../src/models/invitation.model");
+const User = require("../src/modules/auth/user.model");
+const Hospital = require("../src/modules/hospital/hospital.model");
+const Position = require("../src/modules/position/position.model");
+const Employee = require("../src/modules/employee/employee.model");
+const Invitation = require("../src/modules/auth/invitation.model");
 const { generateToken } = require("../src/utils/jwt");
 const { hashPassword } = require("../src/utils/password");
 const { PERMISSIONS } = require("../src/config/permissions");
@@ -560,7 +560,7 @@ const runTests = async () => {
         console.log("  ✓ 23. HR-created invitation stores HR user as creator");
 
         // 24. Invitation acceptance creates exactly one Employee and one User
-        const { invitation: c24Inv, rawToken: c24Token } = await require("../src/services/employee.service").inviteEmployee({
+        const { invitation: c24Inv, rawToken: c24Token } = await require("../src/modules/employee/employee.service").inviteEmployee({
             hospital: hospitalA,
             invitedBy: adminA._id,
             firstName: "Single",
@@ -570,7 +570,7 @@ const runTests = async () => {
             role: "employee",
         });
 
-        const empC24 = await require("../src/services/employee.service").acceptInvitation(c24Token, "Password123!");
+        const empC24 = await require("../src/modules/employee/employee.service").acceptInvitation(c24Token, "Password123!");
         assert(empC24 && empC24._id, "Employee created");
         const userC24 = await User.findById(empC24.userId).lean();
         assert(userC24 && userC24._id, "User created");
@@ -582,7 +582,7 @@ const runTests = async () => {
 
         // 25. Repeated acceptance cannot create duplicates
         try {
-            await require("../src/services/employee.service").acceptInvitation(c24Token, "Password123!");
+            await require("../src/modules/employee/employee.service").acceptInvitation(c24Token, "Password123!");
         } catch (e) {
             // Either throws INVALID_INVITATION or returns existing safely
         }
@@ -608,7 +608,7 @@ const runTests = async () => {
             hospitalId: hospitalA._id,
         });
 
-        const { invitation: c26bInv, rawToken: c26bToken } = await require("../src/services/employee.service").inviteEmployee({
+        const { invitation: c26bInv, rawToken: c26bToken } = await require("../src/modules/employee/employee.service").inviteEmployee({
             hospital: hospitalA,
             invitedBy: adminA._id,
             firstName: "PreExisting",
@@ -618,7 +618,7 @@ const runTests = async () => {
             role: "employee",
         });
 
-        const empC26b = await require("../src/services/employee.service").acceptInvitation(c26bToken, "NewPassword123!");
+        const empC26b = await require("../src/modules/employee/employee.service").acceptInvitation(c26bToken, "NewPassword123!");
         assert(empC26b && empC26b._id, "Employee linked successfully");
         const userC26b = await User.findById(empC26b.userId).lean();
         assert.strictEqual(userC26b.email, existingEmail);

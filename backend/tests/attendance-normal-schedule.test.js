@@ -6,13 +6,13 @@ const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
 const app = require("../index");
-const User = require("../src/models/user.model");
-const Hospital = require("../src/models/hospital.model");
-const Position = require("../src/models/position.model");
-const Employee = require("../src/models/employee.model");
-const Attendance = require("../src/models/attendance.model");
-const Leave = require("../src/models/leave.model");
-const attendanceService = require("../src/services/attendance.service");
+const User = require("../src/modules/auth/user.model");
+const Hospital = require("../src/modules/hospital/hospital.model");
+const Position = require("../src/modules/position/position.model");
+const Employee = require("../src/modules/employee/employee.model");
+const Attendance = require("../src/modules/attendance/attendance.model");
+const Leave = require("../src/modules/leave/leave.model");
+const attendanceService = require("../src/modules/attendance/attendance.service");
 const { generateToken } = require("../src/utils/jwt");
 const { hashPassword } = require("../src/utils/password");
 const { PERMISSIONS } = require("../src/config/permissions");
@@ -434,7 +434,7 @@ const runTests = async () => {
         });
         independentUser.employeeId = independentEmployee._id;
         await independentUser.save();
-        const roster = await require("../src/models/roster.model").create({
+        const roster = await require("../src/modules/roster/roster.model").create({
             hospitalId: hospitalA._id,
             title: `Attendance independence ${testTimestamp}`,
             startDate: targetDate,
@@ -442,7 +442,7 @@ const runTests = async () => {
             status: "PUBLISHED",
             createdBy: adminUser._id,
         });
-        const rosterAssignment = await require("../src/models/rosterAssignment.model").create({
+        const rosterAssignment = await require("../src/modules/roster/rosterAssignment.model").create({
             hospitalId: hospitalA._id,
             rosterId: roster._id,
             employeeId: independentEmployee._id,
@@ -464,7 +464,7 @@ const runTests = async () => {
         });
         assert.deepStrictEqual(generated, []);
         assert.strictEqual(await Attendance.countDocuments({ hospitalId: hospitalA._id, dateStr: targetDateStr }), 0);
-        assert.ok(await require("../src/models/rosterAssignment.model").findById(rosterAssignment._id));
+        assert.ok(await require("../src/modules/roster/rosterAssignment.model").findById(rosterAssignment._id));
         assert.ok(await Leave.findById(approvedLeave._id));
         const missingPunch = await attendanceService.getTodayAttendance({
             hospitalId: hospitalA._id, employeeId: independentEmployee._id, dateStr: targetDateStr,

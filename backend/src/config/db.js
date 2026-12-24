@@ -1,15 +1,15 @@
 const mongoose = require("mongoose");
 
-const Floor = require("../models/floor.model");
-const Room = require("../models/room.model");
-const Invitation = require("../models/invitation.model");
-const Position = require("../models/position.model");
-const Leave = require("../models/leave.model");
-const Attendance = require("../models/attendance.model");
-const AttendanceRegularization = require("../models/attendanceRegularization.model");
-const Roster = require("../models/roster.model");
-const RosterAssignment = require("../models/rosterAssignment.model");
-const RosterTemplate = require("../models/rosterTemplate.model");
+const Floor = require("../modules/structure/floor.model");
+const Room = require("../modules/structure/room.model");
+const Invitation = require("../modules/auth/invitation.model");
+const Position = require("../modules/position/position.model");
+const Leave = require("../modules/leave/leave.model");
+const Attendance = require("../modules/attendance/attendance.model");
+const AttendanceRegularization = require("../modules/attendance/attendanceRegularization.model");
+const Roster = require("../modules/roster/roster.model");
+const RosterAssignment = require("../modules/roster/rosterAssignment.model");
+const RosterTemplate = require("../modules/roster/rosterTemplate.model");
 
 let isDbConnecting = null;
 let indexesMigrated = false;

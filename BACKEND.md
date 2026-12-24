@@ -49,28 +49,23 @@ backend/
 └── src/
     ├── app.js                    # Express configuration, DB readiness middleware, /api/v1 mount & error middleware
     ├── config/                   # db.js, modules.config.js, permissions.js, rolePermissions.js
-    ├── constants/                # attendance.constants.js, leave.constants.js
-    ├── controllers/              # Thin HTTP-only handlers (13 modules; zero direct model imports)
-    │   ├── accessManagement.controller.js
-    │   ├── attendance.controller.js
-    │   ├── auth.controller.js
-    │   ├── employee.controller.js
-    │   ├── hospital.controller.js
-    │   ├── leave.controller.js
-    │   ├── module.controller.js
-    │   ├── position.controller.js
-    │   ├── roster.controller.js
-    │   ├── rosterMatrixTemplate.controller.js
-    │   ├── rosterTemplate.controller.js
-    │   ├── structure.controller.js
-    │   └── superAdmin.controller.js
     ├── middleware/               # auth, error, module, permission, role enforcement
-    ├── models/                   # 16 Mongoose schemas
-    ├── routes/                   # Central router (index.js) + 13 uniform *.route.js modules (/api/v1/*)
-    ├── services/                 # Services & sub-modules (attendance/, employee/, leave/, roster/) + context, accessManagement, superAdmin
+    ├── modules/                  # Domain-first modules (1:1 parity with frontend & mobile services/api/)
+    │   ├── accessManagement/     # route, controller, service
+    │   ├── attendance/           # route, controller, service facade + services/*, models/*, constants
+    │   ├── auth/                 # route, controller, auth & invitation services, models/*
+    │   ├── employee/             # route, controller, service facade + services/*, model
+    │   ├── hospital/             # route, controller, service, model
+    │   ├── leave/                # route, controller, service facade + services/*, model, validator, constants
+    │   ├── module/               # route, controller
+    │   ├── position/             # route, controller, service, model
+    │   ├── roster/               # routes, controllers, services/* (core/templates/matrix), models/*
+    │   ├── structure/            # route, controller, service, models/*, validator
+    │   └── superAdmin/           # route, controller, service
+    ├── routes/                   # Central router aggregator (index.js) mounting all modules under /api/v1
+    ├── services/                 # Cross-cutting shared services (context.service.js, email.service.js)
     ├── templates/email/          # Email HTML templates
-    ├── utils/                    # appError, asyncHandler, emailTemplate, employment, jwt, mail, pagination, password, timezone, url, validate
-    └── validators/               # leave.validator.js, structure.validator.js
+    └── utils/                    # appError, asyncHandler, emailTemplate, employment, jwt, mail, pagination, password, timezone, url, validate
 ```
 
 ---

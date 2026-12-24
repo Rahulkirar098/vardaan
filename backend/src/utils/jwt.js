@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken");
-const RevokedToken = require("../models/revokedToken.model");
+const RevokedToken = require("../modules/auth/revokedToken.model");
 
 const revokedTokensCache = new Set();
 

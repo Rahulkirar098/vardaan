@@ -1,10 +1,10 @@
 const assert = require("assert");
 const mongoose = require("mongoose");
-const Hospital = require("../src/models/hospital.model");
-const Roster = require("../src/models/roster.model");
-const RosterAssignment = require("../src/models/rosterAssignment.model");
-const Employee = require("../src/models/employee.model");
-const rosterService = require("../src/services/roster.service");
+const Hospital = require("../src/modules/hospital/hospital.model");
+const Roster = require("../src/modules/roster/roster.model");
+const RosterAssignment = require("../src/modules/roster/rosterAssignment.model");
+const Employee = require("../src/modules/employee/employee.model");
+const rosterService = require("../src/modules/roster/roster.service");
 const { getHospitalTodayDateStr } = require("../src/utils/timezone.utils");
 
 function mockFindByIdLean(model, doc) {

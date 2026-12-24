@@ -6,9 +6,9 @@ const assert = require("assert");
 require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
 const app = require("../index");
-const User = require("../src/models/user.model");
-const AccountDeletionRequest = require("../src/models/accountDeletionRequest.model");
-const Hospital = require("../src/models/hospital.model");
+const User = require("../src/modules/auth/user.model");
+const AccountDeletionRequest = require("../src/modules/auth/accountDeletionRequest.model");
+const Hospital = require("../src/modules/hospital/hospital.model");
 const { hashPassword } = require("../src/utils/password");
 const { generateToken } = require("../src/utils/jwt");
 

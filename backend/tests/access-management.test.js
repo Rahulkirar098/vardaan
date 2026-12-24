@@ -4,10 +4,10 @@ const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
 const app = require("../index");
-const User = require("../src/models/user.model");
-const Hospital = require("../src/models/hospital.model");
-const Employee = require("../src/models/employee.model");
-const Position = require("../src/models/position.model");
+const User = require("../src/modules/auth/user.model");
+const Hospital = require("../src/modules/hospital/hospital.model");
+const Employee = require("../src/modules/employee/employee.model");
+const Position = require("../src/modules/position/position.model");
 const { generateToken } = require("../src/utils/jwt");
 const { hashPassword } = require("../src/utils/password");
 const { PERMISSIONS } = require("../src/config/permissions");

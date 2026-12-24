@@ -1,5 +1,5 @@
-const Employee = require("../models/employee.model");
-const Hospital = require("../models/hospital.model");
+const Employee = require("../modules/employee/employee.model");
+const Hospital = require("../modules/hospital/hospital.model");
 
 const extractUserId = (user) => {
     if (!user) return null;

@@ -6,16 +6,16 @@ const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
 const app = require("../index");
-const User = require("../src/models/user.model");
-const Hospital = require("../src/models/hospital.model");
-const Position = require("../src/models/position.model");
-const Employee = require("../src/models/employee.model");
-const Invitation = require("../src/models/invitation.model");
-const employeeService = require("../src/services/employee.service");
+const User = require("../src/modules/auth/user.model");
+const Hospital = require("../src/modules/hospital/hospital.model");
+const Position = require("../src/modules/position/position.model");
+const Employee = require("../src/modules/employee/employee.model");
+const Invitation = require("../src/modules/auth/invitation.model");
+const employeeService = require("../src/modules/employee/employee.service");
 const emailService = require("../src/services/email.service");
 const { generateToken } = require("../src/utils/jwt");
 const { hashPassword } = require("../src/utils/password");
-const { generateInvitationToken, hashTokenValue } = require("../src/services/invitation.service");
+const { generateInvitationToken, hashTokenValue } = require("../src/modules/auth/invitation.service");
 
 let server;
 let baseUrl;

@@ -1,18 +1,18 @@
 const express = require("express");
 
-const { authUserRoute } = require("./auth.route");
-const { hospitalRoute } = require("./hospital.route");
-const { superAdminRoute } = require("./superAdmin.route");
-const { structureRoute } = require("./structure.route");
-const { moduleRoute } = require("./module.route");
-const { employeeRoute } = require("./employee.route");
-const positionRoute = require("./position.route");
-const { accessManagementRoute } = require("./accessManagement.route");
-const { leaveRoute } = require("./leave.route");
-const { attendanceRoute } = require("./attendance.route");
-const rosterRoute = require("./roster.route");
-const rosterTemplateRoute = require("./rosterTemplate.route");
-const rosterMatrixTemplateRoute = require("./rosterMatrixTemplate.route");
+const { authUserRoute } = require("../modules/auth/auth.route");
+const { hospitalRoute } = require("../modules/hospital/hospital.route");
+const { superAdminRoute } = require("../modules/superAdmin/superAdmin.route");
+const { structureRoute } = require("../modules/structure/structure.route");
+const { moduleRoute } = require("../modules/module/module.route");
+const { employeeRoute } = require("../modules/employee/employee.route");
+const positionRoute = require("../modules/position/position.route");
+const { accessManagementRoute } = require("../modules/accessManagement/accessManagement.route");
+const { leaveRoute } = require("../modules/leave/leave.route");
+const { attendanceRoute } = require("../modules/attendance/attendance.route");
+const rosterRoute = require("../modules/roster/roster.route");
+const rosterTemplateRoute = require("../modules/roster/rosterTemplate.route");
+const rosterMatrixTemplateRoute = require("../modules/roster/rosterMatrixTemplate.route");
 
 const apiRouter = express.Router();
 

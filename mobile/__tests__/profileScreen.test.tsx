@@ -354,7 +354,17 @@ describe('ProfileScreen', () => {
     ).toBeDefined();
     expect(
       activeRenderer!.root.findAllByProps({
+        testID: 'profile-about-us-button',
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      activeRenderer!.root.findAllByProps({
         testID: 'profile-privacy-policy-button',
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      activeRenderer!.root.findAllByProps({
+        testID: 'profile-terms-policy-button',
       }).length,
     ).toBeGreaterThan(0);
     expect(

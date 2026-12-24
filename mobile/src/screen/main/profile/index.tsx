@@ -1,6 +1,14 @@
 import React from 'react';
 import { Linking, RefreshControl, View } from 'react-native';
-import { ExternalLink, Pencil } from 'lucide-react-native';
+import {
+  ExternalLink,
+  FileText,
+  Info,
+  Pencil,
+  ShieldCheck,
+} from 'lucide-react-native';
+import { navigate } from '../../../navigation/navigationRef';
+import { routes } from '../../../navigation/routes';
 import {
   AppAvatar,
   AppBadge,
@@ -386,25 +394,55 @@ function ProfileScreen() {
 
             <View style={styles.sectionBlock}>
               <AppText color="primary" variant="h3" weight="bold">
-                Privacy & Account
+                About, Privacy &amp; Account
               </AppText>
               <View style={styles.legalActionsRow}>
                 <AppButton
                   leftIcon={
                     <AppIcon
-                      icon={ExternalLink}
+                      icon={Info}
                       size="sm"
                       color={colors.primary}
                     />
                   }
                   onPress={() => {
-                    Linking.openURL(PUBLIC_WEB_URLS.privacyPolicy).catch(
-                      () => {},
-                    );
+                    navigate(routes.public.aboutUs);
+                  }}
+                  size="small"
+                  testID="profile-about-us-button"
+                  title="About Us"
+                  variant="outline"
+                />
+                <AppButton
+                  leftIcon={
+                    <AppIcon
+                      icon={ShieldCheck}
+                      size="sm"
+                      color={colors.primary}
+                    />
+                  }
+                  onPress={() => {
+                    navigate(routes.public.privacyPolicy);
                   }}
                   size="small"
                   testID="profile-privacy-policy-button"
                   title="Privacy Policy"
+                  variant="outline"
+                />
+                <AppButton
+                  leftIcon={
+                    <AppIcon
+                      icon={FileText}
+                      size="sm"
+                      color={colors.primary}
+                    />
+                  }
+                  onPress={() => {
+                    navigate(routes.public.termsPolicy);
+                  }}
+                  size="small"
+                  testID="profile-terms-policy-button"
+                  title="Terms & Policies"
                   variant="outline"
                 />
                 <AppButton

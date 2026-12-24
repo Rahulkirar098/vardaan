@@ -215,18 +215,48 @@ function LoginScreen() {
 
               <View style={styles.legalRow}>
                 <Pressable
+                  accessibilityLabel="About Us"
+                  accessibilityRole="link"
+                  onPress={() => {
+                    navigate(routes.public.aboutUs);
+                  }}
+                  style={styles.legalLinkButton}
+                  testID="login-about-us-link"
+                >
+                  <AppText color="primary" variant="caption" weight="semibold">
+                    About Us
+                  </AppText>
+                </Pressable>
+                <AppText color="textSecondary" variant="caption">
+                  •
+                </AppText>
+                <Pressable
                   accessibilityLabel="Privacy Policy"
                   accessibilityRole="link"
                   onPress={() => {
-                    Linking.openURL(PUBLIC_WEB_URLS.privacyPolicy).catch(
-                      () => {},
-                    );
+                    navigate(routes.public.privacyPolicy);
                   }}
                   style={styles.legalLinkButton}
                   testID="login-privacy-policy-link"
                 >
                   <AppText color="primary" variant="caption" weight="semibold">
                     Privacy Policy
+                  </AppText>
+                </Pressable>
+                <AppText color="textSecondary" variant="caption">
+                  •
+                </AppText>
+                <Pressable
+                  accessibilityLabel="Terms & Policies"
+                  accessibilityRole="link"
+                  onPress={() => {
+                    navigate(routes.public.termsPolicy);
+                  }}
+                  style={styles.legalLinkButton}
+                  testID="login-terms-policy-link"
+                >
+                  <AppText color="primary" variant="caption" weight="semibold">
+                    Terms & Policies
                   </AppText>
                 </Pressable>
                 <AppText color="textSecondary" variant="caption">

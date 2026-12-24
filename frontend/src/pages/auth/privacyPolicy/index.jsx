@@ -1,12 +1,3 @@
-import { Link as RouterLink } from 'react-router-dom';
-import {
-  AppBar,
-  Box,
-  Grid,
-  Paper,
-  Stack,
-  Toolbar,
-} from '@mui/material';
 import {
   ChildCareRounded,
   ContactMailRounded,
@@ -17,14 +8,8 @@ import {
   ShareRounded,
   StorageRounded,
 } from '@mui/icons-material';
-
-import { colors } from '../../../theme/tokens';
-import {
-  AppButton,
-  AppContainer,
-  AppDivider,
-  AppText,
-} from '../../../components/common';
+import { PublicInfoPage } from '../../../components/features';
+import { routes } from '../../../navigation/routes';
 
 const EFFECTIVE_DATE = 'December 16, 2026';
 
@@ -100,296 +85,21 @@ const PRIVACY_SECTIONS = [
 
 export default function PrivacyPolicy() {
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: colors.background }}>
-      <AppBar
-        position="sticky"
-        elevation={0}
-        sx={{
-          bgcolor: 'rgba(255,255,255,0.92)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: `1px solid ${colors.border}`,
-        }}
-      >
-        <AppContainer maxWidth="lg">
-          <Toolbar disableGutters sx={{ justifyContent: 'space-between', py: 0.75 }}>
-            <Box
-              component={RouterLink}
-              to="/"
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1.25,
-                textDecoration: 'none',
-              }}
-            >
-              <Box
-                sx={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: '10px',
-                  bgcolor: colors.primary,
-                  color: colors.primaryForeground,
-                  display: 'grid',
-                  placeItems: 'center',
-                  fontWeight: 800,
-                  fontSize: '1.1rem',
-                }}
-              >
-                V
-              </Box>
-              <Box>
-                <AppText
-                  sx={{
-                    fontWeight: 800,
-                    fontSize: '0.95rem',
-                    letterSpacing: '0.1em',
-                    color: colors.foreground,
-                    lineHeight: 1.1,
-                  }}
-                >
-                  VARDAAN
-                </AppText>
-                <AppText
-                  sx={{
-                    fontSize: '0.7rem',
-                    color: colors.secondaryText,
-                  }}
-                >
-                  Hospital Workforce Platform
-                </AppText>
-              </Box>
-            </Box>
-
-            <Stack direction="row" spacing={1.25} alignItems="center">
-              <AppButton component={RouterLink} to="/" variant="text" size="small">
-                Home
-              </AppButton>
-              <AppButton
-                component={RouterLink}
-                to="/delete-account"
-                variant="text"
-                size="small"
-              >
-                Delete Account
-              </AppButton>
-              <AppButton
-                component={RouterLink}
-                to="/login"
-                variant="outlined"
-                size="small"
-              >
-                Sign In
-              </AppButton>
-            </Stack>
-          </Toolbar>
-        </AppContainer>
-      </AppBar>
-
-      <AppContainer maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
-        <Stack spacing={3.5}>
-          <Paper
-            variant="outlined"
-            sx={{
-              p: { xs: 3, md: 4 },
-              borderRadius: '16px',
-              bgcolor: colors.card,
-              borderColor: colors.border,
-            }}
-          >
-            <Stack spacing={1.5}>
-              <Stack direction="row" spacing={1.5} alignItems="center">
-                <Box
-                  sx={{
-                    width: 42,
-                    height: 42,
-                    borderRadius: '10px',
-                    bgcolor: colors.lightBlueBg,
-                    color: colors.strongBlue,
-                    display: 'grid',
-                    placeItems: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <PrivacyTipRounded />
-                </Box>
-                <Box>
-                  <AppText
-                    variant="h4"
-                    sx={{
-                      fontWeight: 800,
-                      color: colors.foreground,
-                      fontSize: { xs: '1.5rem', md: '1.9rem' },
-                    }}
-                  >
-                    Privacy Policy
-                  </AppText>
-                  <AppText variant="body2" sx={{ color: colors.secondaryText }}>
-                    Vardaan Mobile & Web Application • Effective Date:{' '}
-                    {EFFECTIVE_DATE}
-                  </AppText>
-                </Box>
-              </Stack>
-
-              <AppText
-                variant="body1"
-                sx={{ color: colors.secondaryText, maxWidth: 860, lineHeight: 1.75 }}
-              >
-                This Privacy Policy explains how Vardaan (&ldquo;we&rdquo;,
-                &ldquo;our&rdquo;, or &ldquo;us&rdquo;) collects, uses, protects,
-                and shares user and device data when you use the Vardaan Android,
-                iOS, and web workforce management applications.
-              </AppText>
-            </Stack>
-          </Paper>
-
-          <Grid container spacing={2.5}>
-            {PRIVACY_SECTIONS.map((section) => {
-              const IconComponent = section.icon;
-              return (
-                <Grid key={section.title} size={{ xs: 12 }}>
-                  <Paper
-                    variant="outlined"
-                    sx={{
-                      p: { xs: 2.5, md: 3.5 },
-                      borderRadius: '16px',
-                      bgcolor: colors.card,
-                      borderColor: colors.border,
-                    }}
-                  >
-                    <Stack spacing={1.5}>
-                      <Stack direction="row" spacing={1.25} alignItems="center">
-                        <Box
-                          sx={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: '8px',
-                            bgcolor: colors.lightBlueBg,
-                            color: colors.strongBlue,
-                            display: 'grid',
-                            placeItems: 'center',
-                            flexShrink: 0,
-                          }}
-                        >
-                          <IconComponent fontSize="small" />
-                        </Box>
-                        <AppText
-                          variant="h6"
-                          sx={{
-                            fontWeight: 700,
-                            fontSize: '1.05rem',
-                            color: colors.foreground,
-                          }}
-                        >
-                          {section.title}
-                        </AppText>
-                      </Stack>
-
-                      {section.paragraphs.map((p) => (
-                        <AppText
-                          key={p}
-                          variant="body2"
-                          sx={{ color: colors.secondaryText, lineHeight: 1.7 }}
-                        >
-                          {p}
-                        </AppText>
-                      ))}
-
-                      {section.bullets.length > 0 && (
-                        <Stack component="ul" spacing={1} sx={{ pl: 2.5, m: 0 }}>
-                          {section.bullets.map((bullet) => (
-                            <AppText
-                              key={bullet}
-                              component="li"
-                              variant="body2"
-                              sx={{ color: colors.secondaryText, lineHeight: 1.7 }}
-                            >
-                              {bullet}
-                            </AppText>
-                          ))}
-                        </Stack>
-                      )}
-                    </Stack>
-                  </Paper>
-                </Grid>
-              );
-            })}
-          </Grid>
-
-          <Paper
-            variant="outlined"
-            sx={{
-              p: 3,
-              borderRadius: '16px',
-              bgcolor: colors.card,
-              borderColor: colors.border,
-            }}
-          >
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              justifyContent="space-between"
-              alignItems={{ xs: 'flex-start', sm: 'center' }}
-              spacing={2}
-            >
-              <Box>
-                <AppText
-                  variant="subtitle1"
-                  sx={{ fontWeight: 700, color: colors.foreground }}
-                >
-                  Want to request account or personal data deletion?
-                </AppText>
-                <AppText variant="body2" sx={{ color: colors.secondaryText }}>
-                  Submit a verified request on our Account Deletion portal.
-                </AppText>
-              </Box>
-              <AppButton
-                component={RouterLink}
-                to="/delete-account"
-                variant="primary"
-                startIcon={<DeleteOutlineRounded />}
-              >
-                Account Deletion Request
-              </AppButton>
-            </Stack>
-          </Paper>
-
-          <AppDivider />
-
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            justifyContent="space-between"
-            alignItems={{ xs: 'flex-start', sm: 'center' }}
-            spacing={1.5}
-          >
-            <AppText variant="caption" sx={{ color: colors.secondaryText }}>
-              © {new Date().getFullYear()} VARDAAN. All rights reserved.
-            </AppText>
-            <Stack direction="row" spacing={2}>
-              <RouterLink
-                to="/delete-account"
-                style={{
-                  color: colors.secondaryText,
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                }}
-              >
-                Account Deletion
-              </RouterLink>
-              <RouterLink
-                to="/login"
-                style={{
-                  color: colors.secondaryText,
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                }}
-              >
-                Sign In
-              </RouterLink>
-            </Stack>
-          </Stack>
-        </Stack>
-      </AppContainer>
-    </Box>
+    <PublicInfoPage
+      activePath={routes.public.privacy}
+      cta={{
+        title: 'Want to request account or personal data deletion?',
+        description:
+          'Submit a verified request on our Account Deletion portal.',
+        label: 'Account Deletion Request',
+        to: routes.public.deleteAccount,
+        icon: <DeleteOutlineRounded />,
+      }}
+      heroIcon={PrivacyTipRounded}
+      intro="This Privacy Policy explains how Vardaan (“we”, “our”, or “us”) collects, uses, protects, and shares user and device data when you use the Vardaan Android, iOS, and web workforce management applications."
+      sections={PRIVACY_SECTIONS}
+      subtitle={`Vardaan Mobile & Web Application • Effective Date: ${EFFECTIVE_DATE}`}
+      title="Privacy Policy"
+    />
   );
 }

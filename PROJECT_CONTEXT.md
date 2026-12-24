@@ -244,7 +244,7 @@ VARDAAN SaaS
   - `AppDataTable` renders uniform left alignment (`serialNumberAlign = 'left'`, data columns left, `Actions` header/body left) alongside client-side and server-side pagination anchored inside `<TableWrapper>`.
 - **Feature Components (`components/features/`):** Domain cards grouped into `attendance/`, `leave/`, `roster/`, and `shared/` (`TodayAttendanceCard.jsx`, `LeaveOverviewCard.jsx`, `RosterEmployeeDropdown.jsx`, `FeatureCardHeader.jsx`, `FeatureStatTile.jsx`).
 - **Pages (`pages/`, aligned with `mobile/src/screen/`):**
-  - `pages/auth/` (`acceptInvitation/`, `deleteAccount/`, `forgotPassword/`, `landing/`, `login/`, `notFound/`, `privacyPolicy/`, `register/`, `resetPassword/`, `index.js`)
+  - `pages/auth/` (`aboutUs/`, `acceptInvitation/`, `deleteAccount/`, `forgotPassword/`, `landing/`, `login/`, `notFound/`, `privacyPolicy/`, `register/`, `resetPassword/`, `termsPolicy/`, `index.js`)
   - `pages/main/` (`accessManagement/`, `attendance/`, `employees/`, `hospital/`, `leave/`, `overview/`, `positions/`, `profile/`, `roster/`, `structure/`, `superAdmin/`)
   - **Actionable Overview Parity:** Both Web and Mobile Admin dashboards separate live Today's Pulse KPIs & actionable queues (`QueueListCard` for pending approvals, who's on leave today, today's roster coverage) from month/year-scoped Monthly Analytics (`workforceByPosition`, attendance & leave breakdown), while Employee views highlight Today's/Next Scheduled Duty alongside month-scoped attendance and personal request status lists.
   - **Loading & Refresh Lifecycle Parity:** All 10 matching feature pages share Mobile's `useFocusRefetch` + `hasLoadedRef` initial-only loader + silent background refresh + header `Refresh` button (`refreshing` state) with `latestQueryRef` pagination/filter synchronization.
@@ -275,5 +275,5 @@ VARDAAN SaaS
   - `roster-multishift.test.js` (Phase 1 Multi-Shift: same nurse multiple non-overlapping shifts on one date, shift overlap detection, duplicate prevention, independent shift deletion, attendance protection, and concurrent assignment safety)
   - `roster-bulk-multishift.test.js` (Phase 2 Bulk Multi-Shift: multi-shift assignment across date ranges or entire roster, atomic all-or-nothing conflict checking, overnight shifts across adjacent dates, leave conflict blocking, and concurrent safety)
   - `full-qa-audit.test.js` (Complete Access Management permissions matrix audit across all system modules)
-- **Frontend Verification (`frontend/`):** `npm run lint` (`oxlint`, `0` warnings / `0` errors across `243` files, `0` import cycles) and `npm run build` (`vite build`).
-- **Mobile Verification (`mobile/`):** `npx tsc --noEmit`, `npm run lint` (`eslint .`), and `npm test` (`29` Jest test suites / `159` tests in `mobile/__tests__/`).
+- **Frontend Verification (`frontend/`):** `npm run lint` (`oxlint`, `0` warnings / `0` errors across `246` files, `0` import cycles) and `npm run build` (`vite build`).
+- **Mobile Verification (`mobile/`):** `npx tsc --noEmit`, `npm run lint` (`eslint .`), and `npm test` (`30` Jest test suites / `162` tests in `mobile/__tests__/`).

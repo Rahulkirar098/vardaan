@@ -919,7 +919,19 @@ const Landing = () => (
             © {new Date().getFullYear()} VARDAAN. Hospital management,
             connected.
           </AppText>
-          <Stack direction="row" spacing={2}>
+          <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
+            <Box
+              component={RouterLink}
+              to="/about"
+              sx={{
+                color: colors.textSecondary,
+                fontSize: 11,
+                textDecoration: "none",
+                fontWeight: 700,
+              }}
+            >
+              About Us
+            </Box>
             <Box
               component={RouterLink}
               to="/privacy"
@@ -931,6 +943,18 @@ const Landing = () => (
               }}
             >
               Privacy Policy
+            </Box>
+            <Box
+              component={RouterLink}
+              to="/terms"
+              sx={{
+                color: colors.textSecondary,
+                fontSize: 11,
+                textDecoration: "none",
+                fontWeight: 700,
+              }}
+            >
+              Terms & Policies
             </Box>
             <Box
               component={RouterLink}

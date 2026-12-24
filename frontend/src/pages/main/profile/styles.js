@@ -127,6 +127,11 @@ export const profileStyles = {
     justifyContent: 'center',
     letterSpacing: 0.1,
   },
+  legalActionsRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: 1.25,
+  },
   modalTabsWrap: uiStyles.tabsBarWrap,
   modalTabs: uiStyles.tabsSx,
   modalLabel: {

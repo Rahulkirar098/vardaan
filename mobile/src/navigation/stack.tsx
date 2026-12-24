@@ -5,6 +5,7 @@ import MainDrawer from './drawer';
 import {
   authNavigation,
   drawerNavigation,
+  publicNavigation,
   startupNavigation,
   type StackRouteConfig,
 } from './navigationConfig';
@@ -23,6 +24,9 @@ const mainNavigation: readonly StackRouteConfig[] = [
 
 const isAuthRoute = (routeName?: string): boolean =>
   authNavigation.some(item => item.name === routeName);
+
+const isPublicRoute = (routeName?: string): boolean =>
+  publicNavigation.some(item => item.name === routeName);
 
 const isMainRoute = (routeName?: string): boolean =>
   routeName === routes.main.root ||
@@ -51,7 +55,7 @@ function RootStack() {
       const currentRoute = navigationRef.isReady()
         ? navigationRef.getCurrentRoute()?.name
         : undefined;
-      if (!isMainRoute(currentRoute)) {
+      if (!isMainRoute(currentRoute) && !isPublicRoute(currentRoute)) {
         resetNavigation(routes.main.root);
       }
     }
@@ -65,7 +69,8 @@ function RootStack() {
     const currentRoute = navigationRef.getCurrentRoute()?.name;
     if (
       currentRoute !== routes.authentication.splash &&
-      !isAuthRoute(currentRoute)
+      !isAuthRoute(currentRoute) &&
+      !isPublicRoute(currentRoute)
     ) {
       resetNavigation(routes.authentication.login);
     }
@@ -83,13 +88,17 @@ function RootStack() {
       screenOptions={{ headerShown: false }}
     >
       {canAccessMainRoutes ? (
-        renderStackScreens(mainNavigation)
+        <>
+          {renderStackScreens(mainNavigation)}
+          {renderStackScreens(publicNavigation)}
+        </>
       ) : (
         <>
           {!hasCompletedStartup
             ? renderStackScreens(startupNavigation)
             : null}
           {renderStackScreens(authNavigation)}
+          {renderStackScreens(publicNavigation)}
         </>
       )}
     </Stack.Navigator>

@@ -1,4 +1,5 @@
 import {
+  AboutUs,
   AcceptInvitation,
   DeleteAccount,
   ForgotPassword,
@@ -7,6 +8,7 @@ import {
   PrivacyPolicy,
   Register,
   ResetPassword,
+  TermsPolicy,
 } from '../pages/auth';
 import AccessManagementPage from '../pages/main/accessManagement';
 import AttendancePage from '../pages/main/attendance';
@@ -35,9 +37,11 @@ export {
 
 export const publicNavigation = [
   { path: routes.public.landing, component: Landing },
+  { path: routes.public.about, component: AboutUs },
   { path: routes.public.invite, component: AcceptInvitation },
   { path: routes.public.deleteAccount, component: DeleteAccount },
   { path: routes.public.privacy, component: PrivacyPolicy },
+  { path: routes.public.terms, component: TermsPolicy },
 ];
 
 export const authNavigation = [

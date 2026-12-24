@@ -71,6 +71,86 @@ const featureStyles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
   },
+  infoScreenRoot: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  infoScrollContent: {
+    flexGrow: 1,
+    paddingVertical: spacing.lg,
+  },
+  infoContainer: {
+    width: '100%',
+    maxWidth: 680,
+    alignSelf: 'center',
+    gap: spacing.lg,
+  },
+  infoHeroHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  infoHeroBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  infoSectionBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  infoTitleWrap: {
+    flex: 1,
+    minWidth: 0,
+    gap: spacing.xs / 2,
+  },
+  infoHighlightTile: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    minWidth: STAT_TILE_MIN_WIDTH,
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: spacing.xs / 2,
+  },
+  infoBulletList: {
+    gap: spacing.sm,
+  },
+  infoBulletRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  infoBulletDot: {
+    lineHeight: 20,
+  },
+  infoBulletText: {
+    flex: 1,
+    lineHeight: 20,
+  },
+  infoBodyText: {
+    lineHeight: 20,
+  },
+  infoFooterWrap: {
+    gap: spacing.sm,
+    paddingBottom: spacing.md,
+  },
+  infoFooterLinks: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  infoFooterLinkButton: {
+    paddingVertical: spacing.xs / 2,
+  },
 });
 
 export default featureStyles;

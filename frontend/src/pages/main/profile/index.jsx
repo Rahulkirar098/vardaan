@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import {
   Box,
   Paper,
   Stack,
 } from '@mui/material';
-import { EditRounded, RefreshRounded } from '@mui/icons-material';
+import {
+  DeleteOutlineRounded,
+  EditRounded,
+  InfoOutlined,
+  PolicyOutlined,
+  PrivacyTipOutlined,
+  RefreshRounded,
+} from '@mui/icons-material';
+import { routes } from '../../../navigation/routes';
 import { useAppDispatch, useAppSelector } from '../../../redux';
 import { updateAuthUser } from '../../../redux/reducer/auth';
 import { getCurrentUser, normalizeApiError } from '../../../services/api';
@@ -314,6 +323,51 @@ const Profile = () => {
                   </Box>
                 ))
               )}
+            </Box>
+          </Box>
+
+          <Box sx={sx.modulesSection}>
+            <AppText variant="h6" sx={sx.modulesHeading}>
+              About, Privacy &amp; Account
+            </AppText>
+
+            <Box sx={sx.legalActionsRow}>
+              <AppButton
+                component={RouterLink}
+                to={routes.public.about}
+                variant="outlined"
+                size="small"
+                startIcon={<InfoOutlined fontSize="small" />}
+              >
+                About Us
+              </AppButton>
+              <AppButton
+                component={RouterLink}
+                to={routes.public.privacy}
+                variant="outlined"
+                size="small"
+                startIcon={<PrivacyTipOutlined fontSize="small" />}
+              >
+                Privacy Policy
+              </AppButton>
+              <AppButton
+                component={RouterLink}
+                to={routes.public.terms}
+                variant="outlined"
+                size="small"
+                startIcon={<PolicyOutlined fontSize="small" />}
+              >
+                Terms &amp; Policies
+              </AppButton>
+              <AppButton
+                component={RouterLink}
+                to={routes.public.deleteAccount}
+                variant="outlined"
+                size="small"
+                startIcon={<DeleteOutlineRounded fontSize="small" />}
+              >
+                Request Account Deletion
+              </AppButton>
             </Box>
           </Box>
         </Paper>

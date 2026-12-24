@@ -1,3 +1,4 @@
+export { default as AboutUs } from './aboutUs';
 export { default as AcceptInvitation } from './acceptInvitation';
 export { default as DeleteAccount } from './deleteAccount';
 export { default as ForgotPassword } from './forgotPassword';
@@ -7,3 +8,4 @@ export { default as NotFoundPage } from './notFound';
 export { default as PrivacyPolicy } from './privacyPolicy';
 export { default as Register } from './register';
 export { default as ResetPassword } from './resetPassword';
+export { default as TermsPolicy } from './termsPolicy';

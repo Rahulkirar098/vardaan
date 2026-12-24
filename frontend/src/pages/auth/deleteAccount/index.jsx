@@ -222,7 +222,7 @@ export default function DeleteAccount() {
               </Box>
             </Box>
 
-            <Stack direction="row" spacing={1.25} alignItems="center">
+            <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap" useFlexGap>
               <AppButton
                 component={RouterLink}
                 to="/"
@@ -233,11 +233,27 @@ export default function DeleteAccount() {
               </AppButton>
               <AppButton
                 component={RouterLink}
+                to="/about"
+                variant="text"
+                size="small"
+              >
+                About Us
+              </AppButton>
+              <AppButton
+                component={RouterLink}
                 to="/privacy"
                 variant="text"
                 size="small"
               >
                 Privacy Policy
+              </AppButton>
+              <AppButton
+                component={RouterLink}
+                to="/terms"
+                variant="text"
+                size="small"
+              >
+                Terms
               </AppButton>
               <AppButton
                 component={RouterLink}

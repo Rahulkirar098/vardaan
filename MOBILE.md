@@ -45,7 +45,7 @@ mobile/src/
 ├── navigation/               # NavigationContainer, stack, drawer, navigationConfig, routes, guards, navigationRef
 ├── redux/                    # Store, redux-persist (common only), rootReducer, typed hooks, slices, types
 ├── screen/                   # Feature screens grouped by flow (auth, main)
-│   ├── auth/                 # forgotPassword/, login/, splash/, index.ts
+│   ├── auth/                 # aboutUs/, forgotPassword/, login/, privacyPolicy/, splash/, termsPolicy/, index.ts
 │   └── main/
 │       ├── accessManagement/ # Permissions/modules cards + search, module, status filters & pagination
 │       ├── attendance/       # Check-in/out notes & confirm, My Attendance, Hospital KPIs, server-paginated Workforce & Regularization filters, overnight reg
@@ -54,7 +54,7 @@ mobile/src/
 │       ├── leave/            # My Leave & Workforce Action (isolated filters, Cancelled tab), UTC-safe Calendar w/ click-to-inspect & quick modal actions, Formik reset/validation, approvals
 │       ├── overview/         # Role-aware Admin (Today's Pulse, actionable queues, Monthly Analytics), SuperAdmin & Employee dashboards
 │       ├── positions/        # KPIs, search/status/roster-model filters, ScheduleEditor, pagination
-│       ├── profile/          # Profile, password change, hosted Privacy Policy & Account Deletion links
+│       ├── profile/          # Profile, password change, native About Us / Privacy Policy / Terms navigation, Account Deletion link
 │       ├── roster/           # Matrix (Find Staff, Today jump, leave warnings, clone), drafts/history filters, My Roster schedule list, templates, schedule export
 │       ├── structure/        # Floors & rooms hierarchy + search/status filters & confirmation dialog
 │       └── superAdmin/       # Platform hospitals directory (search & status filter) & details

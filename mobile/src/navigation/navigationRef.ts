@@ -1,5 +1,5 @@
 import { createNavigationContainerRef } from '@react-navigation/native';
-import type { RootRouteName, RootStackParamList } from './routes';
+import { routes, type RootRouteName, type RootStackParamList } from './routes';
 
 export const navigationRef =
   createNavigationContainerRef<RootStackParamList>();
@@ -18,6 +18,17 @@ export const navigate = (routeName: RootRouteName): boolean => {
 
   navigationRef.navigate(routeName);
   return true;
+};
+
+export const goBackOrHome = (isAuthenticated: boolean): boolean => {
+  if (navigationRef.isReady() && navigationRef.canGoBack()) {
+    navigationRef.goBack();
+    return true;
+  }
+
+  return navigate(
+    isAuthenticated ? routes.main.root : routes.authentication.login,
+  );
 };
 
 export const resetNavigation = (routeName: RootRouteName): boolean => {

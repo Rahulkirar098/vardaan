@@ -1,6 +1,7 @@
 import {
   authNavigation,
   drawerNavigation,
+  publicNavigation,
   startupNavigation,
 } from '../src/navigation/navigationConfig';
 import { routes } from '../src/navigation/routes';
@@ -10,6 +11,7 @@ describe('Navigation Config', () => {
     const allItems = [
       ...startupNavigation,
       ...authNavigation,
+      ...publicNavigation,
       ...drawerNavigation,
     ];
 
@@ -22,6 +24,11 @@ describe('Navigation Config', () => {
     expect(authNavigation.map(item => item.name)).toEqual([
       routes.authentication.login,
       routes.authentication.forgotPassword,
+    ]);
+    expect(publicNavigation.map(item => item.name)).toEqual([
+      routes.public.aboutUs,
+      routes.public.privacyPolicy,
+      routes.public.termsPolicy,
     ]);
     expect(drawerNavigation.map(item => item.name)).toEqual([
       routes.main.overview,

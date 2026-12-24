@@ -1,0 +1,138 @@
+import React from 'react';
+import { Linking } from 'react-native';
+import {
+  Baby,
+  Database,
+  Lock,
+  Mail,
+  Scale,
+  Share2,
+  ShieldAlert,
+} from 'lucide-react-native';
+import {
+  PublicInfoScreen,
+  type PublicInfoSection,
+} from '../../../components/features';
+import { goBackOrHome, navigate } from '../../../navigation/navigationRef';
+import { routes } from '../../../navigation/routes';
+import { useAppSelector } from '../../../redux';
+import { PUBLIC_WEB_URLS } from '../../../services/api';
+
+const EFFECTIVE_DATE = 'December 16, 2026';
+
+const PRIVACY_SECTIONS: readonly PublicInfoSection[] = [
+  {
+    icon: Database,
+    title: '1. Information We Collect',
+    paragraphs: [
+      'Vardaan is a Hospital Workforce Management platform used by healthcare organizations across Android, iOS, and web browsers. Accounts are provisioned by authorized Hospital Administrators rather than public self-registration.',
+    ],
+    bullets: [
+      'Account & Identity Information: Full name, registered work email address, phone number, employee code, job position/designation, employment joining and offboarding dates, and encrypted password credentials.',
+      'Workforce Operations Data: Attendance check-in and check-out logs, working durations, attendance regularization requests, leave applications and approval records, duty roster shift assignments, and hospital floor/room references.',
+      'Technical & Session Information: Encrypted authentication tokens stored securely on your device (Android Keystore / iOS Keychain) and standard server diagnostic logs (request timestamps and error codes) used to maintain reliability and security.',
+      'Data We Do Not Collect: Vardaan does not access your device contacts, SMS, call logs, background continuous GPS location, advertising IDs, or personal media files for tracking or advertising purposes.',
+    ],
+  },
+  {
+    icon: Lock,
+    title: '2. How We Use Your Data',
+    paragraphs: [
+      'Personal and workforce data is processed strictly to deliver hospital workforce operations requested by your organization:',
+    ],
+    bullets: [
+      'Authenticate authorized staff members and enforce hospital-level access permissions and module controls.',
+      'Manage daily attendance check-ins/outs, regularization workflows, leave requests, duty rosters, and shift schedules.',
+      'Send essential operational notifications such as employee onboarding invitations, password reset instructions, and account deletion confirmations.',
+      'Prevent unauthorized access, investigate security incidents, and maintain audit integrity.',
+    ],
+  },
+  {
+    icon: Share2,
+    title: '3. How Data Is Shared',
+    paragraphs: [
+      'We do not sell, rent, or trade your personal information to advertisers, data brokers, or unrelated third parties. Data is shared only with the following categories of parties:',
+    ],
+    bullets: [
+      'Your Hospital / Employer Tenant: Authorized Hospital Administrators and HR managers within your own hospital organization can view and manage workforce records strictly isolated to that hospital.',
+      'Trusted Infrastructure Providers: Cloud application hosting, managed database services, and transactional email delivery providers used strictly to host, secure, and operate Vardaan under confidentiality safeguards.',
+      'Legal & Regulatory Authorities: Only when required to comply with applicable law, valid legal process, or public health and safety regulations.',
+    ],
+  },
+  {
+    icon: Scale,
+    title: '4. Data Security, Retention & Account Deletion',
+    paragraphs: [
+      'All communications between the Vardaan mobile app, web portal, and backend APIs use HTTPS/TLS encryption in transit. Passwords are hashed using bcrypt, authentication tokens are revocable upon logout, and mobile session credentials are stored in hardware-backed native secure storage.',
+    ],
+    bullets: [
+      'Retention Period: Active user account profiles remain available while your hospital account is active. When a deletion request is verified, personal login credentials and profile preferences are deleted within up to 30 days.',
+      'Employer Statutory Records: Historical employment, attendance, leave, and published duty roster records tied to your hospital organization may be anonymized or retained by your employer as required for payroll, tax, labor law, or clinical audit compliance.',
+      'Request Deletion: You can submit an account deletion request at any time via our dedicated Account Deletion portal.',
+    ],
+  },
+  {
+    icon: Baby,
+    title: "5. Children's Privacy",
+    paragraphs: [
+      'Vardaan is designed exclusively for adult healthcare and hospital workforce personnel (18 years and older). We do not knowingly collect, use, or solicit personal information from children under the age of 13 (or the applicable legal minimum age in your jurisdiction). If you believe information from a minor was mistakenly submitted, please contact us immediately so we can remove it.',
+    ],
+  },
+  {
+    icon: Mail,
+    title: '6. Changes & Contact Information',
+    paragraphs: [
+      'We may update this Privacy Policy from time to time to reflect operational, legal, or regulatory updates. Any changes will be posted on this screen with an updated effective date.',
+      'If you have questions about this Privacy Policy, your personal data, or hospital tenant access, please contact our privacy and support team at support@krince.in or coordinate with your Hospital Administrator.',
+    ],
+  },
+];
+
+function PrivacyPolicyScreen() {
+  const isAuthenticated = useAppSelector(state =>
+    Boolean(state.auth.user && state.auth.status === 'authenticated'),
+  );
+
+  return (
+    <PublicInfoScreen
+      cta={{
+        buttonLabel: 'Account Deletion Request',
+        description:
+          'Submit a verified request on our dedicated Account Deletion portal.',
+        onPress: () => {
+          Linking.openURL(PUBLIC_WEB_URLS.deleteAccount).catch(() => {});
+        },
+        testID: 'privacy-delete-account-cta',
+        title: 'Want to request account or personal data deletion?',
+      }}
+      footerLinks={[
+        {
+          label: 'About Us',
+          onPress: () => navigate(routes.public.aboutUs),
+          testID: 'privacy-footer-about-link',
+        },
+        {
+          label: 'Terms & Policies',
+          onPress: () => navigate(routes.public.termsPolicy),
+          testID: 'privacy-footer-terms-link',
+        },
+        {
+          label: 'Account Deletion',
+          onPress: () => {
+            Linking.openURL(PUBLIC_WEB_URLS.deleteAccount).catch(() => {});
+          },
+          testID: 'privacy-footer-delete-link',
+        },
+      ]}
+      heroIcon={ShieldAlert}
+      intro="This Privacy Policy explains how Vardaan (“we”, “our”, or “us”) collects, uses, protects, and shares user and device data when you use the Vardaan Android, iOS, and web workforce management applications."
+      onBackPress={() => goBackOrHome(isAuthenticated)}
+      sections={PRIVACY_SECTIONS}
+      subtitle={`Vardaan Mobile & Web Application • Effective Date: ${EFFECTIVE_DATE}`}
+      testID="privacy-policy-screen"
+      title="Privacy Policy"
+    />
+  );
+}
+
+export default PrivacyPolicyScreen;

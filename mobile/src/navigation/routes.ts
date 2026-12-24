@@ -1,4 +1,9 @@
 export const routes = {
+  public: {
+    aboutUs: 'aboutUs',
+    privacyPolicy: 'privacyPolicy',
+    termsPolicy: 'termsPolicy',
+  },
   authentication: {
     splash: 'splash',
     login: 'login',
@@ -37,6 +42,9 @@ export type MainDrawerParamList = {
 export type MainDrawerRouteName = keyof MainDrawerParamList;
 
 export type RootStackParamList = {
+  [routes.public.aboutUs]: undefined;
+  [routes.public.privacyPolicy]: undefined;
+  [routes.public.termsPolicy]: undefined;
   [routes.authentication.splash]: undefined;
   [routes.authentication.login]: undefined;
   [routes.authentication.forgotPassword]: undefined;

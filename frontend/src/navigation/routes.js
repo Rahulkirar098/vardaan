@@ -1,9 +1,11 @@
 export const routes = {
   public: {
     landing: '/',
+    about: '/about',
     invite: '/invite/:token',
     deleteAccount: '/delete-account',
     privacy: '/privacy',
+    terms: '/terms',
   },
   authentication: {
     login: '/login',

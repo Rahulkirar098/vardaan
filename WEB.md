@@ -65,7 +65,7 @@ frontend/src/
 │   ├── stack.jsx              # Route registration
 │   └── index.jsx
 ├── pages/                     # Aligned with mobile/src/screen/ (auth/ & main/)
-│   ├── auth/                  # acceptInvitation/, deleteAccount/, forgotPassword/, landing/, login/, notFound/, privacyPolicy/, register/, resetPassword/, index.js
+│   ├── auth/                  # aboutUs/, acceptInvitation/, deleteAccount/, forgotPassword/, landing/, login/, notFound/, privacyPolicy/, register/, resetPassword/, termsPolicy/, index.js
 │   └── main/
 │       ├── accessManagement/  # Permissions/modules table + search, module & status filters
 │       ├── attendance/        # Check-in/out notes & checkout confirm, My Attendance (selected-day card + overnight reg), Hospital KPIs, paginated Workforce & Regularization filters
@@ -91,4 +91,4 @@ frontend/src/
 ## 🔒 Route Protection & Public Compliance
 
 - **Guards (`src/navigation/guards.jsx`):** Enforces token expiry checks, allowed roles (`admin`, `employee`, `super_admin`), required modules (`hrms`, `hospital_structure`), and granular capabilities (`attendance.view`, `roster.manage`, etc.).
-- **Public & Compliance Routes:** `/`, `/login`, `/register`, `/forgot-password`, `/reset-password/:token`, `/invite/:token`, `/privacy`, `/delete-account`.
+- **Public & Compliance Routes:** `/`, `/about`, `/login`, `/register`, `/forgot-password`, `/reset-password/:token`, `/invite/:token`, `/privacy`, `/terms`, `/delete-account`.

@@ -15,9 +15,12 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import {
+  AboutUsScreen,
   ForgotPasswordScreen,
   LoginScreen,
+  PrivacyPolicyScreen,
   SplashScreen,
+  TermsPolicyScreen,
 } from '../screen/auth';
 import {
   AccessManagementScreen,
@@ -59,6 +62,22 @@ export const startupNavigation: readonly StackRouteConfig[] = [
   {
     name: routes.authentication.splash,
     component: SplashScreen,
+  },
+];
+
+/** Informational and policy screens accessible both before and after sign-in. */
+export const publicNavigation: readonly StackRouteConfig[] = [
+  {
+    name: routes.public.aboutUs,
+    component: AboutUsScreen,
+  },
+  {
+    name: routes.public.privacyPolicy,
+    component: PrivacyPolicyScreen,
+  },
+  {
+    name: routes.public.termsPolicy,
+    component: TermsPolicyScreen,
   },
 ];
 

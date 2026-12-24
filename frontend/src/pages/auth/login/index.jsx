@@ -137,12 +137,11 @@ const Login = () => {
         <AppDivider />
 
         <AppText variant="body2" color="text.secondary" align="center">
-          Need to remove your account data?{' '}
           <Link
-            to="/delete-account"
+            to="/about"
             style={{ color: colors.primary, fontWeight: 700 }}
           >
-            Request Account Deletion
+            About Us
           </Link>
           {' • '}
           <Link
@@ -150,6 +149,20 @@ const Login = () => {
             style={{ color: colors.primary, fontWeight: 700 }}
           >
             Privacy Policy
+          </Link>
+          {' • '}
+          <Link
+            to="/terms"
+            style={{ color: colors.primary, fontWeight: 700 }}
+          >
+            Terms & Policies
+          </Link>
+          {' • '}
+          <Link
+            to="/delete-account"
+            style={{ color: colors.primary, fontWeight: 700 }}
+          >
+            Account Deletion
           </Link>
         </AppText>
 

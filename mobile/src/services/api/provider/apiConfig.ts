@@ -18,7 +18,9 @@ const PRODUCTION_API_BASE_URL_PLACEHOLDER =
 export const DEFAULT_API_TIMEOUT_MS = 15_000;
 
 export const PUBLIC_WEB_URLS = {
+  aboutUs: 'https://vardhan-lime.vercel.app/about',
   privacyPolicy: 'https://vardhan-lime.vercel.app/privacy',
+  termsPolicy: 'https://vardhan-lime.vercel.app/terms',
   deleteAccount: 'https://vardhan-lime.vercel.app/delete-account',
 } as const;
 

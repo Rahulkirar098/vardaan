@@ -577,10 +577,13 @@ describe('LoginScreen', () => {
     }
   });
 
-  test('provides in-app Privacy Policy and Account Deletion links on LoginScreen', async () => {
+  test('provides in-app About Us, Privacy Policy, Terms & Policies navigation and Account Deletion link on LoginScreen', async () => {
     const openUrlSpy = jest
       .spyOn(Linking, 'openURL')
       .mockResolvedValue();
+    const navigateSpy = jest
+      .spyOn(navigationRefModule, 'navigate')
+      .mockReturnValue(true);
 
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
@@ -588,20 +591,30 @@ describe('LoginScreen', () => {
       renderer = renderLoginScreen();
     });
 
+    const aboutLink = renderer!.root.findByProps({
+      testID: 'login-about-us-link',
+    });
     const privacyLink = renderer!.root.findByProps({
       testID: 'login-privacy-policy-link',
+    });
+    const termsLink = renderer!.root.findByProps({
+      testID: 'login-terms-policy-link',
     });
     const deleteLink = renderer!.root.findByProps({
       testID: 'login-delete-account-link',
     });
 
     await ReactTestRenderer.act(async () => {
+      aboutLink.props.onPress();
       privacyLink.props.onPress();
+      termsLink.props.onPress();
       deleteLink.props.onPress();
     });
 
-    expect(openUrlSpy).toHaveBeenNthCalledWith(1, PUBLIC_WEB_URLS.privacyPolicy);
-    expect(openUrlSpy).toHaveBeenNthCalledWith(2, PUBLIC_WEB_URLS.deleteAccount);
+    expect(navigateSpy).toHaveBeenNthCalledWith(1, routes.public.aboutUs);
+    expect(navigateSpy).toHaveBeenNthCalledWith(2, routes.public.privacyPolicy);
+    expect(navigateSpy).toHaveBeenNthCalledWith(3, routes.public.termsPolicy);
+    expect(openUrlSpy).toHaveBeenCalledWith(PUBLIC_WEB_URLS.deleteAccount);
 
     await ReactTestRenderer.act(async () => {
       renderer?.unmount();

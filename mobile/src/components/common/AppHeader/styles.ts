@@ -1,11 +1,12 @@
 import { StyleSheet } from 'react-native';
-import { colors, screenPadding, sizing, spacing } from '../../../theme';
+import { glassColors, radius, screenPadding, shadows, sizing, spacing } from '../../../theme';
 
 export const styles = StyleSheet.create({
   wrapper: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassColors.surfaceStrong,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: glassColors.border,
+    ...shadows.glass,
   },
   container: {
     minHeight: sizing.buttonLg + spacing.sm,
@@ -30,11 +31,14 @@ export const styles = StyleSheet.create({
     minWidth: sizing.buttonMd,
   },
   backButton: {
-    minWidth: sizing.buttonMd,
-    minHeight: sizing.buttonMd,
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    backgroundColor: glassColors.iosFill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: glassColors.border,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: -spacing.sm,
   },
   backButtonPressed: {
     opacity: 0.7,

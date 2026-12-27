@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, spacing } from '../../../theme';
+import { glassColors, glassPresets, radius, spacing } from '../../../theme';
 import { clamp, moderateScale } from '../../../utils';
 
 const CONTENT_MAX_WIDTH = 680;
@@ -19,12 +19,64 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   cardSurface: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...glassPresets.card,
   },
   sectionBody: {
     gap: spacing.md,
+  },
+  compactCardBody: {
+    gap: spacing.sm + 2,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  cardIdentityGroup: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  infoStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radius.md,
+    backgroundColor: glassColors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: glassColors.border,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm + 2,
+  },
+  infoCol: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    paddingHorizontal: spacing.xs / 2,
+    gap: 2,
+  },
+  infoLabel: {
+    fontSize: 10,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
+  actionButtonsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  flexActionButton: {
+    flex: 1,
+  },
+  powerIconButton: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    borderColor: glassColors.border,
+    backgroundColor: glassColors.surfaceStrong,
   },
   rowBetweenWrap: {
     flexDirection: 'row',
@@ -56,11 +108,7 @@ const styles = StyleSheet.create({
     minWidth: KPI_MIN_WIDTH,
   },
   tabsContainer: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
+    ...glassPresets.tabsContainer,
   },
   filterRow: {
     flexDirection: 'row',
@@ -81,10 +129,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '44%',
     minWidth: PAIR_MIN_WIDTH,
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glassPresets.tile,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: spacing.xs / 2,
@@ -112,10 +157,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     flexWrap: 'wrap',
     gap: spacing.xs,
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glassPresets.tile,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },

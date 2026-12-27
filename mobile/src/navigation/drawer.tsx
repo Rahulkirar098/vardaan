@@ -5,7 +5,10 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import {
+  SafeAreaInsetsContext,
+} from 'react-native-safe-area-context';
 import {
   createDrawerNavigator,
   DrawerContentScrollView,
@@ -38,7 +41,7 @@ import { useAppDispatch, useAppSelector } from '../redux';
 import { setUnauthenticated } from '../redux/reducer/auth';
 import { logout, type AuthUserRole } from '../services/api';
 import { clearAuthToken } from '../services/storage';
-import { colors, radius, sizing, spacing } from '../theme';
+import { colors, glassColors, radius, shadows, sizing, spacing } from '../theme';
 import {
   canAccessRule,
   clamp,
@@ -284,6 +287,7 @@ const renderDrawerHeader = ({
     safeArea
     testID={`drawer-header-${route.name}`}
     title={options.title ?? route.name}
+    titleAlignment="center"
     leftElement={
       <AppIconButton
         accessibilityLabel="Open navigation menu"
@@ -353,6 +357,24 @@ function MainDrawerContent({
       ]}
       testID="drawer-content-container"
     >
+      <Svg
+        accessible={false}
+        pointerEvents="none"
+        preserveAspectRatio="none"
+        style={StyleSheet.absoluteFill}
+        viewBox="0 0 300 720"
+        width="100%"
+        height="100%"
+      >
+        <Defs>
+          <LinearGradient id="drawerGlassBg" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor={glassColors.canvasPink} stopOpacity={0.60} />
+            <Stop offset="50%" stopColor={glassColors.canvasSky} stopOpacity={0.78} />
+            <Stop offset="100%" stopColor={glassColors.canvasMint} stopOpacity={0.65} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="300" height="720" fill="url(#drawerGlassBg)" />
+      </Svg>
       <View style={styles.brandHeader}>
         <AppAvatar
           backgroundColor="primary"
@@ -535,14 +557,16 @@ function MainDrawer() {
 
 const styles = StyleSheet.create({
   drawerStyle: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassColors.surfaceStrong,
     borderTopRightRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
+    borderRightWidth: 1,
+    borderRightColor: glassColors.highlight,
     overflow: 'hidden',
   },
   drawerRoot: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: glassColors.surfaceStrong,
   },
   brandHeader: {
     flexDirection: 'row',
@@ -589,10 +613,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   menuRowActive: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: glassColors.greenTint,
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: glassColors.border,
+    borderTopColor: glassColors.highlight,
+    ...shadows.glass,
   },
   menuRowPressed: {
-    backgroundColor: colors.background,
+    backgroundColor: glassColors.iosFill,
+    borderRadius: radius.full,
   },
   flexLabel: {
     flex: 1,
@@ -602,7 +632,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     borderTopWidth: 1,
-    borderTopColor: colors.primaryLight,
+    borderTopColor: glassColors.border,
   },
   userCard: {
     flexDirection: 'row',
@@ -611,8 +641,9 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
+    borderColor: glassColors.border,
+    borderTopColor: glassColors.highlight,
+    backgroundColor: glassColors.surfaceSubtle,
   },
   userMeta: {
     flex: 1,

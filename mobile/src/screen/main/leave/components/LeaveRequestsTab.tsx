@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { CalendarDays, Check, Eye, RotateCcw, X } from 'lucide-react-native';
+import { CalendarDays, Check, Eye, FileText, RotateCcw, X } from 'lucide-react-native';
 import {
   AppAvatar,
   AppBadge,
@@ -28,10 +28,17 @@ import {
   getLeaveEmployeeMeta,
   getLeaveEmployeeName,
   getLeaveRecordId,
+  getLeaveTypeMeta,
   LEAVE_TYPE_OPTIONS,
   LeaveStatusBadge,
   LeaveTypeBadge,
 } from './LeaveStatusBadge';
+
+const AVATAR_TONES = [
+  { bg: '#E0E7FF', text: 'primary' },
+  { bg: '#FCE7F3', text: 'error' },
+  { bg: '#D1FAE5', text: 'success' },
+] as const;
 
 export interface LeaveRequestsTabProps {
   activeTab: string;
@@ -319,38 +326,58 @@ export function LeaveRequestsTab({
             });
             const employeeName = getLeaveEmployeeName(row);
             const employeeMeta = getLeaveEmployeeMeta(row);
+            const typeMeta = getLeaveTypeMeta(row.leaveType);
             const totalDays = row.totalDays ?? 1;
+            const avatarTone = AVATAR_TONES[idx % AVATAR_TONES.length];
+            const startLabel = formatCalendarDisplayDate(row.startDate);
+            const endLabel = formatCalendarDisplayDate(row.endDate);
+            const dateRangeText =
+              !row.endDate || endLabel === startLabel
+                ? startLabel
+                : `${startLabel} → ${endLabel}`;
+            const durationText = `${totalDays} ${totalDays === 1 ? 'Day' : 'Days'}${
+              row.isHalfDay
+                ? ` (${row.halfDaySession === 'SECOND_HALF' ? '2nd Half' : '1st Half'})`
+                : ''
+            }`;
 
             return (
               <AppCard
                 key={recordId}
-                padding="lg"
-                radius="xl"
+                padding="md"
+                radius="lg"
                 style={styles.cardSurface}
                 testID={`leave-item-card-${recordId}`}
                 variant="elevated"
               >
-                <View style={styles.sectionBody}>
+                <View style={styles.compactCardBody}>
                   {isMyTab ? (
-                    <View style={styles.rowBetweenWrap}>
-                      <View style={styles.badgeRow}>
-                        <LeaveTypeBadge leaveType={row.leaveType} />
-                        <LeaveStatusBadge status={row.status} />
+                    <View style={styles.cardHeaderRow}>
+                      <View style={styles.flexText}>
+                        <View style={styles.badgeRow}>
+                          <LeaveTypeBadge leaveType={row.leaveType} />
+                        </View>
+                        <AppText color="textSecondary" variant="caption">
+                          {`Requested ${formatDisplayDate(row.createdAt)}`}
+                        </AppText>
                       </View>
-                      <AppText color="textSecondary" variant="caption">
-                        Requested {formatDisplayDate(row.createdAt)}
-                      </AppText>
+                      <LeaveStatusBadge status={row.status} />
                     </View>
                   ) : (
-                    <View style={styles.rowBetweenWrap}>
-                      <View style={styles.rowStartCenter}>
-                        <AppAvatar name={employeeName} size="small" />
+                    <View style={styles.cardHeaderRow}>
+                      <View style={styles.cardIdentityGroup}>
+                        <AppAvatar
+                          backgroundColor={avatarTone.bg}
+                          name={employeeName}
+                          size="medium"
+                          textColor={avatarTone.text}
+                        />
                         <View style={styles.flexText}>
                           <View style={styles.badgeRow}>
                             <AppText
                               color="primaryDark"
                               numberOfLines={1}
-                              variant="bodySmall"
+                              variant="body"
                               weight="bold"
                             >
                               {employeeName}
@@ -369,65 +396,97 @@ export function LeaveRequestsTab({
                         </View>
                       </View>
 
-                      <View style={styles.badgeRow}>
-                        <LeaveTypeBadge leaveType={row.leaveType} />
-                        <LeaveStatusBadge status={row.status} />
-                      </View>
+                      <LeaveStatusBadge status={row.status} />
                     </View>
                   )}
 
-                  <View style={styles.pairGrid}>
-                    <View style={styles.pairTile}>
-                      <AppText color="textSecondary" variant="caption">
-                        Leave Dates
+                  <View style={styles.metricsBox}>
+                    <View style={styles.metricCol}>
+                      <AppText
+                        color="textSecondary"
+                        numberOfLines={1}
+                        style={styles.metricLabel}
+                        variant="caption"
+                        weight="semibold"
+                      >
+                        TYPE
                       </AppText>
                       <AppText
                         color="primaryDark"
-                        variant="bodySmall"
+                        numberOfLines={1}
+                        variant="caption"
                         weight="bold"
                       >
-                        {formatCalendarDisplayDate(row.startDate)} →{' '}
-                        {formatCalendarDisplayDate(row.endDate)}
+                        {typeMeta.label}
                       </AppText>
                     </View>
-
-                    <View style={styles.pairTile}>
-                      <AppText color="textSecondary" variant="caption">
-                        Duration
+                    <View style={styles.metricDivider} />
+                    <View style={styles.metricColWide}>
+                      <AppText
+                        color="textSecondary"
+                        numberOfLines={1}
+                        style={styles.metricLabel}
+                        variant="caption"
+                        weight="semibold"
+                      >
+                        DATES
                       </AppText>
                       <AppText
                         color="primaryDark"
-                        variant="bodySmall"
+                        numberOfLines={1}
+                        variant="caption"
                         weight="bold"
                       >
-                        {totalDays} {totalDays === 1 ? 'Day' : 'Days'}
-                        {row.isHalfDay
-                          ? ` (${row.halfDaySession === 'SECOND_HALF' ? '2nd Half' : '1st Half'})`
-                          : ''}
+                        {dateRangeText}
+                      </AppText>
+                    </View>
+                    <View style={styles.metricDivider} />
+                    <View style={styles.metricCol}>
+                      <AppText
+                        color="textSecondary"
+                        numberOfLines={1}
+                        style={styles.metricLabel}
+                        variant="caption"
+                        weight="semibold"
+                      >
+                        DURATION
+                      </AppText>
+                      <AppText
+                        color="info"
+                        numberOfLines={1}
+                        variant="caption"
+                        weight="bold"
+                      >
+                        {durationText}
                       </AppText>
                     </View>
                   </View>
 
-                  <View style={styles.noteBox}>
-                    <AppText color="textSecondary" variant="caption">
-                      Reason
-                    </AppText>
-                    <AppText
-                      color="textPrimary"
-                      numberOfLines={2}
-                      variant="bodySmall"
-                    >
-                      {row.reason || '—'}
-                    </AppText>
-                  </View>
+                  {row.reason ? (
+                    <View style={styles.notesPill}>
+                      <AppIcon
+                        color={colors.textSecondary}
+                        icon={FileText}
+                        size="xs"
+                      />
+                      <AppText
+                        color="textSecondary"
+                        numberOfLines={2}
+                        variant="caption"
+                      >
+                        {row.reason}
+                      </AppText>
+                    </View>
+                  ) : null}
 
-                  <View style={styles.actionRow}>
+                  <View style={styles.actionButtonsRow}>
                     <AppButton
                       leftIcon={
                         <AppIcon color={colors.primary} icon={Eye} size="xs" />
                       }
                       onPress={() => onInspectLeave(row)}
                       size="small"
+                      style={styles.flexActionButton}
                       testID={`leave-details-btn-${recordId}`}
                       title="Details"
                       variant="outline"
@@ -445,6 +504,7 @@ export function LeaveRequestsTab({
                         }
                         onPress={() => onApproveLeave(row)}
                         size="small"
+                        style={styles.flexActionButton}
                         testID={`leave-approve-btn-${recordId}`}
                         title="Approve"
                         variant="primary"
@@ -459,6 +519,7 @@ export function LeaveRequestsTab({
                         }
                         onPress={() => onRejectLeave(row)}
                         size="small"
+                        style={styles.flexActionButton}
                         testID={`leave-reject-btn-${recordId}`}
                         title="Reject"
                         variant="danger"
@@ -477,6 +538,7 @@ export function LeaveRequestsTab({
                         }
                         onPress={() => onCancelLeave(row)}
                         size="small"
+                        style={styles.flexActionButton}
                         testID={`leave-cancel-btn-${recordId}`}
                         title="Cancel"
                         variant="outline"

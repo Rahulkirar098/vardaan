@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Check, ClipboardList, Eye, RotateCcw, X } from 'lucide-react-native';
+import { Check, ClipboardList, Eye, FileText, RotateCcw, X } from 'lucide-react-native';
 import {
   AppAvatar,
   AppButton,
@@ -51,6 +51,12 @@ export interface RegularizationPaginationState {
   total: number;
   totalPages: number;
 }
+
+const AVATAR_TONES = [
+  { bg: '#E0E7FF', text: 'primary' },
+  { bg: '#FCE7F3', text: 'error' },
+  { bg: '#D1FAE5', text: 'success' },
+] as const;
 
 export interface RegularizationRequestsTabProps {
   requests: readonly RegularizationRecord[];
@@ -225,6 +231,7 @@ export function RegularizationRequestsTab({
             const empName = getPopulatedEmployeeName(row.employeeId);
             const empMeta = getPopulatedEmployeeMeta(row.employeeId);
             const isPending = String(row.status).toUpperCase() === 'PENDING';
+            const avatarTone = AVATAR_TONES[idx % AVATAR_TONES.length];
 
             return (
               <AppCard
@@ -234,10 +241,15 @@ export function RegularizationRequestsTab({
                 style={styles.cardSurface}
                 variant="elevated"
               >
-                <View style={styles.sectionBody}>
-                  <View style={styles.rowBetweenWrap}>
-                    <View style={styles.rowStartCenter}>
-                      <AppAvatar name={empName} size="small" />
+                <View style={styles.compactCardBody}>
+                  <View style={styles.cardHeaderRow}>
+                    <View style={styles.cardIdentityGroup}>
+                      <AppAvatar
+                        backgroundColor={avatarTone.bg}
+                        name={empName}
+                        size="medium"
+                        textColor={avatarTone.text}
+                      />
                       <View style={styles.flexText}>
                         <AppText
                           color="primaryDark"
@@ -259,44 +271,62 @@ export function RegularizationRequestsTab({
                     <AttendanceStatusBadge status={row.status} />
                   </View>
 
-                  <View style={styles.pairGrid}>
-                    <View style={styles.pairTile}>
-                      <AppText color="textSecondary" variant="caption">
-                        Attendance Date
+                  <View style={styles.metricsBox}>
+                    <View style={styles.metricCol}>
+                      <AppText
+                        color="textSecondary"
+                        numberOfLines={1}
+                        style={styles.metricLabel}
+                        variant="caption"
+                        weight="semibold"
+                      >
+                        DATE
                       </AppText>
                       <AppText
                         color="primaryDark"
-                        variant="bodySmall"
+                        numberOfLines={1}
+                        variant="caption"
                         weight="bold"
                       >
                         {formatDisplayDate(row.dateStr || row.date)}
                       </AppText>
                     </View>
-                    <View style={styles.pairTile}>
-                      <AppText color="textSecondary" variant="caption">
-                        Requested Status
-                      </AppText>
-                      <View>
-                        <AttendanceStatusBadge status={row.requestedStatus} />
-                      </View>
-                    </View>
-                    <View style={styles.pairTile}>
-                      <AppText color="textSecondary" variant="caption">
-                        Requested Time
+                    <View style={styles.metricDivider} />
+                    <View style={styles.metricCol}>
+                      <AppText
+                        color="textSecondary"
+                        numberOfLines={1}
+                        style={styles.metricLabel}
+                        variant="caption"
+                        weight="semibold"
+                      >
+                        REQUESTED TIME
                       </AppText>
                       <AppText
                         color="primaryDark"
-                        variant="bodySmall"
-                        weight="semibold"
+                        numberOfLines={1}
+                        variant="caption"
+                        weight="bold"
                       >
                         {`${formatTime12h(row.requestedCheckIn)} – ${formatTime12h(row.requestedCheckOut)}`}
                       </AppText>
                     </View>
-                    <View style={styles.pairTile}>
-                      <AppText color="textSecondary" variant="caption">
-                        Submitted
+                    <View style={styles.metricDivider} />
+                    <View style={styles.metricCol}>
+                      <AppText
+                        color="textSecondary"
+                        numberOfLines={1}
+                        style={styles.metricLabel}
+                        variant="caption"
+                        weight="semibold"
+                      >
+                        SUBMITTED
                       </AppText>
-                      <AppText color="textSecondary" variant="caption">
+                      <AppText
+                        color="textSecondary"
+                        numberOfLines={1}
+                        variant="caption"
+                      >
                         {formatDateTimeDisplay(
                           row.submittedAt || row.createdAt,
                         )}
@@ -305,14 +335,16 @@ export function RegularizationRequestsTab({
                   </View>
 
                   {row.reason ? (
-                    <View style={styles.noteBox}>
-                      <AppText color="textSecondary" variant="caption">
-                        Reason
-                      </AppText>
+                    <View style={styles.notesPill}>
+                      <AppIcon
+                        color={colors.textSecondary}
+                        icon={FileText}
+                        size="xs"
+                      />
                       <AppText
-                        color="textPrimary"
+                        color="textSecondary"
                         numberOfLines={2}
-                        variant="bodySmall"
+                        variant="caption"
                       >
                         {row.reason}
                       </AppText>

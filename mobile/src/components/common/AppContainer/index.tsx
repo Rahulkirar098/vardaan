@@ -1,8 +1,10 @@
 import React from 'react';
 import { ScrollView, View, type ColorValue, type ViewProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   colors,
+  glassColors,
   screenPadding,
   spacing,
   type ColorToken,
@@ -21,7 +23,7 @@ const resolveSpacing = (
 const resolveColor = (
   value: ColorToken | ColorValue | undefined,
 ): ColorValue => {
-  if (value === undefined) return colors.background;
+  if (value === undefined) return glassColors.canvas;
   if (typeof value === 'string' && value in colors) {
     return colors[value as ColorToken];
   }
@@ -54,6 +56,32 @@ export function AppContainer({
   ...viewProps
 }: AppContainerProps) {
   const resolvedBackgroundColor = resolveColor(backgroundColor);
+  const showAmbientGlow = backgroundColor === undefined && safeArea;
+
+  const ambientBackdrop = showAmbientGlow ? (
+    <Svg
+      accessible={false}
+      pointerEvents="none"
+      preserveAspectRatio="none"
+      style={styles.ambientGlow}
+      viewBox="0 0 375 812"
+      width="100%"
+      height="100%"
+    >
+      <Defs>
+        <LinearGradient id="vardaanGlassBg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <Stop offset="0%" stopColor={glassColors.canvasPink} stopOpacity={0.78} />
+          <Stop offset="48%" stopColor={glassColors.canvasSky} stopOpacity={0.85} />
+          <Stop offset="100%" stopColor={glassColors.canvasMint} stopOpacity={0.82} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="375" height="812" fill="url(#vardaanGlassBg)" />
+      <Circle cx="320" cy="110" r="145" fill={glassColors.iosPink} fillOpacity={0.22} />
+      <Circle cx="320" cy="110" r="90" fill={glassColors.iosPink} fillOpacity={0.14} />
+      <Circle cx="52" cy="675" r="165" fill={glassColors.iosGreen} fillOpacity={0.22} />
+      <Circle cx="52" cy="675" r="105" fill={glassColors.iosGreen} fillOpacity={0.14} />
+    </Svg>
+  ) : null;
   const basePadding = resolveSpacing(padding);
   const resolvedHorizontal =
     resolveSpacing(paddingHorizontal) ??
@@ -114,6 +142,7 @@ export function AppContainer({
           style,
         ]}
       >
+        {ambientBackdrop}
         {scrollView}
       </SafeAreaView>
     );
@@ -134,6 +163,7 @@ export function AppContainer({
       ]}
       {...viewProps}
     >
+      {ambientBackdrop}
       {children}
     </ContainerComponent>
   );

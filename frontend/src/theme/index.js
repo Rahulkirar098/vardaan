@@ -5,7 +5,7 @@ export * from './radius';
 export * from './shadows';
 export * from './animations';
 export * from './icons';
-export { designTokens, uiStyles, transitions } from './tokens';
+export { designTokens, glass, uiStyles, transitions } from './tokens';
 export { createAppTheme, default as theme } from './themeProvider';
 export { SnackbarProvider } from './SnackbarProvider';
 export { useSnackbar } from './useSnackbar';

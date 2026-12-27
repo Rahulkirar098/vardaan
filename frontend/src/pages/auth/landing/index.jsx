@@ -150,9 +150,13 @@ const Landing = () => (
       color="transparent"
       elevation={0}
       sx={{
-        bgcolor: "rgba(248, 249, 252, 0.92)",
-        backdropFilter: "blur(16px)",
-        borderBottom: `1px solid ${colors.borderSoft}`,
+        borderRadius: 0,
+        bgcolor: colors.glass.surfaceStrong,
+        backgroundImage: colors.glass.surfaceGradient,
+        backdropFilter: "blur(20px) saturate(180%)",
+        WebkitBackdropFilter: "blur(20px) saturate(180%)",
+        borderBottom: `1px solid ${colors.glass.borderOuter}`,
+        boxShadow: "0 4px 20px -6px rgba(32, 38, 61, 0.08)",
       }}
     >
       <Toolbar
@@ -228,7 +232,7 @@ const Landing = () => (
     <Box
       sx={{
         position: "relative",
-        background: `radial-gradient(circle at 82% 30%, rgba(66, 107, 155, 0.14), transparent 34%), linear-gradient(180deg, ${colors.gradientTop} 0%, ${colors.gradientBottom} 100%)`,
+        background: `radial-gradient(circle at 82% 26%, ${colors.glass.pinkGlow}, transparent 36%), radial-gradient(circle at 18% 72%, ${colors.glass.greenGlow}, transparent 38%), ${colors.glass.canvas}`,
       }}
     >
       <Box
@@ -396,11 +400,14 @@ const Landing = () => (
             <Box
               sx={{
                 position: "relative",
-                bgcolor: colors.surface,
-                border: `1px solid ${colors.border}`,
+                bgcolor: colors.glass.surfaceStrong,
+                backgroundImage: colors.glass.elevatedGradient,
+                backdropFilter: "blur(22px) saturate(180%)",
+                WebkitBackdropFilter: "blur(22px) saturate(180%)",
+                border: `1px solid ${colors.glass.border}`,
                 borderRadius: `${radius.xl}px`,
                 p: { xs: 2, sm: 2.6 },
-                boxShadow: shadows.lg,
+                boxShadow: shadows.glassModal,
               }}
             >
               <Stack
@@ -602,9 +609,12 @@ const Landing = () => (
                 px: 1.7,
                 py: 1.2,
                 borderRadius: `${radius.md}px`,
-                bgcolor: colors.surface,
-                boxShadow: shadows.lg,
-                border: `1px solid ${colors.borderSoft}`,
+                bgcolor: colors.glass.surfaceStrong,
+                backgroundImage: colors.glass.elevatedGradient,
+                backdropFilter: "blur(18px) saturate(180%)",
+                WebkitBackdropFilter: "blur(18px) saturate(180%)",
+                boxShadow: shadows.glassHover,
+                border: `1px solid ${colors.glass.border}`,
               }}
             >
               <Box
@@ -678,12 +688,17 @@ const Landing = () => (
               p: 2.7,
               minHeight: 190,
               borderRadius: `${radius.lg}px`,
-              border: `1px solid ${colors.borderSoft}`,
-              bgcolor: colors.surface,
-              transition: "transform .2s ease, box-shadow .2s ease",
+              border: `1px solid ${colors.glass.borderOuter}`,
+              bgcolor: colors.glass.surface,
+              backgroundImage: colors.glass.surfaceGradient,
+              backdropFilter: "blur(18px) saturate(165%)",
+              WebkitBackdropFilter: "blur(18px) saturate(165%)",
+              boxShadow: shadows.glass,
+              transition: "transform .2s ease, box-shadow .2s ease, background-color .2s ease",
               "&:hover": {
                 transform: "translateY(-4px)",
-                boxShadow: shadows.lg,
+                bgcolor: colors.glass.surfaceHover,
+                boxShadow: shadows.glassHover,
               },
             }}
           >

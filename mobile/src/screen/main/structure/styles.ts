@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, spacing } from '../../../theme';
+import { glassPresets, radius, spacing } from '../../../theme';
 import { clamp, moderateScale } from '../../../utils';
 
 const CONTENT_MAX_WIDTH = 680;
@@ -18,9 +18,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   cardSurface: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...glassPresets.card,
   },
   sectionBody: {
     gap: spacing.md,
@@ -54,10 +52,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   codeChip: {
-    backgroundColor: colors.background,
+    ...glassPresets.tile,
     borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs / 4,
   },
@@ -71,10 +67,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glassPresets.tile,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: spacing.sm,

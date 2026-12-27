@@ -1,6 +1,6 @@
 import { Button } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { colors as themeColors, radius, sizing } from '../../../theme';
+import { colors as themeColors, radius, shadows, sizing } from '../../../theme';
 
 export const StyledMuiButton = styled(Button, {
   shouldForwardProp: (prop) => prop !== 'variantType' && prop !== 'loading',
@@ -13,35 +13,42 @@ export const StyledMuiButton = styled(Button, {
     switch (variantType) {
       case 'danger':
         return {
-          backgroundColor: colors.error || themeColors.error,
+          background: `linear-gradient(135deg, ${colors.error || themeColors.error} 0%, ${colors.errorDark || themeColors.errorDark} 100%)`,
           color: themeColors.white,
-          border: 'none',
+          border: '1px solid rgba(255, 255, 255, 0.18)',
+          boxShadow: '0 4px 12px -2px rgba(214, 69, 69, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24)',
           '&:hover': {
-            backgroundColor: colors.errorDark || themeColors.errorDark,
-            boxShadow: 'none',
+            background: colors.errorDark || themeColors.errorDark,
+            boxShadow: '0 6px 16px -2px rgba(214, 69, 69, 0.36)',
           },
         };
       case 'secondary':
         return {
-          backgroundColor: colors.primaryLight || themeColors.primaryLight,
+          backgroundColor: themeColors.glass.iosFill,
+          backdropFilter: 'blur(14px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(14px) saturate(180%)',
           color: colors.primaryDark || themeColors.primaryDark,
-          border: 'none',
+          border: `1px solid ${themeColors.glass.hairline}`,
+          boxShadow: shadows.glassSubtle,
           '&:hover': {
-            backgroundColor: colors.border || themeColors.border,
+            backgroundColor: themeColors.glass.surfaceHover,
             color: colors.primaryDark || themeColors.primaryDark,
-            boxShadow: 'none',
+            boxShadow: shadows.glass,
           },
         };
       case 'outlined':
         return {
-          backgroundColor: colors.surface || themeColors.surface,
+          backgroundColor: themeColors.glass.surface,
+          backdropFilter: 'blur(14px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(14px) saturate(180%)',
           color: colors.primary || themeColors.primary,
-          border: `1px solid ${colors.primary || themeColors.primary}`,
+          border: `1px solid ${themeColors.glass.borderOuter}`,
+          boxShadow: shadows.glassSubtle,
           '&:hover': {
-            backgroundColor: colors.primaryLight || themeColors.primaryLight,
+            backgroundColor: themeColors.glass.surfaceHover,
             borderColor: colors.primary || themeColors.primary,
             color: colors.primaryDark || themeColors.primaryDark,
-            boxShadow: 'none',
+            boxShadow: shadows.glass,
           },
         };
       case 'text':
@@ -50,19 +57,20 @@ export const StyledMuiButton = styled(Button, {
           color: colors.primary || themeColors.primary,
           border: 'none',
           '&:hover': {
-            backgroundColor: colors.primaryLight || themeColors.primaryLight,
+            backgroundColor: themeColors.glass.surfaceTinted,
             color: colors.primaryDark || themeColors.primaryDark,
           },
         };
       case 'primary':
       default:
         return {
-          backgroundColor: theme.palette.primary.main || themeColors.primary,
+          background: `linear-gradient(135deg, ${colors.primaryBright || themeColors.primaryBright} 0%, ${theme.palette.primary.main || themeColors.primary} 100%)`,
           color: theme.palette.primary.contrastText || themeColors.white,
-          border: 'none',
+          border: '1px solid rgba(255, 255, 255, 0.16)',
+          boxShadow: '0 6px 16px -4px rgba(32, 38, 61, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
           '&:hover': {
-            backgroundColor: colors.primaryBright || themeColors.primaryBright,
-            boxShadow: 'none',
+            background: `linear-gradient(135deg, ${colors.primaryBright || themeColors.primaryBright} 0%, ${colors.primaryDark || themeColors.primaryDark} 100%)`,
+            boxShadow: '0 10px 20px -4px rgba(32, 38, 61, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28)',
           },
         };
     }

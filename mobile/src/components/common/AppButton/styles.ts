@@ -1,7 +1,9 @@
 import { StyleSheet } from 'react-native';
 import {
   colors,
+  glassColors,
   radius,
+  shadows,
   sizing,
   spacing,
   type ColorToken,
@@ -47,12 +49,15 @@ export const baseStyles = StyleSheet.create({
 export const variantContainerStyles = StyleSheet.create({
   primary: {
     backgroundColor: colors.primary,
+    ...shadows.glass,
   },
   secondary: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: glassColors.iosFill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: glassColors.border,
   },
   outline: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassColors.surface,
     borderWidth: 1,
     borderColor: colors.primary,
   },
@@ -61,6 +66,7 @@ export const variantContainerStyles = StyleSheet.create({
   },
   danger: {
     backgroundColor: colors.error,
+    ...shadows.glass,
   },
 });
 

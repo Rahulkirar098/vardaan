@@ -1693,8 +1693,8 @@ function RosterScreen() {
             testID="roster-header-card"
             variant="outlined"
           >
-            <View style={styles.rowBetweenWrap}>
-              <View style={styles.flexText}>
+            <View style={styles.sectionBody}>
+              <View>
                 <AppText variant="h2" weight="bold">
                   {activeTab === 'my-roster' ? 'My Roster' : 'Hospital Duty Roster'}
                 </AppText>
@@ -1705,47 +1705,49 @@ function RosterScreen() {
                 </AppText>
               </View>
 
-              <View style={styles.actionRow}>
-                {activeTab === 'my-roster' ? (
-                  <AppButton
-                    title="Refresh"
-                    variant="outline"
-                    size="small"
-                    leftIcon={
-                      <AppIcon icon={RefreshCw} size="sm" color={colors.primary} />
-                    }
-                    onPress={fetchMyRoster}
-                    disabled={myRosterLoading}
-                    testID="my-roster-refresh-btn"
-                  />
-                ) : canManage ? (
-                  <>
+              {(activeTab === 'my-roster' || canManage) ? (
+                <View style={styles.actionRow}>
+                  {activeTab === 'my-roster' ? (
                     <AppButton
-                      title="Templates"
+                      title="Refresh"
                       variant="outline"
                       size="small"
                       leftIcon={
-                        <AppIcon
-                          icon={LayoutGrid}
-                          size="sm"
-                          color={colors.primary}
-                        />
+                        <AppIcon icon={RefreshCw} size="sm" color={colors.primary} />
                       }
-                      onPress={() => setActiveTab('templates')}
-                      testID="roster-templates-shortcut-btn"
+                      onPress={fetchMyRoster}
+                      disabled={myRosterLoading}
+                      testID="my-roster-refresh-btn"
                     />
-                    <AppButton
-                      title="Create Roster"
-                      size="small"
-                      leftIcon={
-                        <AppIcon icon={Plus} size="sm" color={colors.white} />
-                      }
-                      onPress={handleOpenNewRoster}
-                      testID="roster-create-btn"
-                    />
-                  </>
-                ) : null}
-              </View>
+                  ) : (
+                    <>
+                      <AppButton
+                        title="Templates"
+                        variant="outline"
+                        size="small"
+                        leftIcon={
+                          <AppIcon
+                            icon={LayoutGrid}
+                            size="sm"
+                            color={colors.primary}
+                          />
+                        }
+                        onPress={() => setActiveTab('templates')}
+                        testID="roster-templates-shortcut-btn"
+                      />
+                      <AppButton
+                        title="Create Roster"
+                        size="small"
+                        leftIcon={
+                          <AppIcon icon={Plus} size="sm" color={colors.white} />
+                        }
+                        onPress={handleOpenNewRoster}
+                        testID="roster-create-btn"
+                      />
+                    </>
+                  )}
+                </View>
+              ) : null}
             </View>
           </AppCard>
 

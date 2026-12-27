@@ -12,9 +12,11 @@ export const StyledFormControl = styled(FormControl)(({ theme }) => {
     '& .MuiOutlinedInput-root': {
       height: `${sizing.inputHeight}px`,
       borderRadius: theme.shape.borderRadius || radius.md,
-      backgroundColor: theme.palette.background.paper || themeColors.surface,
+      backgroundColor: themeColors.glass.surfaceStrong,
+      backdropFilter: 'blur(12px)',
+      WebkitBackdropFilter: 'blur(12px)',
       fontSize: '1rem', // 16px (mobile body)
-      transition: 'all 150ms ease',
+      transition: 'all 160ms ease',
 
       '&.MuiInputBase-sizeSmall': {
         height: '40px',
@@ -22,11 +24,16 @@ export const StyledFormControl = styled(FormControl)(({ theme }) => {
       },
 
       '& fieldset': {
-        borderColor: theme.palette.divider || themeColors.border,
+        borderColor: themeColors.glass.borderOuter,
       },
 
       '&:hover fieldset': {
         borderColor: primaryColor,
+      },
+
+      '&.Mui-focused': {
+        backgroundColor: themeColors.white,
+        boxShadow: shadows.focusRing,
       },
 
       '&.Mui-focused fieldset': {
@@ -39,7 +46,7 @@ export const StyledFormControl = styled(FormControl)(({ theme }) => {
       },
 
       '&.Mui-disabled fieldset': {
-        borderColor: theme.palette.divider || themeColors.border,
+        borderColor: themeColors.glass.borderOuter,
       },
     },
 
@@ -98,8 +105,12 @@ export const menuPropsStyle = {
     style: {
       maxHeight: 280,
       borderRadius: radius.md,
-      border: `1px solid ${themeColors.border}`,
-      boxShadow: shadows.md,
+      backgroundColor: themeColors.glass.surfaceStrong,
+      backgroundImage: themeColors.glass.elevatedGradient,
+      backdropFilter: 'blur(20px) saturate(180%)',
+      WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+      border: `1px solid ${themeColors.glass.borderOuter}`,
+      boxShadow: shadows.glassModal,
     },
   },
 };

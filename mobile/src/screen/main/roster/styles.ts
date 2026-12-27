@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, spacing } from '../../../theme';
+import { colors, glassColors, glassPresets, radius, spacing } from '../../../theme';
 import { clamp, moderateScale } from '../../../utils';
 
 const CONTENT_MAX_WIDTH = 680;
@@ -17,9 +17,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   cardSurface: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...glassPresets.card,
   },
   sectionBody: {
     gap: spacing.md,
@@ -44,10 +42,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs / 2,
   },
   tabsContainer: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glassPresets.tabsContainer,
     padding: spacing.xs,
   },
   subTabsRow: {
@@ -77,24 +72,17 @@ const styles = StyleSheet.create({
   rosterPill: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...glassPresets.pill,
     gap: 2,
   },
   rosterPillActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
+    ...glassPresets.pillActive,
   },
   datePill: {
     minWidth: moderateScale(58, 0.3),
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...glassPresets.pill,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
@@ -108,15 +96,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingBottom: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: glassColors.border,
     gap: spacing.sm,
   },
   shiftBox: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    ...glassPresets.panel,
     padding: spacing.sm,
     gap: spacing.sm,
   },
@@ -131,10 +116,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    ...glassPresets.pill,
     padding: spacing.sm,
   },
   assignmentOverridePill: {
@@ -150,18 +132,12 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   selectedDateBox: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    ...glassPresets.panel,
     padding: spacing.md,
     gap: spacing.sm,
   },
   builderBox: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    ...glassPresets.panel,
     padding: spacing.sm,
     gap: spacing.sm,
   },
@@ -182,27 +158,20 @@ const styles = StyleSheet.create({
   selectableChip: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...glassPresets.pill,
   },
   selectableChipActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
+    ...glassPresets.pillActive,
   },
   commentItem: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    ...glassPresets.tile,
     padding: spacing.sm,
     gap: spacing.xs,
   },
   dividerRow: {
     paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: glassColors.border,
   },
   footerRow: {
     flexDirection: 'row',

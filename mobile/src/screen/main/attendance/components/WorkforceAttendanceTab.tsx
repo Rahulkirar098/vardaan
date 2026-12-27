@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { CalendarDays, RotateCcw, Users } from 'lucide-react-native';
+import { CalendarDays, FileText, RotateCcw, Users } from 'lucide-react-native';
 import {
   AppAvatar,
   AppBadge,
@@ -56,6 +56,12 @@ export interface WorkforcePaginationState {
   total: number;
   totalPages: number;
 }
+
+const AVATAR_TONES = [
+  { bg: '#E0E7FF', text: 'primary' },
+  { bg: '#FCE7F3', text: 'error' },
+  { bg: '#D1FAE5', text: 'success' },
+] as const;
 
 export interface WorkforceAttendanceTabProps {
   records: readonly WorkforceAttendanceRecord[];
@@ -237,32 +243,50 @@ export function WorkforceAttendanceTab({
           testID="attendance-workforce-summary"
           variant="elevated"
         >
-          <View style={styles.sectionBody}>
-            <AppText color="primaryDark" variant="bodySmall" weight="bold">
-              {`Hospital Overview (${statsPeriodLabel})`}
-            </AppText>
-            <View style={styles.summaryBadgesRow}>
+          <View style={styles.compactCardBody}>
+            <View style={styles.loggedSummaryRow}>
+              <View style={styles.flexText}>
+                <AppText
+                  color="textSecondary"
+                  style={styles.loggedSummaryLabel}
+                  variant="caption"
+                  weight="semibold"
+                >
+                  {`LOGGED HOURS (${statsPeriodLabel.toUpperCase()})`}
+                </AppText>
+                <AppText color="primaryDark" variant="h2" weight="bold">
+                  {formatHoursMinutes(hospitalStats.totalWorkingMinutes ?? 0)}
+                </AppText>
+              </View>
               <AppBadge
-                label={`Present: ${hospitalStats.present ?? 0}`}
+                label={`${hospitalStats.present ?? 0} Present`}
                 variant="success"
               />
-              <AppBadge
-                label={`Half Day: ${hospitalStats.halfDay ?? 0}`}
-                variant="warning"
-              />
-              <AppBadge
-                label={`Absent: ${hospitalStats.absent ?? 0}`}
-                variant="error"
-              />
-              <AppBadge
-                label={`On Leave: ${hospitalStats.onLeave ?? 0}`}
-                variant="info"
-              />
-              <AppBadge
-                label={`Total: ${formatHoursMinutes(hospitalStats.totalWorkingMinutes ?? 0)}`}
-                variant="neutral"
-              />
             </View>
+            {(hospitalStats.halfDay ?? 0) > 0 ||
+            (hospitalStats.absent ?? 0) > 0 ||
+            (hospitalStats.onLeave ?? 0) > 0 ? (
+              <View style={styles.summaryBadgesRow}>
+                {(hospitalStats.halfDay ?? 0) > 0 ? (
+                  <AppBadge
+                    label={`Half Day: ${hospitalStats.halfDay}`}
+                    variant="warning"
+                  />
+                ) : null}
+                {(hospitalStats.absent ?? 0) > 0 ? (
+                  <AppBadge
+                    label={`Absent: ${hospitalStats.absent}`}
+                    variant="error"
+                  />
+                ) : null}
+                {(hospitalStats.onLeave ?? 0) > 0 ? (
+                  <AppBadge
+                    label={`On Leave: ${hospitalStats.onLeave}`}
+                    variant="info"
+                  />
+                ) : null}
+              </View>
+            ) : null}
           </View>
         </AppCard>
       ) : null}
@@ -297,31 +321,35 @@ export function WorkforceAttendanceTab({
           style={styles.sectionBody}
           testID="attendance-workforce-grouped-list"
         >
-          {groupedRecords.map(group => (
+          {groupedRecords.map((group, groupIdx) => (
             <View
               key={group.dateStr || 'unknown'}
               style={styles.groupList}
             >
-              <View style={styles.dateGroupHeader}>
-                <View style={styles.rowStartCenter}>
-                  <AppIcon
-                    color={colors.primaryDark}
-                    icon={CalendarDays}
-                    size="sm"
-                  />
-                  <AppText color="primaryDark" variant="body" weight="bold">
-                    {group.formattedDate}
-                  </AppText>
-                </View>
-                <AppBadge
-                  label={`${group.records.length} Employee${group.records.length === 1 ? '' : 's'}`}
-                  variant="info"
+              <View
+                style={[
+                  styles.datePillHeader,
+                  groupIdx % 2 === 1 ? styles.datePillHeaderAlt : undefined,
+                ]}
+              >
+                <AppIcon
+                  color={groupIdx % 2 === 1 ? colors.primary : colors.error}
+                  icon={CalendarDays}
+                  size="sm"
                 />
+                <AppText
+                  color={groupIdx % 2 === 1 ? 'primaryDark' : 'error'}
+                  variant="caption"
+                  weight="bold"
+                >
+                  {`${group.formattedDate} • ${group.records.length} Employee${group.records.length === 1 ? '' : 's'}`}
+                </AppText>
               </View>
 
               {group.records.map((row, idx) => {
                 const empName = getPopulatedEmployeeName(row.employeeId);
                 const empMeta = getPopulatedEmployeeMeta(row.employeeId);
+                const avatarTone = AVATAR_TONES[(groupIdx + idx) % AVATAR_TONES.length];
 
                 return (
                   <AppCard
@@ -335,10 +363,15 @@ export function WorkforceAttendanceTab({
                     style={styles.cardSurface}
                     variant="elevated"
                   >
-                    <View style={styles.sectionBody}>
-                      <View style={styles.rowBetweenWrap}>
-                        <View style={styles.rowStartCenter}>
-                          <AppAvatar name={empName} size="small" />
+                    <View style={styles.compactCardBody}>
+                      <View style={styles.cardHeaderRow}>
+                        <View style={styles.cardIdentityGroup}>
+                          <AppAvatar
+                            backgroundColor={avatarTone.bg}
+                            name={empName}
+                            size="medium"
+                            textColor={avatarTone.text}
+                          />
                           <View style={styles.flexText}>
                             <AppText
                               color="primaryDark"
@@ -360,38 +393,61 @@ export function WorkforceAttendanceTab({
                         <AttendanceStatusBadge status={row.status} />
                       </View>
 
-                      <View style={styles.pairGrid}>
-                        <View style={styles.pairTile}>
-                          <AppText color="textSecondary" variant="caption">
-                            Check In
+                      <View style={styles.metricsBox}>
+                        <View style={styles.metricCol}>
+                          <AppText
+                            color="textSecondary"
+                            numberOfLines={1}
+                            style={styles.metricLabel}
+                            variant="caption"
+                            weight="semibold"
+                          >
+                            CHECK IN
                           </AppText>
                           <AppText
                             color="primaryDark"
-                            variant="bodySmall"
+                            numberOfLines={1}
+                            variant="caption"
                             weight="bold"
                           >
                             {formatTime12h(row.checkIn)}
                           </AppText>
                         </View>
-                        <View style={styles.pairTile}>
-                          <AppText color="textSecondary" variant="caption">
-                            Check Out
+                        <View style={styles.metricDivider} />
+                        <View style={styles.metricCol}>
+                          <AppText
+                            color="textSecondary"
+                            numberOfLines={1}
+                            style={styles.metricLabel}
+                            variant="caption"
+                            weight="semibold"
+                          >
+                            CHECK OUT
                           </AppText>
                           <AppText
                             color="primaryDark"
-                            variant="bodySmall"
+                            numberOfLines={1}
+                            variant="caption"
                             weight="bold"
                           >
                             {formatTime12h(row.checkOut)}
                           </AppText>
                         </View>
-                        <View style={styles.pairTile}>
-                          <AppText color="textSecondary" variant="caption">
-                            Duration
+                        <View style={styles.metricDivider} />
+                        <View style={styles.metricCol}>
+                          <AppText
+                            color="textSecondary"
+                            numberOfLines={1}
+                            style={styles.metricLabel}
+                            variant="caption"
+                            weight="semibold"
+                          >
+                            DURATION
                           </AppText>
                           <AppText
-                            color="primaryDark"
-                            variant="bodySmall"
+                            color={row.workingMinutes ? 'info' : 'textDisabled'}
+                            numberOfLines={1}
+                            variant="caption"
                             weight="bold"
                           >
                             {row.workingMinutes
@@ -402,9 +458,16 @@ export function WorkforceAttendanceTab({
                       </View>
 
                       {row.notes ? (
-                        <AppText color="textSecondary" variant="caption">
-                          {`Notes: ${row.notes}`}
-                        </AppText>
+                        <View style={styles.notesPill}>
+                          <AppIcon
+                            color={colors.textSecondary}
+                            icon={FileText}
+                            size="xs"
+                          />
+                          <AppText color="textSecondary" variant="caption">
+                            {row.notes}
+                          </AppText>
+                        </View>
                       ) : null}
                     </View>
                   </AppCard>

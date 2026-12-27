@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, shadows, spacing } from '../../../theme';
+import { glassColors, radius, shadows, spacing } from '../../../theme';
 
 export const baseStyles = StyleSheet.create({
   card: {
@@ -16,21 +16,31 @@ export const baseStyles = StyleSheet.create({
 
 export const variantStyles = StyleSheet.create({
   default: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassColors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
+    borderColor: glassColors.borderLight,
+    borderBottomColor: glassColors.border,
+    borderRightColor: glassColors.border,
+    borderTopColor: glassColors.highlight,
+    ...shadows.glass,
   },
   outlined: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassColors.surfaceSubtle,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: glassColors.border,
   },
   elevated: {
-    backgroundColor: colors.surface,
-    ...shadows.md,
+    backgroundColor: glassColors.surfaceStrong,
+    borderWidth: 1,
+    borderColor: glassColors.borderLight,
+    borderBottomColor: glassColors.border,
+    borderRightColor: glassColors.border,
+    borderTopColor: glassColors.highlight,
+    ...shadows.glassModal,
   },
   filled: {
-    backgroundColor: colors.surfaceGreen,
+    backgroundColor: glassColors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: glassColors.borderLight,
   },
 });

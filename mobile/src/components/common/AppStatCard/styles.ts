@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { Minus, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react-native';
-import { colors, radius, spacing, type ColorToken } from '../../../theme';
+import { colors, glassColors, radius, spacing, type ColorToken } from '../../../theme';
 import { moderateScale } from '../../../utils/scale';
 import type { AppStatTrendDirection } from './types';
 
@@ -27,8 +27,12 @@ export const TREND_META: Record<
 
 export const styles = StyleSheet.create({
   card: {
-    borderLeftWidth: 3,
-    borderLeftColor: colors.primary,
+    borderWidth: 1,
+    borderColor: glassColors.borderLight,
+    borderBottomColor: glassColors.border,
+    borderRightColor: glassColors.border,
+    borderTopColor: glassColors.highlight,
+    backgroundColor: glassColors.surface,
   },
   topRow: {
     flexDirection: 'row',
@@ -41,10 +45,13 @@ export const styles = StyleSheet.create({
     minWidth: 0,
   },
   iconContainer: {
-    width: moderateScale(34),
-    height: moderateScale(34),
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceGreen,
+    width: moderateScale(36),
+    height: moderateScale(36),
+    borderRadius: radius.full,
+    backgroundColor: glassColors.pinkTint,
+    borderWidth: 1,
+    borderColor: glassColors.borderLight,
+    borderTopColor: glassColors.highlight,
     alignItems: 'center',
     justifyContent: 'center',
   },

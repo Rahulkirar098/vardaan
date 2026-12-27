@@ -29,5 +29,6 @@ export type AppInputProps = Omit<
   rightIcon?: React.ReactNode;
   maxLength?: number;
   containerStyle?: StyleProp<ViewStyle>;
+  inputContainerStyle?: StyleProp<ViewStyle>;
   inputStyle?: StyleProp<TextStyle>;
 };

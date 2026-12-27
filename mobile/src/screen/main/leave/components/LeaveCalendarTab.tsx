@@ -33,6 +33,12 @@ import {
   LeaveStatusBadge,
 } from './LeaveStatusBadge';
 
+const CALENDAR_AVATAR_TONES = [
+  { bg: '#E0E7FF', text: 'primary' },
+  { bg: '#FCE7F3', text: 'error' },
+  { bg: '#D1FAE5', text: 'success' },
+] as const;
+
 export interface LeaveCalendarTabProps {
   leaves: readonly LeaveRecord[];
   canViewPending?: boolean;
@@ -179,16 +185,34 @@ export function LeaveCalendarTab({
       }
     };
 
+    const avatarTone = CALENDAR_AVATAR_TONES[idx % CALENDAR_AVATAR_TONES.length];
+    const startLabel = formatCalendarDisplayDate(leave.startDate);
+    const endLabel = formatCalendarDisplayDate(leave.endDate);
+    const dateRangeText =
+      !leave.endDate || endLabel === startLabel
+        ? startLabel
+        : `${startLabel} → ${endLabel}`;
+    const durationText = `${totalDays} ${totalDays === 1 ? 'Day' : 'Days'}${
+      leave.isHalfDay
+        ? ` (${leave.halfDaySession === 'SECOND_HALF' ? '2nd Half' : '1st Half'})`
+        : ''
+    }`;
+
     const cardContent = (
       <View style={styles.detailPanel}>
-        <View style={styles.rowBetweenWrap}>
-          <View style={styles.rowStartCenter}>
-            <AppAvatar name={employeeName} size="small" />
+        <View style={styles.cardHeaderRow}>
+          <View style={styles.cardIdentityGroup}>
+            <AppAvatar
+              backgroundColor={avatarTone.bg}
+              name={employeeName}
+              size="medium"
+              textColor={avatarTone.text}
+            />
             <View style={styles.flexText}>
               <AppText
                 color="primaryDark"
                 numberOfLines={1}
-                variant="bodySmall"
+                variant="body"
                 weight="bold"
               >
                 {employeeName}
@@ -198,28 +222,53 @@ export function LeaveCalendarTab({
                 numberOfLines={1}
                 variant="caption"
               >
-                {employeeMeta} • {typeMeta.label}
+                {`${employeeMeta} • ${typeMeta.label}`}
               </AppText>
             </View>
           </View>
           <LeaveStatusBadge status={leave.status} />
         </View>
 
-        <View style={styles.rowBetweenWrap}>
-          <AppText color="textSecondary" variant="caption">
-            {formatCalendarDisplayDate(leave.startDate)} →{' '}
-            {formatCalendarDisplayDate(leave.endDate)}
-          </AppText>
-          <AppText
-            color="primaryDark"
-            variant="caption"
-            weight="bold"
-          >
-            {totalDays} {totalDays === 1 ? 'Day' : 'Days'}
-            {leave.isHalfDay
-              ? ` (${leave.halfDaySession === 'SECOND_HALF' ? '2nd Half' : '1st Half'})`
-              : ''}
-          </AppText>
+        <View style={styles.metricsBox}>
+          <View style={styles.metricColWide}>
+            <AppText
+              color="textSecondary"
+              numberOfLines={1}
+              style={styles.metricLabel}
+              variant="caption"
+              weight="semibold"
+            >
+              DATES
+            </AppText>
+            <AppText
+              color="primaryDark"
+              numberOfLines={1}
+              variant="caption"
+              weight="bold"
+            >
+              {dateRangeText}
+            </AppText>
+          </View>
+          <View style={styles.metricDivider} />
+          <View style={styles.metricCol}>
+            <AppText
+              color="textSecondary"
+              numberOfLines={1}
+              style={styles.metricLabel}
+              variant="caption"
+              weight="semibold"
+            >
+              DURATION
+            </AppText>
+            <AppText
+              color="info"
+              numberOfLines={1}
+              variant="caption"
+              weight="bold"
+            >
+              {durationText}
+            </AppText>
+          </View>
         </View>
       </View>
     );

@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import {
   colors,
+  glassColors,
   radius,
   sizing,
   spacing,
@@ -21,8 +22,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: glassColors.borderLight,
+    borderBottomColor: glassColors.border,
+    backgroundColor: glassColors.surfaceStrong,
     gap: spacing.sm,
   },
   inputContainerFocused: {

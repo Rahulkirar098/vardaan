@@ -178,7 +178,7 @@ export function MyRegularizationTab({
                 style={styles.cardSurface}
                 variant="elevated"
               >
-                <View style={styles.sectionBody}>
+                <View style={styles.compactCardBody}>
                   <View style={styles.rowBetweenWrap}>
                     <View style={styles.flexText}>
                       <AppText color="primaryDark" variant="body" weight="bold">
@@ -191,23 +191,35 @@ export function MyRegularizationTab({
                     <AttendanceStatusBadge status={row.status} />
                   </View>
 
-                  <View style={styles.pairGrid}>
-                    <View style={styles.pairTile}>
-                      <AppText color="textSecondary" variant="caption">
-                        Requested Status
+                  <View style={styles.metricsBox}>
+                    <View style={styles.metricCol}>
+                      <AppText
+                        color="textSecondary"
+                        numberOfLines={1}
+                        style={styles.metricLabel}
+                        variant="caption"
+                        weight="semibold"
+                      >
+                        REQUESTED
                       </AppText>
-                      <View>
-                        <AttendanceStatusBadge status={row.requestedStatus} />
-                      </View>
+                      <AttendanceStatusBadge status={row.requestedStatus} />
                     </View>
-                    <View style={styles.pairTile}>
-                      <AppText color="textSecondary" variant="caption">
-                        Requested Time
+                    <View style={styles.metricDivider} />
+                    <View style={styles.metricCol}>
+                      <AppText
+                        color="textSecondary"
+                        numberOfLines={1}
+                        style={styles.metricLabel}
+                        variant="caption"
+                        weight="semibold"
+                      >
+                        REQUESTED TIME
                       </AppText>
                       <AppText
                         color="primaryDark"
-                        variant="bodySmall"
-                        weight="semibold"
+                        numberOfLines={1}
+                        variant="caption"
+                        weight="bold"
                       >
                         {`${formatTime12h(row.requestedCheckIn)} – ${formatTime12h(row.requestedCheckOut)}`}
                       </AppText>

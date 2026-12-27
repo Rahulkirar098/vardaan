@@ -22,11 +22,36 @@ export const switchStyles = {
     mt: 0.25,
   },
   control: {
-    '& .MuiSwitch-switchBase.Mui-checked': {
-      color: colors.primary,
+    width: 50,
+    height: 30,
+    padding: 0,
+    overflow: 'visible',
+    '& .MuiSwitch-switchBase': {
+      padding: 0,
+      margin: '2px',
+      transitionDuration: '240ms',
+      '&.Mui-checked': {
+        transform: 'translateX(20px)',
+        color: colors.white,
+        '& + .MuiSwitch-track': {
+          backgroundColor: colors.glass.iosGreen,
+          opacity: 1,
+          border: 0,
+        },
+      },
     },
-    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-      backgroundColor: colors.primary,
+    '& .MuiSwitch-thumb': {
+      boxSizing: 'border-box',
+      width: 26,
+      height: 26,
+      backgroundColor: colors.white,
+      boxShadow: '0 2px 6px rgba(0, 0, 0, 0.22), 0 0 1px rgba(0, 0, 0, 0.12)',
+    },
+    '& .MuiSwitch-track': {
+      borderRadius: 15,
+      backgroundColor: 'rgba(120, 120, 128, 0.24)',
+      opacity: 1,
+      transition: 'background-color 240ms ease',
     },
   },
 };

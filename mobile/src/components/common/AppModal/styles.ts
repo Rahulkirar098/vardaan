@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, shadows, spacing } from '../../../theme';
+import { colors, glassColors, radius, shadows, spacing } from '../../../theme';
 import { moderateScale } from '../../../utils/scale';
 import type { AppModalSize } from './types';
 
@@ -28,17 +28,19 @@ export const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: glassColors.backdrop,
   },
   dialog: {
     width: '100%',
     maxHeight: '88%',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: glassColors.borderLight,
+    borderBottomColor: glassColors.border,
+    borderTopColor: glassColors.highlight,
     overflow: 'hidden',
-    ...shadows.lg,
+    ...shadows.glassModal,
   },
   fullDialog: {
     height: '100%',
@@ -77,9 +79,9 @@ export const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: glassColors.border,
+    backgroundColor: glassColors.surfaceSubtle,
   },
 });
 

@@ -1,17 +1,18 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, spacing } from '../../../theme';
+import { colors, glassColors, radius, shadows, spacing } from '../../../theme';
 
 export const styles = StyleSheet.create({
   underlineContainer: {
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: glassColors.border,
   },
   pillContainer: {
-    backgroundColor: colors.background,
+    backgroundColor: glassColors.iosFill,
     borderRadius: radius.md,
-    padding: spacing.xs,
+    padding: 3,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: glassColors.borderLight,
+    borderBottomColor: glassColors.border,
   },
   scrollContent: {
     flexDirection: 'row',
@@ -27,7 +28,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + spacing.xs / 2,
+    paddingVertical: spacing.sm,
   },
   tabFullWidth: {
     flex: 1,
@@ -43,9 +44,10 @@ export const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   tabPillActive: {
-    backgroundColor: colors.surface,
+    backgroundColor: glassColors.highlight,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: glassColors.borderLight,
+    ...shadows.sm,
   },
   tabDisabled: {
     opacity: 0.45,
@@ -54,10 +56,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs + 2,
     paddingVertical: 1,
     borderRadius: radius.full,
-    backgroundColor: colors.background,
+    backgroundColor: glassColors.iosFill,
   },
   tabBadgeActive: {
-    backgroundColor: colors.surfaceGreen,
+    backgroundColor: colors.primaryLight,
   },
 });
 

@@ -6,7 +6,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { ArrowLeft } from 'lucide-react-native';
 import {
   AppCard,
@@ -15,7 +15,7 @@ import {
   AppIconButton,
   AppText,
 } from '../../components/common';
-import { colors } from '../../theme';
+import { glassColors } from '../../theme';
 import styles from './styles';
 import type { AuthLayoutProps } from './types';
 
@@ -51,13 +51,25 @@ export function AuthLayout({
         width="100%"
         height="100%"
       >
+        <Defs>
+          <LinearGradient id="authGlassBg" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor={glassColors.canvasPink} stopOpacity={0.65} />
+            <Stop offset="50%" stopColor={glassColors.canvasSky} stopOpacity={0.80} />
+            <Stop offset="100%" stopColor={glassColors.canvasMint} stopOpacity={0.72} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="375" height="812" fill="url(#authGlassBg)" />
+        <Circle cx="320" cy="110" r="145" fill={glassColors.iosPink} fillOpacity={0.14} />
+        <Circle cx="48" cy="705" r="160" fill={glassColors.iosGreen} fillOpacity={0.14} />
         <Path
           d="M0 0 H375 V138 C288 176 186 102 0 162 Z"
-          fill={colors.background}
+          fill={glassColors.pinkTint}
+          fillOpacity={0.65}
         />
         <Path
           d="M0 676 C120 628 244 704 375 656 V812 H0 Z"
-          fill={colors.background}
+          fill={glassColors.greenTint}
+          fillOpacity={0.65}
         />
       </Svg>
 

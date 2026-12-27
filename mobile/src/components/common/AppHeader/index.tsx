@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, View, type ColorValue } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
-import { colors, type ColorToken } from '../../../theme';
+import { colors, glassColors, type ColorToken } from '../../../theme';
 import { AppIcon } from '../AppIcon';
 import { AppText } from '../AppText';
 import { styles } from './styles';
@@ -13,7 +13,7 @@ const BACK_BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 const resolveColor = (
   value: ColorToken | ColorValue | undefined,
 ): ColorValue => {
-  if (value === undefined) return colors.surface;
+  if (value === undefined) return glassColors.surfaceStrong;
   if (typeof value === 'string' && value in colors) {
     return colors[value as ColorToken];
   }
@@ -79,7 +79,7 @@ export function AppHeader({
       >
         <AppText
           variant="h3"
-          weight="semibold"
+          weight="bold"
           color="textPrimary"
           align={isCentered ? 'center' : 'left'}
           numberOfLines={1}

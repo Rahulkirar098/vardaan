@@ -4,22 +4,31 @@ import { colors, radius, shadows } from '../../../theme';
 
 export const StyledPanel = styled(Paper)(({ theme }) => ({
   borderRadius: `${radius.lg}px`,
-  backgroundColor: theme.palette.background.paper || colors.surface,
-  border: `1px solid ${theme.palette.divider || colors.border}`,
-  boxShadow: shadows.sm,
+  backgroundColor: colors.glass.surface,
+  backgroundImage: colors.glass.surfaceGradient,
+  backdropFilter: 'blur(18px) saturate(165%)',
+  WebkitBackdropFilter: 'blur(18px) saturate(165%)',
+  border: `1px solid ${colors.glass.borderOuter}`,
+  boxShadow: shadows.glass,
   padding: theme.spacing(3),
   boxSizing: 'border-box',
 }));
 
-export const StyledDialog = styled(Dialog)(({ theme }) => {
-  const sizing = theme.custom?.tokens?.sizing || {};
+export const StyledDialog = styled(Dialog)(() => {
   return {
+    '& .MuiBackdrop-root': {
+      backgroundColor: colors.glass.backdrop,
+      backdropFilter: 'blur(6px)',
+      WebkitBackdropFilter: 'blur(6px)',
+    },
     '& .MuiDialog-paper': {
-      borderRadius: `${radius.lg}px`,
-      border: `1px solid ${theme.palette.divider || colors.border}`,
-      boxShadow: sizing.shadows?.modal || shadows.lg,
-      backgroundColor: theme.palette.background.paper || colors.surface,
-      backgroundImage: 'none',
+      borderRadius: `${radius.xl}px`,
+      border: `1px solid ${colors.glass.border}`,
+      boxShadow: shadows.glassModal,
+      backgroundColor: colors.glass.surfaceStrong,
+      backgroundImage: colors.glass.elevatedGradient,
+      backdropFilter: 'blur(32px) saturate(200%)',
+      WebkitBackdropFilter: 'blur(32px) saturate(200%)',
       padding: '8px',
       maxHeight: 'calc(100vh - 48px)',
       display: 'flex',

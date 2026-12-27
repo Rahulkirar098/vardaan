@@ -3,11 +3,21 @@ import { styled } from '@mui/material/styles';
 import { colors, radius, shadows } from '../../../theme';
 
 export const StyledCard = styled(Box)(({ theme }) => ({
-  backgroundColor: theme.palette.background.paper || colors.surface,
-  border: `1px solid ${theme.palette.divider || colors.border}`,
-  boxShadow: shadows.sm,
+  backgroundColor: colors.glass.surface,
+  backgroundImage: colors.glass.surfaceGradient,
+  backdropFilter: 'blur(18px) saturate(165%)',
+  WebkitBackdropFilter: 'blur(18px) saturate(165%)',
+  border: `1px solid ${colors.glass.borderOuter}`,
+  boxShadow: shadows.glass,
   borderRadius: `${radius.lg}px`,
-  transition: 'box-shadow 180ms ease, background-color 180ms ease',
+  transition: 'box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease',
+  ...(theme.palette.mode === 'dark'
+    ? {
+        backgroundColor: 'rgba(30, 30, 30, 0.74)',
+        backgroundImage: 'none',
+        border: '1px solid rgba(255, 255, 255, 0.14)',
+      }
+    : null),
 }));
 
 export const cardStyles = {

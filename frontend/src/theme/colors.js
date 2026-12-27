@@ -103,6 +103,42 @@ export const colors = {
   ],
 
   overlay: 'rgba(21, 25, 37, 0.45)',
+
+  // Frosted Glass Tokens (Apple iOS Liquid Glass w/ subtle pink & green aurora)
+  glass: {
+    canvas: 'linear-gradient(145deg, #F6F3F8 0%, #F1F5FA 48%, #F2F7F4 100%)',
+    canvasGlowPrimary: 'rgba(255, 92, 168, 0.13)',
+    canvasGlowSecondary: 'rgba(52, 199, 89, 0.12)',
+    canvasGlowAccent: 'rgba(0, 122, 255, 0.08)',
+    pinkGlow: 'rgba(255, 92, 168, 0.16)',
+    greenGlow: 'rgba(52, 199, 89, 0.15)',
+    pinkTint: 'rgba(255, 240, 248, 0.72)',
+    greenTint: 'rgba(237, 252, 243, 0.72)',
+    surface: 'rgba(255, 255, 255, 0.72)',
+    surfaceStrong: 'rgba(255, 255, 255, 0.85)',
+    surfaceSubtle: 'rgba(248, 246, 251, 0.66)',
+    surfaceHover: 'rgba(255, 255, 255, 0.92)',
+    surfaceTinted: 'rgba(118, 118, 128, 0.10)',
+    iosFill: 'rgba(118, 118, 128, 0.09)',
+    iosFillActive: 'rgba(255, 255, 255, 0.96)',
+    iosGreen: '#34C759',
+    iosPink: '#FF5CA8',
+    iosBlue: '#007AFF',
+    surfaceGradient:
+      'linear-gradient(140deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 244, 250, 0.68) 48%, rgba(242, 253, 247, 0.68) 100%)',
+    elevatedGradient:
+      'linear-gradient(145deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 247, 252, 0.84) 52%, rgba(245, 254, 249, 0.84) 100%)',
+    pillGradient:
+      'linear-gradient(135deg, rgba(255, 236, 246, 0.85) 0%, rgba(235, 251, 242, 0.85) 100%)',
+    border: 'rgba(255, 255, 255, 0.90)',
+    borderOuter: 'rgba(60, 60, 67, 0.11)',
+    hairline: 'rgba(60, 60, 67, 0.10)',
+    highlight: 'rgba(255, 255, 255, 0.96)',
+    navyPanel: 'linear-gradient(155deg, rgba(30, 32, 54, 0.96) 0%, rgba(24, 27, 46, 0.95) 55%, rgba(28, 48, 56, 0.93) 100%)',
+    navyGlass: 'rgba(255, 255, 255, 0.12)',
+    navyBorder: 'rgba(255, 255, 255, 0.18)',
+    backdrop: 'rgba(15, 23, 42, 0.28)',
+  },
 };
 
 export default colors;

@@ -29,10 +29,17 @@ const Navbar = ({ userName = 'User', userRole, userPosition, title, breadcrumb, 
       color="transparent"
       elevation={0}
       sx={{
+        position: 'relative',
+        zIndex: 2,
         height: NAVBAR_HEIGHT,
         flexShrink: 0,
-        backgroundColor: colors.surface,
-        borderBottom: `1px solid ${colors.border}`,
+        borderRadius: 0,
+        backgroundColor: colors.glass.surfaceStrong,
+        backgroundImage: colors.glass.surfaceGradient,
+        backdropFilter: 'blur(28px) saturate(200%)',
+        WebkitBackdropFilter: 'blur(28px) saturate(200%)',
+        borderBottom: `1px solid ${colors.glass.hairline}`,
+        boxShadow: '0 2px 16px -6px rgba(15, 23, 42, 0.06), inset 0 -1px 0 rgba(255, 255, 255, 0.72)',
       }}
     >
       <Toolbar sx={{ minHeight: `${NAVBAR_HEIGHT}px !important`, px: { xs: 2, md: 4 } }}>

@@ -9,12 +9,12 @@ import {
 } from 'lucide-react-native';
 import {
   AppAvatar,
-  AppBadge,
   AppButton,
   AppCard,
   AppEmptyState,
   AppErrorState,
   AppIcon,
+  AppIconButton,
   AppPagination,
   AppSearchInput,
   AppSelect,
@@ -31,6 +31,12 @@ import {
   getEmployeeFullName,
   isSelfEmployee,
 } from './EmployeeStatusBadge';
+
+const AVATAR_TONES = [
+  { bg: '#E0E7FF', text: 'primary' },
+  { bg: '#D1FAE5', text: 'success' },
+  { bg: '#FCE7F3', text: 'error' },
+] as const;
 
 export interface EmployeesTabProps {
   employees: readonly EmployeeRecord[];
@@ -189,39 +195,45 @@ export function EmployeesTab({
         </AppCard>
       ) : (
         <View style={styles.sectionBody}>
-          {employees.map(emp => {
+          {employees.map((emp, idx) => {
             const fullName = getEmployeeFullName(emp);
             const isActive = emp.employmentStatus === 'ACTIVE';
             const isSelf = isSelfEmployee(emp, currentUser);
-            const roleLabel = emp.userId ? 'Employee' : 'No Login';
             const avatarUri =
               emp.avatarUrl || emp.avatar || emp.profileImage || null;
             const genderLabel = emp.gender
               ? emp.gender.charAt(0).toUpperCase() + emp.gender.slice(1)
               : '—';
 
+            const joinedLabel = emp.dateOfJoining
+              ? formatDisplayDate(emp.dateOfJoining)
+              : '—';
+            const avatarTone = AVATAR_TONES[idx % AVATAR_TONES.length];
+
             return (
               <AppCard
                 key={emp._id}
-                padding="lg"
-                radius="xl"
+                padding="md"
+                radius="lg"
                 style={styles.cardSurface}
                 testID={`employee-card-${emp._id}`}
                 variant="elevated"
               >
-                <View style={styles.sectionBody}>
-                  <View style={styles.rowBetweenWrap}>
-                    <View style={styles.rowStartCenter}>
+                <View style={styles.compactCardBody}>
+                  <View style={styles.cardHeaderRow}>
+                    <View style={styles.cardIdentityGroup}>
                       <AppAvatar
+                        backgroundColor={avatarTone.bg}
                         name={fullName}
                         size="medium"
                         source={avatarUri ? { uri: avatarUri } : null}
+                        textColor={avatarTone.text}
                       />
                       <View style={styles.flexText}>
                         <AppText
                           color="textPrimary"
                           numberOfLines={1}
-                          variant="h3"
+                          variant="body"
                           weight="bold"
                         >
                           {fullName}
@@ -229,43 +241,45 @@ export function EmployeesTab({
                         <AppText
                           color="textSecondary"
                           numberOfLines={1}
-                          variant="bodySmall"
+                          variant="caption"
                         >
                           {emp.email}
                         </AppText>
                       </View>
                     </View>
 
-                    <View style={styles.badgeRow}>
-                      <AppBadge label={roleLabel} variant="neutral" />
-                      <EmployeeStatusBadge
-                        status={emp.employmentStatus}
-                        testID={`employee-status-${emp._id}`}
-                      />
-                    </View>
+                    <EmployeeStatusBadge
+                      status={emp.employmentStatus}
+                      testID={`employee-status-${emp._id}`}
+                    />
                   </View>
 
-                  <View style={styles.pairGrid}>
-                    <View style={styles.pairTile}>
+                  <View style={styles.infoStrip}>
+                    <View style={styles.infoCol}>
                       <AppText
                         color="textSecondary"
+                        numberOfLines={1}
+                        style={styles.infoLabel}
                         variant="caption"
                         weight="semibold"
                       >
-                        EMPLOYEE ID
+                        ID
                       </AppText>
                       <AppText
                         color="textPrimary"
-                        variant="bodySmall"
-                        weight="semibold"
+                        numberOfLines={1}
+                        variant="caption"
+                        weight="bold"
                       >
                         {emp.employeeId || '—'}
                       </AppText>
                     </View>
 
-                    <View style={styles.pairTile}>
+                    <View style={styles.infoCol}>
                       <AppText
                         color="textSecondary"
+                        numberOfLines={1}
+                        style={styles.infoLabel}
                         variant="caption"
                         weight="semibold"
                       >
@@ -273,16 +287,19 @@ export function EmployeesTab({
                       </AppText>
                       <AppText
                         color="textPrimary"
-                        variant="bodySmall"
-                        weight="semibold"
+                        numberOfLines={1}
+                        variant="caption"
+                        weight="bold"
                       >
                         {emp.positionId?.name || '—'}
                       </AppText>
                     </View>
 
-                    <View style={styles.pairTile}>
+                    <View style={styles.infoCol}>
                       <AppText
                         color="textSecondary"
+                        numberOfLines={1}
+                        style={styles.infoLabel}
                         variant="caption"
                         weight="semibold"
                       >
@@ -290,16 +307,19 @@ export function EmployeesTab({
                       </AppText>
                       <AppText
                         color="textPrimary"
-                        variant="bodySmall"
-                        weight="semibold"
+                        numberOfLines={1}
+                        variant="caption"
+                        weight="bold"
                       >
                         {genderLabel}
                       </AppText>
                     </View>
 
-                    <View style={styles.pairTile}>
+                    <View style={styles.infoCol}>
                       <AppText
                         color="textSecondary"
+                        numberOfLines={1}
+                        style={styles.infoLabel}
                         variant="caption"
                         weight="semibold"
                       >
@@ -307,45 +327,32 @@ export function EmployeesTab({
                       </AppText>
                       <AppText
                         color="textPrimary"
-                        variant="bodySmall"
-                        weight="semibold"
+                        numberOfLines={1}
+                        variant="caption"
+                        weight="bold"
                       >
-                        {emp.dateOfJoining
-                          ? formatDisplayDate(emp.dateOfJoining)
-                          : '—'}
+                        {joinedLabel}
                       </AppText>
                     </View>
-
-                    {emp.lastWorkingDay ? (
-                      <View style={styles.pairTile}>
-                        <AppText
-                          color="textSecondary"
-                          variant="caption"
-                          weight="semibold"
-                        >
-                          LAST WORKING DAY
-                        </AppText>
-                        <AppText
-                          color="textPrimary"
-                          variant="bodySmall"
-                          weight="semibold"
-                        >
-                          {formatDisplayDate(emp.lastWorkingDay)}
-                        </AppText>
-                      </View>
-                    ) : null}
                   </View>
 
-                  <View style={styles.actionRow}>
+                  {emp.lastWorkingDay ? (
+                    <AppText color="warning" variant="caption" weight="semibold">
+                      {`Last Working Day: ${formatDisplayDate(emp.lastWorkingDay)}`}
+                    </AppText>
+                  ) : null}
+
+                  <View style={styles.actionButtonsRow}>
                     <AppButton
                       leftIcon={
-                        <AppIcon icon={Eye} size="xs" color={colors.primary} />
+                        <AppIcon icon={Eye} size="xs" color={colors.white} />
                       }
                       onPress={() => onViewDetails(emp)}
                       size="small"
+                      style={styles.flexActionButton}
                       testID={`employee-view-${emp._id}`}
                       title="Details"
-                      variant="outline"
+                      variant="primary"
                     />
 
                     {hasUpdate && isActive && !isSelf ? (
@@ -359,6 +366,7 @@ export function EmployeesTab({
                         }
                         onPress={() => onEditEmployee(emp)}
                         size="small"
+                        style={styles.flexActionButton}
                         testID={`employee-edit-${emp._id}`}
                         title="Edit"
                         variant="outline"
@@ -366,19 +374,18 @@ export function EmployeesTab({
                     ) : null}
 
                     {hasDeactivate && !isSelf ? (
-                      <AppButton
-                        leftIcon={
-                          <AppIcon
-                            icon={Power}
-                            size="xs"
-                            color={isActive ? colors.white : colors.primary}
-                          />
-                        }
+                      <AppIconButton
+                        accessibilityLabel={isActive ? 'Deactivate' : 'Activate'}
+                        dimensions={38}
+                        icon={Power}
+                        iconColor={isActive ? 'textSecondary' : 'primary'}
+                        iconSize="sm"
                         onPress={() => onToggleStatus(emp)}
+                        shape="rounded"
                         size="small"
+                        style={styles.powerIconButton}
                         testID={`employee-status-toggle-${emp._id}`}
-                        title={isActive ? 'Deactivate' : 'Activate'}
-                        variant={isActive ? 'danger' : 'secondary'}
+                        variant={isActive ? 'outline' : 'secondary'}
                       />
                     ) : null}
                   </View>

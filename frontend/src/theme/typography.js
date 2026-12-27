@@ -3,7 +3,7 @@
  */
 
 export const fontFamily = {
-  primary: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  primary: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif',
 };
 
 export const fontWeight = {

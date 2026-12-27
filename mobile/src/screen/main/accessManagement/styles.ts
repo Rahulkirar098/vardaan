@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, spacing } from '../../../theme';
+import { glassColors, glassPresets, radius, spacing } from '../../../theme';
 import { clamp, moderateScale } from '../../../utils';
 
 const CONTENT_MAX_WIDTH = 680;
@@ -17,9 +17,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   cardSurface: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...glassPresets.card,
   },
   sectionBody: {
     gap: spacing.md,
@@ -57,7 +55,69 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   userCard: {
-    gap: spacing.md,
+    gap: spacing.sm + 2,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  cardIdentityGroup: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  metricsBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radius.md,
+    backgroundColor: glassColors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: glassColors.border,
+    paddingVertical: spacing.sm,
+  },
+  metricCol: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+    gap: 2,
+  },
+  metricLabel: {
+    fontSize: 10,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
+  metricDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: glassColors.border,
+  },
+  notesPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs + 1,
+    borderRadius: radius.sm,
+    backgroundColor: glassColors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: glassColors.border,
+  },
+  actionButtonsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  flexActionButton: {
+    flex: 1,
   },
   badgeRow: {
     flexDirection: 'row',
@@ -72,59 +132,43 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
     paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: glassColors.border,
   },
   modalUserSummary: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
+    ...glassPresets.panel,
   },
   modalSection: {
     gap: spacing.sm,
   },
   groupCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    ...glassPresets.panel,
     padding: spacing.md,
     gap: spacing.md,
   },
   subsectionCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    ...glassPresets.pill,
     padding: spacing.sm,
     gap: spacing.sm,
   },
   optionCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    ...glassPresets.pill,
     padding: spacing.sm,
     gap: spacing.xs / 2,
   },
   optionCardSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
+    ...glassPresets.pillActive,
   },
   defaultPermissionCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    ...glassPresets.tile,
     padding: spacing.sm,
   },
   actionRow: {

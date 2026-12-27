@@ -1,25 +1,28 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, spacing } from '../../../theme';
+import { glassColors, radius, shadows, spacing } from '../../../theme';
 
 export const styles = StyleSheet.create({
   wrapper: {
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    borderColor: glassColors.borderLight,
+    borderBottomColor: glassColors.border,
+    borderTopColor: glassColors.highlight,
+    borderRadius: radius.lg,
+    backgroundColor: glassColors.surface,
     overflow: 'hidden',
+    ...shadows.glass,
   },
   headerRow: {
     flexDirection: 'row',
-    backgroundColor: colors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    backgroundColor: glassColors.surfaceSubtle,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: glassColors.border,
   },
   dataRow: {
     flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: glassColors.border,
+    backgroundColor: 'transparent',
   },
   lastRow: {
     borderBottomWidth: 0,
@@ -43,10 +46,10 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   paginationWrap: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: glassColors.border,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.surface,
+    backgroundColor: glassColors.surfaceSubtle,
   },
 });

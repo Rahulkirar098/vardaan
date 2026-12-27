@@ -2,11 +2,11 @@ import { clamp, moderateScale } from '../utils/scale';
 
 export const radius = {
   none: 0,
-  xs: clamp(moderateScale(4, 0.3), 3, 6),
-  sm: clamp(moderateScale(8, 0.3), 6, 10),
-  md: clamp(moderateScale(12, 0.3), 10, 16),
-  lg: clamp(moderateScale(16, 0.3), 14, 22),
-  xl: clamp(moderateScale(20, 0.3), 16, 28),
+  xs: clamp(moderateScale(6, 0.3), 4, 8),
+  sm: clamp(moderateScale(10, 0.3), 8, 12),
+  md: clamp(moderateScale(14, 0.3), 12, 18),
+  lg: clamp(moderateScale(20, 0.3), 16, 24),
+  xl: clamp(moderateScale(26, 0.3), 22, 32),
   full: 9999,
 } as const;
 

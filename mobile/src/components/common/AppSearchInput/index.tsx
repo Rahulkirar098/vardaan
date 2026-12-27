@@ -121,6 +121,7 @@ export const AppSearchInput = React.forwardRef<AppInputRef, AppSearchInputProps>
         autoCorrect={autoCorrect}
         accessibilityLabel={accessibilityLabel}
         containerStyle={style}
+        inputContainerStyle={styles.inputContainer}
         testID={testID}
         leftIcon={
           <AppIcon

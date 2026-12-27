@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Clock } from 'lucide-react-native';
+import { Clock, FileText } from 'lucide-react-native';
 import {
   AppButton,
   AppCalendar,
@@ -288,7 +288,7 @@ export function MyAttendanceTab({
               style={styles.cardSurface}
               variant="elevated"
             >
-              <View style={styles.sectionBody}>
+              <View style={styles.compactCardBody}>
                 <View style={styles.rowBetweenWrap}>
                   <AppText color="primaryDark" variant="body" weight="bold">
                     {formatDisplayDate(row.dateStr || row.date)}
@@ -296,28 +296,63 @@ export function MyAttendanceTab({
                   <AttendanceStatusBadge status={row.status} />
                 </View>
 
-                <View style={styles.pairGrid}>
-                  <View style={styles.pairTile}>
-                    <AppText color="textSecondary" variant="caption">
-                      Check In
+                <View style={styles.metricsBox}>
+                  <View style={styles.metricCol}>
+                    <AppText
+                      color="textSecondary"
+                      numberOfLines={1}
+                      style={styles.metricLabel}
+                      variant="caption"
+                      weight="semibold"
+                    >
+                      CHECK IN
                     </AppText>
-                    <AppText color="primaryDark" variant="bodySmall" weight="bold">
+                    <AppText
+                      color="primaryDark"
+                      numberOfLines={1}
+                      variant="caption"
+                      weight="bold"
+                    >
                       {formatTime12h(row.checkIn)}
                     </AppText>
                   </View>
-                  <View style={styles.pairTile}>
-                    <AppText color="textSecondary" variant="caption">
-                      Check Out
+                  <View style={styles.metricDivider} />
+                  <View style={styles.metricCol}>
+                    <AppText
+                      color="textSecondary"
+                      numberOfLines={1}
+                      style={styles.metricLabel}
+                      variant="caption"
+                      weight="semibold"
+                    >
+                      CHECK OUT
                     </AppText>
-                    <AppText color="primaryDark" variant="bodySmall" weight="bold">
+                    <AppText
+                      color="primaryDark"
+                      numberOfLines={1}
+                      variant="caption"
+                      weight="bold"
+                    >
                       {formatTime12h(row.checkOut)}
                     </AppText>
                   </View>
-                  <View style={styles.pairTile}>
-                    <AppText color="textSecondary" variant="caption">
-                      Duration
+                  <View style={styles.metricDivider} />
+                  <View style={styles.metricCol}>
+                    <AppText
+                      color="textSecondary"
+                      numberOfLines={1}
+                      style={styles.metricLabel}
+                      variant="caption"
+                      weight="semibold"
+                    >
+                      DURATION
                     </AppText>
-                    <AppText color="primaryDark" variant="bodySmall" weight="bold">
+                    <AppText
+                      color={row.workingMinutes ? 'info' : 'textDisabled'}
+                      numberOfLines={1}
+                      variant="caption"
+                      weight="bold"
+                    >
                       {row.workingMinutes
                         ? formatHoursMinutes(row.workingMinutes)
                         : '—'}
@@ -326,9 +361,16 @@ export function MyAttendanceTab({
                 </View>
 
                 {row.notes ? (
-                  <AppText color="textSecondary" variant="caption">
-                    {`Notes: ${row.notes}`}
-                  </AppText>
+                  <View style={styles.notesPill}>
+                    <AppIcon
+                      color={colors.textSecondary}
+                      icon={FileText}
+                      size="xs"
+                    />
+                    <AppText color="textSecondary" variant="caption">
+                      {row.notes}
+                    </AppText>
+                  </View>
                 ) : null}
               </View>
             </AppCard>

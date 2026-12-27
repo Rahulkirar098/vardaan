@@ -1,6 +1,6 @@
 import { TextField } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { colors as themeColors, radius, sizing } from '../../../theme';
+import { colors as themeColors, radius, shadows, sizing } from '../../../theme';
 
 export const StyledAppInput = styled(TextField)(({ theme }) => {
   const custom = theme.custom || {};
@@ -12,9 +12,11 @@ export const StyledAppInput = styled(TextField)(({ theme }) => {
     '& .MuiOutlinedInput-root:not(.MuiInputBase-multiline)': {
       height: `${sizing.inputHeight}px`,
       borderRadius: theme.shape.borderRadius || radius.md,
-      backgroundColor: theme.palette.background.paper || themeColors.surface,
+      backgroundColor: themeColors.glass.surfaceStrong,
+      backdropFilter: 'blur(12px)',
+      WebkitBackdropFilter: 'blur(12px)',
       fontSize: '1rem', // 16px (mobile body)
-      transition: 'all 150ms ease',
+      transition: 'all 160ms ease',
 
       '&.MuiInputBase-sizeSmall': {
         height: '40px',
@@ -22,11 +24,16 @@ export const StyledAppInput = styled(TextField)(({ theme }) => {
       },
 
       '& fieldset': {
-        borderColor: theme.palette.divider || themeColors.border,
+        borderColor: themeColors.glass.borderOuter,
       },
 
       '&:hover fieldset': {
         borderColor: primaryColor,
+      },
+
+      '&.Mui-focused': {
+        backgroundColor: themeColors.white,
+        boxShadow: shadows.focusRing,
       },
 
       '&.Mui-focused fieldset': {
@@ -39,7 +46,7 @@ export const StyledAppInput = styled(TextField)(({ theme }) => {
       },
 
       '&.Mui-disabled fieldset': {
-        borderColor: theme.palette.divider || themeColors.border,
+        borderColor: themeColors.glass.borderOuter,
       },
     },
 
@@ -47,19 +54,26 @@ export const StyledAppInput = styled(TextField)(({ theme }) => {
       minHeight: '96px',
       height: 'auto',
       borderRadius: theme.shape.borderRadius || radius.md,
-      backgroundColor: theme.palette.background.paper || themeColors.surface,
+      backgroundColor: themeColors.glass.surfaceStrong,
+      backdropFilter: 'blur(12px)',
+      WebkitBackdropFilter: 'blur(12px)',
       fontSize: '1rem', // 16px (mobile body)
       padding: '12px 14px',
       alignItems: 'flex-start',
       boxSizing: 'border-box',
-      transition: 'all 150ms ease',
+      transition: 'all 160ms ease',
 
       '& fieldset': {
-        borderColor: theme.palette.divider || themeColors.border,
+        borderColor: themeColors.glass.borderOuter,
       },
 
       '&:hover fieldset': {
         borderColor: primaryColor,
+      },
+
+      '&.Mui-focused': {
+        backgroundColor: themeColors.white,
+        boxShadow: shadows.focusRing,
       },
 
       '&.Mui-focused fieldset': {
@@ -72,7 +86,7 @@ export const StyledAppInput = styled(TextField)(({ theme }) => {
       },
 
       '&.Mui-disabled fieldset': {
-        borderColor: theme.palette.divider || themeColors.border,
+        borderColor: themeColors.glass.borderOuter,
       },
 
       '& .MuiInputBase-inputMultiline': {

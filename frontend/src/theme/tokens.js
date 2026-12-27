@@ -86,12 +86,37 @@ export const transitions = {
   smooth: `all ${animationDuration.slow}ms ${animationEasing.standard}`,
 };
 
+export const glass = {
+  blur: 'blur(24px) saturate(190%)',
+  blurStrong: 'blur(32px) saturate(200%)',
+  blurSubtle: 'blur(16px) saturate(170%)',
+  surface: {
+    background: colors.glass.surfaceGradient,
+    backdropFilter: 'blur(24px) saturate(190%)',
+    WebkitBackdropFilter: 'blur(24px) saturate(190%)',
+    border: `1px solid ${colors.glass.borderOuter}`,
+    boxShadow: shadows.glass,
+  },
+  elevated: {
+    background: colors.glass.elevatedGradient,
+    backdropFilter: 'blur(32px) saturate(200%)',
+    WebkitBackdropFilter: 'blur(32px) saturate(200%)',
+    border: `1px solid ${colors.glass.border}`,
+    boxShadow: shadows.glassModal,
+  },
+  subtle: {
+    backgroundColor: colors.glass.surfaceSubtle,
+    backdropFilter: 'blur(16px) saturate(170%)',
+    WebkitBackdropFilter: 'blur(16px) saturate(170%)',
+    border: `1px solid ${colors.glass.borderOuter}`,
+    boxShadow: shadows.glassSubtle,
+  },
+};
+
 export const uiStyles = {
   cardSurface: {
     borderRadius: `${radius.lg}px`,
-    backgroundColor: colors.surface,
-    border: `1px solid ${colors.border}`,
-    boxShadow: shadows.sm,
+    ...glass.surface,
   },
   cardPadding: {
     p: { xs: 2.25, sm: 3 },
@@ -121,7 +146,7 @@ export const uiStyles = {
     mt: 0.25,
   },
   tabsBarWrap: {
-    borderBottom: `1px solid ${colors.border}`,
+    borderBottom: `1px solid ${colors.glass.borderOuter}`,
     mb: 2,
   },
   tabsSx: {
@@ -129,53 +154,70 @@ export const uiStyles = {
       textTransform: 'none',
       fontWeight: fontWeight.bold,
       fontSize: '0.875rem', // 14px (mobile bodySmall)
-      minHeight: sizingTokens.buttonMd,
+      minHeight: sizingTokens.buttonMd - 8,
       color: colors.textSecondary,
       '&.Mui-selected': {
         color: colors.textPrimary,
       },
     },
     '& .MuiTabs-indicator': {
-      backgroundColor: colors.primary,
-      height: 3,
+      display: 'none',
     },
   },
   subTabsWrap: {
-    display: 'flex',
+    display: 'inline-flex',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 1,
+    gap: 0.5,
+    p: 0.5,
+    borderRadius: `${radius.md}px`,
+    backgroundColor: colors.glass.iosFill,
+    border: `1px solid ${colors.glass.borderOuter}`,
     mb: 0,
   },
   subTabBtn: (active) => ({
     textTransform: 'none',
     fontWeight: fontWeight.semiBold,
-    fontSize: '0.875rem',
+    fontSize: '0.84rem',
     borderRadius: `${radius.sm}px`,
-    px: 2,
-    py: 0.75,
+    px: 1.75,
+    py: 0.6,
     minWidth: 0,
-    backgroundColor: active ? colors.primary : colors.primaryLight,
+    minHeight: 34,
+    background: active
+      ? `linear-gradient(135deg, ${colors.primaryBright} 0%, ${colors.primary} 100%)`
+      : 'none',
+    backgroundColor: active ? colors.primary : 'transparent',
+    border: active ? '1px solid rgba(255, 255, 255, 0.16)' : '1px solid transparent',
+    boxShadow: active ? shadows.glassSubtle : 'none',
     color: active ? colors.white : colors.textSecondary,
     '&:hover': {
-      backgroundColor: active ? colors.primaryBright : colors.border,
+      background: active
+        ? `linear-gradient(135deg, ${colors.primaryBright} 0%, ${colors.primaryDark} 100%)`
+        : 'rgba(255, 255, 255, 0.65)',
+      backgroundColor: active ? colors.primaryDark : 'rgba(255, 255, 255, 0.65)',
+      color: active ? colors.white : colors.textPrimary,
     },
   }),
   modalInfoPanel: {
     p: 2,
-    backgroundColor: colors.background,
+    backgroundColor: colors.glass.surfaceSubtle,
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
     borderRadius: `${radius.md}px`,
-    border: `1px solid ${colors.border}`,
+    border: `1px solid ${colors.glass.borderOuter}`,
   },
   modalSubBox: {
     p: 1.5,
     borderRadius: `${radius.sm}px`,
-    bgcolor: colors.background,
+    bgcolor: colors.glass.surfaceSubtle,
+    border: `1px solid ${colors.glass.borderOuter}`,
   },
 };
 
 export const designTokens = {
   colors,
+  glass,
   typography,
   sizing,
   spacing,

@@ -1,22 +1,53 @@
 import { styled } from '@mui/material/styles';
 import { Box, Typography } from '@mui/material';
+import { colors, shadows } from '../../theme';
 
-export const AuthPageContainer = styled(Box)(({ theme }) => ({
+export const AuthPageContainer = styled(Box)(() => ({
+  position: 'relative',
   minHeight: '100vh',
   display: 'flex',
-  backgroundColor: theme.palette.background.default,
+  overflow: 'hidden',
+  backgroundColor: '#F4F3F8',
+  backgroundImage: `radial-gradient(at 82% 16%, ${colors.glass.canvasGlowPrimary} 0px, transparent 46%), radial-gradient(at 35% 86%, ${colors.glass.canvasGlowSecondary} 0px, transparent 46%), ${colors.glass.canvas}`,
 }));
 
 export const BrandPanelContainer = styled(Box)(({ theme }) => ({
+  position: 'relative',
+  overflow: 'hidden',
   display: 'none',
   width: '44%',
   maxWidth: 540,
   flexDirection: 'column',
   justifyContent: 'space-between',
-  backgroundColor: theme.palette.primary.main,
+  background: colors.glass.navyPanel,
   color: theme.palette.primary.contrastText,
   padding: theme.spacing(6),
   flexShrink: 0,
+  borderRight: `1px solid ${colors.glass.navyBorder}`,
+
+  '&::before': {
+    content: '""',
+    position: 'absolute',
+    width: 340,
+    height: 340,
+    borderRadius: '50%',
+    top: -110,
+    right: -120,
+    background: 'radial-gradient(circle, rgba(255, 92, 168, 0.20) 0%, transparent 70%)',
+    pointerEvents: 'none',
+  },
+
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    width: 300,
+    height: 300,
+    borderRadius: '50%',
+    bottom: -95,
+    left: -90,
+    background: 'radial-gradient(circle, rgba(52, 199, 89, 0.18) 0%, transparent 70%)',
+    pointerEvents: 'none',
+  },
 
   [theme.breakpoints.up('md')]: {
     display: 'flex',
@@ -98,9 +129,20 @@ export const AuthContentContainer = styled(Box)(({ theme }) => ({
   },
 }));
 
-export const AuthFormWrapper = styled(Box)(() => ({
+export const AuthFormWrapper = styled(Box)(({ theme }) => ({
   width: '100%',
-  maxWidth: 440,
+  maxWidth: 460,
+  padding: theme.spacing(3.5),
+  borderRadius: '20px',
+  background: colors.glass.surfaceGradient,
+  backdropFilter: 'blur(22px) saturate(180%)',
+  WebkitBackdropFilter: 'blur(22px) saturate(180%)',
+  border: `1px solid ${colors.glass.border}`,
+  boxShadow: shadows.glassModal,
+
+  [theme.breakpoints.up('sm')]: {
+    padding: theme.spacing(4.5),
+  },
 }));
 
 export const MobileHeaderContainer = styled(Box)(({ theme }) => ({

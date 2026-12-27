@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import {
   colors,
+  glassColors,
   radius,
   shadows,
   sizing,
@@ -21,8 +22,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: glassColors.borderLight,
+    borderBottomColor: glassColors.border,
+    backgroundColor: glassColors.surfaceStrong,
     gap: spacing.sm,
   },
   triggerError: {
@@ -54,7 +56,7 @@ export const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(17, 24, 39, 0.45)',
+    backgroundColor: glassColors.backdrop,
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing['2xl'],
@@ -67,11 +69,13 @@ export const styles = StyleSheet.create({
     left: 0,
   },
   modalCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    backgroundColor: glassColors.surfaceStrong,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: glassColors.highlight,
     maxHeight: '80%',
     overflow: 'hidden',
-    ...shadows.lg,
+    ...shadows.glassModal,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -79,8 +83,9 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
+    backgroundColor: glassColors.surfaceSubtle,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: glassColors.border,
     gap: spacing.sm,
   },
   modalTitle: {

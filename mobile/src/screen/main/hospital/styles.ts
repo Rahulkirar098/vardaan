@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, spacing } from '../../../theme';
+import { glassColors, glassPresets, spacing } from '../../../theme';
 import { clamp, moderateScale } from '../../../utils';
 
 const CONTENT_MAX_WIDTH = 680;
@@ -18,9 +18,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   cardSurface: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...glassPresets.card,
   },
   sectionBody: {
     gap: spacing.md,
@@ -56,10 +54,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '45%',
     minWidth: PAIR_MIN_WIDTH,
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glassPresets.tile,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: spacing.xs / 2,
@@ -78,10 +73,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     flexWrap: 'wrap',
     gap: spacing.xs,
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glassPresets.tile,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
@@ -96,8 +88,8 @@ const styles = StyleSheet.create({
   },
   modalSectionTitle: {
     paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: glassColors.border,
   },
   modalFooter: {
     flexDirection: 'row',

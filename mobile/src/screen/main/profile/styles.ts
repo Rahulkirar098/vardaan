@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, spacing } from '../../../theme';
+import { colors, glassPresets, spacing } from '../../../theme';
 
 const CONTENT_MAX_WIDTH = 680;
 
@@ -26,9 +26,7 @@ const styles = StyleSheet.create({
     minWidth: 180,
   },
   identityCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...glassPresets.cardElevated,
   },
   identityHeader: {
     alignItems: 'center',

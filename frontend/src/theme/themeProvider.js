@@ -131,7 +131,13 @@ export const createAppTheme = (mode = 'light') => {
             fontFamily: fontFamily.primary,
             fontSize: `${typographyTokens.bodySmall.fontSize}px`,
             lineHeight: 1.5,
-            backgroundColor: isDark ? '#121212' : colors.background,
+            WebkitFontSmoothing: 'antialiased',
+            MozOsxFontSmoothing: 'grayscale',
+            backgroundColor: isDark ? '#121212' : '#F4F3F8',
+            backgroundImage: isDark
+              ? 'none'
+              : `radial-gradient(at 14% 12%, ${colors.glass.canvasGlowPrimary} 0px, transparent 48%), radial-gradient(at 86% 18%, ${colors.glass.canvasGlowSecondary} 0px, transparent 46%), radial-gradient(at 50% 88%, ${colors.glass.canvasGlowAccent} 0px, transparent 50%), ${colors.glass.canvas}`,
+            backgroundAttachment: 'fixed',
             color: isDark ? '#F8F9FC' : colors.textPrimary,
             margin: 0,
             padding: 0,
@@ -195,11 +201,18 @@ export const createAppTheme = (mode = 'light') => {
             borderRadius: `${radius.md}px`,
             height: `${sizing.inputHeight}px`,
             fontSize: typography.fontSize.body,
+            backgroundColor: isDark ? 'rgba(30, 30, 30, 0.72)' : colors.glass.surfaceStrong,
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+            transition: transitions.normal,
             '& .MuiOutlinedInput-notchedOutline': {
-              borderColor: colors.border,
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : colors.glass.borderOuter,
             },
             '&:hover .MuiOutlinedInput-notchedOutline': {
               borderColor: colors.primary,
+            },
+            '&.Mui-focused': {
+              boxShadow: shadows.focusRing,
             },
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
               borderColor: colors.primary,
@@ -215,8 +228,11 @@ export const createAppTheme = (mode = 'light') => {
         styleOverrides: {
           root: {
             borderRadius: `${radius.lg}px`,
-            boxShadow: shadows.sm,
-            backgroundImage: 'none',
+            boxShadow: shadows.glass,
+            backgroundColor: isDark ? 'rgba(30, 30, 30, 0.78)' : colors.glass.surface,
+            backdropFilter: 'blur(24px) saturate(190%)',
+            WebkitBackdropFilter: 'blur(24px) saturate(190%)',
+            backgroundImage: isDark ? 'none' : colors.glass.surfaceGradient,
           },
         },
       },
@@ -224,8 +240,11 @@ export const createAppTheme = (mode = 'light') => {
         styleOverrides: {
           root: {
             borderRadius: `${radius.lg}px`,
-            border: `1px solid ${colors.border}`,
-            boxShadow: shadows.sm,
+            border: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.14)' : colors.glass.borderOuter}`,
+            boxShadow: shadows.glass,
+            backgroundColor: isDark ? 'rgba(30, 30, 30, 0.74)' : colors.glass.surface,
+            backdropFilter: 'blur(24px) saturate(190%)',
+            WebkitBackdropFilter: 'blur(24px) saturate(190%)',
           },
         },
       },
@@ -234,13 +253,13 @@ export const createAppTheme = (mode = 'light') => {
           root: {
             fontSize: `${typographyTokens.bodySmall.fontSize}px`, // 14px
             padding: '12px',
-            borderBottom: `1px solid ${colors.border}`,
+            borderBottom: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.10)' : colors.glass.borderOuter}`,
           },
           head: {
             fontSize: `${typographyTokens.caption.fontSize}px`, // 12px
             fontWeight: fontWeight.semiBold,
             color: colors.textSecondary,
-            backgroundColor: colors.background,
+            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : colors.glass.surfaceSubtle,
             height: '40px',
             padding: '10px 12px',
           },
@@ -250,8 +269,9 @@ export const createAppTheme = (mode = 'light') => {
         styleOverrides: {
           root: {
             height: '44px',
+            transition: 'background-color 140ms ease',
             '&:hover': {
-              backgroundColor: colors.surfaceGreen,
+              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.55)',
             },
           },
         },
@@ -283,9 +303,9 @@ export const createAppTheme = (mode = 'light') => {
             fontSize: `${typographyTokens.bodySmall.fontSize}px`,
             minHeight: `${sizing.buttonMd}px`,
             padding: '8px 16px',
-            color: colors.textSecondary,
+            color: isDark ? 'rgba(248, 249, 252, 0.72)' : colors.textSecondary,
             '&.Mui-selected': {
-              color: colors.textPrimary,
+              color: isDark ? colors.white : colors.textPrimary,
             },
           },
         },

@@ -128,11 +128,14 @@ const NavItem = ({ item, currentPath, onClick }) => {
         py: 0.85,
         mb: 0.4,
         borderRadius: `${radius.md}px`,
-        backgroundColor: active ? colors.primaryLight : 'transparent',
+        background: active ? colors.glass.pillGradient : 'transparent',
+        border: `1px solid ${active ? colors.glass.border : 'transparent'}`,
+        boxShadow: active ? shadows.glassSubtle : 'none',
         color: active ? colors.textPrimary : colors.textSecondary,
-        transition: 'all 150ms ease',
+        transition: 'all 160ms ease',
         '&:hover': {
-          backgroundColor: active ? colors.primaryLight : colors.background,
+          backgroundColor: active ? colors.glass.surfaceHover : colors.glass.surfaceSubtle,
+          borderColor: active ? colors.glass.borderOuter : 'rgba(255, 255, 255, 0.65)',
           color: colors.textPrimary,
           '& .MuiListItemIcon-root': {
             color: active ? colors.primary : colors.textPrimary,
@@ -170,12 +173,16 @@ const NavItem = ({ item, currentPath, onClick }) => {
 const UserCard = ({ user, role, onLogout }) => (
   <Box
     sx={{
-      border: `1px solid ${colors.border}`,
+      border: `1px solid ${colors.glass.borderOuter}`,
       borderRadius: `${radius.md}px`,
-      backgroundColor: colors.background,
+      backgroundColor: colors.glass.surfaceSubtle,
+      backdropFilter: 'blur(12px)',
+      WebkitBackdropFilter: 'blur(12px)',
+      boxShadow: shadows.glassSubtle,
       p: 1.25,
-      transition: 'all 150ms ease',
+      transition: 'all 160ms ease',
       '&:hover': {
+        backgroundColor: colors.glass.surfaceHover,
         borderColor: colors.primary,
       },
     }}
@@ -325,8 +332,10 @@ const Sidebar = ({ role: forcedRole, user: userProp, onLogout, mobileOpen = fals
       sx={{
         width: SIDEBAR_WIDTH,
         height: '100%',
-        backgroundColor: colors.surface,
-        borderRight: `1px solid ${colors.border}`,
+        backgroundColor: colors.glass.surface,
+        backdropFilter: 'blur(20px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+        borderRight: `1px solid ${colors.glass.borderOuter}`,
       }}
     >
       <Loading label="Loading…" height="100%" />
@@ -336,8 +345,12 @@ const Sidebar = ({ role: forcedRole, user: userProp, onLogout, mobileOpen = fals
       sx={{
         width: SIDEBAR_WIDTH,
         height: '100%',
-        backgroundColor: colors.surface,
-        borderRight: `1px solid ${colors.border}`,
+        backgroundColor: colors.glass.surface,
+        backgroundImage: colors.glass.surfaceGradient,
+        backdropFilter: 'blur(20px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+        borderRight: `1px solid ${colors.glass.borderOuter}`,
+        boxShadow: 'inset -1px 0 0 rgba(255, 255, 255, 0.7)',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',

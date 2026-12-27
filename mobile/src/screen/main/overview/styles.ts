@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, spacing } from '../../../theme';
+import { colors, glassColors, glassPresets, radius, spacing } from '../../../theme';
 import { clamp, moderateScale } from '../../../utils';
 
 const CONTENT_MAX_WIDTH = 680;
@@ -18,9 +18,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   cardSurface: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...glassPresets.card,
   },
   welcomeRow: {
     flexDirection: 'row',
@@ -92,7 +90,7 @@ const styles = StyleSheet.create({
   barTrack: {
     height: 8,
     borderRadius: radius.full,
-    backgroundColor: colors.background,
+    backgroundColor: glassColors.iosFill,
     overflow: 'hidden',
   },
   barFill: {
@@ -103,7 +101,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     height: 12,
     borderRadius: radius.full,
-    backgroundColor: colors.background,
+    backgroundColor: glassColors.iosFill,
     overflow: 'hidden',
   },
   emptyStackedBar: {
@@ -123,8 +121,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.xs,
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
+    ...glassPresets.tile,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
@@ -143,8 +140,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    backgroundColor: colors.surfaceGreen,
-    borderRadius: radius.md,
+    ...glassPresets.tile,
+    backgroundColor: glassColors.greenTint,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
@@ -158,10 +155,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   hospitalItemCard: {
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glassPresets.tile,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: spacing.xs,
@@ -184,10 +178,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   timerPanel: {
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.primaryLight,
+    ...glassPresets.panel,
+    backgroundColor: glassColors.greenTint,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     alignItems: 'center',
@@ -207,8 +199,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '44%',
     minWidth: PAIR_TILE_MIN_WIDTH,
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
+    ...glassPresets.tile,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: spacing.xs,
@@ -234,8 +225,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '45%',
     minWidth: STAT_TILE_MIN_WIDTH,
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
+    ...glassPresets.tile,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: spacing.xs,
@@ -248,8 +238,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   leaveListContainer: {
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    ...glassPresets.panel,
     overflow: 'hidden',
   },
   leaveListItemContent: {
@@ -260,10 +249,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   queueEmptyBox: {
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glassPresets.panel,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     alignItems: 'center',
@@ -276,10 +262,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glassPresets.tile,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },

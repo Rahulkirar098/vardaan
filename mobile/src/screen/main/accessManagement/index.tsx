@@ -43,6 +43,12 @@ import { AccessKpis, type AccessStatsSummary } from './components';
 import { ManageAccessModal } from './modal';
 import styles from './styles';
 
+const AVATAR_TONES = [
+  { bg: '#E0E7FF', text: 'primary' },
+  { bg: '#D1FAE5', text: 'success' },
+  { bg: '#FCE7F3', text: 'error' },
+] as const;
+
 function AccessManagementScreen() {
   const currentUser = useAppSelector(state => state.auth.user);
   const isMountedRef = React.useRef(true);
@@ -335,7 +341,7 @@ function AccessManagementScreen() {
               />
             ) : (
               <View style={styles.listStack}>
-                {paginatedUsers.map(item => {
+                {paginatedUsers.map((item, idx) => {
                   const userKey = item.id || item._id || item.email;
                   const permCount = item.permissions?.length ?? 0;
                   const modList =
@@ -343,25 +349,40 @@ function AccessManagementScreen() {
                       ? item.modules
                       : ['core'];
                   const isActive = item.status === 'active';
+                  const avatarTone = AVATAR_TONES[idx % AVATAR_TONES.length];
 
                   return (
                     <AppCard
                       key={userKey}
+                      padding="md"
+                      radius="lg"
                       style={[styles.cardSurface, styles.userCard]}
                       testID={`access-user-card-${userKey}`}
+                      variant="elevated"
                     >
-                      <View style={styles.rowBetweenWrap}>
-                        <View style={styles.rowStartCenter}>
-                          <AppAvatar name={item.name} size="medium" />
+                      <View style={styles.cardHeaderRow}>
+                        <View style={styles.cardIdentityGroup}>
+                          <AppAvatar
+                            backgroundColor={avatarTone.bg}
+                            name={item.name}
+                            size="medium"
+                            textColor={avatarTone.text}
+                          />
                           <View style={styles.flexText}>
-                            <AppText variant="body" weight="bold">
+                            <AppText
+                              color="textPrimary"
+                              numberOfLines={1}
+                              variant="body"
+                              weight="bold"
+                            >
                               {item.name}
                             </AppText>
-                            <AppText variant="caption" color="textSecondary">
+                            <AppText
+                              color="textSecondary"
+                              numberOfLines={1}
+                              variant="caption"
+                            >
                               {item.email}
-                            </AppText>
-                            <AppText variant="caption" color="textSecondary">
-                              {item.positionName || 'Unassigned Position'}
                             </AppText>
                           </View>
                         </View>
@@ -372,53 +393,108 @@ function AccessManagementScreen() {
                         />
                       </View>
 
-                      <View style={styles.badgeRow}>
-                        {modList.map(mod => (
-                          <AppBadge
-                            key={mod}
-                            label={mod.toUpperCase()}
-                            variant={mod === 'hrms' ? 'info' : 'neutral'}
-                          />
-                        ))}
-                        <AppBadge
-                          label={
-                            permCount > 0
-                              ? `${permCount} Explicit Permission${permCount === 1 ? '' : 's'}`
-                              : 'Default Self-Service'
-                          }
-                          variant={permCount > 0 ? 'warning' : 'neutral'}
-                        />
-                      </View>
-
-                      <View style={styles.metaRow}>
-                        <View style={styles.rowStartCenter}>
-                          <AppIcon
-                            icon={ShieldCheck}
-                            size="sm"
-                            color={colors.textSecondary}
-                          />
-                          <AppText variant="caption" color="textSecondary">
-                            Role: {item.role === 'admin' ? 'Admin' : 'Employee'}
+                      <View style={styles.metricsBox}>
+                        <View style={styles.metricCol}>
+                          <AppText
+                            color="textSecondary"
+                            numberOfLines={1}
+                            style={styles.metricLabel}
+                            variant="caption"
+                            weight="semibold"
+                          >
+                            POSITION
+                          </AppText>
+                          <AppText
+                            color="textPrimary"
+                            numberOfLines={1}
+                            variant="caption"
+                            weight="bold"
+                          >
+                            {item.positionName || 'Unassigned'}
                           </AppText>
                         </View>
 
-                        {canManage ? (
+                        <View style={styles.metricDivider} />
+
+                        <View style={styles.metricCol}>
+                          <AppText
+                            color="textSecondary"
+                            numberOfLines={1}
+                            style={styles.metricLabel}
+                            variant="caption"
+                            weight="semibold"
+                          >
+                            ROLE
+                          </AppText>
+                          <AppText
+                            color="textPrimary"
+                            numberOfLines={1}
+                            variant="caption"
+                            weight="bold"
+                          >
+                            {item.role === 'admin' ? 'Admin' : 'Employee'}
+                          </AppText>
+                        </View>
+
+                        <View style={styles.metricDivider} />
+
+                        <View style={styles.metricCol}>
+                          <AppText
+                            color="textSecondary"
+                            numberOfLines={1}
+                            style={styles.metricLabel}
+                            variant="caption"
+                            weight="semibold"
+                          >
+                            MODULES
+                          </AppText>
+                          <AppText
+                            color="textPrimary"
+                            numberOfLines={1}
+                            variant="caption"
+                            weight="bold"
+                          >
+                            {modList.map(m => m.toUpperCase()).join(', ')}
+                          </AppText>
+                        </View>
+                      </View>
+
+                      <View style={styles.notesPill}>
+                        <AppIcon
+                          color={permCount > 0 ? colors.info : colors.textSecondary}
+                          icon={ShieldCheck}
+                          size="xs"
+                        />
+                        <AppText
+                          color={permCount > 0 ? 'info' : 'textSecondary'}
+                          variant="caption"
+                          weight="semibold"
+                        >
+                          {permCount > 0
+                            ? `${permCount} Explicit Permission${permCount === 1 ? '' : 's'}`
+                            : 'Default Self-Service'}
+                        </AppText>
+                      </View>
+
+                      {canManage ? (
+                        <View style={styles.actionButtonsRow}>
                           <AppButton
-                            title="Manage Access"
-                            variant="outline"
-                            size="small"
                             leftIcon={
                               <AppIcon
                                 icon={KeyRound}
-                                size="sm"
-                                color={colors.primary}
+                                size="xs"
+                                color={colors.white}
                               />
                             }
                             onPress={() => setSelectedUser(item)}
+                            size="small"
+                            style={styles.flexActionButton}
                             testID={`manage-access-btn-${userKey}`}
+                            title="Manage Access"
+                            variant="primary"
                           />
-                        ) : null}
-                      </View>
+                        </View>
+                      ) : null}
                     </AppCard>
                   );
                 })}

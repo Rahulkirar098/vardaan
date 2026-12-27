@@ -63,6 +63,7 @@ export const AppInput = React.forwardRef<AppInputRef, AppInputProps>(
       rightIcon,
       maxLength,
       containerStyle,
+      inputContainerStyle,
       inputStyle,
       placeholderTextColor,
       accessibilityLabel,
@@ -115,6 +116,7 @@ export const AppInput = React.forwardRef<AppInputRef, AppInputProps>(
         <View
           style={[
             styles.inputContainer,
+            inputContainerStyle,
             isFocused && !disabled && !hasError && styles.inputContainerFocused,
             hasError && styles.inputContainerError,
             disabled && styles.inputContainerDisabled,

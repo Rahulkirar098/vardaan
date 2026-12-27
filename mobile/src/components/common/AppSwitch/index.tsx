@@ -1,6 +1,6 @@
 import React from 'react';
 import { Switch, View } from 'react-native';
-import { colors } from '../../../theme';
+import { colors, glassColors } from '../../../theme';
 import { AppText } from '../AppText';
 import { styles } from './styles';
 import type { AppSwitchProps } from './types';
@@ -60,17 +60,13 @@ export function AppSwitch({
         onValueChange={handleValueChange}
         disabled={disabled}
         trackColor={{
-          false: colors.border,
-          true: colors.primaryLight,
+          false: glassColors.iosTrackOff,
+          true: glassColors.iosGreen,
         }}
         thumbColor={
-          disabled
-            ? colors.textDisabled
-            : resolvedValue
-              ? colors.primary
-              : colors.surface
+          disabled ? colors.textDisabled : colors.white
         }
-        ios_backgroundColor={colors.border}
+        ios_backgroundColor={glassColors.iosTrackOff}
         accessibilityRole="switch"
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityHint={accessibilityHint ?? description}

@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, spacing } from '../../../theme';
+import { colors, glassColors, glassPresets, radius, spacing } from '../../../theme';
 import { clamp, moderateScale } from '../../../utils';
 
 const CONTENT_MAX_WIDTH = 680;
@@ -19,12 +19,87 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   cardSurface: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    ...glassPresets.card,
   },
   sectionBody: {
     gap: spacing.md,
+  },
+  compactCardBody: {
+    gap: spacing.sm + 2,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  cardIdentityGroup: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  metricsBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radius.md,
+    backgroundColor: glassColors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: glassColors.border,
+    paddingVertical: spacing.sm,
+  },
+  metricCol: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+    gap: 2,
+  },
+  metricColWide: {
+    flexGrow: 1.4,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+    gap: 2,
+  },
+  metricLabel: {
+    fontSize: 10,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
+  metricDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: glassColors.border,
+  },
+  notesPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs + 1,
+    borderRadius: radius.sm,
+    backgroundColor: glassColors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: glassColors.border,
+  },
+  actionButtonsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.xs + 2,
+  },
+  flexActionButton: {
+    flex: 1,
+    minWidth: 88,
   },
   rowBetweenWrap: {
     flexDirection: 'row',
@@ -56,18 +131,10 @@ const styles = StyleSheet.create({
     minWidth: KPI_MIN_WIDTH,
   },
   tabsContainer: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
+    ...glassPresets.tabsContainer,
   },
   subTabsContainer: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.sm,
+    ...glassPresets.subTabsContainer,
   },
   filterRow: {
     flexDirection: 'row',
@@ -91,24 +158,19 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '44%',
     minWidth: PAIR_MIN_WIDTH,
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
+    ...glassPresets.tile,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: spacing.xs / 2,
   },
   noteBox: {
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
+    ...glassPresets.tile,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: spacing.xs / 2,
   },
   detailPanel: {
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glassPresets.panel,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     gap: spacing.sm,
@@ -132,10 +194,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs / 2,
   },
   auditBoxNeutral: {
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glassPresets.panel,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: spacing.xs / 2,

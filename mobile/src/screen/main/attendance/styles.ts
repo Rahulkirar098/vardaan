@@ -177,10 +177,24 @@ const styles = StyleSheet.create({
   overviewWrap: {
     gap: spacing.sm,
   },
+  statsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
+  },
+  statsHeaderMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
   kpiGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm + 2,
+    gap: spacing.md,
   },
   kpiItem: {
     flexGrow: 1,
@@ -190,13 +204,6 @@ const styles = StyleSheet.create({
   kpiActiveCard: {
     borderWidth: 1.5,
     borderColor: colors.primary,
-  },
-  statsMetaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
   },
   actionRow: {
     flexDirection: 'row',

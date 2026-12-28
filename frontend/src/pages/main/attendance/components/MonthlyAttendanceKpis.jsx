@@ -11,100 +11,75 @@ import { colors } from '../../../../theme';
 import { formatDuration } from '../../../../utils/date';
 
 export function MonthlyAttendanceKpis({ stats, monthLabel }) {
+  const present = Number(stats?.present) || 0;
+  const halfDay = Number(stats?.halfDay) || 0;
+  const absent = Number(stats?.absent) || 0;
+  const onLeave = Number(stats?.onLeave) || 0;
+  const workingDays = Number(stats?.workingDays) || 0;
   const totalMinutes = Number(stats?.totalWorkingMinutes) || 0;
   const avgHours = stats?.averageWorkingHoursPerDay ?? '0.0';
-  const onLeave = Number(stats?.onLeave) || 0;
-  const totalAccounted =
-    (Number(stats?.present) || 0) +
-    (Number(stats?.halfDay) || 0) +
-    (Number(stats?.absent) || 0) +
-    onLeave;
+  const totalAccounted = present + halfDay + absent + onLeave;
   const attendanceRate =
     stats?.attendanceRate ??
     (totalAccounted > 0
-      ? Math.round((((Number(stats?.present) || 0) + (Number(stats?.halfDay) || 0)) / totalAccounted) * 100)
+      ? Math.round(((present + halfDay) / totalAccounted) * 100)
       : 0);
 
   return (
-    <Box sx={{ mb: 2.5 }}>
+    <Box sx={{ mb: 3 }}>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"
         alignItems={{ xs: 'flex-start', sm: 'center' }}
         spacing={1}
-        sx={{ mb: 1.25 }}
+        sx={{ mb: 1.5 }}
       >
-        {monthLabel ? (
-          <AppText
-            variant="caption"
-            sx={{
-              display: 'block',
-              color: colors.secondaryText,
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-            }}
-          >
-            {monthLabel} Summary
-          </AppText>
-        ) : <Box />}
+        <AppText
+          variant="caption"
+          sx={{
+            color: colors.secondaryText,
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '0.04em',
+          }}
+        >
+          {[
+            monthLabel || 'Monthly Summary',
+            `${attendanceRate}% Rate`,
+            `${formatDuration(totalMinutes)}`,
+            `${avgHours}h avg`,
+          ].join(' • ')}
+        </AppText>
 
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          <Chip
-            size="small"
-            variant="outlined"
-            color={attendanceRate >= 75 ? 'success' : 'default'}
-            label={`Attendance Rate: ${attendanceRate}%`}
-          />
-          <Chip
-            size="small"
-            variant="outlined"
-            label={`Total Hours: ${formatDuration(totalMinutes)}`}
-          />
-          <Chip
-            size="small"
-            variant="outlined"
-            label={`Avg: ${avgHours}h / day`}
-          />
-          {onLeave > 0 ? (
-            <Chip
-              size="small"
-              color="info"
-              variant="outlined"
-              label={`On Leave: ${onLeave}`}
-            />
-          ) : null}
-        </Stack>
+        {onLeave > 0 ? (
+          <Chip size="small" color="info" variant="outlined" label={`On Leave: ${onLeave}`} />
+        ) : null}
       </Stack>
 
       <KPIGrid>
         <KPICard
           title="Present"
-          value={stats?.present ?? 0}
+          value={present}
           icon={CheckCircleOutlineRounded}
-          color={colors.success}
-          description="Days recorded"
+          color={colors.status.success.main}
         />
         <KPICard
           title="Half Day"
-          value={stats?.halfDay ?? 0}
+          value={halfDay}
           icon={HourglassEmptyRounded}
-          color={colors.warning}
-          description="Half day logs"
+          color={colors.status.warning.main}
         />
         <KPICard
           title="Absent"
-          value={stats?.absent ?? 0}
+          value={absent}
           icon={EventBusyRounded}
-          color={colors.error}
-          description="Absences"
+          color={colors.status.danger.main}
         />
         <KPICard
           title="Working Days"
-          value={stats?.workingDays ?? 0}
+          value={workingDays}
           icon={EventAvailableRounded}
-          color={colors.info}
-          description={`Total attended (${avgHours}h avg)`}
+          color={colors.status.info.main}
         />
       </KPIGrid>
     </Box>

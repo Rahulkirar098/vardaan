@@ -51,7 +51,7 @@ export const StyledKpiIconContainer = styled(Box)(() => {
   return {
     width: 34,
     height: 34,
-    borderRadius: `${radius.md}px`,
+    borderRadius: '999px',
     background: themeColors.glass.pillGradient,
     border: `1px solid ${themeColors.glass.border}`,
     boxShadow: shadows.glassSubtle,

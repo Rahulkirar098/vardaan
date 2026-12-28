@@ -17,6 +17,8 @@ export const KPICard = ({
   hint,
   footer,
   color,
+  onClick,
+  active = false,
   sx = {},
 }) => {
   const cardTitle = title || label;
@@ -32,7 +34,32 @@ export const KPICard = ({
   };
 
   return (
-    <StyledKpiContainer sx={sx}>
+    <StyledKpiContainer
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onClick={onClick}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick(e);
+              }
+            }
+          : undefined
+      }
+      sx={{
+        ...(color ? { borderLeftColor: color } : {}),
+        ...(onClick ? { cursor: 'pointer' } : {}),
+        ...(active && color
+          ? {
+              borderColor: color,
+              boxShadow: `0 0 0 2px ${color}33`,
+            }
+          : {}),
+        ...sx,
+      }}
+    >
       <Stack spacing={0.5} sx={{ height: '100%', justifyContent: 'space-between' }}>
         {/* Header: Title at TOP-LEFT, Icon Container at TOP-RIGHT */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>

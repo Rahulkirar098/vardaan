@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import {
   Box,
   Chip,
-  Paper,
   Stack,
   Tooltip,
 } from '@mui/material';
@@ -212,32 +211,28 @@ export function WorkforceAttendanceTab({
       title: 'Present',
       value: hospitalStats?.present ?? 0,
       icon: CheckCircleOutlineRounded,
-      color: colors.success,
-      description: 'Checked in on time',
+      color: colors.status.success.main,
     },
     {
       status: 'HALF_DAY',
       title: 'Half Day',
       value: hospitalStats?.halfDay ?? 0,
       icon: HourglassEmptyRounded,
-      color: colors.warning,
-      description: 'Partial shift logged',
+      color: colors.status.warning.main,
     },
     {
       status: 'ABSENT',
       title: 'Absent',
       value: hospitalStats?.absent ?? 0,
       icon: EventBusyRounded,
-      color: colors.error,
-      description: 'Not checked in',
+      color: colors.status.danger.main,
     },
     {
       status: 'ON_LEAVE',
       title: 'On Leave',
       value: hospitalStats?.onLeave ?? 0,
       icon: EventNoteRounded,
-      color: colors.info,
-      description: 'Approved leave',
+      color: colors.status.info.main,
     },
   ];
 
@@ -391,107 +386,53 @@ export function WorkforceAttendanceTab({
                   letterSpacing: '0.04em',
                 }}
               >
-                Hospital Overview • {statsLabel}
+                {statsLabel}
               </AppText>
-              {workforceSearch.trim() ? (
-                <Chip
-                  size="small"
-                  label={`Filtered: "${workforceSearch.trim()}"`}
-                  variant="outlined"
-                />
-              ) : null}
-            </Stack>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              {onChangeStatus ? (
-                <Chip
-                  label={`All Statuses (${totalAccounted})`}
-                  size="small"
-                  color={!workforceStatus ? 'primary' : 'default'}
-                  variant={!workforceStatus ? 'filled' : 'outlined'}
-                  clickable
-                  onClick={() => onChangeStatus('')}
-                />
-              ) : null}
               {(hospitalStats.activeStaff ?? 0) > 0 ? (
-                <Chip
-                  label={`Active Staff: ${hospitalStats.activeStaff}`}
-                  size="small"
-                  variant="outlined"
-                />
+                <AppText variant="caption" sx={{ color: colors.secondaryText }}>
+                  {`• ${hospitalStats.activeStaff} Staff`}
+                </AppText>
               ) : null}
-              <Chip
-                label={`Attendance Rate: ${attendanceRate}%`}
-                size="small"
-                color={attendanceRate >= 75 ? 'success' : attendanceRate >= 40 ? 'warning' : 'default'}
-                variant="outlined"
-              />
-              <Chip
-                label={`Total Hours: ${formatDuration(hospitalStats.totalWorkingMinutes || 0)}`}
-                size="small"
-                variant="outlined"
-              />
-              <Chip
-                label={`Avg: ${hospitalStats.averageWorkingHoursPerDay ?? '0.0'}h / day`}
-                size="small"
-                variant="outlined"
-              />
+              <AppText variant="caption" sx={{ color: colors.secondaryText }}>
+                {`• ${attendanceRate}% Rate`}
+              </AppText>
+              {hospitalStats.totalWorkingMinutes ? (
+                <AppText variant="caption" sx={{ color: colors.secondaryText }}>
+                  {`• ${formatDuration(hospitalStats.totalWorkingMinutes)}`}
+                </AppText>
+              ) : null}
             </Stack>
+
+            {onChangeStatus && workforceStatus ? (
+              <Chip
+                label="Show All Statuses"
+                size="small"
+                color="primary"
+                variant="outlined"
+                clickable
+                onClick={() => onChangeStatus('')}
+              />
+            ) : null}
           </Stack>
 
           <KPIGrid>
             {workforceKpiItems.map((item) => {
               const isSelected = workforceStatus === item.status;
               return (
-                <Box
+                <KPICard
                   key={item.status}
-                  role={onChangeStatus ? 'button' : undefined}
-                  tabIndex={onChangeStatus ? 0 : undefined}
+                  title={item.title}
+                  value={item.value}
+                  icon={item.icon}
+                  color={item.color}
+                  active={isSelected}
+                  description={isSelected ? 'Filtered' : undefined}
                   onClick={
                     onChangeStatus
                       ? () => onChangeStatus(isSelected ? '' : item.status)
                       : undefined
                   }
-                  onKeyDown={
-                    onChangeStatus
-                      ? (e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            onChangeStatus(isSelected ? '' : item.status);
-                          }
-                        }
-                      : undefined
-                  }
-                  sx={{
-                    cursor: onChangeStatus ? 'pointer' : 'default',
-                    borderRadius: '14px',
-                    transition: 'transform 150ms ease',
-                    ...(onChangeStatus
-                      ? { '&:hover': { transform: 'translateY(-1px)' } }
-                      : {}),
-                  }}
-                >
-                  <KPICard
-                    title={item.title}
-                    value={item.value}
-                    icon={item.icon}
-                    color={item.color}
-                    description={
-                      isSelected
-                        ? 'Filtered • Click to clear'
-                        : onChangeStatus
-                          ? `${item.description} • Click to filter`
-                          : item.description
-                    }
-                    sx={
-                      isSelected
-                        ? {
-                            borderColor: item.color,
-                            boxShadow: `0 0 0 2px ${item.color}33`,
-                          }
-                        : {}
-                    }
-                  />
-                </Box>
+                />
               );
             })}
           </KPIGrid>
@@ -501,20 +442,12 @@ export function WorkforceAttendanceTab({
       {loading ? (
         <Loading />
       ) : groupedRecords.length === 0 ? (
-        <Paper
-          variant="outlined"
-          sx={{
-            p: 4,
-            borderRadius: '14px',
-            borderColor: colors.border,
-            backgroundColor: colors.card,
-          }}
-        >
+        <TableWrapper sx={{ p: 4 }}>
           <EmptyState
             title="No workforce records found"
             description="Attendance records for your hospital workforce will appear here."
           />
-        </Paper>
+        </TableWrapper>
       ) : (
         <Stack spacing={2.5}>
           {groupedRecords.map((group) => (

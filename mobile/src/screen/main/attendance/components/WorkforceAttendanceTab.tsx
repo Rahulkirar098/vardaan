@@ -15,7 +15,6 @@ import {
   AppButton,
   AppCard,
   AppDatePicker,
-  AppDivider,
   AppEmptyState,
   AppIcon,
   AppLoader,
@@ -206,7 +205,7 @@ export function WorkforceAttendanceTab({
     {
       status: 'PRESENT',
       label: 'Present',
-      value: hospitalStats?.present ?? 0,
+      count: hospitalStats?.present ?? 0,
       icon: CheckCircle2,
       accentColor: 'success' as const,
       testID: 'attendance-workforce-present-chip',
@@ -214,7 +213,7 @@ export function WorkforceAttendanceTab({
     {
       status: 'HALF_DAY',
       label: 'Half Day',
-      value: hospitalStats?.halfDay ?? 0,
+      count: hospitalStats?.halfDay ?? 0,
       icon: Clock,
       accentColor: 'warning' as const,
       testID: 'attendance-workforce-halfday-chip',
@@ -222,7 +221,7 @@ export function WorkforceAttendanceTab({
     {
       status: 'ABSENT',
       label: 'Absent',
-      value: hospitalStats?.absent ?? 0,
+      count: hospitalStats?.absent ?? 0,
       icon: UserX,
       accentColor: 'error' as const,
       testID: 'attendance-workforce-absent-chip',
@@ -230,7 +229,7 @@ export function WorkforceAttendanceTab({
     {
       status: 'ON_LEAVE',
       label: 'On Leave',
-      value: hospitalStats?.onLeave ?? 0,
+      count: hospitalStats?.onLeave ?? 0,
       icon: CalendarDays,
       accentColor: 'info' as const,
       testID: 'attendance-workforce-onleave-chip',
@@ -354,63 +353,37 @@ export function WorkforceAttendanceTab({
           style={styles.overviewWrap}
           testID="attendance-workforce-summary"
         >
-          <AppCard
-            padding="md"
-            radius="xl"
-            style={styles.cardSurface}
-            variant="elevated"
-          >
-            <View style={styles.compactCardBody}>
-              <View style={styles.loggedSummaryRow}>
-                <View style={styles.flexText}>
-                  <AppText
-                    color="textSecondary"
-                    style={styles.loggedSummaryLabel}
-                    variant="caption"
-                    weight="semibold"
-                  >
-                    {`HOSPITAL OVERVIEW • ${statsPeriodLabel.toUpperCase()}`}
-                  </AppText>
-                  <AppText color="primaryDark" variant="h2" weight="bold">
-                    {formatHoursMinutes(hospitalStats.totalWorkingMinutes ?? 0)}
-                  </AppText>
-                </View>
-                <AppBadge
-                  label={`${attendanceRate}% Present`}
-                  variant={
-                    attendanceRate >= 75
-                      ? 'success'
-                      : attendanceRate >= 40
-                        ? 'warning'
-                        : 'info'
-                  }
-                />
-              </View>
-
-              <AppDivider spacing={2} />
-
-              <View style={styles.statsMetaRow}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => onChangeStatus('')}
-                  testID="attendance-workforce-all-statuses-chip"
-                >
-                  <AppBadge
-                    label={`All (${totalAccounted})`}
-                    variant={!statusFilter ? 'info' : 'neutral'}
-                  />
-                </Pressable>
-                {(hospitalStats.activeStaff ?? 0) > 0 ? (
-                  <AppText color="textSecondary" variant="caption" weight="semibold">
-                    {`Active Staff: ${hospitalStats.activeStaff}`}
-                  </AppText>
-                ) : null}
+          <View style={styles.statsHeaderRow}>
+            <View style={styles.statsHeaderMeta}>
+              <AppText color="textSecondary" variant="caption" weight="bold">
+                {statsPeriodLabel}
+              </AppText>
+              <AppBadge
+                label={`${attendanceRate}% Rate`}
+                variant={
+                  attendanceRate >= 75
+                    ? 'success'
+                    : attendanceRate >= 40
+                      ? 'warning'
+                      : 'neutral'
+                }
+              />
+              {hospitalStats.totalWorkingMinutes ? (
                 <AppText color="textSecondary" variant="caption">
-                  {`Avg / Day: ${hospitalStats.averageWorkingHoursPerDay ?? '0.0'}h`}
+                  {formatHoursMinutes(hospitalStats.totalWorkingMinutes)}
                 </AppText>
-              </View>
+              ) : null}
             </View>
-          </AppCard>
+            {statusFilter ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => onChangeStatus('')}
+                testID="attendance-workforce-all-statuses-chip"
+              >
+                <AppBadge label={`All (${totalAccounted})`} variant="info" />
+              </Pressable>
+            ) : null}
+          </View>
 
           <View style={styles.kpiGrid}>
             {workforceKpis.map(item => {
@@ -419,16 +392,16 @@ export function WorkforceAttendanceTab({
                 <View key={item.status} style={styles.kpiItem}>
                   <AppStatCard
                     accentColor={item.accentColor}
-                    accessibilityLabel={`Filter attendance by ${item.label}: ${item.value}`}
+                    accessibilityLabel={`Filter attendance by ${item.label}: ${item.count}`}
                     icon={item.icon}
                     label={item.label}
                     onPress={() =>
                       onChangeStatus(isSelected ? '' : item.status)
                     }
                     style={isSelected ? styles.kpiActiveCard : undefined}
-                    subtitle={isSelected ? 'Filtered • Tap to clear' : undefined}
+                    subtitle={isSelected ? 'Filtered' : undefined}
                     testID={item.testID}
-                    value={item.value}
+                    value={item.count}
                     variant="compact"
                   />
                 </View>

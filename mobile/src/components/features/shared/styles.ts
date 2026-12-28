@@ -151,6 +151,17 @@ const featureStyles = StyleSheet.create({
   infoFooterLinkButton: {
     paddingVertical: spacing.xs / 2,
   },
+  progressTrack: {
+    height: 8,
+    width: '100%',
+    borderRadius: radius.full,
+    backgroundColor: colors.primaryLight,
+    overflow: 'hidden',
+    flexDirection: 'row',
+  },
+  progressSegment: {
+    height: '100%',
+  },
 });
 
 export default featureStyles;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { CalendarDays, FileText, RotateCcw, Users } from 'lucide-react-native';
 import {
   AppAvatar,
@@ -218,6 +218,18 @@ export function WorkforceAttendanceTab({
                 value={dateFilter}
               />
             </View>
+            <AppButton
+              accessibilityLabel="Filter by today's date"
+              onPress={() => onChangeDateFilter(new Date())}
+              size="small"
+              testID="attendance-workforce-today-btn"
+              title="Today"
+              variant={
+                dateFilterKey && dateFilterKey === getLocalDateKey(new Date())
+                  ? 'primary'
+                  : 'outline'
+              }
+            />
             {hasActiveFilter ? (
               <AppButton
                 accessibilityLabel="Clear attendance filters"
@@ -274,10 +286,18 @@ export function WorkforceAttendanceTab({
                   />
                 ) : null}
                 {(hospitalStats.absent ?? 0) > 0 ? (
-                  <AppBadge
-                    label={`Absent: ${hospitalStats.absent}`}
-                    variant="error"
-                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() =>
+                      onChangeStatus(statusFilter === 'ABSENT' ? '' : 'ABSENT')
+                    }
+                    testID="attendance-workforce-absent-chip"
+                  >
+                    <AppBadge
+                      label={`Absent: ${hospitalStats.absent}`}
+                      variant="error"
+                    />
+                  </Pressable>
                 ) : null}
                 {(hospitalStats.onLeave ?? 0) > 0 ? (
                   <AppBadge

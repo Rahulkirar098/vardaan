@@ -18,6 +18,7 @@ const Leave = require("../src/modules/leave/leave.model");
 const { generateToken } = require("../src/utils/jwt");
 const { hashPassword } = require("../src/utils/password");
 const { PERMISSIONS } = require("../src/config/permissions");
+const { getHospitalTodayDateStr } = require("../src/utils/timezone.utils");
 
 let server;
 let baseUrl;
@@ -691,6 +692,80 @@ const runTests = async () => {
         });
         assert.strictEqual(spoofDateRes.status, 400, `Spoofed future dateStr on check-in must return 400. Got: ${spoofDateRes.status}`);
         console.log("  ✓ Hospital stats scope restricted to ATTENDANCE_VIEW/MANAGE & spoofed check-in dateStr rejected (400).");
+
+        // ─────────────────────────────────────────────────────────────
+        // 11. Absent Employees Visibility & Read-Only Computation
+        // ─────────────────────────────────────────────────────────────
+        console.log("\n--- 11. Absent Employees Visibility & Read-Only Computation ---");
+        const absentTestUser = await User.create({
+            name: "Absent Test Employee",
+            email: `absent_${testTimestamp}@test.com`,
+            password: hashedPassword,
+            role: "employee",
+            hospitalId: hospitalA._id,
+            status: "active",
+            modules: ["core", "hrms"],
+            permissions: [PERMISSIONS.ATTENDANCE_VIEW_OWN],
+        });
+        const absentTestEmp = await Employee.create({
+            hospitalId: hospitalA._id,
+            userId: absentTestUser._id,
+            positionId: staffPosition._id,
+            firstName: "Absent",
+            lastName: "Worker",
+            email: absentTestUser.email,
+            phone: "9876543299",
+            employeeId: `ABST-${String(testTimestamp).slice(-4)}`,
+            dateOfJoining: new Date("2026-01-01T00:00:00.000Z"),
+            status: "active",
+            createdBy: adminUser._id,
+        });
+
+        const adminTokenForAbsent = generateToken({ id: adminUser._id, role: "admin" });
+        const todayStrForAbsent = getHospitalTodayDateStr(new Date(), hospitalA.timezone);
+
+        // 11a. Filtering by status=ABSENT must surface absentTestEmp and never return inactiveStaffEmp
+        const absentStatusRes = await request(
+            "/api/v1/hrms/attendance?status=ABSENT",
+            { headers: { Authorization: `Bearer ${adminTokenForAbsent}` } },
+        );
+        assert.strictEqual(absentStatusRes.status, 200);
+        const absentEmpIds = absentStatusRes.body.data.map((r) => String(r.employeeId?._id || r.employeeId));
+        assert(absentEmpIds.includes(String(absentTestEmp._id)), "Active employee without check-in or leave must appear when filtering status=ABSENT");
+        assert(!absentEmpIds.includes(String(inactiveStaffEmp._id)), "Inactive employee must NOT appear as ABSENT");
+
+        const absentRow = absentStatusRes.body.data.find((r) => String(r.employeeId?._id || r.employeeId) === String(absentTestEmp._id));
+        assert.strictEqual(absentRow.status, "ABSENT");
+        assert.strictEqual(absentRow.notes, "Not checked in");
+        assert.strictEqual(absentRow.isComputed, true);
+
+        // Must remain strictly read-only (zero Attendance rows written for absentTestEmp)
+        const storedAbsentCount = await Attendance.countDocuments({
+            hospitalId: hospitalA._id,
+            employeeId: absentTestEmp._id,
+        });
+        assert.strictEqual(storedAbsentCount, 0, "Derived absent visibility must not write Attendance rows to MongoDB");
+
+        // 11b. Filtering by exact dateStr=today returns both PRESENT and computed ABSENT employees
+        const todayDateListRes = await request(
+            `/api/v1/hrms/attendance?dateStr=${todayStrForAbsent}`,
+            { headers: { Authorization: `Bearer ${adminTokenForAbsent}` } },
+        );
+        assert.strictEqual(todayDateListRes.status, 200);
+        const todayStatuses = todayDateListRes.body.data.map((r) => r.status);
+        assert(todayStatuses.includes("PRESENT"), "Exact date query should include checked-in PRESENT employees");
+        assert(todayStatuses.includes("ABSENT"), "Exact date query should include unrecorded ABSENT employees");
+
+        // 11c. Hospital overview stats count today's unrecorded absent employees
+        const todayMonth = Number(todayStrForAbsent.split("-")[1]);
+        const todayYear = Number(todayStrForAbsent.split("-")[0]);
+        const todayStatsRes = await request(
+            `/api/v1/hrms/attendance/stats?scope=hospital&month=${todayMonth}&year=${todayYear}`,
+            { headers: { Authorization: `Bearer ${adminTokenForAbsent}` } },
+        );
+        assert.strictEqual(todayStatsRes.status, 200);
+        assert(todayStatsRes.body.data.absent >= 1, `Hospital overview stats.absent should include unrecorded absent staff (>=1). Got: ${todayStatsRes.body.data.absent}`);
+        console.log("  ✓ Workforce Attendance surfaces absent employees on status=ABSENT, dateStr=today, and hospital stats without DB writes.");
 
     } catch (err) {
         console.error("\n❌ TEST FAILED:", err);

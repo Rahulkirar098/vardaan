@@ -11,6 +11,7 @@ import {
   formatDate,
   formatDuration,
   formatTime12h as formatTime,
+  getTodayDateStr,
   MONTHS_LONG,
 } from '../../../../utils/date';
 import { colors } from '../../../../theme/tokens';
@@ -256,6 +257,13 @@ export function WorkforceAttendanceTab({
             onChange={(e) => onChangeDateFilter(e.target.value)}
             sx={{ width: { xs: '100%', sm: 165 } }}
           />
+          <AppButton
+            variant={workforceDateFilter === getTodayDateStr() ? 'primary' : 'outlined'}
+            size="small"
+            onClick={() => onChangeDateFilter(getTodayDateStr())}
+          >
+            Today
+          </AppButton>
           {hasActiveFilter && onClearFilters ? (
             <AppButton variant="outlined" size="small" onClick={onClearFilters}>
               Clear
@@ -287,7 +295,14 @@ export function WorkforceAttendanceTab({
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             <Chip label={`Present: ${hospitalStats.present ?? 0}`} size="small" color="success" variant="outlined" />
             <Chip label={`Half Day: ${hospitalStats.halfDay ?? 0}`} size="small" color="warning" variant="outlined" />
-            <Chip label={`Absent: ${hospitalStats.absent ?? 0}`} size="small" color="error" variant="outlined" />
+            <Chip
+              label={`Absent: ${hospitalStats.absent ?? 0}`}
+              size="small"
+              color="error"
+              variant={workforceStatus === 'ABSENT' ? 'filled' : 'outlined'}
+              clickable={Boolean(onChangeStatus)}
+              onClick={onChangeStatus ? () => onChangeStatus(workforceStatus === 'ABSENT' ? '' : 'ABSENT') : undefined}
+            />
             <Chip label={`On Leave: ${hospitalStats.onLeave ?? 0}`} size="small" color="info" variant="outlined" />
             <Chip
               label={`Total Hours: ${formatDuration(hospitalStats.totalWorkingMinutes || 0)}`}

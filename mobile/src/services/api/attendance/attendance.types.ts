@@ -90,6 +90,9 @@ export interface CheckInOutRequest {
 export interface AttendanceStatsParams {
   month?: number;
   year?: number;
+  dateStr?: string;
+  search?: string;
+  includeAbsent?: boolean;
   scope?: 'hospital' | 'self';
 }
 
@@ -111,6 +114,7 @@ export interface HospitalAttendanceQueryParams {
   search?: string;
   employeeId?: string;
   status?: AttendanceStatus;
+  includeAbsent?: boolean;
   page?: number;
   limit?: number;
 }
@@ -156,6 +160,8 @@ export interface AttendanceStatsData {
   absent: number;
   onLeave?: number;
   workingDays: number;
+  activeStaff?: number;
+  attendanceRate?: number;
   totalRecords: number;
   totalWorkingMinutes: number;
   averageWorkingHoursPerDay: string;

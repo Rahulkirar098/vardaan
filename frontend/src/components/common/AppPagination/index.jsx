@@ -3,7 +3,7 @@ import { StyledPagination } from './styles';
 export function AppPagination({
   count = 0,
   page = 0,
-  rowsPerPage = 10,
+  rowsPerPage = 100,
   onPageChange,
   onRowsPerPageChange,
   rowsPerPageOptions = [10, 20, 25, 50, 100],

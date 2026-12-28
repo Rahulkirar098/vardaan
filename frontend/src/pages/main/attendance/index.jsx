@@ -79,18 +79,22 @@ const AttendancePage = () => {
   const [workforceHistory, setWorkforceHistory] = useState([]);
   const [workforceSearch, setWorkforceSearch] = useState('');
   const [debouncedWorkforceSearch, setDebouncedWorkforceSearch] = useState('');
-  const [workforceMonth, setWorkforceMonth] = useState('');
+  const [workforceMonth, setWorkforceMonth] = useState(() =>
+    new Date().getMonth() + 1,
+  );
   const [workforceYear, setWorkforceYear] = useState(() =>
     new Date().getFullYear(),
   );
-  const [workforceDateFilter, setWorkforceDateFilter] = useState('');
+  const [workforceDateFilter, setWorkforceDateFilter] = useState(() =>
+    getTodayDateStr(),
+  );
   const [workforceStatus, setWorkforceStatus] = useState('');
   const [workforcePage, setWorkforcePage] = useState(1);
-  const [workforceLimit, setWorkforceLimit] = useState(20);
+  const [workforceLimit, setWorkforceLimit] = useState(100);
   const [workforceMeta, setWorkforceMeta] = useState({
     total: 0,
     page: 1,
-    limit: 20,
+    limit: 100,
     totalPages: 1,
   });
   const [hospitalStats, setHospitalStats] = useState(null);
@@ -100,11 +104,11 @@ const AttendancePage = () => {
   const [regYear, setRegYear] = useState(() => new Date().getFullYear());
   const [regStatus, setRegStatus] = useState('ALL');
   const [regPage, setRegPage] = useState(1);
-  const [regLimit, setRegLimit] = useState(20);
+  const [regLimit, setRegLimit] = useState(100);
   const [regMeta, setRegMeta] = useState({
     total: 0,
     page: 1,
-    limit: 20,
+    limit: 100,
     totalPages: 1,
   });
   const [regLoading, setRegLoading] = useState(false);
@@ -170,6 +174,7 @@ const AttendancePage = () => {
     () => ({
       page: workforcePage,
       limit: workforceLimit,
+      includeAbsent: true,
       ...(workforceDateFilter ? { dateStr: workforceDateFilter } : {}),
       ...(!workforceDateFilter && workforceMonth ? { month: workforceMonth } : {}),
       ...(!workforceDateFilter && workforceYear ? { year: workforceYear } : {}),
@@ -183,6 +188,23 @@ const AttendancePage = () => {
       workforceMonth,
       workforceYear,
       workforceStatus,
+      debouncedWorkforceSearch,
+    ],
+  );
+
+  const buildWorkforceStatsParams = useCallback(
+    () => ({
+      scope: 'hospital',
+      includeAbsent: true,
+      ...(workforceDateFilter ? { dateStr: workforceDateFilter } : {}),
+      ...(!workforceDateFilter && workforceMonth ? { month: workforceMonth } : {}),
+      ...(!workforceDateFilter && workforceYear ? { year: workforceYear } : {}),
+      ...(debouncedWorkforceSearch ? { search: debouncedWorkforceSearch } : {}),
+    }),
+    [
+      workforceDateFilter,
+      workforceMonth,
+      workforceYear,
       debouncedWorkforceSearch,
     ],
   );
@@ -202,9 +224,8 @@ const AttendancePage = () => {
   const latestQueriesRef = useRef({
     myMonth,
     myYear,
-    workforceMonth,
-    workforceYear,
     buildWorkforceQueryParams,
+    buildWorkforceStatsParams,
     buildRegQueryParams,
   });
 
@@ -212,17 +233,15 @@ const AttendancePage = () => {
     latestQueriesRef.current = {
       myMonth,
       myYear,
-      workforceMonth,
-      workforceYear,
       buildWorkforceQueryParams,
+      buildWorkforceStatsParams,
       buildRegQueryParams,
     };
   }, [
     myMonth,
     myYear,
-    workforceMonth,
-    workforceYear,
     buildWorkforceQueryParams,
+    buildWorkforceStatsParams,
     buildRegQueryParams,
   ]);
 
@@ -237,9 +256,8 @@ const AttendancePage = () => {
         const {
           myMonth: curMyMonth,
           myYear: curMyYear,
-          workforceMonth: curWfMonth,
-          workforceYear: curWfYear,
           buildWorkforceQueryParams: getWfParams,
+          buildWorkforceStatsParams: getWfStatsParams,
           buildRegQueryParams: getRegParams,
         } = latestQueriesRef.current;
         const todayDateKey = getTodayDateStr(new Date());
@@ -292,11 +310,7 @@ const AttendancePage = () => {
               .getHospitalAttendance(getWfParams())
               .catch(() => ({ data: [], meta: null })),
             attendanceService
-              .getAttendanceStats({
-                scope: 'hospital',
-                ...(curWfMonth ? { month: curWfMonth } : {}),
-                ...(curWfYear ? { year: curWfYear } : {}),
-              })
+              .getAttendanceStats(getWfStatsParams())
               .catch(() => ({ data: null })),
           ]);
           setWorkforceHistory(Array.isArray(wfRes?.data) ? wfRes.data : []);
@@ -304,7 +318,7 @@ const AttendancePage = () => {
             setWorkforceMeta({
               total: wfRes.meta.total ?? 0,
               page: wfRes.meta.page ?? 1,
-              limit: wfRes.meta.limit ?? 20,
+              limit: wfRes.meta.limit ?? 100,
               totalPages: wfRes.meta.totalPages ?? 1,
             });
           }
@@ -324,7 +338,7 @@ const AttendancePage = () => {
             setRegMeta({
               total: wfRegRes.meta.total ?? 0,
               page: wfRegRes.meta.page ?? 1,
-              limit: wfRegRes.meta.limit ?? 20,
+              limit: wfRegRes.meta.limit ?? 100,
               totalPages: wfRegRes.meta.totalPages ?? 1,
             });
           }
@@ -396,11 +410,7 @@ const AttendancePage = () => {
     Promise.all([
       attendanceService.getHospitalAttendance(buildWorkforceQueryParams()),
       attendanceService
-        .getAttendanceStats({
-          scope: 'hospital',
-          ...(workforceMonth ? { month: workforceMonth } : {}),
-          ...(workforceYear ? { year: workforceYear } : {}),
-        })
+        .getAttendanceStats(buildWorkforceStatsParams())
         .catch(() => ({ data: null })),
     ])
       .then(([wfRes, wfStatsRes]) => {
@@ -410,7 +420,7 @@ const AttendancePage = () => {
           setWorkforceMeta({
             total: wfRes.meta.total ?? 0,
             page: wfRes.meta.page ?? 1,
-            limit: wfRes.meta.limit ?? 20,
+            limit: wfRes.meta.limit ?? 100,
             totalPages: wfRes.meta.totalPages ?? 1,
           });
         }
@@ -434,7 +444,7 @@ const AttendancePage = () => {
     return () => {
       active = false;
     };
-  }, [canViewWorkforce, buildWorkforceQueryParams, workforceMonth, workforceYear, setToast]);
+  }, [canViewWorkforce, buildWorkforceQueryParams, buildWorkforceStatsParams, setToast]);
 
   useEffect(() => {
     if (!hasLoadedRef.current || !canManageRegularization) return undefined;
@@ -451,7 +461,7 @@ const AttendancePage = () => {
           setRegMeta({
             total: wfRegRes.meta.total ?? 0,
             page: wfRegRes.meta.page ?? 1,
-            limit: wfRegRes.meta.limit ?? 20,
+            limit: wfRegRes.meta.limit ?? 100,
             totalPages: wfRegRes.meta.totalPages ?? 1,
           });
         }
@@ -776,19 +786,23 @@ const AttendancePage = () => {
           onChangeMonth={(m) => {
             setWorkforcePage(1);
             setWorkforceMonth(m);
-            if (m !== '') setWorkforceDateFilter('');
+            setWorkforceDateFilter('');
           }}
           workforceYear={workforceYear}
           onChangeYear={(y) => {
             setWorkforcePage(1);
             setWorkforceYear(y);
-            if (workforceDateFilter) setWorkforceDateFilter('');
+            setWorkforceDateFilter('');
           }}
           workforceDateFilter={workforceDateFilter}
           onChangeDateFilter={(d) => {
             setWorkforcePage(1);
             setWorkforceDateFilter(d);
-            if (d) setWorkforceMonth('');
+            if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
+              const [yr, mo] = d.split('-');
+              setWorkforceYear(Number(yr));
+              setWorkforceMonth(Number(mo));
+            }
           }}
           workforceStatus={workforceStatus}
           onChangeStatus={(s) => {

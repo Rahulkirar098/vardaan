@@ -1,18 +1,28 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { CalendarDays, FileText, RotateCcw, Users } from 'lucide-react-native';
+import {
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  FileText,
+  RotateCcw,
+  UserX,
+  Users,
+} from 'lucide-react-native';
 import {
   AppAvatar,
   AppBadge,
   AppButton,
   AppCard,
   AppDatePicker,
+  AppDivider,
   AppEmptyState,
   AppIcon,
   AppLoader,
   AppPagination,
   AppSearchInput,
   AppSelect,
+  AppStatCard,
   AppText,
   type AppSelectOption,
 } from '../../../../components/common';
@@ -132,20 +142,100 @@ export function WorkforceAttendanceTab({
 
     return Array.from(groups.keys())
       .sort((a, b) => b.localeCompare(a))
-      .map(dateKey => ({
-        dateStr: dateKey,
-        formattedDate: formatDisplayDate(dateKey),
-        records: groups.get(dateKey) ?? [],
-      }));
+      .map(dateKey => {
+        const dayRecords = groups.get(dateKey) ?? [];
+        const slashDate = /^\d{4}-\d{2}-\d{2}$/.test(dateKey)
+          ? dateKey.split('-').reverse().join('/')
+          : formatDisplayDate(dateKey);
+        let presentCount = 0;
+        let halfDayCount = 0;
+        let absentCount = 0;
+        let onLeaveCount = 0;
+        dayRecords.forEach(item => {
+          const st = String(item.status || '').toUpperCase();
+          if (st === 'PRESENT') presentCount += 1;
+          else if (st === 'HALF_DAY') halfDayCount += 1;
+          else if (st === 'ABSENT') absentCount += 1;
+          else if (st === 'ON_LEAVE') onLeaveCount += 1;
+        });
+        const summaryParts = [
+          slashDate,
+          `${presentCount} Present`,
+          ...(halfDayCount > 0 ? [`${halfDayCount} Half Day`] : []),
+          `${absentCount} Absent`,
+          ...(onLeaveCount > 0 ? [`${onLeaveCount} On Leave`] : []),
+        ];
+        return {
+          dateStr: dateKey,
+          formattedDate: slashDate,
+          summaryLabel: summaryParts.join(' • '),
+          records: dayRecords,
+        };
+      });
   }, [records]);
 
   const hasActiveFilter = Boolean(
     searchQuery.trim() || selectedMonth || dateFilterKey || statusFilter,
   );
 
-  const statsPeriodLabel = selectedMonth
-    ? `${MONTHS_LONG[Number(selectedMonth) - 1]} ${selectedYear}`
-    : `Year ${selectedYear}`;
+  const statsPeriodLabel = dateFilterKey
+    ? dateFilterKey === getLocalDateKey(new Date())
+      ? `Today (${formatDisplayDate(dateFilterKey)})`
+      : formatDisplayDate(dateFilterKey)
+    : selectedMonth
+      ? `${MONTHS_LONG[Number(selectedMonth) - 1]} ${selectedYear}`
+      : `Year ${selectedYear}`;
+
+  const totalAccounted =
+    (hospitalStats?.present ?? 0) +
+    (hospitalStats?.halfDay ?? 0) +
+    (hospitalStats?.absent ?? 0) +
+    (hospitalStats?.onLeave ?? 0);
+
+  const attendanceRate =
+    hospitalStats?.attendanceRate ??
+    (totalAccounted > 0
+      ? Math.round(
+          (((hospitalStats?.present ?? 0) + (hospitalStats?.halfDay ?? 0)) /
+            totalAccounted) *
+            100,
+        )
+      : 0);
+
+  const workforceKpis = [
+    {
+      status: 'PRESENT',
+      label: 'Present',
+      value: hospitalStats?.present ?? 0,
+      icon: CheckCircle2,
+      accentColor: 'success' as const,
+      testID: 'attendance-workforce-present-chip',
+    },
+    {
+      status: 'HALF_DAY',
+      label: 'Half Day',
+      value: hospitalStats?.halfDay ?? 0,
+      icon: Clock,
+      accentColor: 'warning' as const,
+      testID: 'attendance-workforce-halfday-chip',
+    },
+    {
+      status: 'ABSENT',
+      label: 'Absent',
+      value: hospitalStats?.absent ?? 0,
+      icon: UserX,
+      accentColor: 'error' as const,
+      testID: 'attendance-workforce-absent-chip',
+    },
+    {
+      status: 'ON_LEAVE',
+      label: 'On Leave',
+      value: hospitalStats?.onLeave ?? 0,
+      icon: CalendarDays,
+      accentColor: 'info' as const,
+      testID: 'attendance-workforce-onleave-chip',
+    },
+  ];
 
   return (
     <View
@@ -230,6 +320,18 @@ export function WorkforceAttendanceTab({
                   : 'outline'
               }
             />
+            <AppButton
+              accessibilityLabel="Show all dates in selected month"
+              onPress={() =>
+                onChangeMonth(
+                  selectedMonth || String(new Date().getMonth() + 1),
+                )
+              }
+              size="small"
+              testID="attendance-workforce-full-month-btn"
+              title="Full Month"
+              variant={!dateFilterKey && selectedMonth ? 'primary' : 'outline'}
+            />
             {hasActiveFilter ? (
               <AppButton
                 accessibilityLabel="Clear attendance filters"
@@ -248,67 +350,92 @@ export function WorkforceAttendanceTab({
       </AppCard>
 
       {hospitalStats ? (
-        <AppCard
-          padding="md"
-          radius="xl"
-          style={styles.cardSurface}
+        <View
+          style={styles.overviewWrap}
           testID="attendance-workforce-summary"
-          variant="elevated"
         >
-          <View style={styles.compactCardBody}>
-            <View style={styles.loggedSummaryRow}>
-              <View style={styles.flexText}>
-                <AppText
-                  color="textSecondary"
-                  style={styles.loggedSummaryLabel}
-                  variant="caption"
-                  weight="semibold"
-                >
-                  {`LOGGED HOURS (${statsPeriodLabel.toUpperCase()})`}
-                </AppText>
-                <AppText color="primaryDark" variant="h2" weight="bold">
-                  {formatHoursMinutes(hospitalStats.totalWorkingMinutes ?? 0)}
-                </AppText>
-              </View>
-              <AppBadge
-                label={`${hospitalStats.present ?? 0} Present`}
-                variant="success"
-              />
-            </View>
-            {(hospitalStats.halfDay ?? 0) > 0 ||
-            (hospitalStats.absent ?? 0) > 0 ||
-            (hospitalStats.onLeave ?? 0) > 0 ? (
-              <View style={styles.summaryBadgesRow}>
-                {(hospitalStats.halfDay ?? 0) > 0 ? (
-                  <AppBadge
-                    label={`Half Day: ${hospitalStats.halfDay}`}
-                    variant="warning"
-                  />
-                ) : null}
-                {(hospitalStats.absent ?? 0) > 0 ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() =>
-                      onChangeStatus(statusFilter === 'ABSENT' ? '' : 'ABSENT')
-                    }
-                    testID="attendance-workforce-absent-chip"
+          <AppCard
+            padding="md"
+            radius="xl"
+            style={styles.cardSurface}
+            variant="elevated"
+          >
+            <View style={styles.compactCardBody}>
+              <View style={styles.loggedSummaryRow}>
+                <View style={styles.flexText}>
+                  <AppText
+                    color="textSecondary"
+                    style={styles.loggedSummaryLabel}
+                    variant="caption"
+                    weight="semibold"
                   >
-                    <AppBadge
-                      label={`Absent: ${hospitalStats.absent}`}
-                      variant="error"
-                    />
-                  </Pressable>
-                ) : null}
-                {(hospitalStats.onLeave ?? 0) > 0 ? (
-                  <AppBadge
-                    label={`On Leave: ${hospitalStats.onLeave}`}
-                    variant="info"
-                  />
-                ) : null}
+                    {`HOSPITAL OVERVIEW • ${statsPeriodLabel.toUpperCase()}`}
+                  </AppText>
+                  <AppText color="primaryDark" variant="h2" weight="bold">
+                    {formatHoursMinutes(hospitalStats.totalWorkingMinutes ?? 0)}
+                  </AppText>
+                </View>
+                <AppBadge
+                  label={`${attendanceRate}% Present`}
+                  variant={
+                    attendanceRate >= 75
+                      ? 'success'
+                      : attendanceRate >= 40
+                        ? 'warning'
+                        : 'info'
+                  }
+                />
               </View>
-            ) : null}
+
+              <AppDivider spacing={2} />
+
+              <View style={styles.statsMetaRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => onChangeStatus('')}
+                  testID="attendance-workforce-all-statuses-chip"
+                >
+                  <AppBadge
+                    label={`All (${totalAccounted})`}
+                    variant={!statusFilter ? 'info' : 'neutral'}
+                  />
+                </Pressable>
+                {(hospitalStats.activeStaff ?? 0) > 0 ? (
+                  <AppText color="textSecondary" variant="caption" weight="semibold">
+                    {`Active Staff: ${hospitalStats.activeStaff}`}
+                  </AppText>
+                ) : null}
+                <AppText color="textSecondary" variant="caption">
+                  {`Avg / Day: ${hospitalStats.averageWorkingHoursPerDay ?? '0.0'}h`}
+                </AppText>
+              </View>
+            </View>
+          </AppCard>
+
+          <View style={styles.kpiGrid}>
+            {workforceKpis.map(item => {
+              const isSelected = statusFilter === item.status;
+              return (
+                <View key={item.status} style={styles.kpiItem}>
+                  <AppStatCard
+                    accentColor={item.accentColor}
+                    accessibilityLabel={`Filter attendance by ${item.label}: ${item.value}`}
+                    icon={item.icon}
+                    label={item.label}
+                    onPress={() =>
+                      onChangeStatus(isSelected ? '' : item.status)
+                    }
+                    style={isSelected ? styles.kpiActiveCard : undefined}
+                    subtitle={isSelected ? 'Filtered • Tap to clear' : undefined}
+                    testID={item.testID}
+                    value={item.value}
+                    variant="compact"
+                  />
+                </View>
+              );
+            })}
           </View>
-        </AppCard>
+        </View>
       ) : null}
 
       {loading ? (
@@ -362,7 +489,7 @@ export function WorkforceAttendanceTab({
                   variant="caption"
                   weight="bold"
                 >
-                  {`${group.formattedDate} • ${group.records.length} Employee${group.records.length === 1 ? '' : 's'}`}
+                  {group.summaryLabel}
                 </AppText>
               </View>
 

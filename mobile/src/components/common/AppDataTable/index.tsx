@@ -42,7 +42,7 @@ export function AppDataTable<TRow = Record<string, unknown>>({
   emptyDescription,
   pagination = false,
   page = 1,
-  rowsPerPage = 10,
+  rowsPerPage = 100,
   totalRows,
   onPageChange,
   style,

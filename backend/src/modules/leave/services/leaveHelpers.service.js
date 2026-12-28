@@ -200,7 +200,7 @@ const applyLeavePopulates = (
 const fetchPaginatedLeaves = async ({
     filter,
     query = {},
-    defaultLimit = 20,
+    defaultLimit = 100,
     maxLimit = 100,
     sort = { createdAt: -1 },
     populateOptions = {},

@@ -23,6 +23,17 @@ export function MonthlyAttendanceCard({
   title = 'This Month Attendance',
   testIDPrefix = 'overview',
 }: MonthlyAttendanceCardProps) {
+  const totalAccounted =
+    (stats.present ?? 0) +
+    (stats.halfDay ?? 0) +
+    (stats.absent ?? 0) +
+    (stats.onLeave ?? 0);
+  const attendanceRate =
+    stats.attendanceRate ??
+    (totalAccounted > 0
+      ? Math.round((((stats.present ?? 0) + (stats.halfDay ?? 0)) / totalAccounted) * 100)
+      : 0);
+
   return (
     <AppCard
       padding="lg"
@@ -34,7 +45,7 @@ export function MonthlyAttendanceCard({
       <View style={featureStyles.sectionBody}>
         <FeatureCardHeader
           icon={CalendarCheck2}
-          rightText={monthLabel}
+          rightText={`${monthLabel} • ${attendanceRate}%`}
           title={title}
         />
 

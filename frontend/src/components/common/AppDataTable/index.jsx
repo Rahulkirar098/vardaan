@@ -83,7 +83,7 @@ const DataTable = ({
   renderSerialNumber,
   pagination = true,
   rowsPerPageOptions = [10, 20, 25, 50, 100],
-  defaultRowsPerPage = 10,
+  defaultRowsPerPage = 100,
 }) => {
   const isPaginationEnabled = Boolean(pagination);
   const paginationConfig = typeof pagination === 'object' ? pagination : {};

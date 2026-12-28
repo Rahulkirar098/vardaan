@@ -29,7 +29,7 @@ const getAllHospitalsForSuperAdmin = async (query = {}) => {
     const isPaginated = Boolean(query.page || query.limit);
 
     if (isPaginated) {
-        const { page, limit, skip } = parsePagination(query, { defaultLimit: 20 });
+        const { page, limit, skip } = parsePagination(query, { defaultLimit: 100 });
         const [hospitals, total] = await Promise.all([
             Hospital.find({})
                 .populate("createdBy", "name email phone role status")

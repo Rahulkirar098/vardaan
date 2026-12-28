@@ -1,16 +1,111 @@
 const mongoose = require("mongoose");
 const Attendance = require("../attendance.model");
 const Employee = require("../../employee/employee.model");
+const Hospital = require("../../hospital/hospital.model");
 const Leave = require("../../leave/leave.model");
 const { ATTENDANCE_STATUSES } = require("../attendance.constants");
 const { isEmployeeEmployedOnDate } = require("../../../utils/employment.utils");
 const { parsePagination, buildPaginationMeta } = require("../../../utils/pagination.util");
 const {
   getHospitalTimezone,
+  shiftDateStrByDays,
   getTodayDateStr,
   applyDateStrFilter,
   resolveMatchedEmployeeIds,
 } = require("./attendanceShared.service");
+
+const isTruthyFlag = (val) => val === true || val === "true" || val === "1";
+
+const buildDateStrListDesc = (startStr, endStr, maxDays = 35) => {
+  if (!startStr || !endStr || startStr > endStr) return [];
+  const dates = [];
+  let cursor = endStr;
+  while (cursor >= startStr && dates.length < maxDays) {
+    dates.push(cursor);
+    cursor = shiftDateStrByDays(cursor, -1);
+  }
+  return dates;
+};
+
+/**
+ * Resolves the descending list of YYYY-MM-DD dates (<= hospitalTodayStr) for unrecorded absent derivation.
+ */
+const resolveAttendanceDateRange = async ({
+  hospitalId,
+  tz,
+  dateStr,
+  startDate,
+  endDate,
+  month,
+  year,
+}) => {
+  const hospitalTodayStr = getTodayDateStr(new Date(), tz);
+
+  if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr).trim())) {
+    const clean = String(dateStr).trim();
+    return clean <= hospitalTodayStr ? [clean] : [];
+  }
+
+  if (
+    startDate &&
+    endDate &&
+    /^\d{4}-\d{2}-\d{2}$/.test(String(startDate).trim()) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(String(endDate).trim())
+  ) {
+    const s = String(startDate).trim();
+    const e = String(endDate).trim();
+    const effectiveEnd = e < hospitalTodayStr ? e : hospitalTodayStr;
+    return buildDateStrListDesc(s, effectiveEnd, 62);
+  }
+
+  const [hospitalDoc, earliestAttendance] = await Promise.all([
+    Hospital.findById(hospitalId).select("createdAt").lean(),
+    Attendance.findOne({ hospitalId, dateStr: { $regex: /^\d{4}-\d{2}-\d{2}$/ } })
+      .sort({ dateStr: 1 })
+      .select("dateStr")
+      .lean(),
+  ]);
+
+  const createdStr = hospitalDoc?.createdAt
+    ? getTodayDateStr(hospitalDoc.createdAt, tz)
+    : hospitalTodayStr;
+  const earliestStoredStr = earliestAttendance?.dateStr || null;
+  const hospitalLowerBound =
+    earliestStoredStr && earliestStoredStr < createdStr
+      ? earliestStoredStr
+      : createdStr;
+
+  if (month && year) {
+    const y = Number(year);
+    const m = Number(month);
+    const mm = String(m).padStart(2, "0");
+    const lastDay = String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0");
+    const monthStart = `${y}-${mm}-01`;
+    const monthEnd = `${y}-${mm}-${lastDay}`;
+    if (monthStart > hospitalTodayStr) return [];
+    const effectiveEnd = monthEnd < hospitalTodayStr ? monthEnd : hospitalTodayStr;
+    const effectiveStart =
+      hospitalLowerBound > monthStart ? hospitalLowerBound : monthStart;
+    return buildDateStrListDesc(effectiveStart, effectiveEnd, 31);
+  }
+
+  let rangeEnd = hospitalTodayStr;
+  let rangeFloor = hospitalLowerBound;
+
+  if (year) {
+    const y = Number(year);
+    const yearStart = `${y}-01-01`;
+    const yearEnd = `${y}-12-31`;
+    if (yearStart > hospitalTodayStr) return [];
+    rangeEnd = yearEnd < hospitalTodayStr ? yearEnd : hospitalTodayStr;
+    if (yearStart > rangeFloor) rangeFloor = yearStart;
+  }
+
+  // Cap un-scoped multi-day lookback at 31 days ending at rangeEnd so pagination stays fast.
+  const rollingFloor = shiftDateStrByDays(rangeEnd, -30);
+  const effectiveStart = rollingFloor > rangeFloor ? rollingFloor : rangeFloor;
+  return buildDateStrListDesc(effectiveStart, rangeEnd, 31);
+};
 
 const dateMatchesQueryFilters = (targetDateStr, { dateStr, startDate, endDate, month, year } = {}) => {
   if (!targetDateStr) return false;
@@ -31,21 +126,21 @@ const dateMatchesQueryFilters = (targetDateStr, { dateStr, startDate, endDate, m
 };
 
 /**
- * Computes read-only ABSENT / ON_LEAVE entries for active employed staff who have no stored Attendance row on targetDateStr.
+ * Computes read-only ABSENT / ON_LEAVE entries for active employed staff who have no stored Attendance row across targetDates.
  * Never writes documents to the Attendance collection.
  */
-const computeUnrecordedDateAttendance = async ({
+const computeUnrecordedRangeAttendance = async ({
   hospitalId,
-  targetDateStr,
+  targetDates,
   tz,
   employeeId,
   matchedIds,
 }) => {
-  if (!hospitalId || !targetDateStr) return [];
   const hospitalTodayStr = getTodayDateStr(new Date(), tz);
-  if (targetDateStr > hospitalTodayStr) {
-    return [];
-  }
+  const validDates = (Array.isArray(targetDates) ? targetDates : []).filter(
+    (d) => Boolean(d) && d <= hospitalTodayStr,
+  );
+  if (!hospitalId || validDates.length === 0) return [];
 
   const empQuery = {
     hospitalId,
@@ -60,57 +155,111 @@ const computeUnrecordedDateAttendance = async ({
     empQuery._id = { $in: matchedIds };
   }
 
-  const dayStartUtc = new Date(`${targetDateStr}T00:00:00.000Z`);
-  const dayEndUtc = new Date(`${targetDateStr}T23:59:59.999Z`);
+  const minDateStr = validDates[validDates.length - 1];
+  const maxDateStr = validDates[0];
+  const rangeStartUtc = new Date(`${minDateStr}T00:00:00.000Z`);
+  const rangeEndUtc = new Date(`${maxDateStr}T23:59:59.999Z`);
 
-  const [candidates, recordedForDate] = await Promise.all([
+  const [candidates, recordedRows] = await Promise.all([
     Employee.find(empQuery)
       .select("firstName lastName employeeId email positionId department employmentStatus status dateOfJoining lastWorkingDay")
       .populate({ path: "positionId", select: "name code" })
       .sort({ firstName: 1, lastName: 1 })
       .lean(),
-    Attendance.find({ hospitalId, dateStr: targetDateStr })
-      .select("employeeId")
+    Attendance.find({
+      hospitalId,
+      dateStr: { $in: validDates },
+      ...(empQuery._id ? { employeeId: empQuery._id } : {}),
+    })
+      .select("employeeId dateStr")
       .lean(),
   ]);
 
-  const recordedEmpSet = new Set(recordedForDate.map((r) => String(r.employeeId)));
-  const missingEmployees = candidates.filter(
-    (emp) => !recordedEmpSet.has(String(emp._id)) && isEmployeeEmployedOnDate(emp, targetDateStr, tz),
-  );
-
-  if (missingEmployees.length === 0) {
+  if (candidates.length === 0) {
     return [];
   }
 
-  const missingIds = missingEmployees.map((emp) => emp._id);
+  const recordedByDate = new Map();
+  recordedRows.forEach((row) => {
+    const key = row.dateStr;
+    if (!recordedByDate.has(key)) recordedByDate.set(key, new Set());
+    recordedByDate.get(key).add(String(row.employeeId));
+  });
+
+  const candidateIds = candidates.map((emp) => emp._id);
   const approvedLeaves = await Leave.find({
     hospitalId,
-    employeeId: { $in: missingIds },
+    employeeId: { $in: candidateIds },
     status: { $in: ["approved", "APPROVED"] },
-    startDate: { $lte: dayEndUtc },
-    endDate: { $gte: dayStartUtc },
+    startDate: { $lte: rangeEndUtc },
+    endDate: { $gte: rangeStartUtc },
   })
-    .select("employeeId")
+    .select("employeeId startDate endDate")
     .lean();
 
-  const onLeaveEmpSet = new Set(approvedLeaves.map((l) => String(l.employeeId)));
+  const leaveRangesByEmp = new Map();
+  approvedLeaves.forEach((lv) => {
+    const empKey = String(lv.employeeId);
+    if (!leaveRangesByEmp.has(empKey)) leaveRangesByEmp.set(empKey, []);
+    leaveRangesByEmp.get(empKey).push({
+      startMs: new Date(lv.startDate).getTime(),
+      endMs: new Date(lv.endDate).getTime(),
+    });
+  });
 
-  return missingEmployees.map((emp) => {
-    const isOnLeave = onLeaveEmpSet.has(String(emp._id));
-    return {
-      _id: `computed-${emp._id}-${targetDateStr}`,
-      hospitalId,
-      employeeId: emp,
-      dateStr: targetDateStr,
-      date: dayStartUtc,
-      status: isOnLeave ? ATTENDANCE_STATUSES.ON_LEAVE : ATTENDANCE_STATUSES.ABSENT,
-      checkIn: null,
-      checkOut: null,
-      workingMinutes: 0,
-      notes: isOnLeave ? "On approved leave" : "Not checked in",
-      isComputed: true,
-    };
+  const computedEntries = [];
+
+  for (const d of validDates) {
+    const dayStartUtc = new Date(`${d}T00:00:00.000Z`);
+    const dayEndUtc = new Date(`${d}T23:59:59.999Z`);
+    const dayStartMs = dayStartUtc.getTime();
+    const dayEndMs = dayEndUtc.getTime();
+    const recordedSet = recordedByDate.get(d);
+
+    for (const emp of candidates) {
+      const empIdStr = String(emp._id);
+      if (recordedSet && recordedSet.has(empIdStr)) continue;
+      if (!isEmployeeEmployedOnDate(emp, d, tz)) continue;
+
+      const empLeaves = leaveRangesByEmp.get(empIdStr);
+      const isOnLeave = Boolean(
+        empLeaves &&
+          empLeaves.some((r) => r.startMs <= dayEndMs && r.endMs >= dayStartMs),
+      );
+
+      computedEntries.push({
+        _id: `computed-${emp._id}-${d}`,
+        hospitalId,
+        employeeId: emp,
+        dateStr: d,
+        date: dayStartUtc,
+        status: isOnLeave ? ATTENDANCE_STATUSES.ON_LEAVE : ATTENDANCE_STATUSES.ABSENT,
+        checkIn: null,
+        checkOut: null,
+        workingMinutes: 0,
+        notes: isOnLeave ? "On approved leave" : "Not checked in",
+        isComputed: true,
+      });
+    }
+  }
+
+  return computedEntries;
+};
+
+const computeUnrecordedDateAttendance = async ({
+  hospitalId,
+  targetDateStr,
+  tz,
+  employeeId,
+  matchedIds,
+}) => {
+  if (!hospitalId || !targetDateStr) return [];
+  return computeUnrecordedRangeAttendance({
+    hospitalId,
+    targetDates: [targetDateStr],
+    tz,
+    employeeId,
+    matchedIds,
   });
 };
 
@@ -157,8 +306,9 @@ const getHospitalAttendance = async ({
   search,
   employeeId,
   status,
+  includeAbsent,
   page = 1,
-  limit = 50,
+  limit = 100,
 }) => {
   if (!hospitalId) {
     const error = new Error("Hospital ID is required.");
@@ -167,15 +317,16 @@ const getHospitalAttendance = async ({
   }
 
   const query = { hospitalId };
+  let matchedIds = null;
 
   if (employeeId && mongoose.Types.ObjectId.isValid(employeeId)) {
     query.employeeId = employeeId;
   } else if (search && String(search).trim()) {
-    const matchedIds = await resolveMatchedEmployeeIds({ hospitalId, search });
+    matchedIds = await resolveMatchedEmployeeIds({ hospitalId, search });
     if (matchedIds.length === 0) {
       const { page: emptyPage, limit: emptyLimit } = parsePagination(
         { page, limit },
-        { defaultLimit: 20, maxLimit: 500 },
+        { defaultLimit: 100, maxLimit: 500 },
       );
       const meta = buildPaginationMeta(0, emptyPage, emptyLimit);
       return {
@@ -208,20 +359,36 @@ const getHospitalAttendance = async ({
     dateStr && /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr).trim())
       ? String(dateStr).trim()
       : null;
+  const deriveAllDates = isTruthyFlag(includeAbsent);
   const shouldDeriveTodayForStatus =
     !normalizedDateStr &&
+    !deriveAllDates &&
     (normalizedStatus === ATTENDANCE_STATUSES.ABSENT ||
       normalizedStatus === ATTENDANCE_STATUSES.ON_LEAVE);
 
-  if (normalizedDateStr || shouldDeriveTodayForStatus) {
+  if (deriveAllDates || normalizedDateStr || shouldDeriveTodayForStatus) {
     const tz = await getHospitalTimezone(hospitalId);
     const hospitalTodayStr = getTodayDateStr(new Date(), tz);
-    const targetDateStr = normalizedDateStr || hospitalTodayStr;
 
-    const matchedIds =
-      !employeeId && search && String(search).trim()
-        ? await resolveMatchedEmployeeIds({ hospitalId, search })
-        : null;
+    const targetDates = shouldDeriveTodayForStatus
+      ? dateMatchesQueryFilters(hospitalTodayStr, {
+          dateStr: normalizedDateStr,
+          startDate,
+          endDate,
+          month,
+          year,
+        })
+        ? [hospitalTodayStr]
+        : []
+      : await resolveAttendanceDateRange({
+          hospitalId,
+          tz,
+          dateStr: normalizedDateStr,
+          startDate,
+          endDate,
+          month,
+          year,
+        });
 
     const [storedRecords, unrecordedRecords] = await Promise.all([
       Attendance.find(query)
@@ -232,15 +399,13 @@ const getHospitalAttendance = async ({
         })
         .sort({ dateStr: -1, createdAt: -1 })
         .lean(),
-      dateMatchesQueryFilters(targetDateStr, { dateStr: normalizedDateStr, startDate, endDate, month, year })
-        ? computeUnrecordedDateAttendance({
-            hospitalId,
-            targetDateStr,
-            tz,
-            employeeId,
-            matchedIds,
-          })
-        : Promise.resolve([]),
+      computeUnrecordedRangeAttendance({
+        hospitalId,
+        targetDates,
+        tz,
+        employeeId,
+        matchedIds,
+      }),
     ]);
 
     const filteredComputed = normalizedStatus
@@ -250,9 +415,6 @@ const getHospitalAttendance = async ({
     const merged = [...storedRecords, ...filteredComputed].sort((a, b) => {
       const dateCmp = String(b.dateStr || "").localeCompare(String(a.dateStr || ""));
       if (dateCmp !== 0) return dateCmp;
-      if (Boolean(a.isComputed) !== Boolean(b.isComputed)) {
-        return a.isComputed ? 1 : -1;
-      }
       const nameA = `${a.employeeId?.firstName || ""} ${a.employeeId?.lastName || ""}`.trim();
       const nameB = `${b.employeeId?.firstName || ""} ${b.employeeId?.lastName || ""}`.trim();
       return nameA.localeCompare(nameB);
@@ -294,19 +456,46 @@ const getHospitalAttendance = async ({
   };
 };
 
-const getAttendanceStats = async ({ hospitalId, employeeId, month, year }) => {
+const getAttendanceStats = async ({ hospitalId, employeeId, month, year, dateStr, search, includeAbsent }) => {
   if (!hospitalId) {
     const error = new Error("Hospital ID is required.");
     error.code = "VALIDATION_ERROR";
     throw error;
   }
 
+  const normalizedDateStr =
+    dateStr && /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr).trim())
+      ? String(dateStr).trim()
+      : null;
+
   const query = { hospitalId };
+  let matchedIds = null;
+
   if (employeeId) {
     query.employeeId = employeeId;
+  } else if (search && String(search).trim()) {
+    matchedIds = await resolveMatchedEmployeeIds({ hospitalId, search });
+    if (matchedIds.length === 0) {
+      return {
+        present: 0,
+        halfDay: 0,
+        absent: 0,
+        onLeave: 0,
+        workingDays: 0,
+        activeStaff: 0,
+        attendanceRate: 0,
+        totalRecords: 0,
+        totalWorkingMinutes: 0,
+        averageWorkingHoursPerDay: "0.0",
+      };
+    }
+    query.employeeId = { $in: matchedIds };
   }
 
-  applyDateStrFilter(query, { month, year });
+  applyDateStrFilter(query, {
+    dateStr: normalizedDateStr,
+    ...(normalizedDateStr ? {} : { month, year }),
+  });
 
   const records = await Attendance.find(query).lean();
 
@@ -328,22 +517,57 @@ const getAttendanceStats = async ({ hospitalId, employeeId, month, year }) => {
   });
 
   const workingDays = present + halfDay;
+  let activeStaff = 0;
 
   if (!employeeId) {
     const tz = await getHospitalTimezone(hospitalId);
     const hospitalTodayStr = getTodayDateStr(new Date(), tz);
-    if (dateMatchesQueryFilters(hospitalTodayStr, { month, year })) {
-      const todayUnrecorded = await computeUnrecordedDateAttendance({
-        hospitalId,
-        targetDateStr: hospitalTodayStr,
-        tz,
-      });
-      todayUnrecorded.forEach((rec) => {
-        if (rec.status === ATTENDANCE_STATUSES.ABSENT) absent += 1;
-        else if (rec.status === ATTENDANCE_STATUSES.ON_LEAVE) onLeave += 1;
-      });
-    }
+    const targetDates =
+      normalizedDateStr || isTruthyFlag(includeAbsent)
+        ? await resolveAttendanceDateRange({
+            hospitalId,
+            tz,
+            dateStr: normalizedDateStr,
+            month,
+            year,
+          })
+        : dateMatchesQueryFilters(hospitalTodayStr, { month, year })
+          ? [hospitalTodayStr]
+          : [];
+
+    const activeEmpQuery = {
+      hospitalId,
+      isDeleted: { $ne: true },
+      employmentStatus: "ACTIVE",
+      status: { $ne: "inactive" },
+      ...(Array.isArray(matchedIds) ? { _id: { $in: matchedIds } } : {}),
+    };
+
+    const [unrecordedEntries, activeEmployeesCount] = await Promise.all([
+      targetDates.length > 0
+        ? computeUnrecordedRangeAttendance({
+            hospitalId,
+            targetDates,
+            tz,
+            matchedIds,
+          })
+        : Promise.resolve([]),
+      Employee.countDocuments(activeEmpQuery),
+    ]);
+
+    activeStaff = activeEmployeesCount;
+
+    unrecordedEntries.forEach((rec) => {
+      if (rec.status === ATTENDANCE_STATUSES.ABSENT) absent += 1;
+      else if (rec.status === ATTENDANCE_STATUSES.ON_LEAVE) onLeave += 1;
+    });
   }
+
+  const totalAccounted = present + halfDay + absent + onLeave;
+  const attendanceRate =
+    totalAccounted > 0
+      ? Math.round(((present + halfDay) / totalAccounted) * 100)
+      : 0;
 
   return {
     present,
@@ -351,6 +575,8 @@ const getAttendanceStats = async ({ hospitalId, employeeId, month, year }) => {
     absent,
     onLeave,
     workingDays,
+    activeStaff,
+    attendanceRate,
     totalRecords: records.length,
     totalWorkingMinutes,
     averageWorkingHoursPerDay: workingDays > 0 ? (totalWorkingMinutes / workingDays / 60).toFixed(1) : "0.0",

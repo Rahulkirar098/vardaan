@@ -14,15 +14,25 @@ export function MonthlyAttendanceKpis({ stats, monthLabel }) {
   const totalMinutes = Number(stats?.totalWorkingMinutes) || 0;
   const avgHours = stats?.averageWorkingHoursPerDay ?? '0.0';
   const onLeave = Number(stats?.onLeave) || 0;
+  const totalAccounted =
+    (Number(stats?.present) || 0) +
+    (Number(stats?.halfDay) || 0) +
+    (Number(stats?.absent) || 0) +
+    onLeave;
+  const attendanceRate =
+    stats?.attendanceRate ??
+    (totalAccounted > 0
+      ? Math.round((((Number(stats?.present) || 0) + (Number(stats?.halfDay) || 0)) / totalAccounted) * 100)
+      : 0);
 
   return (
-    <Box>
+    <Box sx={{ mb: 2.5 }}>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"
         alignItems={{ xs: 'flex-start', sm: 'center' }}
         spacing={1}
-        sx={{ mb: 1 }}
+        sx={{ mb: 1.25 }}
       >
         {monthLabel ? (
           <AppText
@@ -40,6 +50,12 @@ export function MonthlyAttendanceKpis({ stats, monthLabel }) {
         ) : <Box />}
 
         <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          <Chip
+            size="small"
+            variant="outlined"
+            color={attendanceRate >= 75 ? 'success' : 'default'}
+            label={`Attendance Rate: ${attendanceRate}%`}
+          />
           <Chip
             size="small"
             variant="outlined"

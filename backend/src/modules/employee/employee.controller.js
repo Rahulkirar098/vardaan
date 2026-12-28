@@ -18,7 +18,7 @@ const listEmployees = async (req, res) => {
                     ? rosterEligible === "true" || rosterEligible === true
                     : undefined,
             page: page || 1,
-            limit: limit || 20,
+            limit: limit || 100,
         });
 
         return res.status(200).json({

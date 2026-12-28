@@ -16,7 +16,7 @@ const listEmployees = async ({
     positionId,
     rosterEligible,
     page = 1,
-    limit = 20,
+    limit = 100,
 }) => {
     const andConditions = [{ hospitalId }];
 
@@ -66,7 +66,7 @@ const listEmployees = async ({
     }
 
     const filter = andConditions.length === 1 ? andConditions[0] : { $and: andConditions };
-    const { page: currPage, limit: take, skip } = parsePagination({ page, limit }, { defaultLimit: 20 });
+    const { page: currPage, limit: take, skip } = parsePagination({ page, limit }, { defaultLimit: 100 });
     const sort = rosterEligible ? { firstName: 1, lastName: 1, _id: 1 } : { createdAt: -1 };
 
     const [employees, total] = await Promise.all([

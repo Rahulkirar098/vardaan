@@ -3,6 +3,7 @@ import { colors, glassColors, glassPresets, radius, spacing } from '../../../the
 import { clamp, moderateScale } from '../../../utils';
 
 const CONTENT_MAX_WIDTH = 680;
+const KPI_MIN_WIDTH = clamp(moderateScale(140, 0.3), 126, 176);
 const PAIR_MIN_WIDTH = clamp(moderateScale(128, 0.3), 112, 160);
 const FILTER_DATE_MIN_WIDTH = clamp(moderateScale(170, 0.3), 148, 220);
 
@@ -172,6 +173,30 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
+  },
+  overviewWrap: {
+    gap: spacing.sm,
+  },
+  kpiGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm + 2,
+  },
+  kpiItem: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    minWidth: KPI_MIN_WIDTH,
+  },
+  kpiActiveCard: {
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+  },
+  statsMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   actionRow: {
     flexDirection: 'row',

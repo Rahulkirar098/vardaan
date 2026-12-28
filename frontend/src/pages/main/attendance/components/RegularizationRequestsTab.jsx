@@ -216,7 +216,7 @@ export function RegularizationRequestsTab({
     ? {
         server: true,
         page: pagination.page || 1,
-        pageSize: pagination.limit || 20,
+        pageSize: pagination.limit || 100,
         total: pagination.total || 0,
         rowsPerPageOptions: [10, 20, 50, 100],
         onPageChange,

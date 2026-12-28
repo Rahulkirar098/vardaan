@@ -736,7 +736,8 @@ describe('AttendanceScreen', () => {
     expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.attendance.base, {
       params: {
         page: 1,
-        limit: 20,
+        limit: 100,
+        includeAbsent: true,
         month: 11,
         year: currentYear,
         search: 'Neha',
@@ -791,7 +792,7 @@ describe('AttendanceScreen', () => {
     expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.attendance.base, {
       params: expect.objectContaining({
         page: 1,
-        limit: 20,
+        limit: 100,
         status: 'HALF_DAY',
       }),
     });
@@ -825,7 +826,7 @@ describe('AttendanceScreen', () => {
       {
         params: {
           page: 1,
-          limit: 20,
+          limit: 100,
           month: 11,
           year: currentYear,
           search: 'Anjali',

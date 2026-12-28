@@ -83,7 +83,7 @@ const DEFAULT_FILTERS: LeaveFilterState = {
   yearFilter: '',
 };
 
-const PAGE_LIMIT = 10;
+const PAGE_LIMIT = 100;
 const CALENDAR_LIMIT = 500;
 
 function LeaveScreen() {

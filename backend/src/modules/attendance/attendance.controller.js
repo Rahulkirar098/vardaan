@@ -184,7 +184,7 @@ const getMyAttendance = async (req, res) => {
 const getHospitalAttendance = async (req, res) => {
   try {
     const hospitalId = req.user.hospitalId;
-    const { dateStr, startDate, endDate, month, year, search, employeeId, status, page, limit } = req.query;
+    const { dateStr, startDate, endDate, month, year, search, employeeId, status, includeAbsent, page, limit } = req.query;
 
     const result = await attendanceService.getHospitalAttendance({
       hospitalId,
@@ -196,6 +196,7 @@ const getHospitalAttendance = async (req, res) => {
       search,
       employeeId,
       status,
+      includeAbsent,
       page,
       limit,
     });
@@ -228,7 +229,7 @@ const getHospitalAttendance = async (req, res) => {
 const getAttendanceStats = async (req, res) => {
   try {
     const hospitalId = req.user.hospitalId;
-    const { month, year, scope } = req.query;
+    const { month, year, scope, dateStr, search, includeAbsent } = req.query;
 
     let targetEmployeeId = null;
     if (scope === "hospital") {
@@ -266,6 +267,9 @@ const getAttendanceStats = async (req, res) => {
       employeeId: targetEmployeeId,
       month,
       year,
+      dateStr,
+      search,
+      includeAbsent,
     });
 
     return res.status(200).json({

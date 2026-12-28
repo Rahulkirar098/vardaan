@@ -765,7 +765,36 @@ const runTests = async () => {
         );
         assert.strictEqual(todayStatsRes.status, 200);
         assert(todayStatsRes.body.data.absent >= 1, `Hospital overview stats.absent should include unrecorded absent staff (>=1). Got: ${todayStatsRes.body.data.absent}`);
-        console.log("  ✓ Workforce Attendance surfaces absent employees on status=ABSENT, dateStr=today, and hospital stats without DB writes.");
+        assert(todayStatsRes.body.data.activeStaff >= 2, `Hospital stats should expose activeStaff count. Got: ${todayStatsRes.body.data.activeStaff}`);
+        assert.strictEqual(typeof todayStatsRes.body.data.attendanceRate, "number");
+
+        // 11d. Hospital overview stats sync with exact dateStr & search query
+        const exactDateStatsRes = await request(
+            `/api/v1/hrms/attendance/stats?scope=hospital&dateStr=${todayStrForAbsent}&search=Absent`,
+            { headers: { Authorization: `Bearer ${adminTokenForAbsent}` } },
+        );
+        assert.strictEqual(exactDateStatsRes.status, 200);
+        assert.strictEqual(exactDateStatsRes.body.data.absent, 1, "Exact date + search=Absent stats should reflect matching employee");
+        assert.strictEqual(exactDateStatsRes.body.data.activeStaff, 1, "Search-filtered stats should report activeStaff=1");
+        assert.strictEqual(exactDateStatsRes.body.data.attendanceRate, 0);
+
+        // 11e. Multi-day date-wise listing (includeAbsent=true) returns both yesterday and today with present & absent staff
+        const yesterdayDateObj = new Date(`${todayStrForAbsent}T00:00:00.000Z`);
+        yesterdayDateObj.setUTCDate(yesterdayDateObj.getUTCDate() - 1);
+        const yesterdayStrForAbsent = yesterdayDateObj.toISOString().slice(0, 10);
+
+        const dateWiseRes = await request(
+            `/api/v1/hrms/attendance?includeAbsent=true&startDate=${yesterdayStrForAbsent}&endDate=${todayStrForAbsent}&limit=50`,
+            { headers: { Authorization: `Bearer ${adminTokenForAbsent}` } },
+        );
+        assert.strictEqual(dateWiseRes.status, 200);
+        const todayRows = dateWiseRes.body.data.filter((r) => r.dateStr === todayStrForAbsent);
+        const yesterdayRows = dateWiseRes.body.data.filter((r) => r.dateStr === yesterdayStrForAbsent);
+        assert(todayRows.some((r) => r.status === "PRESENT"), "Date-wise view should show PRESENT rows on today");
+        assert(todayRows.some((r) => r.status === "ABSENT"), "Date-wise view should show ABSENT rows on today");
+        assert(yesterdayRows.some((r) => r.status === "ABSENT"), "Date-wise view should show ABSENT rows on yesterday");
+        assert.strictEqual(dateWiseRes.body.data[0].dateStr, todayStrForAbsent, "Date-wise view must sort newest date first");
+        console.log("  ✓ Workforce Attendance surfaces date-wise present & absent rows across multiple days without DB writes.");
 
     } catch (err) {
         console.error("\n❌ TEST FAILED:", err);

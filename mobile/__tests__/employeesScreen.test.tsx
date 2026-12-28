@@ -219,7 +219,7 @@ describe('EmployeesScreen', () => {
     });
 
     expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.employees.base, {
-      params: { page: 1, limit: 10, search: undefined, status: undefined },
+      params: { page: 1, limit: 100, search: undefined, status: undefined },
     });
     expect(getSpy).toHaveBeenCalledWith(API_ENDPOINTS.hrms.employees.stats);
     expect(getSpy).toHaveBeenCalledWith(

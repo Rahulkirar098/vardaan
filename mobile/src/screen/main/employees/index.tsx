@@ -55,7 +55,7 @@ const DEFAULT_STATS: EmployeeStatsData = {
   pendingInvitations: 0,
 };
 
-const PAGE_LIMIT = 10;
+const PAGE_LIMIT = 100;
 
 export default function EmployeesScreen() {
   const user = useAppSelector(state => state.auth.user);

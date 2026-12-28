@@ -274,7 +274,7 @@ const getHospitalRegularizations = async ({
   search,
   employeeId,
   page = 1,
-  limit = 50,
+  limit = 100,
 }) => {
   if (!hospitalId) {
     const error = new Error("Hospital ID is required.");
@@ -295,7 +295,7 @@ const getHospitalRegularizations = async ({
     if (matchedIds.length === 0) {
       const { page: emptyPage, limit: emptyLimit } = parsePagination(
         { page, limit },
-        { defaultLimit: 20, maxLimit: 500 },
+        { defaultLimit: 100, maxLimit: 500 },
       );
       const meta = buildPaginationMeta(0, emptyPage, emptyLimit);
       return {
@@ -312,7 +312,7 @@ const getHospitalRegularizations = async ({
 
   const { page: currPage, limit: take, skip } = parsePagination(
     { page, limit },
-    { defaultLimit: 20, maxLimit: 500 },
+    { defaultLimit: 100, maxLimit: 500 },
   );
 
   const [records, total] = await Promise.all([

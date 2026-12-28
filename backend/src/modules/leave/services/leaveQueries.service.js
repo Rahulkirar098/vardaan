@@ -99,7 +99,7 @@ const getMyLeaves = async ({ user, query = {} }) => {
     const employeeRecord = await getEmployeeForUser(user, hospitalId);
 
     if (!employeeRecord) {
-        const { page, limit } = parsePagination(query, { defaultLimit: 20 });
+        const { page, limit } = parsePagination(query, { defaultLimit: 100 });
         return {
             leaves: [],
             pagination: buildPaginationMeta(0, page, limit),
@@ -144,7 +144,7 @@ const getMyLeaves = async ({ user, query = {} }) => {
     return await fetchPaginatedLeaves({
         filter,
         query,
-        defaultLimit: 20,
+        defaultLimit: 100,
         sort: { createdAt: -1 },
         populateOptions: { includeAppliedBy: false },
     });
@@ -254,7 +254,7 @@ const getHospitalLeaves = async ({ user, query = {} }) => {
     return await fetchPaginatedLeaves({
         filter,
         query,
-        defaultLimit: 20,
+        defaultLimit: 100,
         sort: { createdAt: -1 },
     });
 };

@@ -49,7 +49,6 @@ export const KPICard = ({
           : undefined
       }
       sx={{
-        ...(color ? { borderLeftColor: color } : {}),
         ...(onClick ? { cursor: 'pointer' } : {}),
         ...(active && color
           ? {

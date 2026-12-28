@@ -136,71 +136,14 @@ const AccessManagementPage = () => {
         <>
           <AccessKpis stats={stats} />
 
-          <Stack
-            direction={{ xs: 'column', lg: 'row' }}
-            spacing={2}
-            alignItems={{ xs: 'stretch', lg: 'center' }}
-            justifyContent="space-between"
-          >
-            <Box>
-              <AppText variant="h6" sx={sx.sectionHeading}>
-                Workforce Permissions
-              </AppText>
-              <AppText variant="body2" sx={sx.sectionSubheading}>
-                Manage module visibility and capability grants per staff account.
-              </AppText>
-            </Box>
-
-            <Stack
-              direction="row"
-              spacing={1.25}
-              alignItems="center"
-              flexWrap="wrap"
-              useFlexGap
-            >
-              <AppSearchInput
-                placeholder="Search by name, email, or position..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                size="small"
-                sx={sx.searchInput}
-                endIcon={
-                  search ? (
-                    <AppIconButton size="small" onClick={() => setSearch('')}>
-                      <CloseRounded fontSize="small" />
-                    </AppIconButton>
-                  ) : null
-                }
-              />
-              <AppSelect
-                size="small"
-                value={moduleFilter}
-                options={ACCESS_MODULE_OPTIONS}
-                onChange={(e) => setModuleFilter(e.target.value)}
-                sx={{ width: { xs: '48%', sm: 155 } }}
-              />
-              <AppSelect
-                size="small"
-                value={statusFilter}
-                options={ACCESS_STATUS_OPTIONS}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                sx={{ width: { xs: '48%', sm: 135 } }}
-              />
-              {hasFilters ? (
-                <AppButton
-                  variant="outlined"
-                  size="small"
-                  onClick={() => {
-                    setSearch('');
-                    setModuleFilter('');
-                    setStatusFilter('');
-                  }}
-                >
-                  Clear
-                </AppButton>
-              ) : null}
-            </Stack>
-          </Stack>
+          <Box sx={{ mb: 2 }}>
+            <AppText variant="h6" sx={sx.sectionHeading}>
+              Workforce Permissions
+            </AppText>
+            <AppText variant="body2" sx={sx.sectionSubheading}>
+              Manage module visibility and capability grants per staff account.
+            </AppText>
+          </Box>
 
           <AccessTable
             users={filteredUsers}
@@ -208,6 +151,58 @@ const AccessManagementPage = () => {
             hasFilters={hasFilters}
             canManage={canManage}
             onManageUser={setSelectedUser}
+            toolbar={
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1.25}
+                alignItems={{ xs: 'stretch', sm: 'center' }}
+                justifyContent="space-between"
+              >
+                <AppSearchInput
+                  placeholder="Search by name, email, or position..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  size="small"
+                  sx={{ flex: 1 }}
+                  endIcon={
+                    search ? (
+                      <AppIconButton size="small" onClick={() => setSearch('')}>
+                        <CloseRounded fontSize="small" />
+                      </AppIconButton>
+                    ) : null
+                  }
+                />
+                <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap" useFlexGap>
+                  <AppSelect
+                    size="small"
+                    value={moduleFilter}
+                    options={ACCESS_MODULE_OPTIONS}
+                    onChange={(e) => setModuleFilter(e.target.value)}
+                    sx={{ width: { xs: '48%', sm: 155 } }}
+                  />
+                  <AppSelect
+                    size="small"
+                    value={statusFilter}
+                    options={ACCESS_STATUS_OPTIONS}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    sx={{ width: { xs: '48%', sm: 135 } }}
+                  />
+                  {hasFilters ? (
+                    <AppButton
+                      variant="outlined"
+                      size="small"
+                      onClick={() => {
+                        setSearch('');
+                        setModuleFilter('');
+                        setStatusFilter('');
+                      }}
+                    >
+                      Clear
+                    </AppButton>
+                  ) : null}
+                </Stack>
+              </Stack>
+            }
           />
         </>
       )}

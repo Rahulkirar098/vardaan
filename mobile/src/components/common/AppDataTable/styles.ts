@@ -1,28 +1,26 @@
 import { StyleSheet } from 'react-native';
-import { glassColors, radius, shadows, spacing } from '../../../theme';
+import { colors, radius, shadows, spacing } from '../../../theme';
 
 export const styles = StyleSheet.create({
   wrapper: {
     borderWidth: 1,
-    borderColor: glassColors.borderLight,
-    borderBottomColor: glassColors.border,
-    borderTopColor: glassColors.highlight,
+    borderColor: colors.border,
     borderRadius: radius.lg,
-    backgroundColor: glassColors.surface,
+    backgroundColor: colors.white,
     overflow: 'hidden',
     ...shadows.glass,
   },
   headerRow: {
     flexDirection: 'row',
-    backgroundColor: glassColors.surfaceSubtle,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: glassColors.border,
+    backgroundColor: colors.gradientTop,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   dataRow: {
     flexDirection: 'row',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: glassColors.border,
-    backgroundColor: 'transparent',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.primaryLight,
+    backgroundColor: colors.white,
   },
   lastRow: {
     borderBottomWidth: 0,
@@ -30,13 +28,13 @@ export const styles = StyleSheet.create({
   serialCell: {
     width: 56,
     paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm + 2,
     justifyContent: 'center',
   },
   cell: {
     minWidth: 120,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.sm + 2,
     justifyContent: 'center',
   },
   cellRight: {
@@ -46,10 +44,10 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   paginationWrap: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: glassColors.border,
-    paddingHorizontal: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.primaryLight,
+    paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.sm,
-    backgroundColor: glassColors.surfaceSubtle,
+    backgroundColor: colors.white,
   },
 });

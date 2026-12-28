@@ -26,8 +26,6 @@ import {
   AppSelect,
   AppText,
   DataTable,
-  EmptyState,
-  GlassCard,
   InitialsAvatar,
   StatusBadge,
 } from '../../../../components/common';
@@ -212,95 +210,82 @@ export function EmployeesTab({
     );
   };
 
-  return (
-    <>
+  const toolbarNode = (
+    <Stack spacing={1.5}>
+      <AppSearchInput
+        placeholder="Search employees by name, email, ID, or position..."
+        value={search}
+        onChange={(e) => onSearchChange(e.target.value)}
+        size="small"
+        fullWidth
+        endIcon={
+          search ? (
+            <AppIconButton size="small" onClick={onClearSearch}>
+              <CloseRounded fontSize="small" />
+            </AppIconButton>
+          ) : null
+        }
+      />
       <Stack
-        direction={{ xs: 'column', md: 'row' }}
-        spacing={2}
-        alignItems={{ xs: 'stretch', md: 'center' }}
-        justifyContent="space-between"
-        sx={sx.filterRow}
+        direction="row"
+        spacing={1.25}
+        alignItems="center"
+        flexWrap="wrap"
+        useFlexGap
       >
-        <AppSearchInput
-          placeholder="Search employees..."
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          size="small"
-          sx={sx.searchInput}
-          endIcon={
-            search ? (
-              <AppIconButton size="small" onClick={onClearSearch}>
-                <CloseRounded fontSize="small" />
-              </AppIconButton>
-            ) : null
-          }
-        />
-
-        <Stack
-          direction="row"
-          spacing={1.25}
-          alignItems="center"
-          flexWrap="wrap"
-          useFlexGap
-        >
-          {onPositionFilterChange ? (
-            <AppSelect
-              size="small"
-              value={positionFilter}
-              onChange={(e) => onPositionFilterChange(e.target.value)}
-              sx={{ minWidth: 165 }}
-              options={positionOptions}
-            />
-          ) : null}
+        {onPositionFilterChange ? (
           <AppSelect
             size="small"
-            value={statusFilter}
-            onChange={(e) => onStatusFilterChange(e.target.value)}
-            sx={sx.statusSelect}
-            options={EMPLOYEE_STATUS_FILTER_OPTIONS}
+            value={positionFilter}
+            onChange={(e) => onPositionFilterChange(e.target.value)}
+            sx={{ minWidth: 165 }}
+            options={positionOptions}
           />
-          {hasFilters && onClearFilters ? (
-            <AppButton variant="outlined" size="small" onClick={onClearFilters}>
-              Clear
-            </AppButton>
-          ) : null}
-        </Stack>
-      </Stack>
-
-      {employees.length === 0 ? (
-        <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
-          <EmptyState
-            title="No employees found"
-            description={
-              hasFilters
-                ? 'No employees match your search or filter criteria.'
-                : 'Start by inviting your first hospital employee.'
-            }
-            icon={GroupsRounded}
-            actionLabel={hasCreate ? 'Invite Employee' : undefined}
-            onAction={hasCreate ? onOpenInvite : undefined}
-          />
-        </GlassCard>
-      ) : (
-        <DataTable
-          columns={EMPLOYEE_COLUMNS}
-          rows={employees}
-          getRowKey={(emp) => emp._id}
-          onRowClick={onViewDetails}
-          renderCell={renderEmployeeCell}
-          renderActions={renderEmployeeActions}
-          loading={tableLoading}
-          pagination={{
-            server: true,
-            page,
-            limit,
-            pageSize: limit,
-            total: totalEmployees,
-            onPageChange,
-            onRowsPerPageChange: onLimitChange,
-          }}
+        ) : null}
+        <AppSelect
+          size="small"
+          value={statusFilter}
+          onChange={(e) => onStatusFilterChange(e.target.value)}
+          sx={sx.statusSelect}
+          options={EMPLOYEE_STATUS_FILTER_OPTIONS}
         />
-      )}
-    </>
+        {hasFilters && onClearFilters ? (
+          <AppButton variant="outlined" size="small" onClick={onClearFilters}>
+            Clear
+          </AppButton>
+        ) : null}
+      </Stack>
+    </Stack>
+  );
+
+  return (
+    <DataTable
+      columns={EMPLOYEE_COLUMNS}
+      rows={employees}
+      getRowKey={(emp) => emp._id}
+      onRowClick={onViewDetails}
+      renderCell={renderEmployeeCell}
+      renderActions={renderEmployeeActions}
+      toolbar={toolbarNode}
+      loading={tableLoading}
+      emptyIcon={GroupsRounded}
+      emptyTitle="No employees found"
+      emptyDescription={
+        hasFilters
+          ? 'No employees match your search or filter criteria.'
+          : 'Start by inviting your first hospital employee.'
+      }
+      emptyActionLabel={hasCreate ? 'Invite Employee' : undefined}
+      onEmptyAction={hasCreate ? onOpenInvite : undefined}
+      pagination={{
+        server: true,
+        page,
+        limit,
+        pageSize: limit,
+        total: totalEmployees,
+        onPageChange,
+        onRowsPerPageChange: onLimitChange,
+      }}
+    />
   );
 }

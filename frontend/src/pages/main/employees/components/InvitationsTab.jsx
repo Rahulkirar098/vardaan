@@ -17,8 +17,6 @@ import {
   AppSelect,
   AppText,
   DataTable,
-  EmptyState,
-  GlassCard,
   StatusBadge,
 } from '../../../../components/common';
 
@@ -154,68 +152,63 @@ export function InvitationsTab({
     );
   };
 
+  const toolbarNode = (
+    <Stack
+      direction={{ xs: 'column', sm: 'row' }}
+      spacing={1.25}
+      alignItems={{ xs: 'stretch', sm: 'center' }}
+      justifyContent="space-between"
+    >
+      {onSearchChange ? (
+        <AppSearchInput
+          size="small"
+          placeholder="Search invitations by name, email..."
+          value={search}
+          onChange={(e) => onSearchChange(e.target.value)}
+          sx={{ flex: 1 }}
+        />
+      ) : null}
+      <AppSelect
+        size="small"
+        label="Invitation Filter"
+        value={invitationStatusFilter}
+        onChange={(e) => onInvitationStatusFilterChange(e.target.value)}
+        options={INVITATION_STATUS_FILTER_OPTIONS}
+        sx={sx.invitationFilterSelect}
+      />
+    </Stack>
+  );
+
   return (
     <>
-      <Stack
-        direction={{ xs: 'column', md: 'row' }}
-        spacing={2}
-        alignItems={{ xs: 'stretch', md: 'center' }}
-        justifyContent="space-between"
-        sx={sx.filterRow}
-      >
+      <Box sx={{ mb: 1.5 }}>
         <AppText variant="body2" color="text.secondary" fontWeight={500}>
           {invitationStatusFilter === 'pending'
             ? `Showing ${invitations.length} pending employee invitation${invitations.length !== 1 ? 's' : ''}`
             : `Showing ${invitations.length} invitation${invitations.length !== 1 ? 's' : ''}`}
         </AppText>
+      </Box>
 
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ xs: 'stretch', sm: 'center' }}>
-          {onSearchChange ? (
-            <AppSearchInput
-              size="small"
-              placeholder="Search invitations by name, email..."
-              value={search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              sx={{ width: { xs: '100%', sm: 240 } }}
-            />
-          ) : null}
-          <AppSelect
-            size="small"
-            label="Invitation Filter"
-            value={invitationStatusFilter}
-            onChange={(e) => onInvitationStatusFilterChange(e.target.value)}
-            options={INVITATION_STATUS_FILTER_OPTIONS}
-            sx={sx.invitationFilterSelect}
-          />
-        </Stack>
-      </Stack>
-
-      {invitations.length === 0 ? (
-        <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
-          <EmptyState
-            title="No invitations found"
-            description={
-              search
-                ? 'No invitations match your search criteria.'
-                : invitationStatusFilter === 'pending'
-                  ? 'There are currently no pending employee invitations.'
-                  : `No invitations found for status "${invitationStatusFilter}".`
-            }
-            icon={EmailRounded}
-            actionLabel={hasCreate ? 'Invite Employee' : undefined}
-            onAction={hasCreate ? onOpenInvite : undefined}
-          />
-        </GlassCard>
-      ) : (
-        <DataTable
-          columns={INVITATION_COLUMNS}
-          rows={invitations}
-          getRowKey={(inv) => inv._id}
-          renderCell={renderInvitationCell}
-          renderActions={renderInvitationActions}
-          loading={tableLoading}
-        />
-      )}
+      <DataTable
+        columns={INVITATION_COLUMNS}
+        rows={invitations}
+        getRowKey={(inv) => inv._id}
+        renderCell={renderInvitationCell}
+        renderActions={renderInvitationActions}
+        toolbar={toolbarNode}
+        loading={tableLoading}
+        emptyIcon={EmailRounded}
+        emptyTitle="No invitations found"
+        emptyDescription={
+          search
+            ? 'No invitations match your search criteria.'
+            : invitationStatusFilter === 'pending'
+              ? 'There are currently no pending employee invitations.'
+              : `No invitations found for status "${invitationStatusFilter}".`
+        }
+        emptyActionLabel={hasCreate ? 'Invite Employee' : undefined}
+        onEmptyAction={hasCreate ? onOpenInvite : undefined}
+      />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import {
+  Box,
   Table,
   TableBody,
   TableHead,
@@ -62,9 +63,13 @@ const DataTable = ({
   getRowKey,
   renderCell,
   renderActions,
+  toolbar,
+  headerContent,
   emptyTitle = 'Nothing here yet',
   emptyDescription,
   emptyIcon,
+  emptyActionLabel,
+  onEmptyAction,
   loading = false,
   onRowClick,
   minWidth,
@@ -77,7 +82,7 @@ const DataTable = ({
   bodyRowSx,
   bodyCellSx,
   showSerialNumber = true,
-  serialNumberLabel = 'S.No.',
+  serialNumberLabel = 'S.NO.',
   serialNumberAlign = 'left',
   startIndex,
   renderSerialNumber,
@@ -154,18 +159,44 @@ const DataTable = ({
       ? (activePage * activeRowsPerPage) + 1
       : 1;
 
+  const toolbarSection = toolbar ? (
+    <Box
+      sx={{
+        p: 2,
+        borderBottom: '1px solid #F1F5F9',
+        backgroundColor: '#FFFFFF',
+      }}
+    >
+      {toolbar}
+    </Box>
+  ) : null;
+
   if (loading) {
     return (
-      <TableWrapper>
-        <Loading label="Loading…" height="auto" />
+      <TableWrapper sx={wrapperSx}>
+        {toolbarSection}
+        {headerContent}
+        <Box sx={{ p: 3 }}>
+          <Loading label="Loading…" height="auto" />
+        </Box>
       </TableWrapper>
     );
   }
 
   if (!rows.length) {
     return (
-      <TableWrapper>
-        <EmptyState icon={emptyIcon} title={emptyTitle} description={emptyDescription} />
+      <TableWrapper sx={wrapperSx}>
+        {toolbarSection}
+        {headerContent}
+        <Box sx={{ p: 3 }}>
+          <EmptyState
+            icon={emptyIcon}
+            title={emptyTitle}
+            description={emptyDescription}
+            actionLabel={emptyActionLabel}
+            onAction={onEmptyAction}
+          />
+        </Box>
       </TableWrapper>
     );
   }
@@ -182,6 +213,8 @@ const DataTable = ({
 
   return (
     <TableWrapper sx={wrapperSx}>
+      {toolbarSection}
+      {headerContent}
       <StyledTableContainer
         sx={maxHeight ? { maxHeight, overflowY: 'auto' } : undefined}
       >
@@ -252,6 +285,10 @@ const DataTable = ({
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   sx={{
                     cursor: onRowClick ? 'pointer' : 'default',
+                    transition: 'background-color 140ms ease',
+                    '&:hover': {
+                      backgroundColor: '#F8FAFC',
+                    },
                     '&:last-of-type td': {
                       borderBottom: shouldRenderPagination ? undefined : 'none',
                     },

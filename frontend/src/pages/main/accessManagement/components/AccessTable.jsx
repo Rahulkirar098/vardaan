@@ -7,8 +7,6 @@ import {
   AppButton,
   AppText,
   DataTable,
-  EmptyState,
-  GlassCard,
   InitialsAvatar,
   StatusBadge,
 } from '../../../../components/common';
@@ -26,6 +24,7 @@ export function AccessTable({
   users,
   search,
   hasFilters = Boolean(search),
+  toolbar,
   canManage,
   onManageUser,
 }) {
@@ -113,22 +112,6 @@ export function AccessTable({
     );
   };
 
-  if (users.length === 0) {
-    return (
-      <GlassCard sx={sx.emptyCard}>
-        <EmptyState
-          title="No workforce users found"
-          description={
-            hasFilters
-              ? 'No users match your search or filter criteria.'
-              : 'There are currently no workforce users assigned to this hospital.'
-          }
-          icon={PeopleOutlineRounded}
-        />
-      </GlassCard>
-    );
-  }
-
   return (
     <DataTable
       columns={ACCESS_COLUMNS}
@@ -136,6 +119,14 @@ export function AccessTable({
       getRowKey={(u) => u.id}
       renderCell={renderCell}
       renderActions={canManage ? renderActions : undefined}
+      toolbar={toolbar}
+      emptyIcon={PeopleOutlineRounded}
+      emptyTitle="No workforce users found"
+      emptyDescription={
+        hasFilters
+          ? 'No users match your search or filter criteria.'
+          : 'There are currently no workforce users assigned to this hospital.'
+      }
     />
   );
 }

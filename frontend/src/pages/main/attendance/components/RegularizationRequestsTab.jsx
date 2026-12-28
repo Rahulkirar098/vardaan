@@ -224,41 +224,24 @@ export function RegularizationRequestsTab({
       }
     : true;
 
-  return (
-    <Box sx={sx.sectionWrap}>
+  const toolbarNode = (
+    <Stack spacing={1.5}>
       <Stack
-        direction={{ xs: 'column', lg: 'row' }}
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1.25}
+        alignItems={{ xs: 'stretch', sm: 'center' }}
         justifyContent="space-between"
-        alignItems={{ xs: 'stretch', lg: 'center' }}
-        spacing={2}
-        sx={{ mb: 2 }}
       >
-        <Box>
-          <AppText variant="h6" sx={sx.sectionHeading}>
-            Hospital Regularization Requests
-          </AppText>
-          <AppText variant="body2" sx={sx.sectionSubheading}>
-            Review, approve, or reject attendance regularization requests from
-            hospital workforce.
-          </AppText>
-        </Box>
-
-        <Stack
-          direction="row"
-          spacing={1.25}
-          alignItems="center"
-          flexWrap="wrap"
-          useFlexGap
-        >
-          {onChangeSearch ? (
-            <AppSearchInput
-              size="small"
-              placeholder="Search employee, ID, position..."
-              value={search}
-              onChange={(e) => onChangeSearch(e.target.value)}
-              sx={{ width: { xs: '100%', sm: 220 } }}
-            />
-          ) : null}
+        {onChangeSearch ? (
+          <AppSearchInput
+            size="small"
+            placeholder="Search employee, ID, position..."
+            value={search}
+            onChange={(e) => onChangeSearch(e.target.value)}
+            sx={{ flex: 1 }}
+          />
+        ) : null}
+        <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap" useFlexGap>
           {onChangeMonth ? (
             <AppSelect
               size="small"
@@ -290,7 +273,7 @@ export function RegularizationRequestsTab({
         </Stack>
       </Stack>
 
-      <Box sx={{ ...sx.subTabsWrap, mb: 2.5 }}>
+      <Box sx={sx.subTabsWrap}>
         {REG_STATUS_TABS.map((item) => (
           <AppButton
             key={item.value}
@@ -303,6 +286,20 @@ export function RegularizationRequestsTab({
           </AppButton>
         ))}
       </Box>
+    </Stack>
+  );
+
+  return (
+    <Box sx={sx.sectionWrap}>
+      <Box sx={{ mb: 2 }}>
+        <AppText variant="h6" sx={sx.sectionHeading}>
+          Hospital Regularization Requests
+        </AppText>
+        <AppText variant="body2" sx={sx.sectionSubheading}>
+          Review, approve, or reject attendance regularization requests from
+          hospital workforce.
+        </AppText>
+      </Box>
 
       <DataTable
         columns={columns}
@@ -314,6 +311,7 @@ export function RegularizationRequestsTab({
             : row?.[column.key]
         }
         renderActions={renderActions}
+        toolbar={toolbarNode}
         pagination={tablePagination}
         loading={loading}
         emptyTitle="No regularization requests found"

@@ -43,7 +43,7 @@ export function AppStatCard({
       disabled={disabled}
       onPress={onPress}
       padding={isCompact ? 'md' : 'lg'}
-      style={[styles.card, { borderLeftColor: resolvedAccent }, style]}
+      style={[styles.card, style]}
       testID={testID}
       variant="elevated"
     >

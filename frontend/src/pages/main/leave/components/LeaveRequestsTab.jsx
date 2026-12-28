@@ -6,7 +6,6 @@ import {
   Tooltip,
 } from '@mui/material';
 import {
-  AddRounded,
   CheckCircleOutlineRounded,
   CloseRounded,
   EventBusyRounded,
@@ -31,7 +30,6 @@ import {
   AppSelect,
   AppText,
   DataTable,
-  EmptyState,
   ErrorState,
   GlassCard,
   InitialsAvatar,
@@ -306,149 +304,115 @@ export function LeaveRequestsTab({
     );
   };
 
-  return (
-    <>
+  const toolbarNode = (
+    <Stack spacing={1.5}>
+      <AppSearchInput
+        size="small"
+        placeholder={
+          activeTab === 'my'
+            ? 'Search leave reason or notes...'
+            : 'Search by employee name or ID...'
+        }
+        value={search}
+        onChange={(e) => onSearchChange(e.target.value)}
+        fullWidth
+        endIcon={
+          search ? (
+            <AppIconButton size="small" onClick={() => onSearchChange('')}>
+              <CloseRounded fontSize="small" />
+            </AppIconButton>
+          ) : null
+        }
+      />
+
       <Stack
-        direction={{ xs: 'column', md: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'stretch', md: 'center' }}
-        spacing={2}
-        sx={sx.filterBar}
+        direction="row"
+        spacing={1.25}
+        alignItems="center"
+        flexWrap="wrap"
+        useFlexGap
       >
-        <Box>
-          <AppText variant="h6" sx={uiStyles.sectionHeading}>
-            {activeTab === 'my' ? 'My Leave History' : 'Workforce Leave Requests'}
-          </AppText>
-          <AppText variant="body2" sx={uiStyles.sectionSubheading}>
-            {activeTab === 'my'
-              ? 'View your submitted leave applications and approval status.'
-              : 'Review, approve, or reject leave requests from hospital staff.'}
-          </AppText>
-        </Box>
+        <AppSelect
+          size="small"
+          value={typeFilter}
+          onChange={(e) => onTypeFilterChange(e.target.value)}
+          sx={{ width: { xs: '100%', sm: 165 } }}
+          options={[
+            { value: '', label: 'All Leave Types' },
+            ...LEAVE_TYPES.map((t) => ({
+              value: t.key,
+              label: t.label,
+            })),
+          ]}
+        />
 
-        <Stack
-          direction="row"
-          spacing={1.25}
-          alignItems="center"
-          flexWrap="wrap"
-          useFlexGap
-        >
-          <AppSearchInput
-            size="small"
-            placeholder={
-              activeTab === 'my'
-                ? 'Search leave reason or notes...'
-                : 'Search by employee name or ID...'
-            }
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            sx={{ width: { xs: '100%', sm: 220 } }}
-            endIcon={
-              search ? (
-                <AppIconButton size="small" onClick={() => onSearchChange('')}>
-                  <CloseRounded fontSize="small" />
-                </AppIconButton>
-              ) : null
-            }
-          />
-
+        {isMyTab && onStatusFilterChange ? (
           <AppSelect
             size="small"
-            value={typeFilter}
-            onChange={(e) => onTypeFilterChange(e.target.value)}
-            sx={{ width: { xs: '100%', sm: 165 } }}
+            value={statusFilter}
+            onChange={(e) => onStatusFilterChange(e.target.value)}
+            sx={{ width: { xs: '100%', sm: 145 } }}
             options={[
-              { value: '', label: 'All Leave Types' },
-              ...LEAVE_TYPES.map((t) => ({
-                value: t.key,
-                label: t.label,
-              })),
+              { value: '', label: 'All Statuses' },
+              { value: 'pending', label: 'Pending' },
+              { value: 'approved', label: 'Approved' },
+              { value: 'rejected', label: 'Rejected' },
+              { value: 'cancelled', label: 'Cancelled' },
             ]}
           />
+        ) : null}
 
-          {isMyTab && onStatusFilterChange ? (
-            <AppSelect
-              size="small"
-              value={statusFilter}
-              onChange={(e) => onStatusFilterChange(e.target.value)}
-              sx={{ width: { xs: '100%', sm: 145 } }}
-              options={[
-                { value: '', label: 'All Statuses' },
-                { value: 'pending', label: 'Pending' },
-                { value: 'approved', label: 'Approved' },
-                { value: 'rejected', label: 'Rejected' },
-                { value: 'cancelled', label: 'Cancelled' },
-              ]}
-            />
-          ) : null}
+        {onMonthFilterChange ? (
+          <AppSelect
+            size="small"
+            value={monthFilter}
+            onChange={(e) => {
+              const val = e.target.value;
+              onMonthFilterChange(val === '' ? '' : Number(val));
+            }}
+            sx={{ width: { xs: '48%', sm: 135 } }}
+            options={monthOptions}
+          />
+        ) : null}
 
-          {onMonthFilterChange ? (
-            <AppSelect
-              size="small"
-              value={monthFilter}
-              onChange={(e) => {
-                const val = e.target.value;
-                onMonthFilterChange(val === '' ? '' : Number(val));
-              }}
-              sx={{ width: { xs: '48%', sm: 135 } }}
-              options={monthOptions}
-            />
-          ) : null}
+        {onYearFilterChange ? (
+          <AppSelect
+            size="small"
+            value={yearFilter}
+            onChange={(e) => {
+              const val = e.target.value;
+              onYearFilterChange(val === '' ? '' : Number(val));
+            }}
+            sx={{ width: { xs: '48%', sm: 115 } }}
+            options={yearOptions}
+          />
+        ) : null}
 
-          {onYearFilterChange ? (
-            <AppSelect
-              size="small"
-              value={yearFilter}
-              onChange={(e) => {
-                const val = e.target.value;
-                onYearFilterChange(val === '' ? '' : Number(val));
-              }}
-              sx={{ width: { xs: '48%', sm: 115 } }}
-              options={yearOptions}
-            />
-          ) : null}
-
-          {hasActiveFilters && onClearFilters ? (
-            <AppButton variant="outlined" size="small" onClick={onClearFilters}>
-              Clear
-            </AppButton>
-          ) : null}
-        </Stack>
+        {hasActiveFilters && onClearFilters ? (
+          <AppButton variant="outlined" size="small" onClick={onClearFilters}>
+            Clear
+          </AppButton>
+        ) : null}
       </Stack>
+    </Stack>
+  );
+
+  return (
+    <>
+      <Box sx={{ mb: 2 }}>
+        <AppText variant="h6" sx={uiStyles.sectionHeading}>
+          {activeTab === 'my' ? 'My Leave History' : 'Workforce Leave Requests'}
+        </AppText>
+        <AppText variant="body2" sx={uiStyles.sectionSubheading}>
+          {activeTab === 'my'
+            ? 'View your submitted leave applications and approval status.'
+            : 'Review, approve, or reject leave requests from hospital staff.'}
+        </AppText>
+      </Box>
 
       {error ? (
         <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
           <ErrorState message={error} onRetry={onRetry} />
-        </GlassCard>
-      ) : leaves.length === 0 && !tableLoading ? (
-        <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
-          <EmptyState
-            icon={EventBusyRounded}
-            title={
-              activeTab === 'my'
-                ? 'No Leave History Found'
-                : 'No Leave Requests'
-            }
-            description={
-              hasActiveFilters
-                ? 'No leave requests match your search or filter criteria.'
-                : activeTab === 'my'
-                  ? 'You have not submitted any leave requests yet.'
-                  : 'There are no leave requests in this category.'
-            }
-            action={
-              canApply && (
-                <AppButton
-                  variant="primary"
-                  startIcon={<AddRounded />}
-                  onClick={onOpenApply}
-                  sx={{ mt: 1 }}
-                >
-                  Apply for Leave
-                </AppButton>
-              )
-            }
-          />
         </GlassCard>
       ) : (
         <DataTable
@@ -458,7 +422,23 @@ export function LeaveRequestsTab({
           renderCell={renderLeaveCell}
           renderActions={renderLeaveActions}
           onRowClick={onInspectLeave}
+          toolbar={toolbarNode}
           loading={tableLoading}
+          emptyIcon={EventBusyRounded}
+          emptyTitle={
+            activeTab === 'my'
+              ? 'No Leave History Found'
+              : 'No Leave Requests'
+          }
+          emptyDescription={
+            hasActiveFilters
+              ? 'No leave requests match your search or filter criteria.'
+              : activeTab === 'my'
+                ? 'You have not submitted any leave requests yet.'
+                : 'There are no leave requests in this category.'
+          }
+          emptyActionLabel={canApply ? 'Apply for Leave' : undefined}
+          onEmptyAction={canApply ? onOpenApply : undefined}
           pagination={{
             server: true,
             page,

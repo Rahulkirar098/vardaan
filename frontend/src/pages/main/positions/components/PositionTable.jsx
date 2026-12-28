@@ -159,98 +159,91 @@ export function PositionTable({
 
   const hasFilters = Boolean(search.trim() || statusFilter || rosterFilter);
 
-  return totalCount === 0 && !hasFilters ? (
-    <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
-      <EmptyState
-        title="No Positions Found"
-        description="Start by adding your first hospital position."
-        icon={BusinessCenterRounded}
-        actionLabel={canCreate ? 'Add Position' : undefined}
-        onAction={canCreate ? onAdd : undefined}
-      />
-    </GlassCard>
-  ) : (
-    <Box>
-      <Stack
-        direction={{ xs: 'column', lg: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'stretch', lg: 'center' }}
-        spacing={2}
-        sx={{ mb: 2.5 }}
-      >
-        <Box>
-          <AppText variant="h6" sx={uiStyles.sectionHeading}>
-            Hospital Positions
-          </AppText>
-          <AppText variant="body2" sx={uiStyles.sectionSubheading}>
-            Configured designations, default module access, and work schedule rules.
-          </AppText>
-        </Box>
-
-        <Stack
-          direction="row"
-          spacing={1.25}
-          alignItems="center"
-          flexWrap="wrap"
-          useFlexGap
-        >
-          {onSearchChange ? (
-            <AppSearchInput
-              size="small"
-              placeholder="Search positions by name..."
-              value={search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              sx={{ width: { xs: '100%', sm: 220 } }}
-            />
-          ) : null}
-          {onStatusFilterChange ? (
-            <AppSelect
-              size="small"
-              value={statusFilter}
-              options={POSITION_STATUS_OPTIONS}
-              onChange={(e) => onStatusFilterChange(e.target.value)}
-              sx={{ width: { xs: '48%', sm: 135 } }}
-            />
-          ) : null}
-          {onRosterFilterChange ? (
-            <AppSelect
-              size="small"
-              value={rosterFilter}
-              options={POSITION_ROSTER_OPTIONS}
-              onChange={(e) => onRosterFilterChange(e.target.value)}
-              sx={{ width: { xs: '48%', sm: 175 } }}
-            />
-          ) : null}
-          {hasFilters && onClearFilters ? (
-            <AppButton variant="outlined" size="small" onClick={onClearFilters}>
-              Clear
-            </AppButton>
-          ) : null}
-          <AppText variant="body2" sx={{ fontWeight: 600, color: colors.secondaryText }}>
-            {`${positions.length} of ${totalCount}`}
-          </AppText>
-        </Stack>
-      </Stack>
-
-      {positions.length === 0 ? (
-        <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
-          <EmptyState
-            title="No Matching Positions"
-            description="No positions match your search or filter criteria."
-            icon={BusinessCenterRounded}
-            actionLabel="Clear Filters"
-            onAction={onClearFilters}
-          />
-        </GlassCard>
-      ) : (
-        <DataTable
-          columns={POSITION_COLUMNS}
-          rows={positions}
-          getRowKey={(pos) => pos._id}
-          renderCell={renderCell}
-          renderActions={renderActions}
+  if (totalCount === 0 && !hasFilters) {
+    return (
+      <GlassCard sx={{ p: { xs: 3, sm: 4 } }}>
+        <EmptyState
+          title="No Positions Found"
+          description="Start by adding your first hospital position."
+          icon={BusinessCenterRounded}
+          actionLabel={canCreate ? 'Add Position' : undefined}
+          onAction={canCreate ? onAdd : undefined}
         />
-      )}
+      </GlassCard>
+    );
+  }
+
+  const toolbarNode = (
+    <Stack
+      direction={{ xs: 'column', sm: 'row' }}
+      spacing={1.25}
+      alignItems={{ xs: 'stretch', sm: 'center' }}
+      justifyContent="space-between"
+    >
+      {onSearchChange ? (
+        <AppSearchInput
+          size="small"
+          placeholder="Search positions by name..."
+          value={search}
+          onChange={(e) => onSearchChange(e.target.value)}
+          sx={{ flex: 1 }}
+        />
+      ) : null}
+      <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap" useFlexGap>
+        {onStatusFilterChange ? (
+          <AppSelect
+            size="small"
+            value={statusFilter}
+            options={POSITION_STATUS_OPTIONS}
+            onChange={(e) => onStatusFilterChange(e.target.value)}
+            sx={{ width: { xs: '48%', sm: 135 } }}
+          />
+        ) : null}
+        {onRosterFilterChange ? (
+          <AppSelect
+            size="small"
+            value={rosterFilter}
+            options={POSITION_ROSTER_OPTIONS}
+            onChange={(e) => onRosterFilterChange(e.target.value)}
+            sx={{ width: { xs: '48%', sm: 175 } }}
+          />
+        ) : null}
+        {hasFilters && onClearFilters ? (
+          <AppButton variant="outlined" size="small" onClick={onClearFilters}>
+            Clear
+          </AppButton>
+        ) : null}
+        <AppText variant="body2" sx={{ fontWeight: 600, color: colors.secondaryText }}>
+          {`${positions.length} of ${totalCount}`}
+        </AppText>
+      </Stack>
+    </Stack>
+  );
+
+  return (
+    <Box>
+      <Box sx={{ mb: 2 }}>
+        <AppText variant="h6" sx={uiStyles.sectionHeading}>
+          Hospital Positions
+        </AppText>
+        <AppText variant="body2" sx={uiStyles.sectionSubheading}>
+          Configured designations, default module access, and work schedule rules.
+        </AppText>
+      </Box>
+
+      <DataTable
+        columns={POSITION_COLUMNS}
+        rows={positions}
+        getRowKey={(pos) => pos._id}
+        renderCell={renderCell}
+        renderActions={renderActions}
+        toolbar={toolbarNode}
+        emptyIcon={BusinessCenterRounded}
+        emptyTitle="No Matching Positions"
+        emptyDescription="No positions match your search or filter criteria."
+        emptyActionLabel="Clear Filters"
+        onEmptyAction={onClearFilters}
+      />
     </Box>
   );
 }

@@ -70,24 +70,40 @@ const WORKFORCE_COLUMNS = [
       const name = emp.firstName
         ? `${emp.firstName} ${emp.lastName}`
         : 'Staff Employee';
+      const posName = emp.positionId?.name || 'Staff';
       return (
         <Stack direction="row" spacing={1.5} alignItems="center">
           <InitialsAvatar name={name} size={34} src={emp.avatarUrl} />
-          <Box>
+          <Box sx={{ minWidth: 0 }}>
             <AppText
               variant="body2"
-              sx={{ fontWeight: 700, color: colors.foreground }}
+              sx={{ fontWeight: 700, color: '#0F172A' }}
               noWrap
             >
               {name}
             </AppText>
-            <AppText
-              variant="caption"
-              sx={{ color: colors.secondaryText }}
-              noWrap
-            >
-              {emp.employeeId || '—'} • {emp.positionId?.name || 'Staff'}
-            </AppText>
+            <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.25 }}>
+              <AppText variant="caption" sx={{ color: '#64748B', fontWeight: 500 }} noWrap>
+                {emp.employeeId || '—'}
+              </AppText>
+              <Box
+                component="span"
+                sx={{
+                  px: 0.75,
+                  py: 0.1,
+                  borderRadius: '4px',
+                  backgroundColor: '#F1F5F9',
+                  color: '#475569',
+                  fontSize: '0.625rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.04em',
+                  textTransform: 'uppercase',
+                  lineHeight: 1.5,
+                }}
+              >
+                {posName}
+              </Box>
+            </Stack>
           </Box>
         </Stack>
       );
@@ -275,97 +291,19 @@ export function WorkforceAttendanceTab({
       });
   }, [workforceHistory]);
 
+  const isTodaySelected = workforceDateFilter === getTodayDateStr();
+  const isFullMonthSelected = !workforceDateFilter && Boolean(workforceMonth);
+
   return (
     <Box>
-      <Stack
-        direction={{ xs: 'column', lg: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'stretch', lg: 'center' }}
-        spacing={2}
-        sx={{ mb: 2.5 }}
-      >
-        <Box>
-          <AppText variant="h6" sx={sx.sectionHeading}>
-            Hospital Workforce Attendance
-          </AppText>
-          <AppText variant="body2" sx={sx.sectionSubheading}>
-            Filter by employee, month &amp; year, or exact date to inspect attendance logs.
-          </AppText>
-        </Box>
-
-        <Stack
-          direction="row"
-          spacing={1.25}
-          alignItems="center"
-          flexWrap="wrap"
-          useFlexGap
-        >
-          <AppSearchInput
-            size="small"
-            placeholder="Search employee, ID, position..."
-            value={workforceSearch}
-            onChange={(e) => onChangeSearch(e.target.value)}
-            sx={{ width: { xs: '100%', sm: 220 } }}
-          />
-          <AppSelect
-            size="small"
-            label="Month"
-            value={workforceMonth}
-            options={WORKFORCE_MONTH_OPTIONS}
-            onChange={(e) => {
-              const val = e.target.value;
-              onChangeMonth(val === '' ? '' : Number(val));
-            }}
-            sx={{ width: { xs: '48%', sm: 145 } }}
-          />
-          <AppSelect
-            size="small"
-            label="Year"
-            value={workforceYear}
-            options={yearOptions}
-            onChange={(e) => onChangeYear(Number(e.target.value))}
-            sx={{ width: { xs: '48%', sm: 105 } }}
-          />
-          {onChangeStatus ? (
-            <AppSelect
-              size="small"
-              label="Status"
-              value={workforceStatus}
-              options={WORKFORCE_STATUS_OPTIONS}
-              onChange={(e) => onChangeStatus(e.target.value)}
-              sx={{ width: { xs: '48%', sm: 140 } }}
-            />
-          ) : null}
-          <AppDatePicker
-            size="small"
-            label="Exact Date"
-            value={workforceDateFilter}
-            onChange={(e) => onChangeDateFilter(e.target.value)}
-            sx={{ width: { xs: '100%', sm: 165 } }}
-          />
-          <AppButton
-            variant={workforceDateFilter === getTodayDateStr() ? 'primary' : 'outlined'}
-            size="small"
-            onClick={() => onChangeDateFilter(getTodayDateStr())}
-          >
-            Today
-          </AppButton>
-          <AppButton
-            variant={!workforceDateFilter && workforceMonth ? 'primary' : 'outlined'}
-            size="small"
-            onClick={() =>
-              onChangeMonth(workforceMonth || new Date().getMonth() + 1)
-            }
-          >
-            Full Month
-          </AppButton>
-          {hasActiveFilter && onClearFilters ? (
-            <AppButton variant="outlined" size="small" onClick={onClearFilters}>
-              Clear
-            </AppButton>
-          ) : null}
-        </Stack>
-      </Stack>
+      <Box sx={{ mb: 2 }}>
+        <AppText variant="h6" sx={sx.sectionHeading}>
+          Hospital Workforce Attendance
+        </AppText>
+        <AppText variant="body2" sx={sx.sectionSubheading}>
+          Filter by employee, month &amp; year, or exact date to inspect attendance logs.
+        </AppText>
+      </Box>
 
       {hospitalStats ? (
         <Box sx={{ mb: 3 }}>
@@ -439,106 +377,247 @@ export function WorkforceAttendanceTab({
         </Box>
       ) : null}
 
-      {loading ? (
-        <Loading />
-      ) : groupedRecords.length === 0 ? (
-        <TableWrapper sx={{ p: 4 }}>
-          <EmptyState
-            title="No workforce records found"
-            description="Attendance records for your hospital workforce will appear here."
-          />
-        </TableWrapper>
-      ) : (
-        <Stack spacing={2.5}>
-          {groupedRecords.map((group) => (
-            <TableWrapper key={group.dateKey}>
-              <Stack
-                direction={{ xs: 'column', sm: 'row' }}
-                justifyContent="space-between"
-                alignItems={{ xs: 'flex-start', sm: 'center' }}
-                spacing={1}
-                sx={{
-                  px: 2,
-                  py: 1.25,
-                  borderBottom: `1px solid ${colors.borderSoft}`,
-                }}
-              >
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <CalendarTodayRounded sx={{ fontSize: 16, color: colors.primary }} />
-                  <AppText variant="subtitle2" sx={{ fontWeight: 700, color: colors.foreground }}>
-                    {group.slashDate}
-                  </AppText>
-                  <AppText variant="caption" sx={{ color: colors.secondaryText }}>
-                    ({group.displayDate})
-                  </AppText>
-                </Stack>
+      <TableWrapper>
+        <Box
+          sx={{
+            p: 2,
+            borderBottom: '1px solid #F1F5F9',
+            backgroundColor: '#FFFFFF',
+          }}
+        >
+          <Stack spacing={1.5}>
+            <AppSearchInput
+              size="small"
+              placeholder="Search employee name, ID, or role..."
+              value={workforceSearch}
+              onChange={(e) => onChangeSearch(e.target.value)}
+              fullWidth
+            />
 
-                <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
-                  <Chip
+            <Stack
+              direction={{ xs: 'column', md: 'row' }}
+              justifyContent="space-between"
+              alignItems={{ xs: 'stretch', md: 'center' }}
+              spacing={1.25}
+            >
+              <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap" useFlexGap>
+                <AppSelect
+                  size="small"
+                  label="Month"
+                  value={workforceMonth}
+                  options={WORKFORCE_MONTH_OPTIONS}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    onChangeMonth(val === '' ? '' : Number(val));
+                  }}
+                  sx={{ width: { xs: '48%', sm: 145 } }}
+                />
+                <AppSelect
+                  size="small"
+                  label="Year"
+                  value={workforceYear}
+                  options={yearOptions}
+                  onChange={(e) => onChangeYear(Number(e.target.value))}
+                  sx={{ width: { xs: '48%', sm: 105 } }}
+                />
+                {onChangeStatus ? (
+                  <AppSelect
                     size="small"
-                    variant="outlined"
-                    label={`${group.records.length} Staff`}
+                    label="Status"
+                    value={workforceStatus}
+                    options={WORKFORCE_STATUS_OPTIONS}
+                    onChange={(e) => onChangeStatus(e.target.value)}
+                    sx={{ width: { xs: '48%', sm: 140 } }}
                   />
-                  {group.presentCount > 0 ? (
-                    <Chip
-                      size="small"
-                      color="success"
-                      variant="outlined"
-                      label={`Present: ${group.presentCount}`}
-                    />
-                  ) : null}
-                  {group.halfDayCount > 0 ? (
-                    <Chip
-                      size="small"
-                      color="warning"
-                      variant="outlined"
-                      label={`Half Day: ${group.halfDayCount}`}
-                    />
-                  ) : null}
-                  {group.absentCount > 0 ? (
-                    <Chip
-                      size="small"
-                      color="error"
-                      variant="outlined"
-                      label={`Absent: ${group.absentCount}`}
-                    />
-                  ) : null}
-                  {group.onLeaveCount > 0 ? (
-                    <Chip
-                      size="small"
-                      color="info"
-                      variant="outlined"
-                      label={`On Leave: ${group.onLeaveCount}`}
-                    />
-                  ) : null}
-                </Stack>
+                ) : null}
+                <AppDatePicker
+                  size="small"
+                  label="Exact Date"
+                  value={workforceDateFilter}
+                  onChange={(e) => onChangeDateFilter(e.target.value)}
+                  sx={{ width: { xs: '48%', sm: 165 } }}
+                />
               </Stack>
 
-              <DataTable
-                columns={WORKFORCE_COLUMNS}
-                rows={group.records}
-                getRowKey={(row) => row._id}
-                renderCell={(row, column) =>
-                  typeof column.render === 'function'
-                    ? column.render(row)
-                    : row?.[column.key]
-                }
-                pagination={false}
-                wrapperSx={{
-                  border: 'none',
-                  borderRadius: 0,
-                  backgroundColor: 'transparent',
-                  backgroundImage: 'none',
-                  backdropFilter: 'none',
-                  WebkitBackdropFilter: 'none',
-                  boxShadow: 'none',
+              <Stack
+                direction="row"
+                spacing={0.5}
+                alignItems="center"
+                sx={{
+                  p: 0.5,
+                  borderRadius: '10px',
+                  backgroundColor: '#F1F5F9',
+                  border: '1px solid #E2E8F0',
+                  alignSelf: { xs: 'flex-start', md: 'auto' },
                 }}
-              />
-            </TableWrapper>
-          ))}
+              >
+                <AppButton
+                  variant={isTodaySelected ? 'primary' : 'text'}
+                  size="small"
+                  onClick={() => onChangeDateFilter(getTodayDateStr())}
+                  sx={{
+                    minWidth: 0,
+                    px: 1.5,
+                    borderRadius: '7px',
+                    boxShadow: 'none',
+                    ...(isTodaySelected
+                      ? { backgroundColor: colors.primaryDark, color: colors.white }
+                      : { color: '#475569' }),
+                  }}
+                >
+                  Today
+                </AppButton>
+                <AppButton
+                  variant={isFullMonthSelected ? 'primary' : 'text'}
+                  size="small"
+                  onClick={() =>
+                    onChangeMonth(workforceMonth || new Date().getMonth() + 1)
+                  }
+                  sx={{
+                    minWidth: 0,
+                    px: 1.5,
+                    borderRadius: '7px',
+                    boxShadow: 'none',
+                    ...(isFullMonthSelected
+                      ? { backgroundColor: colors.primaryDark, color: colors.white }
+                      : { color: '#475569' }),
+                  }}
+                >
+                  Full Month
+                </AppButton>
+                {hasActiveFilter && onClearFilters ? (
+                  <AppButton
+                    variant="text"
+                    size="small"
+                    onClick={onClearFilters}
+                    sx={{ minWidth: 0, px: 1.5, borderRadius: '7px', color: '#475569' }}
+                  >
+                    Clear
+                  </AppButton>
+                ) : null}
+              </Stack>
+            </Stack>
+          </Stack>
+        </Box>
 
-          {pagination ? (
-            <TableWrapper>
+        {loading ? (
+          <Box sx={{ p: 4 }}>
+            <Loading />
+          </Box>
+        ) : groupedRecords.length === 0 ? (
+          <Box sx={{ p: 4 }}>
+            <EmptyState
+              title="No workforce records found"
+              description="Attendance records for your hospital workforce will appear here."
+            />
+          </Box>
+        ) : (
+          <>
+            {groupedRecords.map((group) => (
+              <Box key={group.dateKey}>
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  justifyContent="space-between"
+                  alignItems={{ xs: 'flex-start', sm: 'center' }}
+                  spacing={1}
+                  sx={{
+                    px: 2.25,
+                    py: 1.5,
+                    backgroundColor: '#FFFFFF',
+                    borderBottom: '1px solid #F1F5F9',
+                  }}
+                >
+                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                    <CalendarTodayRounded sx={{ fontSize: 16, color: '#64748B' }} />
+                    <AppText variant="subtitle2" sx={{ fontWeight: 700, color: '#0F172A' }}>
+                      {`${group.slashDate} (${group.displayDate})`}
+                    </AppText>
+                    <Chip
+                      size="small"
+                      label={`${group.records.length} Staff`}
+                      sx={{
+                        height: 24,
+                        fontWeight: 600,
+                        backgroundColor: '#F1F5F9',
+                        color: '#475569',
+                      }}
+                    />
+                    {group.presentCount > 0 ? (
+                      <Chip
+                        size="small"
+                        label={`Present: ${group.presentCount}`}
+                        sx={{
+                          height: 24,
+                          fontWeight: 600,
+                          backgroundColor: colors.successLight,
+                          color: colors.success,
+                        }}
+                      />
+                    ) : null}
+                    {group.halfDayCount > 0 ? (
+                      <Chip
+                        size="small"
+                        label={`Half Day: ${group.halfDayCount}`}
+                        sx={{
+                          height: 24,
+                          fontWeight: 600,
+                          backgroundColor: colors.warningLight,
+                          color: colors.warning,
+                        }}
+                      />
+                    ) : null}
+                    {group.absentCount > 0 ? (
+                      <Chip
+                        size="small"
+                        label={`Absent: ${group.absentCount}`}
+                        sx={{
+                          height: 24,
+                          fontWeight: 600,
+                          backgroundColor: colors.errorLight,
+                          color: colors.error,
+                        }}
+                      />
+                    ) : null}
+                    {group.onLeaveCount > 0 ? (
+                      <Chip
+                        size="small"
+                        label={`On Leave: ${group.onLeaveCount}`}
+                        sx={{
+                          height: 24,
+                          fontWeight: 600,
+                          backgroundColor: colors.infoLight,
+                          color: colors.info,
+                        }}
+                      />
+                    ) : null}
+                  </Stack>
+
+                  <AppText variant="caption" sx={{ color: '#94A3B8', fontWeight: 500 }}>
+                    Showing real-time synced logs
+                  </AppText>
+                </Stack>
+
+                <DataTable
+                  columns={WORKFORCE_COLUMNS}
+                  rows={group.records}
+                  getRowKey={(row) => row._id}
+                  renderCell={(row, column) =>
+                    typeof column.render === 'function'
+                      ? column.render(row)
+                      : row?.[column.key]
+                  }
+                  pagination={false}
+                  wrapperSx={{
+                    border: 'none',
+                    borderRadius: 0,
+                    backgroundColor: 'transparent',
+                    boxShadow: 'none',
+                  }}
+                />
+              </Box>
+            ))}
+
+            {pagination ? (
               <AppPagination
                 count={pagination.total || 0}
                 page={Math.max(0, (pagination.page || 1) - 1)}
@@ -549,10 +628,10 @@ export function WorkforceAttendanceTab({
                   onLimitChange?.(parseInt(e.target.value, 10))
                 }
               />
-            </TableWrapper>
-          ) : null}
-        </Stack>
-      )}
+            ) : null}
+          </>
+        )}
+      </TableWrapper>
     </Box>
   );
 }

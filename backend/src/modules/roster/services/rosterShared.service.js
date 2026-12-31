@@ -162,6 +162,85 @@ const assertEmployeeEmployedOnAssignmentDate = async ({ employee, hospitalId, da
     return tz;
 };
 
+const findAssignmentConflicts = ({
+    candidates,
+    employee,
+    date,
+    columnId,
+    shiftTitle,
+    startTime,
+    endTime,
+    timezone,
+}) => {
+    const targetDateStr = resolveDateInHospitalCalendar(date, timezone);
+    const candidateInterval = getShiftIntervalUtc(targetDateStr, startTime, endTime, timezone);
+    const fallbackEmpName =
+        `${employee.firstName || ""} ${employee.lastName || ""}`.trim() ||
+        employee.name ||
+        "This employee";
+
+    const conflicts = [];
+
+    for (const ass of candidates) {
+        if (!ass.rosterId) continue;
+
+        const assDateStr = ass._calendarDateStr || resolveDateInHospitalCalendar(ass.date, timezone);
+        const empName = ass.employeeId && typeof ass.employeeId === "object"
+            ? `${ass.employeeId.firstName || ""} ${ass.employeeId.lastName || ""}`.trim() || ass.employeeId.name || fallbackEmpName
+            : fallbackEmpName;
+        const rosterIdStr = ass.rosterId?._id ? String(ass.rosterId._id) : String(ass.rosterId);
+        const rosterTitle = ass.rosterId?.title || null;
+
+        if (assDateStr === targetDateStr) {
+            const isSameCol = ass.columnId && columnId && String(ass.columnId) === String(columnId);
+            const isSameTitle = ass.shiftTitle?.toLowerCase() === String(shiftTitle).toLowerCase();
+            if (isSameCol || isSameTitle) {
+                const contextParts = [ass.dutyArea || null, rosterTitle || null].filter(Boolean);
+                const contextSuffix = contextParts.length > 0 ? ` (${contextParts.join(", ")})` : "";
+                conflicts.push({
+                    type: "DUPLICATE_ASSIGNMENT",
+                    assignmentId: ass._id,
+                    conflictingRosterId: rosterIdStr,
+                    rosterTitle,
+                    date: assDateStr,
+                    shiftTitle,
+                    conflictingShiftTitle: ass.shiftTitle,
+                    dutyArea: ass.dutyArea,
+                    conflictingTimes: `${ass.startTime} - ${ass.endTime}`,
+                    message: `${empName} is already assigned to the "${ass.shiftTitle}" shift${contextSuffix} on ${assDateStr}.`,
+                });
+                continue;
+            }
+        }
+
+        const assInterval =
+            ass._shiftInterval !== undefined
+                ? ass._shiftInterval
+                : getShiftIntervalUtc(assDateStr, ass.startTime, ass.endTime, timezone);
+        if (candidateInterval && assInterval && areShiftsOverlapping(candidateInterval, assInterval)) {
+            const contextParts = [
+                `${ass.startTime} - ${ass.endTime}`,
+                ass.dutyArea || null,
+                rosterTitle || null,
+            ].filter(Boolean);
+            conflicts.push({
+                type: "DUPLICATE_ASSIGNMENT",
+                assignmentId: ass._id,
+                conflictingRosterId: rosterIdStr,
+                rosterTitle,
+                date: assDateStr,
+                shiftTitle,
+                conflictingShiftTitle: ass.shiftTitle,
+                dutyArea: ass.dutyArea,
+                conflictingTimes: `${ass.startTime} - ${ass.endTime}`,
+                message: `${empName} has an overlapping shift "${ass.shiftTitle}" (${contextParts.join(", ")}) on ${assDateStr}.`,
+            });
+        }
+    }
+
+    return conflicts;
+};
+
 const assertNoNeighbouringAssignmentConflict = async ({
     excludeAssignmentId = null,
     hospitalId,
@@ -174,9 +253,6 @@ const assertNoNeighbouringAssignmentConflict = async ({
     timezone,
     overwriteConflicts = false,
 }) => {
-    const targetDateStr = resolveDateInHospitalCalendar(date, timezone);
-    const candidateInterval = getShiftIntervalUtc(targetDateStr, startTime, endTime, timezone);
-
     const dayMinus1 = new Date(date.getTime() - 24 * 3600 * 1000);
     const dayPlus1 = new Date(date.getTime() + 24 * 3600 * 1000);
     const { start: windowStart } = getCalendarBounds(dayMinus1);
@@ -202,64 +278,16 @@ const assertNoNeighbouringAssignmentConflict = async ({
         })
         .lean();
 
-    const conflicts = [];
-
-    for (const ass of neighbouringAssignments) {
-        if (!ass.rosterId) continue;
-
-        const assDateStr = resolveDateInHospitalCalendar(ass.date, timezone);
-        const empName = ass.employeeId
-            ? `${ass.employeeId.firstName || ""} ${ass.employeeId.lastName || ""}`.trim() || ass.employeeId.name || "This employee"
-            : `${employee.firstName || ""} ${employee.lastName || ""}`.trim() || "This employee";
-        const rosterIdStr = ass.rosterId?._id ? String(ass.rosterId._id) : String(ass.rosterId);
-        const rosterTitle = ass.rosterId?.title || null;
-
-        if (assDateStr === targetDateStr) {
-            const isSameCol = ass.columnId && columnId && String(ass.columnId) === String(columnId);
-            const isSameTitle = ass.shiftTitle?.toLowerCase() === String(shiftTitle).toLowerCase();
-            if (isSameCol || isSameTitle) {
-                const contextParts = [
-                    ass.dutyArea || null,
-                    rosterTitle || null,
-                ].filter(Boolean);
-                const contextSuffix = contextParts.length > 0 ? ` (${contextParts.join(", ")})` : "";
-                conflicts.push({
-                    type: "DUPLICATE_ASSIGNMENT",
-                    assignmentId: ass._id,
-                    conflictingRosterId: rosterIdStr,
-                    rosterTitle,
-                    date: assDateStr,
-                    shiftTitle,
-                    conflictingShiftTitle: ass.shiftTitle,
-                    dutyArea: ass.dutyArea,
-                    conflictingTimes: `${ass.startTime} - ${ass.endTime}`,
-                    message: `${empName} is already assigned to the "${ass.shiftTitle}" shift${contextSuffix} on ${assDateStr}.`,
-                });
-                continue;
-            }
-        }
-
-        const assInterval = getShiftIntervalUtc(assDateStr, ass.startTime, ass.endTime, timezone);
-        if (candidateInterval && assInterval && areShiftsOverlapping(candidateInterval, assInterval)) {
-            const contextParts = [
-                `${ass.startTime} - ${ass.endTime}`,
-                ass.dutyArea || null,
-                rosterTitle || null,
-            ].filter(Boolean);
-            conflicts.push({
-                type: "DUPLICATE_ASSIGNMENT",
-                assignmentId: ass._id,
-                conflictingRosterId: rosterIdStr,
-                rosterTitle,
-                date: assDateStr,
-                shiftTitle,
-                conflictingShiftTitle: ass.shiftTitle,
-                dutyArea: ass.dutyArea,
-                conflictingTimes: `${ass.startTime} - ${ass.endTime}`,
-                message: `${empName} has an overlapping shift "${ass.shiftTitle}" (${contextParts.join(", ")}) on ${assDateStr}.`,
-            });
-        }
-    }
+    const conflicts = findAssignmentConflicts({
+        candidates: neighbouringAssignments,
+        employee,
+        date,
+        columnId,
+        shiftTitle,
+        startTime,
+        endTime,
+        timezone,
+    });
 
     if (conflicts.length === 0) {
         return;
@@ -302,6 +330,192 @@ const assertNoNeighbouringAssignmentConflict = async ({
     throw err;
 };
 
+const prepareBatchRosterAssignments = async ({
+    hospitalId,
+    userId,
+    roster,
+    items = [],
+    skipOnError = false,
+}) => {
+    if (!Array.isArray(items) || items.length === 0) {
+        return { docsToInsert: [], skippedCount: 0 };
+    }
+
+    const uniqueEmpIds = Array.from(
+        new Set(
+            items
+                .map((item) => item.employeeId && String(item.employeeId))
+                .filter((id) => isValidObjectId(id)),
+        ),
+    );
+
+    const parsedDates = items
+        .map((item) => new Date(item.date))
+        .filter((d) => !isNaN(d.getTime()));
+    const minMs = parsedDates.length > 0 ? Math.min(...parsedDates.map((d) => d.getTime())) : Date.now();
+    const maxMs = parsedDates.length > 0 ? Math.max(...parsedDates.map((d) => d.getTime())) : Date.now();
+    const { start: windowStart } = getCalendarBounds(new Date(minMs - 24 * 3600 * 1000));
+    const { end: windowEnd } = getCalendarBounds(new Date(maxMs + 24 * 3600 * 1000));
+
+    const [timezone, employees, existingAssignments] = await Promise.all([
+        getHospitalTimezone(hospitalId),
+        uniqueEmpIds.length > 0
+            ? Employee.find({ _id: { $in: uniqueEmpIds }, hospitalId }).populate("positionId").lean()
+            : [],
+        uniqueEmpIds.length > 0
+            ? RosterAssignment.find({
+                  hospitalId,
+                  employeeId: { $in: uniqueEmpIds },
+                  date: { $gte: windowStart, $lte: windowEnd },
+              })
+                  .populate({ path: "employeeId", select: "firstName lastName name" })
+                  .populate({ path: "rosterId", select: "title status endDate" })
+                  .lean()
+            : [],
+    ]);
+
+    const employeeMap = new Map(employees.map((e) => [String(e._id), e]));
+    const byEmployee = new Map();
+    for (const ass of existingAssignments) {
+        if (!ass.rosterId) continue;
+        const empKey = ass.employeeId?._id ? String(ass.employeeId._id) : String(ass.employeeId);
+        const assDateStr = resolveDateInHospitalCalendar(ass.date, timezone);
+        ass._calendarDateStr = assDateStr;
+        ass._shiftInterval = getShiftIntervalUtc(assDateStr, ass.startTime, ass.endTime, timezone);
+        if (!byEmployee.has(empKey)) byEmployee.set(empKey, []);
+        byEmployee.get(empKey).push(ass);
+    }
+
+    const rosterStart = new Date(roster.startDate);
+    const rosterEnd = new Date(roster.endDate);
+    rosterStart.setHours(0, 0, 0, 0);
+    rosterEnd.setHours(23, 59, 59, 999);
+
+    const docsToInsert = [];
+    let skippedCount = 0;
+
+    for (const item of items) {
+        const failOrSkip = (message, code, extra = {}) => {
+            if (skipOnError) {
+                skippedCount += 1;
+                return;
+            }
+            const err = new Error(message);
+            err.code = code;
+            Object.assign(err, extra);
+            throw err;
+        };
+
+        const empIdStr = item.employeeId ? String(item.employeeId) : "";
+        const employee = employeeMap.get(empIdStr);
+        if (!employee) {
+            failOrSkip("Employee not found in this hospital.", "NOT_FOUND");
+            continue;
+        }
+        if (employee.employmentStatus === "INACTIVE") {
+            failOrSkip("Cannot assign inactive employees to roster.", "VALIDATION_ERROR");
+            continue;
+        }
+        if (!employee.positionId || !employee.positionId.rosterEligible) {
+            failOrSkip("Employee position is not eligible for roster assignments.", "VALIDATION_ERROR");
+            continue;
+        }
+
+        const assignmentDate = new Date(item.date);
+        if (isNaN(assignmentDate.getTime()) || assignmentDate < rosterStart || assignmentDate > rosterEnd) {
+            failOrSkip("Assignment date must fall within the roster start and end date period.", "VALIDATION_ERROR");
+            continue;
+        }
+
+        if (!isEmployeeEmployedOnDate(employee, assignmentDate, timezone)) {
+            failOrSkip("Employee is no longer employed on the selected duty date.", "EMPLOYMENT_ENDED");
+            continue;
+        }
+
+        let resolvedColumnId = item.columnId ? String(item.columnId).trim() : null;
+        if (Array.isArray(roster.columns) && roster.columns.length > 0) {
+            const matchingShift = roster.columns.find(
+                (c) => c.title?.toLowerCase() === item.shiftTitle?.toLowerCase() || c.id === item.columnId,
+            );
+            if (!matchingShift) {
+                failOrSkip("Selected shift does not belong to this roster.", "VALIDATION_ERROR");
+                continue;
+            }
+            if (!resolvedColumnId) resolvedColumnId = matchingShift.id;
+        }
+        if (!resolvedColumnId && item.shiftTitle) {
+            resolvedColumnId = String(item.shiftTitle).toLowerCase().trim().replace(/\s+/g, "_");
+        }
+
+        if (Array.isArray(roster.dutyAreas) && roster.dutyAreas.length > 0) {
+            const matchingDutyArea = roster.dutyAreas.find(
+                (da) => da.name?.toLowerCase() === item.dutyArea?.toLowerCase() || da.id === item.dutyArea,
+            );
+            if (!matchingDutyArea) {
+                failOrSkip("Selected duty area does not belong to this roster.", "VALIDATION_ERROR");
+                continue;
+            }
+        }
+
+        const empCandidates = byEmployee.get(empIdStr) || [];
+        const conflicts = findAssignmentConflicts({
+            candidates: empCandidates,
+            employee,
+            date: assignmentDate,
+            columnId: resolvedColumnId,
+            shiftTitle: item.shiftTitle,
+            startTime: item.startTime,
+            endTime: item.endTime,
+            timezone,
+        });
+
+        if (conflicts.length > 0) {
+            const first = conflicts[0];
+            const empFallback = `${employee.firstName || ""} ${employee.lastName || ""}`.trim() || "This employee";
+            failOrSkip(first.message, "DUPLICATE_ASSIGNMENT", {
+                details: { conflicts },
+                existingAssignment: {
+                    employeeName: empFallback,
+                    date: first.date,
+                    existingShift: first.conflictingShiftTitle,
+                    existingDutyArea: first.dutyArea,
+                    existingRosterId: first.conflictingRosterId,
+                    existingRosterTitle: first.rosterTitle,
+                    conflictingTimes: first.conflictingTimes,
+                },
+            });
+            continue;
+        }
+
+        const doc = {
+            rosterId: roster._id,
+            hospitalId,
+            employeeId: employee._id,
+            date: assignmentDate,
+            columnId: resolvedColumnId,
+            shiftTitle: String(item.shiftTitle).trim(),
+            startTime: String(item.startTime).trim(),
+            endTime: String(item.endTime).trim(),
+            dutyArea: String(item.dutyArea).trim(),
+            notes: item.notes ? String(item.notes).trim() : null,
+            createdBy: userId,
+        };
+        docsToInsert.push(doc);
+
+        const targetDateStr = resolveDateInHospitalCalendar(assignmentDate, timezone);
+        empCandidates.push({
+            ...doc,
+            rosterId: { _id: roster._id, title: roster.title },
+            employeeId: employee,
+            _calendarDateStr: targetDateStr,
+            _shiftInterval: getShiftIntervalUtc(targetDateStr, doc.startTime, doc.endTime, timezone),
+        });
+        byEmployee.set(empIdStr, empCandidates);
+    }
+
+    return { docsToInsert, skippedCount };
+};
+
 module.exports = {
     isValidObjectId,
     getShiftIntervalUtc,
@@ -316,4 +530,5 @@ module.exports = {
     getRosterEligibleEmployee,
     assertEmployeeEmployedOnAssignmentDate,
     assertNoNeighbouringAssignmentConflict,
+    prepareBatchRosterAssignments,
 };

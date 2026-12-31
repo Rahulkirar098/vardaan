@@ -15,8 +15,8 @@ const {
     resolveDateInHospitalCalendar,
     isRosterEndDateHistorical,
     isHistoricalRoster,
+    prepareBatchRosterAssignments,
 } = require("./rosterShared.service");
-const { addAssignment } = require("./rosterAssignment.service");
 
 const listRosters = async ({ hospitalId, status, userId, isManager }) => {
     const query = { hospitalId };
@@ -200,8 +200,10 @@ const createRoster = async ({
     });
 
     if (matrixTemplate?.assignments?.length) {
-        const base = new Date(`${startDate}T00:00:00.000Z`);
-        const endLimit = new Date(`${endDate}T23:59:59.999Z`);
+        const startKey = toCalendarDateStr(start) || toCalendarDateStr(startDate);
+        const endKey = toCalendarDateStr(end) || toCalendarDateStr(endDate);
+        const base = new Date(`${startKey}T00:00:00.000Z`);
+        const endLimit = new Date(`${endKey}T23:59:59.999Z`);
         const matrixCells = new Map();
         matrixTemplate.assignments.forEach((item) => {
             const key = `${item.employeeId}:${item.columnId}:${item.dutyAreaId}`;
@@ -214,8 +216,6 @@ const createRoster = async ({
                 const area = finalDutyAreas.find((entry) => entry.id === item.dutyAreaId);
                 if (!column || !area) continue;
                 assignmentsToCreate.push({
-                    rosterId: roster._id,
-                    hospitalId,
                     employeeId: item.employeeId,
                     date: new Date(date),
                     columnId: column.id,
@@ -224,13 +224,19 @@ const createRoster = async ({
                     endTime: column.endTime,
                     dutyArea: area.name,
                     notes: item.notes || null,
-                    userId,
                 });
             }
         }
         try {
-            for (const assignment of assignmentsToCreate) {
-                await addAssignment({ ...assignment, touchRoster: false });
+            const { docsToInsert } = await prepareBatchRosterAssignments({
+                hospitalId,
+                userId,
+                roster,
+                items: assignmentsToCreate,
+                skipOnError: false,
+            });
+            if (docsToInsert.length > 0) {
+                await RosterAssignment.insertMany(docsToInsert, { ordered: true });
             }
 
             const rosterStillExists = await Roster.exists({ _id: roster._id, hospitalId });
@@ -777,6 +783,7 @@ const duplicateRoster = async ({
         const srcStartUtc = new Date(`${srcStartStr}T12:00:00.000Z`);
         const tgtStartUtc = new Date(`${tgtStartStr}T12:00:00.000Z`);
 
+        const cloneCandidates = [];
         for (const ass of sourceAssignments) {
             const assDateStr = toCalendarDateStr(ass.date);
             if (!assDateStr) continue;
@@ -790,25 +797,37 @@ const duplicateRoster = async ({
                 continue;
             }
 
-            try {
-                await addAssignment({
-                    hospitalId,
-                    userId,
-                    rosterId: clonedRoster._id,
-                    employeeId: ass.employeeId,
-                    date: mappedUtc,
-                    columnId: ass.columnId,
-                    shiftTitle: ass.shiftTitle,
-                    startTime: ass.startTime,
-                    endTime: ass.endTime,
-                    dutyArea: ass.dutyArea,
-                    notes: ass.notes,
-                    touchRoster: false,
-                });
-                copiedCount += 1;
-            } catch {
-                skippedCount += 1;
-            }
+            cloneCandidates.push({
+                employeeId: ass.employeeId,
+                date: mappedUtc,
+                columnId: ass.columnId,
+                shiftTitle: ass.shiftTitle,
+                startTime: ass.startTime,
+                endTime: ass.endTime,
+                dutyArea: ass.dutyArea,
+                notes: ass.notes,
+            });
+        }
+
+        const { docsToInsert, skippedCount: batchSkipped } = await prepareBatchRosterAssignments({
+            hospitalId,
+            userId,
+            roster: clonedRoster,
+            items: cloneCandidates,
+            skipOnError: true,
+        });
+        skippedCount += batchSkipped;
+
+        if (docsToInsert.length > 0) {
+            const inserted = await RosterAssignment.insertMany(docsToInsert, { ordered: false }).catch((err) => {
+                if (Array.isArray(err?.insertedDocs)) {
+                    skippedCount += Math.max(0, docsToInsert.length - err.insertedDocs.length);
+                    return err.insertedDocs;
+                }
+                skippedCount += docsToInsert.length;
+                return [];
+            });
+            copiedCount += inserted.length;
         }
     }
 

@@ -459,8 +459,77 @@ async function runTests() {
         assert.strictEqual(directApiRes.status, 409, "TC-R2-014: Direct API attempt to invalidate assignments rejected by backend");
         console.log("  ✓ TC-R2-014: Direct API invalid published roster mutation authoritatively rejected by backend.");
 
+        // TC-R2-015: Batch Matrix Template Roster Creation (10-day range, fast insert + atomic rollback on conflict)
+        const layoutRes = await request("/api/v1/hrms/roster-templates", {
+            method: "POST",
+            headers: authHeader,
+            body: {
+                name: `Nursing Matrix Layout ${testTimestamp}`,
+                columns: [
+                    { id: "col-m", title: "MORNING", startTime: "08:00", endTime: "14:00", order: 1 },
+                    { id: "col-e", title: "EVENING", startTime: "14:00", endTime: "20:00", order: 2 },
+                ],
+                dutyAreas: [
+                    { id: "da-gw", name: "GENERAL WARD", order: 1 },
+                    { id: "da-ot", name: "OT", order: 2 },
+                ],
+            },
+        });
+        assert.strictEqual(layoutRes.status, 201, "TC-R2-015 setup: layout template created");
+
+        const matrixTplRes = await request("/api/v1/hrms/roster-matrix-templates", {
+            method: "POST",
+            headers: authHeader,
+            body: {
+                name: `Nursing Matrix ${testTimestamp}`,
+                rosterTemplateId: layoutRes.body.data._id,
+                assignments: [
+                    { employeeId: nurseEmp._id, columnId: "col-m", dutyAreaId: "da-gw" },
+                    { employeeId: nurseEmp._id, columnId: "col-e", dutyAreaId: "da-ot" },
+                    { employeeId: adminEmp._id, columnId: "col-m", dutyAreaId: "da-ot" },
+                ],
+            },
+        });
+        assert.strictEqual(matrixTplRes.status, 201, "TC-R2-015 setup: matrix template created");
+
+        const matrixRosterRes = await request("/api/v1/hrms/rosters", {
+            method: "POST",
+            headers: authHeader,
+            body: {
+                matrixTemplateId: matrixTplRes.body.data._id,
+                title: `HOSPITAL NURSING ROSTER ${testTimestamp}`,
+                startDate: "2027-01-11",
+                endDate: "2027-01-20",
+            },
+        });
+        assert.strictEqual(matrixRosterRes.status, 201, `TC-R2-015: 10-day matrix roster created cleanly (${matrixRosterRes.body?.message})`);
+
+        const matrixDetailsRes = await request(`/api/v1/hrms/rosters/${matrixRosterRes.body.data._id}`, {
+            method: "GET",
+            headers: authHeader,
+        });
+        assert.strictEqual(matrixDetailsRes.status, 200);
+        assert.strictEqual(matrixDetailsRes.body.data.assignments.length, 30, "TC-R2-015: 10 days x 3 assignments = 30 assignments created");
+
+        // Conflict on same date range should return 409 without leaving any orphaned roster
+        const countBefore = await Roster.countDocuments({ hospitalId: hospital._id });
+        const matrixConflictRes = await request("/api/v1/hrms/rosters", {
+            method: "POST",
+            headers: authHeader,
+            body: {
+                matrixTemplateId: matrixTplRes.body.data._id,
+                title: `Conflicting Matrix Roster ${testTimestamp}`,
+                startDate: "2027-01-15",
+                endDate: "2027-01-20",
+            },
+        });
+        assert.strictEqual(matrixConflictRes.status, 409, "TC-R2-015: conflicting matrix roster returns 409");
+        const countAfter = await Roster.countDocuments({ hospitalId: hospital._id });
+        assert.strictEqual(countAfter, countBefore, "TC-R2-015: failed matrix roster creation leaves zero orphaned rosters");
+        console.log("  ✓ TC-R2-015: 10-day Matrix Template batch creation & atomic conflict rollback verified.");
+
         console.log("\n=======================================================");
-        console.log("=== ALL PHASE R2 TESTS PASSED 100% (TC-R2-001 TO 014) ===");
+        console.log("=== ALL PHASE R2 TESTS PASSED 100% (TC-R2-001 TO 015) ===");
         console.log("=======================================================\n");
 
     } catch (err) {

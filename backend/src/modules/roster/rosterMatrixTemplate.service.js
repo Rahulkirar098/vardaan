@@ -15,6 +15,14 @@ const getLayoutAndAssignments = async ({ hospitalId, rosterTemplateId, assignmen
     if (!layout) fail("Roster layout template not found or inactive.", "NOT_FOUND");
 
     if (!Array.isArray(assignments) || assignments.length === 0) fail("Add at least one assigned duty to the matrix template.");
+    const empIds = Array.from(
+        new Set(assignments.map((item) => item.employeeId).filter((id) => validId(id)).map(String)),
+    );
+    const employees = empIds.length > 0
+        ? await Employee.find({ _id: { $in: empIds }, hospitalId }).populate("positionId", "rosterEligible").lean()
+        : [];
+    const employeeMap = new Map(employees.map((emp) => [String(emp._id), emp]));
+
     const normalized = [];
     const assignmentKeys = new Set();
     for (const item of assignments) {
@@ -22,7 +30,7 @@ const getLayoutAndAssignments = async ({ hospitalId, rosterTemplateId, assignmen
         const area = layout.dutyAreas.find((entry) => entry.id === item.dutyAreaId);
         if (!column || !area) fail("An assigned shift or duty area does not match the selected roster layout.");
         if (!validId(item.employeeId)) fail("Select a valid employee for every assigned duty.");
-        const employee = await Employee.findOne({ _id: item.employeeId, hospitalId }).populate("positionId", "rosterEligible");
+        const employee = employeeMap.get(String(item.employeeId));
         if (!employee || employee.employmentStatus === "INACTIVE" || !employee.positionId?.rosterEligible) {
             fail("Matrix templates can only include active, roster-eligible employees.");
         }

@@ -241,11 +241,15 @@ const addBulkRangeAssignments = async ({
     const searchStart = new Date(minDateBounds.getTime() - 24 * 3600 * 1000);
     const searchEnd = new Date(maxDateBounds.getTime() + 24 * 3600 * 1000);
 
-    const existingAssignments = await RosterAssignment.find({
+    const rawExistingAssignments = await RosterAssignment.find({
         hospitalId,
         employeeId: employee._id,
         date: { $gte: searchStart, $lte: searchEnd },
-    }).lean();
+    })
+        .populate({ path: "rosterId", select: "title" })
+        .lean();
+
+    const existingAssignments = rawExistingAssignments.filter((ass) => Boolean(ass.rosterId));
 
     const isPhase2MultiShift =
         Array.isArray(shiftColumnIds) ||
@@ -279,14 +283,19 @@ const addBulkRangeAssignments = async ({
                     return false;
                 });
                 if (dupAss) {
+                    const cRosterId = dupAss.rosterId?._id ? String(dupAss.rosterId._id) : String(dupAss.rosterId);
+                    const cRosterTitle = dupAss.rosterId?.title || null;
+                    const cSuffix = [dupAss.dutyArea, cRosterTitle].filter(Boolean).join(", ");
                     conflicts.push({
                         type: "DUPLICATE_ASSIGNMENT",
                         assignmentId: dupAss._id,
-                        conflictingRosterId: dupAss.rosterId,
+                        conflictingRosterId: cRosterId,
+                        rosterTitle: cRosterTitle,
                         date: dateStr,
                         shiftTitle: s.shiftTitle,
-                        columnId: s.columnId,
-                        message: `${empName} is already assigned to the "${s.shiftTitle}" shift on this date.`,
+                        conflictingShiftTitle: dupAss.shiftTitle,
+                        dutyArea: dupAss.dutyArea,
+                        message: `${empName} is already assigned to the "${s.shiftTitle}" shift${cSuffix ? ` (${cSuffix})` : ""} on this date.`,
                     });
                     continue;
                 }
@@ -295,13 +304,17 @@ const addBulkRangeAssignments = async ({
                     const aDateStr = toCalendarDateStr(a.date);
                     const assInterval = getShiftIntervalUtc(aDateStr, a.startTime, a.endTime, tz);
                     if (candidateInterval && assInterval && areShiftsOverlapping(candidateInterval, assInterval)) {
+                        const cRosterId = a.rosterId?._id ? String(a.rosterId._id) : String(a.rosterId);
+                        const cRosterTitle = a.rosterId?.title || null;
                         conflicts.push({
                             type: "SHIFT_OVERLAP",
                             assignmentId: a._id,
-                            conflictingRosterId: a.rosterId,
+                            conflictingRosterId: cRosterId,
+                            rosterTitle: cRosterTitle,
                             date: dateStr,
                             shiftTitle: s.shiftTitle,
                             conflictingShiftTitle: a.shiftTitle,
+                            dutyArea: a.dutyArea,
                             conflictingTimes: `${a.startTime} - ${a.endTime}`,
                             conflictingDate: aDateStr,
                             message: `${empName} has an overlapping shift "${a.shiftTitle}" (${a.startTime} - ${a.endTime}) on ${aDateStr}.`,

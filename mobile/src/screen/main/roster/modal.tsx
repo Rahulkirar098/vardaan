@@ -1434,7 +1434,9 @@ export function ConflictConfirmModal({
             label: 'Details',
             render: item => (
               <AppText variant="caption" color="textSecondary">
-                {item.dutyArea || item.reason || 'Conflict'}
+                {[item.dutyArea, item.rosterTitle].filter(Boolean).join(' • ') ||
+                  item.reason ||
+                  'Conflict'}
               </AppText>
             ),
           },

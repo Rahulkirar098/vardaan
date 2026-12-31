@@ -172,8 +172,9 @@ const assertNoNeighbouringAssignmentConflict = async ({
     startTime,
     endTime,
     timezone,
+    overwriteConflicts = false,
 }) => {
-    const targetDateStr = toCalendarDateStr(date);
+    const targetDateStr = resolveDateInHospitalCalendar(date, timezone);
     const candidateInterval = getShiftIntervalUtc(targetDateStr, startTime, endTime, timezone);
 
     const dayMinus1 = new Date(date.getTime() - 24 * 3600 * 1000);
@@ -195,44 +196,110 @@ const assertNoNeighbouringAssignmentConflict = async ({
             path: "employeeId",
             select: "firstName lastName name",
         })
+        .populate({
+            path: "rosterId",
+            select: "title status endDate",
+        })
         .lean();
 
+    const conflicts = [];
+
     for (const ass of neighbouringAssignments) {
-        const assDateStr = toCalendarDateStr(ass.date);
+        if (!ass.rosterId) continue;
+
+        const assDateStr = resolveDateInHospitalCalendar(ass.date, timezone);
         const empName = ass.employeeId
             ? `${ass.employeeId.firstName || ""} ${ass.employeeId.lastName || ""}`.trim() || ass.employeeId.name || "This employee"
             : `${employee.firstName || ""} ${employee.lastName || ""}`.trim() || "This employee";
+        const rosterIdStr = ass.rosterId?._id ? String(ass.rosterId._id) : String(ass.rosterId);
+        const rosterTitle = ass.rosterId?.title || null;
 
         if (assDateStr === targetDateStr) {
             const isSameCol = ass.columnId && columnId && String(ass.columnId) === String(columnId);
             const isSameTitle = ass.shiftTitle?.toLowerCase() === String(shiftTitle).toLowerCase();
             if (isSameCol || isSameTitle) {
-                const err = new Error(`${empName} is already assigned to the "${ass.shiftTitle}" shift on this date.`);
-                err.code = "DUPLICATE_ASSIGNMENT";
-                err.existingAssignment = {
-                    employeeName: empName,
-                    date: ass.date,
-                    existingShift: ass.shiftTitle,
-                    existingDutyArea: ass.dutyArea,
-                };
-                throw err;
+                const contextParts = [
+                    ass.dutyArea || null,
+                    rosterTitle || null,
+                ].filter(Boolean);
+                const contextSuffix = contextParts.length > 0 ? ` (${contextParts.join(", ")})` : "";
+                conflicts.push({
+                    type: "DUPLICATE_ASSIGNMENT",
+                    assignmentId: ass._id,
+                    conflictingRosterId: rosterIdStr,
+                    rosterTitle,
+                    date: assDateStr,
+                    shiftTitle,
+                    conflictingShiftTitle: ass.shiftTitle,
+                    dutyArea: ass.dutyArea,
+                    conflictingTimes: `${ass.startTime} - ${ass.endTime}`,
+                    message: `${empName} is already assigned to the "${ass.shiftTitle}" shift${contextSuffix} on ${assDateStr}.`,
+                });
+                continue;
             }
         }
 
         const assInterval = getShiftIntervalUtc(assDateStr, ass.startTime, ass.endTime, timezone);
         if (candidateInterval && assInterval && areShiftsOverlapping(candidateInterval, assInterval)) {
-            const err = new Error(`${empName} has an overlapping shift "${ass.shiftTitle}" (${ass.startTime} - ${ass.endTime}) on ${assDateStr}.`);
-            err.code = "DUPLICATE_ASSIGNMENT";
-            err.existingAssignment = {
-                employeeName: empName,
-                date: ass.date,
-                existingShift: ass.shiftTitle,
-                existingDutyArea: ass.dutyArea,
-                conflictingTime: `${ass.startTime} - ${ass.endTime}`,
-            };
-            throw err;
+            const contextParts = [
+                `${ass.startTime} - ${ass.endTime}`,
+                ass.dutyArea || null,
+                rosterTitle || null,
+            ].filter(Boolean);
+            conflicts.push({
+                type: "DUPLICATE_ASSIGNMENT",
+                assignmentId: ass._id,
+                conflictingRosterId: rosterIdStr,
+                rosterTitle,
+                date: assDateStr,
+                shiftTitle,
+                conflictingShiftTitle: ass.shiftTitle,
+                dutyArea: ass.dutyArea,
+                conflictingTimes: `${ass.startTime} - ${ass.endTime}`,
+                message: `${empName} has an overlapping shift "${ass.shiftTitle}" (${contextParts.join(", ")}) on ${assDateStr}.`,
+            });
         }
     }
+
+    if (conflicts.length === 0) {
+        return;
+    }
+
+    if (overwriteConflicts) {
+        const uniqueRosterIds = Array.from(
+            new Set(conflicts.map((c) => c.conflictingRosterId).filter(Boolean).map(String)),
+        );
+        for (const cRosterId of uniqueRosterIds) {
+            if (await isHistoricalRoster(cRosterId, hospitalId)) {
+                const err = new Error("Cannot overwrite conflicting assignments belonging to a historical roster.");
+                err.code = "BUSINESS_CONFLICT";
+                throw err;
+            }
+        }
+        const conflictIds = Array.from(
+            new Set(conflicts.map((c) => c.assignmentId).filter(Boolean)),
+        );
+        if (conflictIds.length > 0) {
+            await RosterAssignment.deleteMany({ _id: { $in: conflictIds }, hospitalId });
+        }
+        return;
+    }
+
+    const first = conflicts[0];
+    const empFallback = `${employee.firstName || ""} ${employee.lastName || ""}`.trim() || "This employee";
+    const err = new Error(first.message);
+    err.code = "DUPLICATE_ASSIGNMENT";
+    err.details = { conflicts };
+    err.existingAssignment = {
+        employeeName: empFallback,
+        date: first.date,
+        existingShift: first.conflictingShiftTitle,
+        existingDutyArea: first.dutyArea,
+        existingRosterId: first.conflictingRosterId,
+        existingRosterTitle: first.rosterTitle,
+        conflictingTimes: first.conflictingTimes,
+    };
+    throw err;
 };
 
 module.exports = {

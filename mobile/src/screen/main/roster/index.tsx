@@ -1147,6 +1147,7 @@ function RosterScreen() {
               endTime: assignmentForm.endTime,
               dutyArea: assignmentForm.dutyArea,
               notes: assignmentForm.notes,
+              overwriteConflicts,
             });
             showToast('Assignment updated successfully', 'success');
           } else if (assignmentMode === 'range') {
@@ -1170,7 +1171,10 @@ function RosterScreen() {
             });
             showToast('Bulk duty assigned successfully', 'success');
           } else {
-            await addAssignment(activeRoster._id, assignmentForm);
+            await addAssignment(activeRoster._id, {
+              ...assignmentForm,
+              overwriteConflicts,
+            });
             showToast('Staff assigned to duty shift', 'success');
           }
 

@@ -209,6 +209,7 @@ export interface AddRosterAssignmentPayload {
   endTime: string;
   dutyArea: string;
   notes?: string | null;
+  overwriteConflicts?: boolean;
 }
 
 export interface AddBulkRangeAssignmentPayload {
@@ -232,6 +233,7 @@ export interface UpdateRosterAssignmentPayload {
   endTime?: string;
   dutyArea?: string;
   notes?: string | null;
+  overwriteConflicts?: boolean;
 }
 
 export type RemovalScope =
@@ -245,6 +247,7 @@ export interface ConflictAssignmentInfo {
   conflictingShiftTitle?: string;
   conflictingTimes?: string;
   dutyArea?: string;
+  rosterTitle?: string;
   startTime?: string;
   endTime?: string;
   reason?: string;

@@ -1043,6 +1043,7 @@ export default function RosterManagementPage() {
               endTime: assignmentForm.endTime,
               dutyArea: assignmentForm.dutyArea,
               notes: assignmentForm.notes,
+              overwriteConflicts,
             },
           );
           showToast(
@@ -1080,7 +1081,10 @@ export default function RosterManagementPage() {
             'success',
           );
         } else {
-          await rosterService.addAssignment(activeRoster._id, assignmentForm);
+          await rosterService.addAssignment(activeRoster._id, {
+            ...assignmentForm,
+            overwriteConflicts,
+          });
           showToast('Staff assigned to duty shift', 'success');
         }
 

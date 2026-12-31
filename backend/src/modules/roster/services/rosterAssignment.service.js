@@ -21,6 +21,7 @@ const addAssignment = async ({
     dutyArea,
     notes,
     touchRoster = true,
+    overwriteConflicts = false,
 }) => {
     if (!isValidObjectId(rosterId)) {
         const err = new Error("Invalid roster ID.");
@@ -111,6 +112,7 @@ const addAssignment = async ({
         startTime,
         endTime,
         timezone: tz,
+        overwriteConflicts,
     });
 
     const assignment = await RosterAssignment.create({
@@ -155,6 +157,7 @@ const updateAssignment = async ({
     notes,
     date,
     employeeId,
+    overwriteConflicts = false,
 }) => {
     if (!isValidObjectId(assignmentId)) {
         const err = new Error("Invalid assignment ID.");
@@ -256,6 +259,7 @@ const updateAssignment = async ({
         startTime: newStartTime,
         endTime: newEndTime,
         timezone: tz,
+        overwriteConflicts,
     });
 
     if (date !== undefined) assignment.date = targetDate;

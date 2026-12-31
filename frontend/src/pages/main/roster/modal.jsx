@@ -1345,6 +1345,7 @@ export function ConflictConfirmModal({ conflictPrompt, onOverwrite, onClose }) {
               • {item.date ? getTodayDateStr(item.date) : item}:{' '}
               {item.conflictingShiftTitle || item.shiftTitle || 'Assigned'}
               {item.dutyArea ? ` in ${item.dutyArea}` : ''}
+              {item.rosterTitle ? ` (${item.rosterTitle})` : ''}
               {item.conflictingTimes ? ` (${item.conflictingTimes})` : ''}
             </AppText>
           ))}

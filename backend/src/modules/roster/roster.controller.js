@@ -397,7 +397,7 @@ const addAssignment = async (req, res) => {
             return res.status(404).json({ success: false, message: "Hospital not found" });
         }
 
-        const { employeeId, date, columnId, shiftTitle, startTime, endTime, dutyArea, notes } = req.body;
+        const { employeeId, date, columnId, shiftTitle, startTime, endTime, dutyArea, notes, overwriteConflicts } = req.body;
         const result = await rosterService.addAssignment({
             hospitalId,
             userId: req.user.id || req.user._id,
@@ -410,6 +410,7 @@ const addAssignment = async (req, res) => {
             endTime,
             dutyArea,
             notes,
+            overwriteConflicts: Boolean(overwriteConflicts),
         });
 
         return res.status(201).json({
@@ -423,7 +424,14 @@ const addAssignment = async (req, res) => {
                 success: false,
                 code: error.code === 11000 ? "DUPLICATE_ASSIGNMENT" : error.code,
                 message: error.code === 11000 ? "This employee is already assigned to this shift on this date." : error.message,
-                details: error.existingAssignment,
+                details: error.details || error.existingAssignment,
+                conflicts: error.details?.conflicts || (error.existingAssignment ? [{
+                    date: error.existingAssignment.date,
+                    conflictingShiftTitle: error.existingAssignment.existingShift,
+                    dutyArea: error.existingAssignment.existingDutyArea,
+                    rosterTitle: error.existingAssignment.existingRosterTitle,
+                    conflictingTimes: error.existingAssignment.conflictingTimes,
+                }] : []),
             });
         }
         if (error.code === "EMPLOYMENT_ENDED") {
@@ -450,7 +458,7 @@ const updateAssignment = async (req, res) => {
             return res.status(404).json({ success: false, message: "Hospital not found" });
         }
 
-        const { columnId, shiftTitle, startTime, endTime, dutyArea, notes, date, employeeId } = req.body;
+        const { columnId, shiftTitle, startTime, endTime, dutyArea, notes, date, employeeId, overwriteConflicts } = req.body;
         const assignment = await rosterService.updateAssignment({
             assignmentId: req.params.assignmentId,
             hospitalId,
@@ -463,6 +471,7 @@ const updateAssignment = async (req, res) => {
             notes,
             date,
             employeeId,
+            overwriteConflicts: Boolean(overwriteConflicts),
         });
 
         return res.status(200).json({
@@ -476,7 +485,14 @@ const updateAssignment = async (req, res) => {
                 success: false,
                 code: error.code === 11000 ? "DUPLICATE_ASSIGNMENT" : error.code,
                 message: error.code === 11000 ? "This employee is already assigned to this shift on this date." : error.message,
-                details: error.existingAssignment,
+                details: error.details || error.existingAssignment,
+                conflicts: error.details?.conflicts || (error.existingAssignment ? [{
+                    date: error.existingAssignment.date,
+                    conflictingShiftTitle: error.existingAssignment.existingShift,
+                    dutyArea: error.existingAssignment.existingDutyArea,
+                    rosterTitle: error.existingAssignment.existingRosterTitle,
+                    conflictingTimes: error.existingAssignment.conflictingTimes,
+                }] : []),
             });
         }
         if (error.code === "EMPLOYMENT_ENDED") {

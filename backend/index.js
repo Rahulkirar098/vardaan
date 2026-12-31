@@ -4,11 +4,11 @@ const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 
 const app = require("./src/app");
-const { syncAllIndexes } = require("./src/config/db");
+const { MONGO_CONNECT_OPTIONS, syncAllIndexes } = require("./src/config/db");
 
 if (require.main === module) {
     mongoose
-        .connect(process.env.MONGODB_URI)
+        .connect(process.env.MONGODB_URI, MONGO_CONNECT_OPTIONS)
         .then(async () => {
             console.log("Connected to MongoDB");
             try {
@@ -28,3 +28,4 @@ if (require.main === module) {
 }
 
 module.exports = app;
+module.exports.config = { maxDuration: 60 };

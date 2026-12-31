@@ -1,7 +1,7 @@
 const DEFAULT_RAW_API_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
-export const DEFAULT_API_TIMEOUT_MS = 15_000;
+export const DEFAULT_API_TIMEOUT_MS = 30_000;
 
 function normalizeV1BaseUrl(rawUrl) {
   const trimmed = String(rawUrl || '').trim().replace(/\/+$/, '');

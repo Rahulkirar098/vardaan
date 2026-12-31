@@ -44,8 +44,15 @@ export function createRosterItemId(prefix: string): string {
 export function getRosterDateKey(date?: string | Date | null): string {
   if (!date) return '';
   if (typeof date === 'string') {
-    const match = date.match(/^(\d{4}-\d{2}-\d{2})/);
-    if (match) return match[1];
+    const trimmed = date.trim();
+    const match = trimmed.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (
+      match &&
+      (!trimmed.includes('T') ||
+        /T(?:00|12):00:00(?:\.000)?Z$/.test(trimmed))
+    ) {
+      return match[1];
+    }
   }
   const parsed = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(parsed.getTime())) return '';

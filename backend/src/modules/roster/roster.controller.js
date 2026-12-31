@@ -613,7 +613,7 @@ const addBulkRangeAssignments = async (req, res) => {
                         ? "This employee is already assigned to this shift on one of the requested dates."
                         : error.message,
                 details: error.details || error.existingAssignment,
-                conflicts: error.details?.conflicts || [],
+                conflicts: error.details?.conflicts || error.existingAssignment?.conflicts || [],
             });
         }
         if (error.code === "VALIDATION_ERROR") {

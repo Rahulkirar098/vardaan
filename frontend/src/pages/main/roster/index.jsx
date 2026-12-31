@@ -1097,10 +1097,20 @@ export default function RosterManagementPage() {
         const conflictList =
           normalized.details?.existingAssignments ||
           normalized.details?.conflicts ||
+          normalized.details?.details?.conflicts ||
           null;
+        const isEmploymentEnded =
+          normalized.code === 'EMPLOYMENT_ENDED' ||
+          normalized.details?.code === 'EMPLOYMENT_ENDED';
+        const isConflictCode =
+          normalized.code === 'DUPLICATE_ASSIGNMENT' ||
+          normalized.code === 'SHIFT_OVERLAP' ||
+          normalized.details?.code === 'DUPLICATE_ASSIGNMENT' ||
+          normalized.details?.code === 'SHIFT_OVERLAP';
+
         if (
           normalized.statusCode === 409 &&
-          normalized.details?.code !== 'EMPLOYMENT_ENDED' &&
+          !isEmploymentEnded &&
           Array.isArray(conflictList) &&
           conflictList.length > 0
         ) {
@@ -1111,10 +1121,24 @@ export default function RosterManagementPage() {
               'Some dates in this range already have assignments.',
             existingAssignments: conflictList,
           });
+        } else if (normalized.statusCode === 409 && !isEmploymentEnded && isConflictCode) {
+          setConflictPrompt({
+            open: true,
+            message:
+              normalized.message ||
+              'An existing shift assignment conflicts with this duty.',
+            existingAssignments: [
+              {
+                date: assignmentForm.date || activeRosterDate,
+                conflictingShiftTitle: assignmentForm.shiftTitle,
+                dutyArea: assignmentForm.dutyArea,
+                reason: normalized.message,
+              },
+            ],
+          });
         } else if (
           normalized.statusCode === 409 &&
-          (normalized.details?.code === 'SHIFT_OVERLAP' ||
-            normalized.details?.code === 'DUPLICATE_ASSIGNMENT' ||
+          (isConflictCode ||
             normalized.details?.code === 'BUSINESS_CONFLICT' ||
             normalized.details?.conflicts?.length > 0)
         ) {
@@ -1134,7 +1158,11 @@ export default function RosterManagementPage() {
       }
     };
 
-    if (activeRoster && activeRoster.status === 'PUBLISHED') {
+    if (
+      activeRoster &&
+      activeRoster.status === 'PUBLISHED' &&
+      !overwriteConflicts
+    ) {
       setPublishEditConfirm({ open: true, pendingAction: saveProc });
     } else {
       await saveProc();
@@ -1844,7 +1872,11 @@ export default function RosterManagementPage() {
       />
 
       <AssignmentModal
-        open={assignmentModalOpen}
+        open={
+          assignmentModalOpen &&
+          !publishEditConfirm.open &&
+          !conflictPrompt.open
+        }
         activeRoster={activeRoster}
         activeRosterDate={activeRosterDate}
         assignmentMode={assignmentMode}

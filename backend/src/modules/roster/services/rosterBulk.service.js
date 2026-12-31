@@ -447,6 +447,10 @@ const addBulkRangeAssignments = async ({
         throw err;
     }
 
+    const idsToDelete = [];
+    const docsToInsert = [];
+    const s = resolvedShifts[0];
+
     for (const d of datesList) {
         const dateKey = d.toISOString().split("T")[0];
 
@@ -472,11 +476,10 @@ const addBulkRangeAssignments = async ({
                 });
                 continue;
             }
-            await RosterAssignment.deleteOne({ _id: existing._id });
+            idsToDelete.push(existing._id);
         }
 
-        const s = resolvedShifts[0];
-        const newAss = await RosterAssignment.create({
+        docsToInsert.push({
             rosterId: roster._id,
             hospitalId,
             employeeId: employee._id,
@@ -490,8 +493,27 @@ const addBulkRangeAssignments = async ({
             isOverride: false,
             createdBy: userId,
         });
+    }
 
-        createdAssignments.push(newAss);
+    if (idsToDelete.length > 0) {
+        await RosterAssignment.deleteMany({ _id: { $in: idsToDelete }, hospitalId });
+    }
+
+    if (docsToInsert.length > 0) {
+        try {
+            const inserted = await RosterAssignment.insertMany(docsToInsert, { ordered: true });
+            createdAssignments.push(...inserted);
+        } catch (insertErr) {
+            if (insertErr.insertedDocs && insertErr.insertedDocs.length) {
+                await RosterAssignment.deleteMany({ _id: { $in: insertErr.insertedDocs.map((x) => x._id) } });
+            }
+            if (insertErr.code === 11000) {
+                const err = new Error("This employee is already assigned to this shift on one of the requested dates.");
+                err.code = "DUPLICATE_ASSIGNMENT";
+                throw err;
+            }
+            throw insertErr;
+        }
     }
 
     if (createdAssignments.length === 0 && employmentConflicts.length > 0) {

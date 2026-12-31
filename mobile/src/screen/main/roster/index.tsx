@@ -1194,14 +1194,28 @@ function RosterScreen() {
                   code?: string;
                   existingAssignments?: ConflictAssignmentInfo[];
                   conflicts?: ConflictAssignmentInfo[];
+                  details?: {
+                    conflicts?: ConflictAssignmentInfo[];
+                  };
                 })
               : null;
           const conflictItems =
-            details?.existingAssignments || details?.conflicts || null;
+            details?.existingAssignments ||
+            details?.conflicts ||
+            details?.details?.conflicts ||
+            null;
+          const isEmploymentEnded =
+            normalized.code === 'EMPLOYMENT_ENDED' ||
+            details?.code === 'EMPLOYMENT_ENDED';
+          const isConflictCode =
+            normalized.code === 'DUPLICATE_ASSIGNMENT' ||
+            normalized.code === 'SHIFT_OVERLAP' ||
+            details?.code === 'DUPLICATE_ASSIGNMENT' ||
+            details?.code === 'SHIFT_OVERLAP';
 
           if (
             normalized.statusCode === 409 &&
-            details?.code !== 'EMPLOYMENT_ENDED' &&
+            !isEmploymentEnded &&
             Array.isArray(conflictItems) &&
             conflictItems.length > 0
           ) {
@@ -1212,6 +1226,25 @@ function RosterScreen() {
                 'Some dates in this range already have assignments.',
               existingAssignments: conflictItems,
             });
+          } else if (
+            normalized.statusCode === 409 &&
+            !isEmploymentEnded &&
+            isConflictCode
+          ) {
+            setConflictPrompt({
+              visible: true,
+              message:
+                normalized.message ||
+                'An existing shift assignment conflicts with this duty.',
+              existingAssignments: [
+                {
+                  date: assignmentForm.date || activeRosterDate,
+                  conflictingShiftTitle: assignmentForm.shiftTitle,
+                  dutyArea: assignmentForm.dutyArea,
+                  reason: normalized.message,
+                },
+              ],
+            });
           } else {
             setAssignmentModalError(normalized.message);
           }
@@ -1220,7 +1253,7 @@ function RosterScreen() {
         }
       };
 
-      if (activeRoster.status === 'PUBLISHED') {
+      if (activeRoster.status === 'PUBLISHED' && !overwriteConflicts) {
         setPublishEditConfirm({ visible: true, pendingAction: saveProc });
       } else {
         await saveProc();
@@ -1228,6 +1261,7 @@ function RosterScreen() {
     },
     [
       activeRoster,
+      activeRosterDate,
       assignmentForm,
       assignmentMode,
       editingAssignment,
@@ -1991,7 +2025,11 @@ function RosterScreen() {
       />
 
       <AssignmentModal
-        visible={assignmentModalVisible}
+        visible={
+          assignmentModalVisible &&
+          !publishEditConfirm.visible &&
+          !conflictPrompt.visible
+        }
         editingAssignment={editingAssignment}
         activeRoster={activeRoster}
         assignmentMode={assignmentMode}
@@ -2013,7 +2051,7 @@ function RosterScreen() {
       />
 
       <ConflictConfirmModal
-        visible={conflictPrompt.visible}
+        visible={conflictPrompt.visible && !publishEditConfirm.visible}
         message={conflictPrompt.message}
         existingAssignments={conflictPrompt.existingAssignments}
         submitting={submitting}

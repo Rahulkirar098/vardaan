@@ -78,6 +78,7 @@ rosterAssignmentSchema.index(
     }
 );
 rosterAssignmentSchema.index({ hospitalId: 1, employeeId: 1, date: 1 });
+rosterAssignmentSchema.index({ hospitalId: 1, rosterId: 1, date: 1, startTime: 1 });
 
 const RosterAssignment = mongoose.model("RosterAssignment", rosterAssignmentSchema);
 

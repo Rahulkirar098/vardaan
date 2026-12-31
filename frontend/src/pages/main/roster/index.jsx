@@ -54,6 +54,10 @@ import {
 } from '../../../components/common';
 
 export default function RosterManagementPage() {
+  const isAdmin = useMemo(
+    () => String(localStorage.getItem('role') || '').toLowerCase() === 'admin',
+    [],
+  );
   const canManage = useMemo(() => hasPermission(PERMISSIONS.ROSTER_MANAGE), []);
   const canViewWorkforce = useMemo(
     () => hasPermission(PERMISSIONS.ROSTER_VIEW) || canManage,
@@ -1323,12 +1327,15 @@ export default function RosterManagementPage() {
     try {
       setLoading(true);
       if (type === 'roster') {
-        await rosterService.deleteRoster(id);
-        showToast('Draft Roster deleted', 'info');
+        const res = await rosterService.deleteRoster(id);
+        showToast(res?.message || 'Roster deleted', 'info');
         if (activeRoster && activeRoster._id === id) {
           setActiveRoster(null);
         }
         fetchRosters();
+        if (isRosterEligible) {
+          fetchMyRoster();
+        }
       } else if (type === 'template') {
         await rosterService.deleteTemplate(id);
         showToast('Roster Template deleted permanently', 'info');
@@ -1703,6 +1710,7 @@ export default function RosterManagementPage() {
           headerMonthYearStr={headerMonthYearStr}
           headerPeriodStr={headerPeriodStr}
           canManage={canManage}
+          isAdmin={isAdmin}
           loading={loading}
           downloading={downloading}
           onSelectRoster={handleOpenRosterDetails}
@@ -1727,7 +1735,9 @@ export default function RosterManagementPage() {
               id: r._id,
               title: r.title,
               description:
-                'This draft roster and its assignments will be permanently deleted. This action cannot be undone.',
+                r.status === 'PUBLISHED'
+                  ? 'This published roster and all its assignments will be permanently deleted and removed from staff schedules. This action cannot be undone.'
+                  : 'This draft roster and its assignments will be permanently deleted. This action cannot be undone.',
             })
           }
           onDownloadPDF={handleDownloadPDF}
@@ -1756,7 +1766,9 @@ export default function RosterManagementPage() {
               id: r._id,
               title: r.title,
               description:
-                'This draft roster and its assignments will be permanently deleted. This action cannot be undone.',
+                r.status === 'PUBLISHED'
+                  ? 'This published roster and all its assignments will be permanently deleted and removed from staff schedules. This action cannot be undone.'
+                  : 'This draft roster and its assignments will be permanently deleted. This action cannot be undone.',
             })
           }
           onShareRoster={(r) => {

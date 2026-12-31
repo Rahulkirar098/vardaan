@@ -229,16 +229,23 @@ const deleteRosterDraft = async (req, res) => {
             return res.status(404).json({ success: false, message: "Hospital not found" });
         }
 
-        await rosterService.deleteRosterDraft({
+        const result = await rosterService.deleteRosterDraft({
             rosterId: req.params.id,
             hospitalId,
+            userRole: req.user.role,
         });
 
         return res.status(200).json({
             success: true,
-            message: "Draft roster deleted successfully",
+            message:
+                result?.status === "PUBLISHED"
+                    ? "Published roster deleted successfully"
+                    : "Draft roster deleted successfully",
         });
     } catch (error) {
+        if (error.code === "FORBIDDEN") {
+            return res.status(403).json({ success: false, message: error.message });
+        }
         if (error.code === "VALIDATION_ERROR") {
             return res.status(400).json({ success: false, message: error.message });
         }

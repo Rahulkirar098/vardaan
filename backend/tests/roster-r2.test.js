@@ -528,8 +528,97 @@ async function runTests() {
         assert.strictEqual(countAfter, countBefore, "TC-R2-015: failed matrix roster creation leaves zero orphaned rosters");
         console.log("  ✓ TC-R2-015: 10-day Matrix Template batch creation & atomic conflict rollback verified.");
 
+        // TC-R2-016: Admin-only deletion of active Published rosters (Drafts deletable by roster.manage; Historical always 409)
+        const mgrUser = await User.create({
+            hospitalId: hospital._id,
+            name: "R2 Roster Manager",
+            email: `mgr_${testTimestamp}@test.com`,
+            password: adminPassword,
+            role: "employee",
+            status: "active",
+            modules: ["core", "hrms"],
+            permissions: [PERMISSIONS.ROSTER_VIEW, PERMISSIONS.ROSTER_MANAGE],
+            isSuperAdmin: false,
+        });
+        const mgrToken = generateToken({ id: mgrUser._id, role: mgrUser.role, hospitalId: hospital._id });
+        const mgrAuthHeader = { Authorization: `Bearer ${mgrToken}` };
+
+        const mgrDraftRes = await request("/api/v1/hrms/rosters", {
+            method: "POST",
+            headers: mgrAuthHeader,
+            body: {
+                title: `Mgr Deletable Draft ${testTimestamp}`,
+                startDate: "2028-03-01",
+                endDate: "2028-03-03",
+                columns: [{ id: "col-m", title: "MORNING", startTime: "08:00", endTime: "14:00", order: 1 }],
+                dutyAreas: [{ id: "da-gw", name: "GENERAL WARD", order: 1 }],
+            },
+        });
+        assert.strictEqual(mgrDraftRes.status, 201);
+        const delMgrDraftRes = await request(`/api/v1/hrms/rosters/${mgrDraftRes.body.data._id}`, {
+            method: "DELETE",
+            headers: mgrAuthHeader,
+        });
+        assert.strictEqual(delMgrDraftRes.status, 200, "TC-R2-016: Non-admin manager can delete Draft roster");
+
+        const pubGuardRes = await request("/api/v1/hrms/rosters", {
+            method: "POST",
+            headers: mgrAuthHeader,
+            body: {
+                title: `Published Admin Delete Guard ${testTimestamp}`,
+                startDate: "2028-04-01",
+                endDate: "2028-04-03",
+                columns: [{ id: "col-m", title: "MORNING", startTime: "08:00", endTime: "14:00", order: 1 }],
+                dutyAreas: [{ id: "da-gw", name: "GENERAL WARD", order: 1 }],
+            },
+        });
+        assert.strictEqual(pubGuardRes.status, 201);
+        const pubGuardId = pubGuardRes.body.data._id;
+
+        const pubGuardAssign = await request(`/api/v1/hrms/rosters/${pubGuardId}/assignments`, {
+            method: "POST",
+            headers: mgrAuthHeader,
+            body: {
+                employeeId: nurseEmp._id,
+                date: "2028-04-01",
+                columnId: "col-m",
+                shiftTitle: "MORNING",
+                startTime: "08:00",
+                endTime: "14:00",
+                dutyArea: "GENERAL WARD",
+            },
+        });
+        assert.strictEqual(pubGuardAssign.status, 201);
+
+        const pubGuardPublish = await request(`/api/v1/hrms/rosters/${pubGuardId}/publish`, {
+            method: "POST",
+            headers: mgrAuthHeader,
+        });
+        assert.strictEqual(pubGuardPublish.status, 200);
+
+        const mgrDelPublished = await request(`/api/v1/hrms/rosters/${pubGuardId}`, {
+            method: "DELETE",
+            headers: mgrAuthHeader,
+        });
+        assert.strictEqual(mgrDelPublished.status, 403, "TC-R2-016: Non-admin manager rejected with 403 for Published roster");
+
+        const adminDelPublished = await request(`/api/v1/hrms/rosters/${pubGuardId}`, {
+            method: "DELETE",
+            headers: authHeader,
+        });
+        assert.strictEqual(adminDelPublished.status, 200, "TC-R2-016: Admin can delete active Published roster");
+        const remainingPubAssignments = await RosterAssignment.countDocuments({ rosterId: pubGuardId });
+        assert.strictEqual(remainingPubAssignments, 0, "TC-R2-016: Published roster assignments deleted cleanly");
+
+        const adminDelHist = await request(`/api/v1/hrms/rosters/${histRoster._id}`, {
+            method: "DELETE",
+            headers: authHeader,
+        });
+        assert.strictEqual(adminDelHist.status, 409, "TC-R2-016: Historical roster remains protected (409) even for Admin");
+        console.log("  ✓ TC-R2-016: Admin-only Published roster deletion, Draft deletion by manager, and Historical 409 guard verified.");
+
         console.log("\n=======================================================");
-        console.log("=== ALL PHASE R2 TESTS PASSED 100% (TC-R2-001 TO 015) ===");
+        console.log("=== ALL PHASE R2 TESTS PASSED 100% (TC-R2-001 TO 016) ===");
         console.log("=======================================================\n");
 
     } catch (err) {

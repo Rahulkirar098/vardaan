@@ -77,6 +77,7 @@ export interface PublishedMatrixTabProps {
   headerMonthYearStr: string;
   headerPeriodStr: string;
   canManage: boolean;
+  isAdmin?: boolean;
   exporting?: boolean;
   onExport?: () => void;
   onSelectRoster: (rosterId: string) => void;
@@ -104,6 +105,7 @@ export function PublishedMatrixTab({
   headerMonthYearStr,
   headerPeriodStr,
   canManage,
+  isAdmin = false,
   exporting = false,
   onExport,
   onSelectRoster,
@@ -343,6 +345,22 @@ export function PublishedMatrixTab({
                           testID="roster-delete-draft-btn"
                         />
                       </>
+                    ) : null}
+                    {activeRoster.status === 'PUBLISHED' && isAdmin ? (
+                      <AppButton
+                        title="Delete Roster"
+                        variant="danger"
+                        size="small"
+                        leftIcon={
+                          <AppIcon
+                            icon={Trash2}
+                            size="sm"
+                            color={colors.white}
+                          />
+                        }
+                        onPress={() => onDeleteDraft(activeRoster)}
+                        testID="roster-delete-published-btn"
+                      />
                     ) : null}
                   </>
                 ) : null}

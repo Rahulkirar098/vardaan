@@ -613,14 +613,66 @@ async function runTests() {
         assert.strictEqual(delRes404.status, 404);
         console.log("  ✓ DEL 5. Delete nonexistent roster -> 404 Not Found");
 
-        // 6. Delete published roster rejected -> 409 Conflict
+        // 6. Non-admin manager cannot delete published roster (403 for active, 409 for historical)
         const delResPublished = await makeRequest(`/api/v1/hrms/rosters/${createdRosterId}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${hrToken}` },
         });
-        assert.strictEqual(delResPublished.status, 409);
+        assert.ok(
+            [403, 409].includes(delResPublished.status),
+            `Expected 403 or 409 when non-admin HR deletes published roster, got ${delResPublished.status}`,
+        );
         assert.strictEqual(delResPublished.body.success, false);
-        console.log("  ✓ DEL 6. Delete published roster rejected -> 409 Conflict");
+        console.log("  ✓ DEL 6. Non-admin delete published roster rejected -> 403/409");
+
+        // 6b & 6c: Non-historical Published roster -> Only Admin can delete (403 for HR employee, 200 for Admin)
+        const futurePublishedCreate = await makeRequest("/api/v1/hrms/rosters", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${hrToken}` },
+            body: {
+                title: "Future Published Delete Guard Roster",
+                startDate: "2028-02-01",
+                endDate: "2028-02-05",
+                columns: [{ id: "col-1", title: "Morning", startTime: "08:00", endTime: "14:00", order: 1 }],
+                dutyAreas: [{ id: "da-1", name: "General Ward", order: 1 }],
+            },
+        });
+        assert.strictEqual(futurePublishedCreate.status, 201);
+        const futurePubId = futurePublishedCreate.body.data._id;
+        const futurePubAssign = await makeRequest(`/api/v1/hrms/rosters/${futurePubId}/assignments`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${hrToken}` },
+            body: {
+                employeeId: nurse1Employee._id,
+                date: "2028-02-01",
+                shiftTitle: "Morning",
+                startTime: "08:00",
+                endTime: "14:00",
+                dutyArea: "General Ward",
+            },
+        });
+        assert.strictEqual(futurePubAssign.status, 201);
+        const futurePubPublish = await makeRequest(`/api/v1/hrms/rosters/${futurePubId}/publish`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${hrToken}` },
+        });
+        assert.strictEqual(futurePubPublish.status, 200);
+
+        const delFutureByHr = await makeRequest(`/api/v1/hrms/rosters/${futurePubId}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${hrToken}` },
+        });
+        assert.strictEqual(delFutureByHr.status, 403, "Non-admin HR cannot delete published roster");
+        console.log("  ✓ DEL 6b. Non-admin manager cannot delete published roster -> 403 Forbidden");
+
+        const delFutureByAdmin = await makeRequest(`/api/v1/hrms/rosters/${futurePubId}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${adminToken}` },
+        });
+        assert.strictEqual(delFutureByAdmin.status, 200, "Admin can delete non-historical published roster");
+        const remainingFutureAssignments = await RosterAssignment.countDocuments({ rosterId: futurePubId });
+        assert.strictEqual(remainingFutureAssignments, 0, "Deleted published roster removes its assignments");
+        console.log("  ✓ DEL 6c. Admin can delete active published roster -> 200 OK");
 
         // 7. Delete draft successfully -> 200 OK
         const delResSuccess = await makeRequest(`/api/v1/hrms/rosters/${testDraftId}`, {
@@ -735,13 +787,18 @@ async function runTests() {
         assert.strictEqual(resUpdateHist.status, 409);
         console.log("  ✓ HIST 6. Attempting to update historical roster details returns 409 Conflict");
 
-        // 7. Historical roster cannot be deleted -> 409 Conflict
+        // 7. Historical roster cannot be deleted (even by admin) -> 409 Conflict
         const resDelHist = await makeRequest(`/api/v1/hrms/rosters/${createdRosterId}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${hrToken}` },
         });
         assert.strictEqual(resDelHist.status, 409);
-        console.log("  ✓ HIST 7. Attempting to delete historical roster returns 409 Conflict");
+        const resDelHistAdmin = await makeRequest(`/api/v1/hrms/rosters/${createdRosterId}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${adminToken}` },
+        });
+        assert.strictEqual(resDelHistAdmin.status, 409);
+        console.log("  ✓ HIST 7. Attempting to delete historical roster returns 409 Conflict (even for Admin)");
 
         // 8. Historical roster cannot add assignment -> 409 Conflict
         const resAddAssignHist = await makeRequest(`/api/v1/hrms/rosters/${createdRosterId}/assignments`, {

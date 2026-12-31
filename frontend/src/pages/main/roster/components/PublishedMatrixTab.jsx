@@ -74,6 +74,7 @@ export function PublishedMatrixTab({
   headerMonthYearStr,
   headerPeriodStr,
   canManage,
+  isAdmin = false,
   loading = false,
   downloading,
   onSelectRoster,
@@ -312,6 +313,17 @@ export function PublishedMatrixTab({
                       Delete draft
                     </AppButton>
                   </>
+                )}
+                {activeRoster.status === 'PUBLISHED' && isAdmin && (
+                  <AppButton
+                    size="small"
+                    variant="outlined"
+                    color="danger"
+                    startIcon={<DeleteOutlineRounded />}
+                    onClick={() => onDeleteDraft(activeRoster)}
+                  >
+                    Delete roster
+                  </AppButton>
                 )}
               </>
             )}

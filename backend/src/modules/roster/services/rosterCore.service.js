@@ -362,7 +362,7 @@ const updateRosterDraft = async ({ rosterId, hospitalId, userId, title, startDat
     return roster;
 };
 
-const deleteRosterDraft = async ({ rosterId, hospitalId }) => {
+const deleteRosterDraft = async ({ rosterId, hospitalId, userRole }) => {
     if (!isValidObjectId(rosterId)) {
         const err = new Error("Invalid roster ID.");
         err.code = "VALIDATION_ERROR";
@@ -378,9 +378,16 @@ const deleteRosterDraft = async ({ rosterId, hospitalId }) => {
 
     if (roster.status === "PUBLISHED") {
         const isHist = await isHistoricalRoster(roster._id, hospitalId);
-        const err = new Error(isHist ? "Historical rosters are read-only and cannot be deleted." : "Published rosters cannot be deleted.");
-        err.code = "BUSINESS_CONFLICT";
-        throw err;
+        if (isHist) {
+            const err = new Error("Historical rosters are read-only and cannot be deleted.");
+            err.code = "BUSINESS_CONFLICT";
+            throw err;
+        }
+        if (String(userRole || "").toLowerCase() !== "admin") {
+            const err = new Error("Only hospital administrators can delete published rosters.");
+            err.code = "FORBIDDEN";
+            throw err;
+        }
     }
 
     await Promise.all([
@@ -388,7 +395,7 @@ const deleteRosterDraft = async ({ rosterId, hospitalId }) => {
         RosterAssignment.deleteMany({ rosterId: roster._id }),
     ]);
 
-    return { success: true };
+    return { success: true, status: roster.status };
 };
 
 const publishRoster = async ({ rosterId, hospitalId, userId }) => {

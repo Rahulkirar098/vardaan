@@ -128,6 +128,10 @@ function RosterScreen() {
     };
   }, []);
 
+  const isAdmin = React.useMemo(
+    () => String(user?.role || '').toLowerCase() === 'admin',
+    [user?.role],
+  );
   const canManage = React.useMemo(
     () =>
       canAccessRule(
@@ -1441,13 +1445,16 @@ function RosterScreen() {
     try {
       setSubmitting(true);
       if (type === 'roster') {
-        await deleteRoster(id);
-        showToast('Draft roster deleted', 'info');
+        const res = await deleteRoster(id);
+        showToast(res?.message || 'Roster deleted', 'info');
         if (activeRoster?._id === id) {
           activeRosterRef.current = null;
           setActiveRoster(null);
         }
         await fetchRosters();
+        if (isRosterEligible) {
+          await fetchMyRoster();
+        }
       } else if (type === 'template') {
         await deleteTemplate(id);
         showToast('Layout template deleted', 'info');
@@ -1473,8 +1480,10 @@ function RosterScreen() {
     activeRoster?._id,
     deleteConfirm,
     fetchMatrixTemplates,
+    fetchMyRoster,
     fetchRosters,
     fetchTemplates,
+    isRosterEligible,
     showToast,
   ]);
 
@@ -1836,6 +1845,7 @@ function RosterScreen() {
                 headerMonthYearStr={headerMonthYearStr}
                 headerPeriodStr={headerPeriodStr}
                 canManage={canManage}
+                isAdmin={isAdmin}
                 exporting={exportingSchedule}
                 onExport={handleExportSchedule}
                 onSelectRoster={id => handleOpenRosterDetails(id)}
@@ -1864,7 +1874,9 @@ function RosterScreen() {
                     id: r._id,
                     title: `Delete "${r.title}"?`,
                     description:
-                      'This draft roster and its assignments will be permanently deleted.',
+                      r.status === 'PUBLISHED'
+                        ? 'This published roster and all its assignments will be permanently deleted and removed from staff schedules.'
+                        : 'This draft roster and its assignments will be permanently deleted.',
                   })
                 }
                 onOpenEditAssignment={handleOpenEditAssignment}
